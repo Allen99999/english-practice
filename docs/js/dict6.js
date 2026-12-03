@@ -439,4 +439,9 @@ church|n.|教堂
 claw|n.|爪子
 cleaner|n.|清潔工；清潔劑
 ruin|v.|毀掉；破壞
+/* Jovi 第二次期中考 檢討複習卷用的字 */
+baker|n.|麵包師傅
+crosswalk|n.|行人穿越道
+igloo|n.|冰屋
+surf|v.|瀏覽（網路）；衝浪
 `;

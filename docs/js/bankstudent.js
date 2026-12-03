@@ -3,7 +3,7 @@
    每份考卷是一個 hidden＋fixed 的題庫（student 標記是誰的），整回照順序作答、做完才公布分數與對錯（blind）。
    選項順序照紙本考卷（fixedOrder），不自動平衡。新考卷：寫一個 studentPaper(...)，再把 id 加到該學生的清單 */
 /* Ayden 用綜合卷 c1～c3（文法為主、發音為輔）；純文法卷 g1～g3 和純發音卷 m1～m3 的程式保留但不列在清單上 */
-const STUDENT_ZONE = { Ayden: ["ayden-c1", "ayden-c2", "ayden-c3", "ayden-s1"], Yuri: ["yuri-m1", "yuri-m2", "yuri-m3", "yuri-m4", "yuri-m5"], Jovi: ["jovi-m1", "jovi-m2", "jovi-a1", "jovi-b1", "jovi-c1"], Wei: [] };
+const STUDENT_ZONE = { Ayden: ["ayden-c1", "ayden-c2", "ayden-c3", "ayden-s1"], Yuri: ["yuri-m1", "yuri-m2", "yuri-m3", "yuri-m4", "yuri-m5"], Jovi: ["jovi-m1", "jovi-m2", "jovi-n1", "jovi-a1", "jovi-b1", "jovi-c1"], Wei: [] };
 const zoneName = who => Object.keys(STUDENT_ZONE).find(n => n.toLowerCase() === String(who || "").trim().toLowerCase()) || null;
 /* full：拼字題不給頭尾提示字母，要寫出完整的字 */
 const SPF = (id, tag, stem, ans, exp) => ({ id, type: "spell", full: true, label: "填寫單字", tag, stem, ans, hint: "", exp });
@@ -1279,5 +1279,90 @@ studentPaper({
     B("q31",31,["celebrate","cancel","change","choose"],0,"","celebrate her birthday 慶祝她的生日。"),
     B("q32",32,["camera","cartoon","cassette","cable"],0,"","took a photo with a camera 用相機拍照。")
   ])
+  ]
+});
+
+/* ===== Jovi：國一上 第二次期中考 檢討複習卷（Book 1 Lesson 3 ~ Review 2）=====
+   原卷＝恆毅中學 115 學年度第一學期 國一英文 第二次期中考（照片在 Allen 那邊，不進 repo）。
+   各部分照原卷的比重平均出題，單字盡量用原卷的字，但位置和考法都換過；篇幅比原卷短（原卷 56 題 → 36 題）。 */
+studentPaper({
+  id: "jovi-n1", student: "Jovi", minutes: 35, balance: true,
+  title: "第二次期中考 檢討複習卷",
+  range: "Book 1 Lesson 3 ~ Review 2・和段考同難度 ★★",
+  added: "2026-12-03",
+  note: "",
+  tags: {
+    g1: "一、語法選擇", g2: "二、綜合能力測驗", g3: "三、閱讀素養",
+    g4: "四、文意字彙", g5: "五、翻譯填空", g6: "六、片語與依提示作答"
+  },
+  items: [
+  /* ---------- 一、語法選擇 ---------- */
+  M("n1","g1","Lisa can swim, and her brother ___, too.",["can","can't","does","do"],0,"","前面是助動詞 can，附和句也要用 can：…and her brother can, too."),
+  M("n2","g1","Don't sit ___ the tall boy. You can't see the blackboard there.",["behind","inside","between","on"],0,"","坐在高個子男生「後面」會被擋住看不到黑板：behind 在……的後面。"),
+  M("n3","g1","Where is Amy? Why aren't you with ___?",["her","she","hers","she's"],0,"","介系詞 with 後面要用受格：she → her。"),
+  M("n4","g1","These cookies are really good. Let's eat ___.",["them","they","their","those"],0,"","動詞 eat 後面要用受格：they → them（指那些餅乾）。"),
+  M("n5","g1","___ take a photo in front of the lake. It's beautiful.",["Let's","Let","To","Not"],0,"","Let's ＋ 原形動詞＝我們一起…：Let's take a photo."),
+  M("n6","g1","A: It's dark in here. ___ turn on the light. B: Sure.",["Please","Let","Are","Does"],0,"","祈使句前面加 Please 更有禮貌：Please turn on the light."),
+  M("n7","g1","The dog is very friendly. It can ___ your good friend.",["be","is","am","are"],0,"","can 後面一定接原形動詞，所以用 be，不是 is。"),
+  M("n8","g1","A: What's this sign for? B: It can warn people ___ the wet floor.",["about","at","for","out"],0,"","warn sb. about sth. 警告某人注意某事。"),
+  M("n9","g1","A: Ted and Ann are in the kitchen, right? B: Yes, ___.",["they are","they're","they can","they aren't"],0,"","簡答句不能縮寫：Yes, they are.（不可以寫 Yes, they're.）"),
+  M("n10","g1","The students in the library ___ very quiet.",["are","is","be","am"],0,"","主詞是 The students（複數）→ are；in the library 只是修飾語，不影響動詞。"),
+  /* ---------- 二、綜合能力測驗：對話克漏字 ---------- */
+  G("n11g","g2","cloze","Dad and Amy",[
+    "Dad: I'm happy [[11]] it is a sunny day.",
+    "Amy: Can we go to the beach for a picnic?",
+    "Dad: Sure. How many [[12]] do we need?",
+    "Amy: We need four. Is there any juice [[13]] the bag?",
+    "Dad: Yes, there is. [[14]] the food on the table near the door.",
+    "Amy: Okay! I'm so excited."
+  ],null,[
+    B("n11",11,["because","so","X","before"],0,"","空格後面是一個完整的句子（it is a sunny day），要用連接詞 because 表示原因。"),
+    B("n12",12,["sandwiches","a sandwich","sandwich a","sandwichs"],0,"","How many 後面接複數名詞；sandwich 字尾是 ch，複數加 es → sandwiches。"),
+    B("n13",13,["in","under","on","X"],0,"","果汁在袋子「裡面」→ in the bag。"),
+    B("n14",14,["Put","X","to put","to place"],0,"","祈使句用原形動詞開頭：Put the food on the table.")
+  ]),
+  /* ---------- 二、綜合能力測驗：短文克漏字 ---------- */
+  G("n15g","g2","cloze","Ms. Lin's Store",[
+    "Ms. Lin is [[15]] old baker in a small town. She makes bread and cakes every morning, and many people go to her store. They also love her [[16]] about the town. She is a kind person, [[17]] she often gives bread to a hungry dog outside the door. Some people ask, \"[[18]] she rich?\" No, she isn't rich, but she has a happy heart."
+  ],null,[
+    B("n15",15,["an","a","any","some"],0,"","old 的開頭是母音 /o/，所以用 an：an old baker."),
+    B("n16",16,["stories","a story","notebooks","a notebook"],0,"","love 後面接複數名詞 stories 表示「她講的那些故事」；story 字尾是子音＋y，複數去 y 加 ies。"),
+    B("n17",17,["so","but","or","too"],0,"","前面說她很善良，後面是結果（常餵狗）→ 用 so 表示所以。"),
+    B("n18",18,["Is","Are","is","are"],0,"","主詞 she 是單數，be 動詞問句要用 Is 開頭，而且句首要大寫。")
+  ]),
+  /* ---------- 三、閱讀素養 ---------- */
+  G("n19g","g3","read","Ben's Surprise Party",[
+    "The Chen family is preparing for Ben's birthday. Ben is turning 10 today. His parents are at work, so his sister and brother are planning a surprise party for him.",
+    "At 4:00 p.m., Ben is playing basketball outside and doesn't know about the surprise. His sister is putting up balloons, and his brother is making a card. They want everything to be nice.",
+    "At 6:00 p.m., Ben comes home. Everyone shouts, \"Surprise!\" Ben is very happy. They eat the cake and sing songs. The party is a big hit. At the end of the night, Ben opens his gifts and says thank you to his family."
+  ],null,[
+    M("n19","g3","How does Ben feel when everyone shouts \"Surprise!\"?",["He feels happy.","He feels angry.","He feels tired.","He feels worried."],0,"","第三段：Ben is very happy."),
+    M("n20","g3","What does \"The party is a big hit.\" mean in the reading?",["Everyone has a good time at the party.","The party is very big.","The party is not fun.","There are many problems at the party."],0,"","a big hit ＝ 很成功、很受歡迎；後面接著說大家吃蛋糕、唱歌、開禮物，所以是大家玩得很開心。")
+  ]),
+  G("n21g","g3","read","The Water Cycle",[
+    "Water is very important because all living things need it. You have water in your body. Animals and plants have water in them, too. Water is like a gift from nature. It helps us live and grow.",
+    "Here's something cool! The sun makes the water in rivers and the sea go up into the air. Up in the sky, the water becomes clouds. Then the water falls back down as rain. We call it the water cycle. It moves in a circle and never stops.",
+    "People also need clean water every day. We use it to drink, to cook, and to take a bath. That's why we try to keep our rivers clean."
+  ],null,[
+    M("n21","g3","Why is water important?",["All living things need it.","It makes animals sleep longer.","It keeps plants away from the sun.","It helps people fly in the sky."],0,"","第一段第一句：Water is very important because all living things need it."),
+    M("n22","g3","What happens to the water in the sky?",["It becomes clouds and falls down as rain.","It turns into bugs.","It stays in the sky and never moves.","It goes into the sun's heat."],0,"","第二段：the water becomes clouds. Then the water falls back down as rain.")
+  ]),
+  /* ---------- 四、文意字彙（給頭尾字母） ---------- */
+  SP("n23","g4","Don't use your phone when you walk in the ___. Watch out for cars.（行人穿越道）","crosswalk","","crosswalk 行人穿越道（cross 穿越＋walk 走）。"),
+  SP("n24","g4","___ your short stories. Then people can read them online.（上傳）","upload","","upload 上傳（up 向上＋load 裝載）。"),
+  SP("n25","g4","Mr. and Mrs. Wu didn't buy the car. It's too ___ for them.（昂貴的）","expensive","","expensive 昂貴的；相反是 cheap 便宜的。"),
+  SP("n26","g4","You can use your ___ to surf the Internet.（智慧型手機）","smartphone","","smartphone 智慧型手機（smart 聰明的＋phone 電話）。"),
+  SP("n27","g4","I like your ___ because your clothes are always beautiful.（風格）","style","","style 風格、款式。"),
+  SP("n28","g4","There are many ___ of animals in the zoo.（種類，複數）","types","","type 種類；many 後面要用複數 types。"),
+  /* ---------- 五、翻譯填空 ---------- */
+  SP("n29","g5","她的房子是一座冰屋。　Her house is an ___.","igloo","","igloo 冰屋；開頭是母音，所以用 an。"),
+  SP("n30","g5","他的房子在一個洞穴裡面。　His house is inside a ___.","cave","","cave 洞穴。"),
+  SP("n31","g5","選一個房間的主題。　Pick a ___ for a room.","theme","","theme 主題。"),
+  SP("n32","g5","在南韓，有些紅綠燈設在地面上。　In South Korea, some ___ lights are on the ground.","traffic","","traffic lights 紅綠燈（traffic 交通）。"),
+  /* ---------- 六、片語與依提示作答 ---------- */
+  M("n33","g6","事實上（片語）",["in fact","in the fact","at fact","on fact"],0,"","in fact 事實上：In fact, he's my uncle."),
+  M("n34","g6","一直；總是（片語）",["all the time","all time","in the time","at the time"],0,"","all the time 一直、總是：He plays games all the time."),
+  RW("n35","g6","Let's watch a movie in class.","請把 Tim 放在句首，並改成否定的祈使句","Tim,",["Tim, don't watch a movie in class."],"","叫 Tim 不要做某事＝否定祈使句：Tim, don't ＋ 原形動詞。Let's 要拿掉。"),
+  RW("n36","g6","Nancy, don't be a good student at school.","請改成肯定句","Nancy,",["Nancy, be a good student at school."],"","否定祈使句改肯定：把 don't 拿掉，動詞還是原形 be。")
   ]
 });

@@ -269,6 +269,8 @@ gh api -X POST "repos/<帳號>/english-practice/pages" -f "source[branch]=main" 
 - **不用每題按確認（2026-11-26，只限 `S.blind`＝做完才公布答案的卷子）**：`autoSave(i)` 在離開一題（`gotoQ`）和交卷前自動把寫好的答案存起來並判分，
   涵蓋翻譯、改寫、拼字、補字母、挑錯、重組、配對；**作文除外**（一定要按「送出批改」才會送 AI）。選擇題在 blind 模式選完 0.42 秒後自動跳下一題（最後一題不跳）。
   練習模式（會立刻公布對錯）維持原本的「按確認」流程不變。
+- **限時**：所有限時的卷子（學生專區、模擬卷）**時間到都不會自動交卷**，只把計時器改成「超時 X:XX」（紅色）並跳一次提示，學生可以寫完再自己交卷（app.js 的 `timeText`／`startTick`）。
+  唯一例外是托福／英檢**正式模擬卷的寫作題**（aigrade.js），那是照正式考試規則，時間到會自動送出。
 - **改完之後**：`node tools/build_tts_jobs.mjs && .venv/bin/python tools/gen_audio.py`，再 `git add -A && git commit && git push`
 - 單選題的選項順序會在載入時自動平衡，新增題目請加在每份題庫的最後面，已存在的題目不要改 id 或移動位置（舊紀錄靠 id 對應）。
 - **不要用瀏覽器即時語音念題目**（Allen 覺得聲音很怪）：tts.js 有 MP3 的句子只播 MP3（失敗重試一次就跳過），MP3 清單還沒載入時先等；只有沒有 MP3 的字（托福 dict7／dict8 單字）才用瀏覽器語音。新增題目後一定要跑 `build_tts_jobs.mjs`＋`gen_audio.py`，而且要等語音產生完再測試。
