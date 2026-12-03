@@ -676,16 +676,19 @@ function sameSet(a, b) { return a.length === b.length && a.every(x => b.includes
 function buildRefsCount(sel) { return buildRefs(sel, true).length; }
 
 /* ================= 作答畫面 ================= */
+/* 限時：時間到不會自動交卷，只改成顯示超過了多少時間（學生還是可以把題目寫完） */
+function overtime() { return !!S && !!S.limit && S.elapsed > S.limit; }
+function timeText() { if (!S) return ""; if (!S.limit) return fmtTime(S.elapsed); const left = S.limit - S.elapsed; return left >= 0 ? "剩 " + fmtTime(left) : "超時 " + fmtTime(-left); }
 function startTick() {
   clearInterval(tick); let lastT = Date.now();
   tick = setInterval(() => {
     if (!S || view !== "quiz" || document.hidden) { lastT = Date.now(); return; }
     const now = Date.now(); S.elapsed += (now - lastT) / 1000; lastT = now;
-    const t = $("#qtime"); if (t) t.textContent = S.limit ? "剩 " + fmtTime(S.limit - S.elapsed) : fmtTime(S.elapsed);
+    const t = $("#qtime"); if (t) { t.textContent = timeText(); t.classList.toggle("over", overtime()); }
     if (S.limit) {
       const left = S.limit - S.elapsed, tb = $("#tbar");
-      if (tb) { tb.style.width = Math.max(0, left / S.limit * 100) + "%"; tb.classList.toggle("low", left < 300); }
-      if (left <= 0) { clearInterval(tick); toast("時間到，自動交卷"); finish(); return; }
+      if (tb) { tb.style.width = Math.max(0, left / S.limit * 100) + "%"; tb.classList.toggle("low", left < 300); tb.classList.toggle("over", left <= 0); }
+      if (left <= 0 && !S.overToast) { S.overToast = true; toast("時間到了，之後只會顯示超過多少時間（不會自動交卷）"); }
     }
     if (typeof emailTick === "function") emailTick();   // Email：每題計時、限時重寫
     if (Math.round(S.elapsed) % 5 === 0) save();
@@ -712,9 +715,9 @@ function quizHTML() {
   let h = `<section class="view ${wordMode ? "wordmode" : ""}" style="gap:16px">
   <div class="qtop glass pill"><button class="icon-btn" data-act="exit" aria-label="離開">${I.x}</button>
     <button class="save-btn" data-act="save-now" aria-label="存檔">${I.save}<span>存檔</span></button>
-    <div class="progress"><div class="meta"><span>第 ${ctSpan(i)[0] === ctSpan(i)[1] ? i + 1 : `${ctSpan(i)[0] + 1}–${ctSpan(i)[1] + 1}`} / ${qTotal()} 題・已答 ${answered}</span><span id="qtime">${S.limit ? "剩 " + fmtTime(S.limit - S.elapsed) : fmtTime(S.elapsed)}</span></div>
+    <div class="progress"><div class="meta"><span>第 ${ctSpan(i)[0] === ctSpan(i)[1] ? i + 1 : `${ctSpan(i)[0] + 1}–${ctSpan(i)[1] + 1}`} / ${qTotal()} 題・已答 ${answered}</span><span id="qtime" class="${overtime() ? "over" : ""}">${timeText()}</span></div>
     <div class="bar"><i style="width:${answered / qTotal() * 100}%"></i></div>
-    ${S.limit ? `<div class="tbar-track" title="剩餘時間"><i id="tbar" class="${S.limit - S.elapsed < 300 ? "low" : ""}" style="width:${Math.max(0, (S.limit - S.elapsed) / S.limit * 100)}%"></i></div>` : ""}</div>
+    ${S.limit ? `<div class="tbar-track" title="剩餘時間"><i id="tbar" class="${S.limit - S.elapsed <= 0 ? "over" : S.limit - S.elapsed < 300 ? "low" : ""}" style="width:${Math.max(0, (S.limit - S.elapsed) / S.limit * 100)}%"></i></div>` : ""}</div>
     <div class="combo-mini ${S.combo ? "" : "zero"}" id="combomini">×${S.combo}</div></div>`;
   const passage = X.group ? passageHTML(X, i) : "";
   h += `<div class="qlayout ${passage ? "has-passage" : ""}">${passage}<div class="glass card qcard" id="qcard" data-i="${i}">
