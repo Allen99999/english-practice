@@ -3,7 +3,7 @@
    每份考卷是一個 hidden＋fixed 的題庫（student 標記是誰的），整回照順序作答、做完才公布分數與對錯（blind）。
    選項順序照紙本考卷（fixedOrder），不自動平衡。新考卷：寫一個 studentPaper(...)，再把 id 加到該學生的清單 */
 /* Ayden 用綜合卷 c1～c3（文法為主、發音為輔）；純文法卷 g1～g3 和純發音卷 m1～m3 的程式保留但不列在清單上 */
-const STUDENT_ZONE = { Ayden: ["ayden-c1", "ayden-c2", "ayden-c3", "ayden-s1"], Yuri: ["yuri-m1", "yuri-m2", "yuri-m3", "yuri-m4", "yuri-m5"], Jovi: ["jovi-m1", "jovi-m2", "jovi-a1", "jovi-b1"], Wei: [] };
+const STUDENT_ZONE = { Ayden: ["ayden-c1", "ayden-c2", "ayden-c3", "ayden-s1"], Yuri: ["yuri-m1", "yuri-m2", "yuri-m3", "yuri-m4", "yuri-m5"], Jovi: ["jovi-m1", "jovi-m2", "jovi-a1", "jovi-b1", "jovi-c1"], Wei: [] };
 const zoneName = who => Object.keys(STUDENT_ZONE).find(n => n.toLowerCase() === String(who || "").trim().toLowerCase()) || null;
 /* full：拼字題不給頭尾提示字母，要寫出完整的字 */
 const SPF = (id, tag, stem, ans, exp) => ({ id, type: "spell", full: true, label: "填寫單字", tag, stem, ans, hint: "", exp });
@@ -14,6 +14,8 @@ const TF = (id, tag, sent, ok, exp) => Object.assign(M(id, tag, sent, ["T（對�
 const WORDLISTS = {
   A: "a|afternoon|A.M. = a.m. = AM|again|ability|against|able|age|about|ago|above|agree|abroad|agreement|absence|ahead|absent|aid|accept|AIDS|accident|aim|according|air|achieve|aircraft|across|airline|act|airplane = plane|action|airport|active|alarm|activity|album|actor|alike|actress|alive|actually|all|add|allow|addition|almond|address|almost|admire|alone|admit|along|adopt|aloud|adult|alphabet|advance|already|advantage|also|advice|although|advise|altogether|affair|always|affect|am|afraid|ambulance|after|America|American|aren't|among|argue|amount|argument|an|arm|ancient|armchair|and|army|angel|around|anger|arrange|angry|arrangement|animal|arrest|ankle|arrive|another|arrow|answer|art|ant|article|any|artist|anybody|as|anyhow|Asia|anyone|Asian|anyplace|ask|anything|asleep|anytime|assistant|anyway|assume|anywhere|at|apartment|attack|ape|attend|apologize|attention|appear|audience|appearance|August = Aug.|appetite|aunt = auntie = aunty|apple|Australia|apply|Australian|appreciate|autumn|April|available|apron|avoid|are|aware|area|away",   // A 範圍（a – away）144 字，課本 p.12–24
   B: "baby|babysitter|back|backward|backwards|bad|badminton|bag|bake|bakery|balcony|ball|balloon|bamboo|banana|band|bank|banker|bar|barbecue = Bar-B-Q|barber|bark|base|baseball|basement|basic|basis|basket|basketball|bat|bath|bathe|bathroom|battle|be|beach|bead|bean|bear|beard|beat|beautiful|beauty|because|become|bed|bedroom|bee|beef|beep|beer|beetle|before|beg|begin|beginner|beginning|behave|behind|belief|believable|believe|bell|belong|below|belt|bench|bend|beside|besides|best|bet|better|between|beyond|bicycle = bike|big|bill|bind|biology|bird|birth|birthday|bit|bite|bitter|black|blackboard|blame|blank|blanket|blind|block|blood|bloody|blouse|blow|blue|board|boat|body|boil|bomb|bone|bony|book|bookcase|boring|born|borrow|boss|both|bother|bottle|bottom|bow|bowl|bowling|box|boy|brain|branch|brand|brave|bread|break|breakfast|brick|bridge|brief|bright|bring|Britain|British|broad|broadcast|brother|brown|brunch|brush|bucket = pail|buffet|bug|build|building|bun|bundle|burger|burn|burst|bus|business|businessman|busy|but|butter|butterfly|button|buy|by"   // B 範圍（baby – by）160 字，課本 p.25–40
+  ,
+  C: "cabbage|cabinet|cable|cafe|cafeteria|cage|cake|calendar|call|calm|camel|camera|camp|campus|can|Canada|Canadian|cancel|cancer|candle|candy|cannot|can't|cap|captain|car|card|care|career|careful|careless|carpet|carrot|carry|cart|cartoon|case|cash|cassette|castle|cat|catch|cause|cave|CD = compact disk|ceiling|celebrate|cell|cent|center = centre|centimeter = centimetre|central|century|cereal|certain|certainly|chair|chairman|chalk|chance|change|channel|chapter|character|charge|chart|chase|cheap|cheat|check|cheer|cheese|chemical|chess|chick|chicken|chief|child|childhood|childish|childlike|chin|Chinese|chocolate|choice|choose|chopstick|Christmas = Xmas|chubby|church|circle|citizen|city|claim|clap|class|classic|classical|classmate|claw|clay|clean|cleaner|clear|clerk|clever|climate|climb|clock|close"   // C 範圍前半（cabbage – close）110 字，課本 p.41–50
 };
 const wordListOf = name => (WORDLISTS[name] || "").split("|").flatMap(x => x.split(" = ")).map(w => w.trim()).filter(Boolean);
 /* 聽力題（學生專區用，不需要圖）：script 是要念的句子，opts 是文字選項。plabel = 畫面上的作答說明 */
@@ -1223,5 +1225,59 @@ studentPaper({
   M("q44","p5","The box was still ___ after it fell.",["intact","uphill","mute","rude"],0,"盒子掉下來之後還是完好無缺。","intact 完整無缺的。"),
   M("q45","p5","Factories must not ___ the river.",["pollute","dilate","research","escape"],0,"工廠不可以污染河流。","pollute 污染。"),
   M("q46","p5","The ___ of the lake was very calm.",["surface","altitude","incline","strait"],0,"湖面非常平靜。","surface 表面；湖的表面＝湖面。")
+  ]
+});
+
+/* ---- Jovi：C 範圍前半（cabbage – close）單字考・基礎（共 32 題、15 分鐘） ----
+   課本 p.41–50（Track 0305–0415）110 字。這份拼字題只留 2 題（給部分字母），其餘都是選擇題，
+   難度比 A、B 卷再低一點；不是照紙本抄的，所以加 balance 讓正解平均分到 A～D。
+   詞形變化那三題有提示鍵（hints: true，只有寫了 hint 的題目才會出現提示鍵）。 */
+studentPaper({
+  id: "jovi-c1", student: "Jovi", minutes: 15, vocab: "C", balance: true, hints: true,
+  title: "C 範圍（前半）單字考・基礎",
+  range: "Vocabulary Quiz C 範圍前半（cabbage – close）・基礎 ★☆",
+  added: "2026-12-03",
+  note: "",
+  tags: {
+    c1: "一、中翻英選擇", c2: "二、英翻中選擇", c3: "三、配對", c4: "四、情境選擇",
+    c5: "五、詞形變化", c6: "六、是非題", c7: "七、補字母拼字", c8: "八、短文克漏字"
+  },
+  items: [
+  M("q1","c1","蠟燭",["candle","cabbage","camel","castle"],0,"","candle 蠟燭；cabbage 甘藍菜、camel 駱駝、castle 城堡。"),
+  M("q2","c1","天花板",["ceiling","carpet","cabinet","cable"],0,"","ceiling 天花板；carpet 地毯、cabinet 櫥櫃、cable 電纜。"),
+  M("q3","c1","筷子",["chopstick","chalk","chess","chick"],0,"","chopstick 筷子（一根），一雙要說 chopsticks。"),
+  M("q4","c1","教堂",["church","castle","cafeteria","campus"],0,"","church 教堂；castle 城堡、cafeteria 自助餐廳、campus 校園。"),
+  M("q5","c1","時鐘",["clock","clerk","class","climate"],0,"","clock 時鐘；clerk 店員、class 班級、climate 氣候。"),
+  M("q6","c2","careless",["粗心的","小心的","便宜的","聰明的"],0,"","careless 粗心的（care 小心＋-less 沒有）；careful 才是小心的。"),
+  M("q7","c2","celebrate",["慶祝","取消","抓住","選擇"],0,"","celebrate 慶祝；取消 cancel、抓住 catch、選擇 choose。"),
+  M("q8","c2","clever",["聰明的","幼稚的","圓胖的","冷靜的"],0,"","clever 聰明的；幼稚的 childish、圓胖的 chubby、冷靜的 calm。"),
+  M("q9","c2","choice",["選擇（名詞）","機會","改變","性格"],0,"","choice 選擇（名詞）；動詞是 choose。機會 chance、改變 change、性格 character。"),
+  M("q10","c3","carrot",["紅蘿蔔","駱駝","爪子","黏土","粉筆"],0,"","carrot 紅蘿蔔。"),
+  M("q11","c3","camel",["紅蘿蔔","駱駝","爪子","黏土","粉筆"],1,"","camel 駱駝。"),
+  M("q12","c3","claw",["紅蘿蔔","駱駝","爪子","黏土","粉筆"],2,"","claw 爪子。"),
+  M("q13","c3","clay",["紅蘿蔔","駱駝","爪子","黏土","粉筆"],3,"","clay 黏土、泥土。"),
+  M("q14","c3","chalk",["紅蘿蔔","駱駝","爪子","黏土","粉筆"],4,"","chalk 粉筆。"),
+  M("q15","c4","Please ___ the table before you eat.",["clean","climb","close","clap"],0,"","clean the table 把桌子擦乾淨。"),
+  M("q16","c4","It's cold outside. Could you ___ the window?",["close","call","care","cancel"],0,"","close the window 把窗戶關起來。"),
+  M("q17","c4","The party was ___ because of the heavy rain.",["canceled","celebrated","changed","charged"],0,"","be canceled 被取消：派對因為大雨取消了。"),
+  M("q18","c4","There are too many. I can't ___ which one to buy.",["choose","chase","cheat","check"],0,"","choose 選擇：太多了，我沒辦法決定要買哪一個。"),
+  M("q19","c4","He ___ out the window and ran away.",["climbed","clapped","called","caught"],0,"","climb out the window 爬出窗外；這句是過去式 climbed。"),
+  M("q20","c4","My mom took a lot of photos with her new ___.",["camera","candle","carpet","cartoon"],0,"","camera 相機，用來拍照（take photos）。"),
+  M("q21","c5","The war ruined my ___ (child). I was not happy then.",["childhood","childish","childlike","children"],0,"child ＋ -hood ＝ 人生的某一段時期","childhood 童年（名詞）；childish 幼稚的、childlike 天真的都是形容詞。"),
+  M("q22","c5","Those window ___ (clean) are risking their lives.",["cleaners","cleaner","cleaning","cleans"],0,"前面有 those，要用複數的「人」","clean ＋ -er ＝ cleaner 清潔工；those 後面要用複數 cleaners。"),
+  M("q23","c5","He ___ (climb) out the window yesterday.",["climbed","climbs","climbing","climb"],0,"yesterday 代表這件事已經發生了","yesterday 是過去式：climb → climbed。"),
+  TF("q24","c6","A cafeteria is a place where you can eat.",true,"對：cafeteria 是自助餐廳，可以在那裡吃東西。"),
+  TF("q25","c6","A calendar tells you what day it is.",true,"對：calendar 月曆、行事曆，可以看今天是幾月幾號。"),
+  TF("q26","c6","A candle is used to cut paper.",false,"錯：candle 是蠟燭，用來照明；剪紙要用剪刀（scissors）。"),
+  SPF("q27","c7","照相機（n.）　c a m _ r _　→ ___","camera","camera 相機：c-a-m-e-r-a，三個 a。"),
+  SPF("q28","c7","城堡（n.）　c a s _ l _　→ ___","castle","castle 城堡：中間的 t 不發音，但不能少寫。"),
+  G("q29g","c8","cloze","Grandma's Birthday",[
+    "Last Saturday was my grandma's birthday. My mom baked a big [[29]] and put nine [[30]] on it. We sang a song to [[31]] her birthday. Grandma was very happy. Then we took a photo with my dad's new [[32]]."
+  ],null,[
+    B("q29",29,["cake","candy","cabbage","carrot"],0,"","bake a cake 烤蛋糕。"),
+    B("q30",30,["candles","cards","chopsticks","caps"],0,"","生日蛋糕上面放的是 candles 蠟燭。"),
+    B("q31",31,["celebrate","cancel","change","choose"],0,"","celebrate her birthday 慶祝她的生日。"),
+    B("q32",32,["camera","cartoon","cassette","cable"],0,"","took a photo with a camera 用相機拍照。")
+  ])
   ]
 });

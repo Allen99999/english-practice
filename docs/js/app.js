@@ -697,7 +697,7 @@ function qTotal() { return S.qs.length + (S.adaptive || []).filter(p => !p.done)
 function ctSpan(i) { const X = getQ(i); if (!X || !X.group || (X.group.kind !== "ctest" && X.group.kind !== "readaloud")) return [i, i]; const idxs = groupIdx(X.group); return [Math.min(...idxs), Math.max(...idxs)]; }
 function qbarHTML() {
   const bare = S.blind || (S.mock && getQ(S.idx).q.type === "speak");   // 正式考模式、英檢口說模擬卷：不顯示提示、生字
-  const hintOK = !bare || !!(getQ(S.idx).bank || {}).hints;             // hints 的考卷（學生專區）正式考模式也留著提示鍵
+  const hintOK = !bare || !!((getQ(S.idx).bank || {}).hints && getQ(S.idx).q.hint);   // hints 的考卷（學生專區）正式考模式也留著提示鍵，但只在這題真的有提示時才出現
   const last = ctSpan(S.idx)[1] === S.qs.length - 1 && !(typeof adaptPending === "function" && adaptPending());
   return `<button class="nav" data-act="prev" ${S.idx === 0 ? "disabled" : ""} aria-label="上一題">${I.chevL}<span>上一題</span></button>
   ${hintOK ? `<button class="tb ${showHint ? "on" : ""}" data-act="hint">${I.bulb}提示</button>` : ""}
