@@ -1394,10 +1394,12 @@ studentPaper({
   M("q11","w1","The teacher asked us ___ during the test.",["not to talk","don't talk","not talking","to not talk"],0,"","ask sb. not to V：否定的 not 放在 to 前面 → asked us not to talk。"),
   M("q12","w1","Jack: We ___ milk. Can you buy some on your way home?\nLily: No problem.",["are looking up","are running out of","are close to","are afraid of"],1,"","run out of… 把…用完了、快沒有了：We are running out of milk.。"),
   /* ---------- 二、閱讀題組（8 題） ---------- */
-  G("q13g","w2","article","Wanted",[
-    "**Wanted: Swimming Coach**　Work from 9:00 a.m. to 12:00 p.m. on Sat. and Sun.　Two-year teaching experience　NT$1,800 an hour　Call Mr. Lin at 0912-345-678",
-    "**Wanted: Bakery Helper**　Age: 18~40　Work six hours a day from Mon. to Fri.　NT$26,000 a month　No experience needed　E-mail: happybread@pmail.com"
-  ],"coach 教練　experience 經驗　bakery 麵包店　helper 助手",[
+  G("q13g","w2","notice","Wanted",[
+    "Wanted: Swimming Coach",
+    "Work from 9:00 a.m. to 12:00 p.m. on Sat. and Sun. Two-year teaching experience. NT$1,800 an hour. Call Mr. Lin at 0912-345-678.",
+    "Wanted: Bakery Helper",
+    "Age: 18~40. Work six hours a day from Mon. to Fri. NT$26,000 a month. No experience needed. E-mail: happybread@pmail.com"
+  ],[["coach","教練"],["experience","經驗"],["bakery","麵包店"],["helper","助手"]],[
     Q("q13","Amy is a college student. She is free only on weekends, and she taught swimming for three years. Which job can she take?",["The swimming coach.","The bakery helper.","Both of the jobs.","Neither of the jobs."],0,"","游泳教練只在週六、日上班，而且要兩年教學經驗；Amy 週末有空、教了三年，所以可以。麵包店助手是週一到週五，她沒空。"),
     Q("q14","Who can get the job as a bakery helper?",["Peter. He is sixteen and free every day.","Sandy. She is twenty-five and can work on weekdays.","Mr. Wu. He is fifty and has ten-year baking experience.","Jenny. She is thirty and can work only on Sundays."],1,"","麵包店助手要 18~40 歲、週一到週五上班。Peter 才 16 歲、Mr. Wu 50 歲都超出年齡；Jenny 只有星期日有空。"),
     Q("q15","How much can the swimming coach make in one day?",["NT$1,800.","NT$3,600.","NT$5,400.","NT$26,000."],2,"","9:00 a.m. 到 12:00 p.m. 是 3 小時，1,800 × 3 ＝ NT$5,400。")
@@ -1408,14 +1410,14 @@ studentPaper({
     "In Korea, people have seaweed soup on their birthday. Mothers eat this soup after a baby is born, so having it on your birthday is a way to say thank you to your mom.",
     "In the US, people usually have a birthday cake with candles. The birthday boy or girl makes a wish and then blows out the candles. Some people believe the wish will come true if all the candles go out at one time.",
     "These foods look different, but they all carry the same wish: a long and happy life."
-  ],"seaweed 海帶　candle 蠟燭　wish 願望　come true 實現",[
+  ],[["seaweed","海帶"],["candle","蠟燭"],["wish","願望"],["come true","實現"]],[
     Q("q16","Why don't people in Taiwan cut the noodles?",["Because the noodles are too hot.","Because long noodles mean a long life.","Because the noodles are only for mothers.","Because they want to make a wish."],1,"","文章說 They believe long noodles will bring a long life.，所以不把麵切斷。"),
     Q("q17","What does \"blows out\" mean in the reading?",["To put something into one's mouth.","To make a fire bigger.","To make a fire stop by blowing air.","To cut something into small pieces."],2,"","blow out the candles ＝ 把蠟燭吹熄，所以是「吹氣讓火熄掉」。"),
     Q("q18","What is the main idea of the reading?",["How to cook birthday food in different countries.","Why mothers need seaweed soup.","Birthday food in different countries and the wishes behind it.","The best way to have a birthday party."],2,"","全文介紹台灣、韓國、美國的生日食物，最後說它們都帶著同樣的祝福，所以主旨是「各國的生日食物和背後的祝福」。")
   ]),
   G("q19g","w2","cloze","A Day of a Zookeeper",[
     "My name is Ruby, and I am a zookeeper. Many people think my job is just feeding animals, but [[19]]. Every morning, I check each animal to see if it is sick. Then I clean their homes and give them food. Baby animals need more care, so I often keep [[20]] them for hours. It is hard work, but I love it."
-  ],"zookeeper 動物園管理員　feed 餵食　care 照顧",[
+  ],[["zookeeper","動物園管理員"],["feed","餵食"],["care","照顧"]],[
     B("q19",19,["it is much more than that","I never feed them","they are right","I want to change my job"],0,"","but 前後意思相反：很多人以為只是餵動物，「但」工作遠不只如此。"),
     B("q20",20,["watch","to watch","watching","watched"],2,"","keep ＋ V-ing 一直做某事：keep watching them 一直看著牠們。")
   ]),
