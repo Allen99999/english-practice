@@ -444,4 +444,8 @@ baker|n.|麵包師傅
 crosswalk|n.|行人穿越道
 igloo|n.|冰屋
 surf|v.|瀏覽（網路）；衝浪
+/* Wei 八上第二次段考模擬卷用的字 */
+seaweed|n.|海帶；海草
+zookeeper|n.|動物園管理員
+e-mail|n.|電子郵件
 `;

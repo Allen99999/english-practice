@@ -3,7 +3,7 @@
    每份考卷是一個 hidden＋fixed 的題庫（student 標記是誰的），整回照順序作答、做完才公布分數與對錯（blind）。
    選項順序照紙本考卷（fixedOrder），不自動平衡。新考卷：寫一個 studentPaper(...)，再把 id 加到該學生的清單 */
 /* Ayden 用綜合卷 c1～c3（文法為主、發音為輔）；純文法卷 g1～g3 和純發音卷 m1～m3 的程式保留但不列在清單上 */
-const STUDENT_ZONE = { Ayden: ["ayden-c1", "ayden-c2", "ayden-c3", "ayden-s1"], Yuri: ["yuri-m1", "yuri-m2", "yuri-m3", "yuri-m4", "yuri-m5"], Jovi: ["jovi-m1", "jovi-m2", "jovi-n1", "jovi-a1", "jovi-b1", "jovi-c1"], Wei: [] };
+const STUDENT_ZONE = { Ayden: ["ayden-c1", "ayden-c2", "ayden-c3", "ayden-s1"], Yuri: ["yuri-m1", "yuri-m2", "yuri-m3", "yuri-m4", "yuri-m5"], Jovi: ["jovi-m1", "jovi-m2", "jovi-n1", "jovi-a1", "jovi-b1", "jovi-c1"], Wei: ["wei-m1"] };
 const zoneName = who => Object.keys(STUDENT_ZONE).find(n => n.toLowerCase() === String(who || "").trim().toLowerCase()) || null;
 /* full：拼字題不給頭尾提示字母，要寫出完整的字 */
 const SPF = (id, tag, stem, ans, exp) => ({ id, type: "spell", full: true, label: "填寫單字", tag, stem, ans, hint: "", exp });
@@ -1364,5 +1364,72 @@ studentPaper({
   M("n34","g6","一直；總是（片語）",["all the time","all time","in the time","at the time"],0,"","all the time 一直、總是：He plays games all the time."),
   RW("n35","g6","Let's watch a movie in class.","請把 Tim 放在句首，並改成否定的祈使句","Tim,",["Tim, don't watch a movie in class."],"","叫 Tim 不要做某事＝否定祈使句：Tim, don't ＋ 原形動詞。Let's 要拿掉。"),
   RW("n36","g6","Nancy, don't be a good student at school.","請改成肯定句","Nancy,",["Nancy, be a good student at school."],"","否定祈使句改肯定：把 don't 拿掉，動詞還是原形 be。")
+  ]
+});
+
+/* ===== Wei：八上 第二次段考 模擬卷（翰林八上 Unit 3 ~ Review 2） =====
+   原卷：臺北市立木柵國中 115 學年度第一學期 八年級第二次段考（照片在 Allen 那邊，不進 repo）。
+   題目全部重寫，只對齊考點、題型與難度：時間的說法、過去進行式、不定詞 to V、動名詞 V-ing、
+   It is + adj + for sb + to V、ask/like sb (not) to V、片語動詞、應用文與說明文閱讀、字義推測、文意字彙、翻譯。
+   原卷 38 題（不含聽力）→ 這份 30 題；聽力不做。 */
+studentPaper({
+  id: "wei-m1", student: "Wei", minutes: 45, balance: true,
+  title: "八上 第二次段考 模擬卷",
+  range: "翰林八上 Unit 3 ~ Review 2・和段考同難度 ★★（不含聽力）",
+  added: "2026-12-04",
+  note: "",
+  tags: { w1: "一、語法選擇", w2: "二、閱讀題組", w3: "三、文意字彙", w4: "四、翻譯" },
+  items: [
+  /* ---------- 一、語法選擇（12 題） ---------- */
+  M("q1","w1","Jim: It's a quarter to eight now.\nSue: Oh no! The school bus comes at ___, and we have only five minutes left.",["seven fifty","eight fifteen","seven thirty","eight thirty"],0,"","a quarter to eight ＝ 7:45，再過五分鐘是 7:50（seven fifty）。"),
+  M("q2","w1","Mom: Hurry up! It's half ___ nine.\nTed: Don't worry. My class starts at ten.",["to","past","before","after"],1,"","half past nine ＝ 九點半。「幾點半」只能用 half past，不能用 half to／after。"),
+  M("q3","w1","Mia: What ___ you ___ at eight last night?\nJoe: I was taking a shower.",["did; do","were; doing","are; doing","was; doing"],1,"","答句 I was taking a shower 是過去進行式；主詞 you 要用 were：What were you doing…?"),
+  M("q4","w1","Dad ___ the car when I got home last night.",["washes","was washing","wash","is washing"],1,"","when 帶出的短動作是過去式（got），另一件正在進行的事用過去進行式：was washing。"),
+  M("q5","w1","Nina: What do you want ___ after you finish junior high school?\nLeo: I plan ___ to a senior high school in Taipei.",["to do; to go","doing; going","to do; going","do; to go"],0,"","want 和 plan 後面都接不定詞 to V：want to do、plan to go。"),
+  M("q6","w1","My grandma enjoys ___ to the radio while she is cooking.",["listen","to listen","listening","listened"],2,"","enjoy 後面只能接動名詞 V-ing：enjoy listening to…。"),
+  M("q7","w1","Don't give up. Keep ___ , and you will make it one day.",["try","to try","trying","tried"],2,"","keep ＋ V-ing 表示「持續做」：keep trying 繼續努力。"),
+  M("q8","w1","___ English songs ___ a fun way to learn new words.",["Sing; is","To sing; are","Singing; is","Sang; be"],2,"","動名詞當主詞（Singing English songs）視為單數，動詞用 is。"),
+  M("q9","w1","___ is important for students ___ enough sleep every night.",["This; to get","It; to get","It; getting","This; getting"],1,"","It is + 形容詞 + for sb. + to V：虛主詞只能用 It，真正的主詞是 to get enough sleep。"),
+  M("q10","w1","I'm sorry for ___ you ___ in the rain for so long.",["keep; wait","keeping; waiting","to keep; to wait","keeping; to wait"],1,"","sorry for ＋ V-ing；keep sb. ＋ V-ing 讓某人一直…：sorry for keeping you waiting。"),
+  M("q11","w1","The teacher asked us ___ during the test.",["not to talk","don't talk","not talking","to not talk"],0,"","ask sb. not to V：否定的 not 放在 to 前面 → asked us not to talk。"),
+  M("q12","w1","Jack: We ___ milk. Can you buy some on your way home?\nLily: No problem.",["are looking up","are running out of","are close to","are afraid of"],1,"","run out of… 把…用完了、快沒有了：We are running out of milk.。"),
+  /* ---------- 二、閱讀題組（8 題） ---------- */
+  G("q13g","w2","article","Wanted",[
+    "**Wanted: Swimming Coach**　Work from 9:00 a.m. to 12:00 p.m. on Sat. and Sun.　Two-year teaching experience　NT$1,800 an hour　Call Mr. Lin at 0912-345-678",
+    "**Wanted: Bakery Helper**　Age: 18~40　Work six hours a day from Mon. to Fri.　NT$26,000 a month　No experience needed　E-mail: happybread@pmail.com"
+  ],"coach 教練　experience 經驗　bakery 麵包店　helper 助手",[
+    Q("q13","Amy is a college student. She is free only on weekends, and she taught swimming for three years. Which job can she take?",["The swimming coach.","The bakery helper.","Both of the jobs.","Neither of the jobs."],0,"","游泳教練只在週六、日上班，而且要兩年教學經驗；Amy 週末有空、教了三年，所以可以。麵包店助手是週一到週五，她沒空。"),
+    Q("q14","Who can get the job as a bakery helper?",["Peter. He is sixteen and free every day.","Sandy. She is twenty-five and can work on weekdays.","Mr. Wu. He is fifty and has ten-year baking experience.","Jenny. She is thirty and can work only on Sundays."],1,"","麵包店助手要 18~40 歲、週一到週五上班。Peter 才 16 歲、Mr. Wu 50 歲都超出年齡；Jenny 只有星期日有空。"),
+    Q("q15","How much can the swimming coach make in one day?",["NT$1,800.","NT$3,600.","NT$5,400.","NT$26,000."],2,"","9:00 a.m. 到 12:00 p.m. 是 3 小時，1,800 × 3 ＝ NT$5,400。")
+  ]),
+  G("q16g","w2","article","Birthday Food Around the World",[
+    "People in different countries eat special food on their birthdays.",
+    "In Taiwan, many people eat noodles. The noodles are very long, and people do not cut them. They believe long noodles will bring a long life.",
+    "In Korea, people have seaweed soup on their birthday. Mothers eat this soup after a baby is born, so having it on your birthday is a way to say thank you to your mom.",
+    "In the US, people usually have a birthday cake with candles. The birthday boy or girl makes a wish and then blows out the candles. Some people believe the wish will come true if all the candles go out at one time.",
+    "These foods look different, but they all carry the same wish: a long and happy life."
+  ],"seaweed 海帶　candle 蠟燭　wish 願望　come true 實現",[
+    Q("q16","Why don't people in Taiwan cut the noodles?",["Because the noodles are too hot.","Because long noodles mean a long life.","Because the noodles are only for mothers.","Because they want to make a wish."],1,"","文章說 They believe long noodles will bring a long life.，所以不把麵切斷。"),
+    Q("q17","What does \"blows out\" mean in the reading?",["To put something into one's mouth.","To make a fire bigger.","To make a fire stop by blowing air.","To cut something into small pieces."],2,"","blow out the candles ＝ 把蠟燭吹熄，所以是「吹氣讓火熄掉」。"),
+    Q("q18","What is the main idea of the reading?",["How to cook birthday food in different countries.","Why mothers need seaweed soup.","Birthday food in different countries and the wishes behind it.","The best way to have a birthday party."],2,"","全文介紹台灣、韓國、美國的生日食物，最後說它們都帶著同樣的祝福，所以主旨是「各國的生日食物和背後的祝福」。")
+  ]),
+  G("q19g","w2","cloze","A Day of a Zookeeper",[
+    "My name is Ruby, and I am a zookeeper. Many people think my job is just feeding animals, but [[19]]. Every morning, I check each animal to see if it is sick. Then I clean their homes and give them food. Baby animals need more care, so I often keep [[20]] them for hours. It is hard work, but I love it."
+  ],"zookeeper 動物園管理員　feed 餵食　care 照顧",[
+    B("q19",19,["it is much more than that","I never feed them","they are right","I want to change my job"],0,"","but 前後意思相反：很多人以為只是餵動物，「但」工作遠不只如此。"),
+    B("q20",20,["watch","to watch","watching","watched"],2,"","keep ＋ V-ing 一直做某事：keep watching them 一直看著牠們。")
+  ]),
+  /* ---------- 三、文意字彙（給頭尾字母） ---------- */
+  SP("q21","w3","Tom was so ___ of the big dog that he ran away.","scared","","scared 害怕的：be scared of… 害怕…。"),
+  SP("q22","w3","I looked for my keys for an hour, and I ___ found them under the sofa.","finally","","finally 終於、最後（副詞）。"),
+  SP("q23","w3","Jenny is a ___ writer. All of her books sell well.","successful","","successful 成功的（success 的形容詞），兩個 s、兩個 c。"),
+  SP("q24","w3","I'm sorry. I can't ___ your name. Could you tell me again?","remember","","remember 記得：re-mem-ber，三個 e。"),
+  SP("q25","w3","We looked into the fridge, but there was ___ to eat.","nothing","","nothing 沒有東西：no ＋ thing。"),
+  SP("q26","w3","It rained hard this morning. ___ , we still went hiking.","However","","However 然而（句首大寫，後面加逗號）。"),
+  SP("q27","w3","A TV reporter is ___ the new mayor on the news right now.","interviewing","","interview 採訪；is ＋ V-ing 現在進行式 → interviewing。"),
+  /* ---------- 四、翻譯 ---------- */
+  T("q28","w4","在她搬到台北之後，她幾乎每個週末都去爬山。",["After she moved to Taipei, she {went|goes} hiking almost every weekend."],"After ＋ 主詞 ＋ 過去式…；go hiking 去爬山。","After she moved to Taipei, she went hiking almost every weekend."),
+  T("q29","w4","我想要成為一個可以幫助很多人的醫生。",["I want to {be|become} a doctor {who|that} can help {many|a lot of} people."],"want to be ＋ 職業；用 who 說明這個人做什麼。","I want to be a doctor who can help many people."),
+  T("q30","w4","我討厭打掃，但是我喜歡做早餐。",["I hate {cleaning|to clean}, but I {like|love} {making|to make} breakfast."],"hate／like 後面接 V-ing 或 to V 都可以；but 前面要有逗號。","I hate cleaning, but I like making breakfast.")
   ]
 });
