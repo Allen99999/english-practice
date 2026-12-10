@@ -3,7 +3,7 @@
    每份考卷是一個 hidden＋fixed 的題庫（student 標記是誰的），整回照順序作答、做完才公布分數與對錯（blind）。
    選項順序照紙本考卷（fixedOrder），不自動平衡。新考卷：寫一個 studentPaper(...)，再把 id 加到該學生的清單 */
 /* Ayden 用綜合卷 c1～c3（文法為主、發音為輔）；純文法卷 g1～g3 和純發音卷 m1～m3 的程式保留但不列在清單上 */
-const STUDENT_ZONE = { Ayden: ["ayden-c1", "ayden-c2", "ayden-c3", "ayden-s1"], Yuri: ["yuri-m1", "yuri-m2", "yuri-m3", "yuri-m4", "yuri-m5"], Jovi: ["jovi-m1", "jovi-m2", "jovi-n1", "jovi-a1", "jovi-b1", "jovi-c1"], Wei: ["wei-m1"] };
+const STUDENT_ZONE = { Ayden: ["ayden-c1", "ayden-c2", "ayden-c3", "ayden-s1"], Yuri: ["yuri-m1", "yuri-m2", "yuri-m3", "yuri-m4", "yuri-m5"], Jovi: ["jovi-m1", "jovi-m2", "jovi-n1", "jovi-a1", "jovi-b1", "jovi-c1", "jovi-c2"], Wei: ["wei-m1"] };
 const zoneName = who => Object.keys(STUDENT_ZONE).find(n => n.toLowerCase() === String(who || "").trim().toLowerCase()) || null;
 /* full：拼字題不給頭尾提示字母，要寫出完整的字 */
 const SPF = (id, tag, stem, ans, exp) => ({ id, type: "spell", full: true, label: "填寫單字", tag, stem, ans, hint: "", exp });
@@ -16,6 +16,8 @@ const WORDLISTS = {
   B: "baby|babysitter|back|backward|backwards|bad|badminton|bag|bake|bakery|balcony|ball|balloon|bamboo|banana|band|bank|banker|bar|barbecue = Bar-B-Q|barber|bark|base|baseball|basement|basic|basis|basket|basketball|bat|bath|bathe|bathroom|battle|be|beach|bead|bean|bear|beard|beat|beautiful|beauty|because|become|bed|bedroom|bee|beef|beep|beer|beetle|before|beg|begin|beginner|beginning|behave|behind|belief|believable|believe|bell|belong|below|belt|bench|bend|beside|besides|best|bet|better|between|beyond|bicycle = bike|big|bill|bind|biology|bird|birth|birthday|bit|bite|bitter|black|blackboard|blame|blank|blanket|blind|block|blood|bloody|blouse|blow|blue|board|boat|body|boil|bomb|bone|bony|book|bookcase|boring|born|borrow|boss|both|bother|bottle|bottom|bow|bowl|bowling|box|boy|brain|branch|brand|brave|bread|break|breakfast|brick|bridge|brief|bright|bring|Britain|British|broad|broadcast|brother|brown|brunch|brush|bucket = pail|buffet|bug|build|building|bun|bundle|burger|burn|burst|bus|business|businessman|busy|but|butter|butterfly|button|buy|by"   // B 範圍（baby – by）160 字，課本 p.25–40
   ,
   C: "cabbage|cabinet|cable|cafe|cafeteria|cage|cake|calendar|call|calm|camel|camera|camp|campus|can|Canada|Canadian|cancel|cancer|candle|candy|cannot|can't|cap|captain|car|card|care|career|careful|careless|carpet|carrot|carry|cart|cartoon|case|cash|cassette|castle|cat|catch|cause|cave|CD = compact disk|ceiling|celebrate|cell|cent|center = centre|centimeter = centimetre|central|century|cereal|certain|certainly|chair|chairman|chalk|chance|change|channel|chapter|character|charge|chart|chase|cheap|cheat|check|cheer|cheese|chemical|chess|chick|chicken|chief|child|childhood|childish|childlike|chin|Chinese|chocolate|choice|choose|chopstick|Christmas = Xmas|chubby|church|circle|citizen|city|claim|clap|class|classic|classical|classmate|claw|clay|clean|cleaner|clear|clerk|clever|climate|climb|clock|close"   // C 範圍前半（cabbage – close）110 字，課本 p.41–50
+  ,
+  C2: "closet|cloth|clothe|clothes|clothing|cloudy|clown|club|coach|coal|coast|coat|cock|cockroach = roach|cocoa|coffee|coin|Coke|cold|collect|collection|college|color = colour|colorful = colourful|comb|come|comfortable|comic|command|comment|common|company|compare|complain|complete|completion|computer|concern|confident|confirm|conflict|Confucius|confuse|congratulation|consider|contact|contain|continue|contract|control|controller|convenient|conversation|cook|cooker|cookie = cooky|cool|copy|corn|corner|correct|cost|costly|cotton|couch|cough|could|couldn't|count|country|countryside|county|couple|courage|course|court|cousin|cover|cow|cowboy|crab|crane|crayon|crazy|cream|create|crime|crisis|crop|cross|crow|crowd|crowded|cruel|cry|culture|cup|cure|curious|current|curtain|curve|custom|customer|cut|cute"   // C 範圍後半（closet – cute）106 字，課本 p.51–59
 };
 const wordListOf = name => (WORDLISTS[name] || "").split("|").flatMap(x => x.split(" = ")).map(w => w.trim()).filter(Boolean);
 /* 聽力題（學生專區用，不需要圖）：script 是要念的句子，opts 是文字選項。plabel = 畫面上的作答說明 */
@@ -1433,5 +1435,56 @@ studentPaper({
   T("q28","w4","在她搬到台北之後，她幾乎每個週末都去爬山。",["After she moved to Taipei, she {went|goes} hiking almost every weekend."],"After ＋ 主詞 ＋ 過去式…；go hiking 去爬山。","After she moved to Taipei, she went hiking almost every weekend."),
   T("q29","w4","我想要成為一個可以幫助很多人的醫生。",["I want to {be|become} a doctor {who|that} can help {many|a lot of} people."],"want to be ＋ 職業；用 who 說明這個人做什麼。","I want to be a doctor who can help many people."),
   T("q30","w4","我討厭打掃，但是我喜歡做早餐。",["I hate {cleaning|to clean}, but I {like|love} {making|to make} breakfast."],"hate／like 後面接 V-ing 或 to V 都可以；but 前面要有逗號。","I hate cleaning, but I like making breakfast.")
+  ]
+});
+/* ---- Jovi：C 範圍後半（closet – cute）單字考・基礎（共 32 題、15 分鐘） ----
+   課本 p.51–59（Track 0416–0521）106 字。格式和 jovi-c1 一樣：拼字只留 2 題，詞形變化是選擇題並各給一個提示。 */
+studentPaper({
+  id: "jovi-c2", student: "Jovi", minutes: 15, vocab: "C2", balance: true, hints: true,
+  title: "C 範圍（後半）單字考・基礎",
+  range: "Vocabulary Quiz C 範圍後半（closet – cute）・基礎 ★☆",
+  added: "2026-12-10",
+  note: "",
+  tags: {
+    d1: "一、中翻英選擇", d2: "二、英翻中選擇", d3: "三、配對", d4: "四、情境選擇",
+    d5: "五、詞形變化", d6: "六、是非題", d7: "七、補字母拼字", d8: "八、短文克漏字"
+  },
+  items: [
+  M("q1","d1","蟑螂",["cockroach","crab","crane","crow"],0,"","cockroach 蟑螂（也可以說 roach）；crab 螃蟹、crane 鶴、crow 烏鴉。"),
+  M("q2","d1","窗簾",["curtain","couch","closet","cotton"],0,"","curtain 窗簾；couch 長沙發、closet 衣櫃、cotton 棉花。"),
+  M("q3","d1","表（堂）兄弟姊妹",["cousin","couple","customer","clown"],0,"","cousin 表（堂）兄弟姊妹；couple 一對、customer 顧客、clown 小丑。"),
+  M("q4","d1","蠟筆",["crayon","comb","coal","coin"],0,"","crayon 蠟筆；comb 梳子、coal 煤炭、coin 錢幣。"),
+  M("q5","d1","鄉村；鄉下",["countryside","college","company","corner"],0,"","countryside 鄉村（country 鄉下＋side）；college 大學、company 公司、corner 角落。"),
+  M("q6","d2","crowded",["擁擠的","舒適的","殘忍的","好奇的"],0,"","crowded 擁擠的（crowd 人群＋-ed）；舒適的 comfortable、殘忍的 cruel、好奇的 curious。"),
+  M("q7","d2","complain",["抱怨","比較","確認","繼續"],0,"","complain 抱怨；比較 compare、確認 confirm、繼續 continue。"),
+  M("q8","d2","convenient",["方便的","正確的","昂貴的","共同的"],0,"","convenient 方便的；正確的 correct、昂貴的 costly、共同的 common。"),
+  M("q9","d2","courage",["勇氣","文化","習俗","危機"],0,"","courage 勇氣；文化 culture、習俗 custom、危機 crisis。"),
+  M("q10","d3","coat",["外套","衣櫃","小丑","煤炭","海岸"],0,"","coat 外套；（動物的）皮毛。"),
+  M("q11","d3","closet",["外套","衣櫃","小丑","煤炭","海岸"],1,"","closet 衣櫃。"),
+  M("q12","d3","clown",["外套","衣櫃","小丑","煤炭","海岸"],2,"","clown 小丑。"),
+  M("q13","d3","coal",["外套","衣櫃","小丑","煤炭","海岸"],3,"","coal 煤；煤塊；木炭。"),
+  M("q14","d3","coast",["外套","衣櫃","小丑","煤炭","海岸"],4,"","coast 海岸。"),
+  M("q15","d4","Don't ___ the road until the light turns green.",["cross","crow","crop","cry"],0,"","cross the road 穿越馬路：等燈變綠再過馬路。"),
+  M("q16","d4","He has been ___ for two weeks. He should see a doctor.",["coughing","cooking","copying","counting"],0,"","cough 咳嗽：他已經咳兩個禮拜了。"),
+  M("q17","d4","My mother ___ dinner for us every night.",["cooks","costs","covers","collects"],0,"","cook 煮飯；主詞 My mother 是第三人稱單數，動詞加 s。"),
+  M("q18","d4","I can't ___ the stars. There are too many.",["count","cover","create","cure"],0,"","count 數、計算：星星太多了數不完。"),
+  M("q19","d4","Would you like a ___ of coffee?",["cup","cow","crab","coin"],0,"","a cup of coffee 一杯咖啡。"),
+  M("q20","d4","The whole village was ___ by snow last winter.",["covered","crossed","created","completed"],0,"","be covered by… 被…覆蓋：整個村莊都被白雪覆蓋了。"),
+  M("q21","d5","The dress is a bit too ___ (color).",["colorful","colors","coloring","colored"],0,"color ＋ -ful ＝ 充滿……的","colorful 色彩豐富的（color 顏色＋-ful）：這件洋裝顏色有點太多了。"),
+  M("q22","d5","A person who buys things in a store is a ___ (custom).",["customer","custom","customs","customed"],0,"custom ＋ -er ＝ 做這件事的人","customer 顧客；custom 是「習俗、習慣」，意思不一樣。"),
+  M("q23","d5","He ___ (cry) when he heard the sad story.",["cried","cries","crying","cry"],0,"子音＋y 的過去式：去 y 加 ied","heard 是過去式，所以 cry → cried（子音＋y，去 y 加 ied）。"),
+  TF("q24","d6","A cookie is something you can eat.",true,"對：cookie 是甜餅乾，可以吃。"),
+  TF("q25","d6","A cowboy works in an office all day.",false,"錯：cowboy 是牛仔、牧牛人，在農場或野外工作，不是在辦公室。"),
+  TF("q26","d6","If a train is crowded, there are many people on it.",true,"對：crowded 擁擠的，表示車上人很多。"),
+  SPF("q27","d7","電腦（n.）　c o m p _ t _ r　→ ___","computer","computer 電腦：com-pu-ter，中間是 u。"),
+  SPF("q28","d7","咖啡（n.）　c o f _ _ e　→ ___","coffee","coffee 咖啡：兩個 f、兩個 e。"),
+  G("q29g","d8","cloze","A Day Out",[
+    "Last Sunday, my family went to a small town near the [[29]]. It was a little [[30]], so I put on my coat. My little sister drew a picture with her [[31]]. On the way home, we bought some hot [[32]] at a store. It was a wonderful day."
+  ],null,[
+    B("q29",29,["coast","college","corner","county"],0,"","near the coast 靠近海岸。"),
+    B("q30",30,["cold","crowded","curious","cruel"],0,"","天氣有點冷（cold），所以才穿上外套。"),
+    B("q31",31,["crayons","coins","combs","cups"],0,"","draw a picture with crayons 用蠟筆畫畫。"),
+    B("q32",32,["cocoa","cotton","coal","corn"],0,"","hot cocoa 熱可可。")
+  ])
   ]
 });
