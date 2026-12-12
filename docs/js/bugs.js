@@ -7,7 +7,7 @@ const BUG_ST = {
 };
 const BUG_CAT = { code: "程式錯誤", content: "題目內容", misuse: "操作誤會", idea: "功能建議", invalid: "無效" };
 const BUG_SEV = { high: "嚴重", medium: "中", low: "輕微" };
-const BUG_ERR = { "too short": "請多寫幾個字說明發生了什麼", "bug-limit": "今天已經回報 5 則了，明天再來", busy: "現在回報的人太多，請稍後再試", "bad image": "圖片格式不支援，請換一張" };
+const BUG_ERR = { "too short": "請再補充一些說明", "bug-limit": "每天最多可送出 5 則，請明天再試", busy: "目前送出的人數較多，請稍後再試", "bad image": "不支援這個圖片格式，請改用其他圖片" };
 store.bugs = store.bugs || {};          // 名字 → 我的回報（從後端取回）
 const BUG_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5.5h14a1.5 1.5 0 0 1 1.5 1.5v9a1.5 1.5 0 0 1-1.5 1.5h-7.5L7 21v-3.5H5A1.5 1.5 0 0 1 3.5 16V7A1.5 1.5 0 0 1 5 5.5z"/><path d="M12 9v3.2M12 14.6v.1"/></svg>';
 
@@ -35,7 +35,7 @@ function bugDiag() {
     ua: navigator.userAgent, screen: `${screen.width}x${screen.height}@${devicePixelRatio}`, viewport: `${innerWidth}x${innerHeight}`, ver: v, lowPerf: document.documentElement.classList.contains("low-perf"),
     view: ctx.from || view, quiz: ctx.from === "quiz" && S ? { title: S.title, banks: S.banks, mock: S.mock, blind: S.blind, idx: S.idx, total: S.qs.length } : null,
     question: ctx.i != null ? bugQuestion(ctx.att, ctx.i) : null, attempt: ctx.att ? { id: ctx.att.id, title: ctx.att.title, score: ctx.att.score, total: ctx.att.total } : null,
-    errors: bugErrs.slice(-10), online: navigator.onLine, time: new Date().toString()
+    kind: bugKind === "idea" && !(bugCtx && bugCtx.from === "quiz") ? "學生選擇：提出建議" : "學生選擇：回報問題", errors: bugErrs.slice(-10), online: navigator.onLine, time: new Date().toString()
   };
 }
 
@@ -43,25 +43,30 @@ function bugDiag() {
 let bugImgs = [];   // [{ data(base64), mime, url }]
 let bugWho = "";
 function bugOwner() { const n = Object.keys(store.codes || {}); return n.includes(bugWho) ? bugWho : n.includes(store.who) ? store.who : n[0] || ""; }
+let bugKind = "bug";   // bug＝回報問題、idea＝提出建議
+const BUG_KIND = {
+  bug: { label: "請描述遇到的問題", help: "說明當時的畫面、操作步驟，以及原本預期的結果。", ph: "例：第 3 題選 B 後顯示正確答案為 C，但 B 應該也正確。&#10;例：按下「朗讀全文」後沒有聲音。", send: "送出回報" },
+  idea: { label: "請描述你的建議", help: "希望新增或改善的功能、題型或使用方式，並說明原因。", ph: "例：希望單字本可以依字母或加入時間排序。&#10;例：希望聽力練習可以調整播放速度。", send: "送出建議" }
+};
 function bugsHTML() {
-  const who = bugOwner(), names = Object.keys(store.codes || {});
-  const ctx = bugCtx && bugCtx.i != null ? `<div class="bug-ctx">${I.flag}<span>回報的是：${esc(bugCtx.att ? bugCtx.att.title : S ? S.title : "")}・第 ${bugCtx.i + 1} 題</span><button class="btn ghost sm" data-act="bug-ctx-clear">不是這題</button></div>` : "";
-  let h = `<section class="view"><div><div class="eyebrow">Report a problem</div><h1 class="large-title">回報問題</h1>
-  <p class="subtitle">網站哪裡怪怪的、題目答案好像錯了，都可以告訴我們。確認是真的問題、修好之後，會送你獎勵！</p></div>`;
-  if (!names.length) return h + `<div class="glass card empty"><b>先做一份練習</b>回報問題要先有名字和個人代碼：到「練習」輸入名字、做完一份練習就會自動產生。</div></section>`;
+  const who = bugOwner(), names = Object.keys(store.codes || {}), K = BUG_KIND[bugKind];
+  const ctx = bugCtx && bugCtx.i != null ? `<div class="bug-ctx">${I.flag}<span>回報題目：${esc(bugCtx.att ? bugCtx.att.title : S ? S.title : "")}・第 ${bugCtx.i + 1} 題</span><button class="btn ghost sm" data-act="bug-ctx-clear">取消指定</button></div>` : "";
+  let h = `<section class="view"><div><div class="eyebrow">Feedback</div><h1 class="large-title">問題回報與建議</h1>
+  <p class="subtitle">發現功能異常、題目或解答有誤，或有改善網站的想法，都歡迎在此提出。問題經確認並修正後，回報者將獲得經驗值獎勵。</p></div>`;
+  if (!names.length) return h + `<div class="glass card empty"><b>請先完成一次練習</b>回報需要名字與個人代碼：請到「練習」輸入名字並完成一份練習，系統會自動建立代碼。</div></section>`;
   h += `<div class="glass card bug-form">
-    ${names.length > 1 ? `<div class="row" style="gap:6px;flex-wrap:wrap"><span class="muted" style="font-size:13.5px">回報人</span>${names.map(n => `<button class="chip" data-act="bug-who" data-n="${esc(n)}" aria-pressed="${n === who}">${esc(n)}</button>`).join("")}</div>` : `<div class="muted" style="font-size:13.5px">回報人：<b>${esc(who)}</b></div>`}
-    ${ctx}
-    <label class="bug-lab" for="bug-text">發生了什麼事？你本來想做什麼？</label>
-    <textarea id="bug-text" class="field" maxlength="2000" placeholder="例如：第 3 題我選 B，可是答案說 C，我覺得 B 也對。&#10;例如：按「朗讀全文」沒有聲音。">${esc(store.bugDraft || "")}</textarea>
+    <div class="bug-top"><div class="seg" role="group" aria-label="類型"><button data-act="bug-kind" data-k="bug" aria-pressed="${bugKind === "bug"}">回報問題</button><button data-act="bug-kind" data-k="idea" aria-pressed="${bugKind === "idea"}">提出建議</button></div>
+    ${names.length > 1 ? `<div class="row" style="gap:6px;flex-wrap:wrap;align-items:center"><span class="muted" style="font-size:13.5px">回報人</span>${names.map(n => `<button class="chip" data-act="bug-who" data-n="${esc(n)}" aria-pressed="${n === who}">${esc(n)}</button>`).join("")}</div>` : `<div class="muted" style="font-size:13.5px">回報人：<b>${esc(who)}</b></div>`}</div>
+    ${bugKind === "bug" ? ctx : ""}
+    <div><label class="bug-lab" for="bug-text">${K.label}</label><p class="muted bug-help">${K.help}</p></div>
+    <textarea id="bug-text" class="field" maxlength="2000" placeholder="${K.ph}">${esc(store.bugDraft || "")}</textarea>
     <div class="bug-imgs">${bugImgs.map((m, k) => `<div class="bug-thumb"><img src="${m.url}" alt="附圖 ${k + 1}"><button class="icon-btn" data-act="bug-img-del" data-k="${k}" aria-label="移除這張圖">${I.x}</button></div>`).join("")}
-      ${bugImgs.length < 3 ? `<label class="bug-add" tabindex="0"><input id="bug-file" type="file" accept="image/*" multiple hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg><span>附截圖（最多 3 張）</span></label>` : ""}</div>
-    <p class="muted" style="font-size:12.5px;margin:0">送出時會一起附上你的裝置、瀏覽器和當時的畫面資訊，幫助我們找出問題。</p>
-    <div class="row" style="justify-content:flex-end"><button class="btn primary" data-act="bug-send">${BUG_ICON}送出回報</button></div></div>`;
+      ${bugImgs.length < 3 ? `<label class="bug-add" tabindex="0"><input id="bug-file" type="file" accept="image/*" multiple hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg><span>附加截圖</span></label>` : ""}</div>
+    <div class="bug-foot"><p class="muted">最多可附 3 張截圖。送出時會一併附上裝置、瀏覽器與當下畫面的資訊，以便排查問題。</p><button class="btn primary" data-act="bug-send">${BUG_ICON}${K.send}</button></div></div>`;
   const list = store.bugs[who] || [];
-  h += `<div class="section-h"><h2>我的回報</h2><button class="btn ghost sm" data-act="bug-refresh">重新整理</button></div>`;
+  h += `<div class="section-h"><h2>我的回報與建議</h2><button class="btn ghost sm" data-act="bug-refresh">重新整理</button></div>`;
   h += list.length ? `<div class="bug-list">${list.map(b => bugRowHTML(b)).join("")}</div>`
-    : `<div class="glass card empty"><b>還沒有回報</b>送出的回報和處理進度會出現在這裡。</div>`;
+    : `<div class="glass card empty"><b>尚無紀錄</b>送出的回報與建議，以及處理進度，會顯示在這裡。</div>`;
   return h + `</section>`;
 }
 function bugTag(st, teacher) { const s = BUG_ST[st] || BUG_ST["已收到"]; return `<span class="tag bug-st ${s[1]}">${esc(teacher ? st || "已收到" : s[0])}</span>`; }
@@ -105,10 +110,10 @@ async function bugSubmit(who, text, imgs) {
 }
 async function bugSendUI(btn, who, imgs, done) {
   const text = (($("#bug-text") || {}).value || "").trim();
-  if (text.length < 4) { toast("請多寫幾個字說明發生了什麼"); return; }
+  if (text.length < 4) { toast("請再補充一些說明"); return; }
   if (!SYNC_ON) { toast("目前沒有連線到老師的系統"); return; }
   const label = btn.innerHTML; btn.disabled = true; btn.textContent = "送出中…";
-  try { await bugSubmit(who, text, imgs); done(); toast("謝謝你！回報已送出"); }
+  try { await bugSubmit(who, text, imgs); done(); toast("已送出，感謝你的回饋"); }
   catch (e) { toast(e.server ? (BUG_ERR[e.message] || CODE_ERR[e.message] || "送出失敗：" + e.message) : "連不上網路，請稍後再試"); btn.disabled = false; btn.innerHTML = label; }
 }
 function bugSend(btn) { bugSendUI(btn, bugOwner(), bugImgs, () => { store.bugDraft = ""; bugImgs = []; bugCtx = null; save(); rerenderKeep(); }); }
@@ -136,10 +141,10 @@ function bugThanks(list) {
   if (document.querySelector(".scrim,.cm-scrim") || view === "quiz") { setTimeout(() => bugThanks(list), 4000); return; }
   const xp = list.reduce((s, b) => s + (Number(b.xp) || 0), 0), one = list.length === 1;
   sheet(`<div class="bug-thanks"><div class="q-gain"><b class="tnum">+${xp}</b><span>XP</span></div><div>
-    <h3 style="margin:0 0 6px">謝謝你，${esc(list[0].who)}！</h3>
-    <p class="muted" style="margin:0 0 10px">${one ? "你回報的問題已經修好了：" : `你回報的 ${list.length} 個問題都修好了：`}</p>
+    <h3 style="margin:0 0 6px">感謝你的回報，${esc(list[0].who)}</h3>
+    <p class="muted" style="margin:0 0 10px">${one ? "你回報的問題已修正完成：" : `你回報的 ${list.length} 個問題已修正完成：`}</p>
     <ul class="bug-thx-list">${list.map(b => `<li>${BUG_ICON}<span>${esc(b.text.length > 60 ? b.text.slice(0, 60) + "…" : b.text)}</span></li>`).join("")}</ul>
-    <p class="muted" style="font-size:13px;margin:10px 0 0">因為有你，大家用起來更順了。</p></div></div>
+    <p class="muted" style="font-size:13px;margin:10px 0 0">感謝你協助改善網站品質。</p></div></div>
     <div class="row" style="justify-content:flex-end;margin-top:14px"><button class="btn primary" data-act="bug-thanks-ok">知道了</button></div>`);
   const byWho = {}; list.forEach(b => (byWho[b.who] = byWho[b.who] || []).push(b.id));
   Object.entries(byWho).forEach(([who, ids]) => {
@@ -197,6 +202,7 @@ document.addEventListener("click", async e => {
   const b = e.target.closest("[data-act]"); if (!b) return;
   const a = b.dataset.act, card = b.closest("[data-bug]"), id = card && card.dataset.bug;
   if (a === "bug-send") bugSend(b);
+  else if (a === "bug-kind") { bugKeepDraft(); bugKind = b.dataset.k; rerenderKeep(); }
   else if (a === "bug-who") { bugWho = b.dataset.n; rerenderKeep(); }
   else if (a === "bug-img-del") { bugImgs.splice(Number(b.dataset.k), 1); rerenderKeep(); }
   else if (a === "bug-ctx-clear") { bugCtx = null; rerenderKeep(); }
@@ -241,11 +247,11 @@ function findAttAny(id) { return typeof findAtt === "function" ? findAtt(id) : s
 /* ---------- 作答中：彈出式回報（不離開考卷） ---------- */
 function bugSheet() {
   const who = (S && S.who && store.codes[S.who]) ? S.who : bugOwner();
-  if (!who) { toast("交卷後才能回報（還沒有個人代碼）"); return; }
+  if (!who) { toast("尚未建立個人代碼，請交卷後再回報"); return; }
   bugWho = who;
-  sheet(`<h3>回報這題的問題</h3><p class="muted" style="margin:0 0 10px">第 ${S.idx + 1} 題・${esc(S.title || "")}。寫下哪裡怪怪的，送出後可以繼續作答。</p>
-  <textarea id="bug-text" class="field" maxlength="2000" placeholder="例如：我覺得答案應該是 B，因為……"></textarea>
-  <p class="muted" style="font-size:12.5px;margin:8px 0 0">要附截圖的話，交卷後到底部選單「回報問題」。</p>
+  sheet(`<h3>回報本題問題</h3><p class="muted" style="margin:0 0 10px">第 ${S.idx + 1} 題・${esc(S.title || "")}。送出後可以繼續作答。</p>
+  <textarea id="bug-text" class="field" maxlength="2000" placeholder="例：正確答案應為 B，因為……"></textarea>
+  <p class="muted" style="font-size:12.5px;margin:8px 0 0">如需附加截圖，請於交卷後到「回報問題」頁面提出。</p>
   <div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn" data-act="close-sheet">取消</button><button class="btn primary" data-act="bug-sheet-send">送出</button></div>`);
   setTimeout(() => { const t = $("#bug-text"); if (t) t.focus(); }, 50);
 }
