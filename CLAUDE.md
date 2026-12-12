@@ -333,9 +333,10 @@ gh api -X POST "repos/<帳號>/english-practice/pages" -f "source[branch]=main" 
   - app.js 的第一次 render 改成等 DOMContentLoaded（所有模組都載入後），新模組的函式才用得到。
   - 3D 角色（Meshy image_to_3d）評估過：每個模型 30～38 點、24 套造型約 900 點，檔案也大，所以維持 2D。
 - **美術（2026-12-13 開始，由「美術」session 負責）**：原型頁在 `docs/lab/`（`index.html` 入口，noindex，不影響正式網站）。
-  - App 圖示：方案比較頁 `lab/icons.html`（A 字＋山峰，黑白＋金色；四個方案等 Allen 選）。目前只做 apple-touch-icon＋各尺寸 favicon，**Allen 決定先不做 web app manifest／service worker**。
+  - App 圖示：第一版 `lab/icons.html`（A 字＋山峰）**已退件**。Allen 要求改用 Life Dashboard 的設計語彙（`~/Life Dashboard/web/icon-1024.png`、`design/icons/`：黑色吉祥物 Pip、深色底＋彩色聚光燈、貼紙白邊、彩色碎片），而且要有可愛吉祥物。只做 apple-touch-icon＋各尺寸 favicon，**Allen 決定先不做 web app manifest／service worker**。
+  - 角色方向整理 `lab/characters.html`（2026-12-13）：Pip 家族、Italian Brainrot（12/7 美國判決後的狀況）、自創 brainrot、奶龍／奶蛙、迷因、公共領域角色的可行性與延伸角色。
   - 角色系統可行性：原型 A `lab/avatar-svg.html`（SVG 分層紙娃娃，繪圖程式 `avatar-svg.js`＋`avatar-svg.css`：`avatarSVG(cfg, {bust})`、`avPlay(el, "correct"|"wrong"|"level"|"wave")`，表情用 data-expr 切換，動作只動 transform／opacity、待機約 40 秒就停）；
-    原型 B `lab/avatar-3d.html`（three.js 從 unpkg 載入、積木風、只在播動作或拖曳時渲染，靜止 2 秒停止；可截成 2D 頭像給其他頁用）。兩個原型共用 `AV_PRESETS` 設定。Allen 決定先和現有手繪名片**並存**，還沒決定採用哪一個。
+    原型 B `lab/avatar-3d.html`（three.js 從 unpkg 載入、積木風、只在播動作或拖曳時渲染，靜止 2 秒停止；可截成 2D 頭像給其他頁用）。兩個原型共用 `AV_PRESETS` 設定。**2026-12-13 Allen 定案採用 A（SVG 紙娃娃）**，B 只留作參考；和現有手繪名片的關係（取代或並存）還沒決定。
   - **物品目錄 `docs/js/catalog.js`**：角色、造型、場景、稱號（status live）＋紙娃娃零件（status lab），每項有 id（kind.key，上線後不可改）、圖檔、稀有度、`now`（現況規則）、`suggest`（建議價格／等級）。
     經濟系統只讀這份目錄；**現行規則仍以 card.js 為準**（目錄的場景 streak 要和 SCENES 的 need 一致）。目前還沒有放進 index.html（沒有程式用到），之後接上時記得加進 `build_tts_jobs.mjs` 的排除清單。
 - **功能介紹影片**：製作工具和完整風格規範在 `video-tools/README.md`（本機資料夾，不上傳 GitHub）。做新影片前先讀它。
