@@ -101,6 +101,12 @@ gh api -X POST "repos/<帳號>/english-practice/pages" -f "source[branch]=main" 
   - part 1、4 的圖：`docs/img/listen/<題庫>-<題號>.png`，依 `pic` 欄位的英文描述用 Higgsfield 畫（Seedream 5.0 Flash，0.5 點／張，黑白線稿、圖中不能有字；
     part 4 是三格橫排，網站會自動標 A/B/C）。避免畫小孩游泳、泳衣（會被判成不當內容）。畫好後壓縮（寬 1200、48 色 PNG）。
   - 正式考模擬卷的題目不可以抄官方或出版社的真題（網站是公開的）；官方真題請學生到 GEPT i學網。**官方學習指引、評分範例裡的例題也一樣不能照抄或只換幾個字**（2026-11 已清掉中級寫作 2 題、口說 7 題這種情況）。
+    - **這條只管英檢（GEPT）和托福。** GEPT 由 LTTC 辦、TOEFL 由 ETS 辦，都是民間測驗，真題有著作權，一律全原創。
+    - **國中會考、高中學測例外，可以直接收錄官方試題**（2026-12-12 加入）：這兩者是依法令舉行的考試，依著作權法第 9 條第 1 項第 5 款「依法令舉行之各類考試試題及其備用試題」不得為著作權之標的，所以試題本身可以合法重製。收錄時一律遵守：
+      1. 只從官方網站取得（會考 cap.rcpet.edu.tw、學測 ceec.edu.tw），不用補習班或題庫網站的版本。
+      2. 資料層要有欄位區分「官方試題」與「AI 原創題」，網站上要標示年份與出處（例如「114 年國中教育會考・官方試題」）。
+      3. **閱讀測驗若引用雜誌／新聞原文，該原文的著作權仍屬原作者**，不因為被放進考題而消滅。整篇引用的選文要記下原始出處；有疑慮就不收那一題組。
+      4. 聽力音檔與插圖可能另有權利人，同上原則處理。
   - 官方規格（LTTC）：聽力 30 題（看圖辨義 5、問答 10、簡短對話 10、短文聽解 5，約 20 分鐘）、閱讀 30 題（詞彙 10、段落填空 8、閱讀理解 12，35 分鐘），各滿分 120（量尺分數）；
     通過＝兩科總和 160 以上且任一科不低於 72。結果頁的「英檢初試成績（估算）」用答對率 × 120 估算（scoring.js 的 `geptLRHTML`）。
     看圖辨義：一張圖，題目與三個選項都用聽的；短文聽解：聽公告或短文，從三張圖選一張（官方範例偏生活應用：行程、廣播、地點）。2026-10-24 兩部分練習題各擴充到 25 題。
@@ -233,6 +239,15 @@ gh api -X POST "repos/<帳號>/english-practice/pages" -f "source[branch]=main" 
   - 畫面：估分卡（四面向＋封頂規則）、一句診斷、任務檢核、原文標註＋錯誤清單、語域檢查、替換字、錯誤日誌與分數趨勢、5 分鐘限時重寫、C1／C2 範文。
     隨機組卷只計時；正式模擬卷（`S.mock`）每題限時 7 分鐘、時間到自動送出。AI 分數就是這題的分數，老師在待批改改分會覆蓋。
   - Email 題 `EM(..., 收件人, 主旨, C1範文, C2範文, 解析)`。隨機組卷的題數可以選「1 題」（適合專練寫作、口說）。
+- **AI 出題／生圖端點 `aigen`（2026-12-12 加入）**：後端 `apps-script/AiGen.gs`，`Code.gs` 只多一行路由。**網站前端不呼叫這支**，是給本機出題工具（`tools/`）用的，所以前端一樣沒有任何金鑰。
+  - 用途：量產題庫（國中會考、高中學測）時呼叫 Vertex 出題與生插圖。`body.sub` = `text`（出題）或 `image`（生圖）。
+  - 授權與計費：和 `Ai.gs` 同一個模式，用部署者帳號的 `ScriptApp.getOAuthToken()` 呼叫 Vertex，費用記在 `Secrets.gs` 的 `VERTEX_PROJECT`。沒有任何金鑰寫在程式裡。
+  - 防濫用：**只收老師代碼**（沒帶代碼回 `wrong teacher code`）；模型白名單（不在清單內回 `model not allowed`）；每小時最多 120 次（超過回 `busy`，計數存 CacheService，與其他端點的額度分開算）。
+  - 模型白名單：文字 `gemini-3.1-pro-preview`／`gemini-2.5-pro`／`gemini-3.5-flash`／`gemini-2.5-flash`；生圖 `gemini-3.1-flash-lite-image`／`gemini-3.1-flash-image`／`gemini-2.5-flash-image`／`gemini-3-pro-image`。**Vertex 清單裡沒有 Imagen。**
+  - 回傳 `usageMetadata`（實際 token 數），用來算真實成本，不要再用價目表推估。實測：3.1 Pro 出一題約 US$0.0116；flash-lite-image 一張圖 1,120 個圖像 token、約 US$0.034、3～6 秒。
+  - 頂層只放字面常數，不要引用別的 .gs 檔的常數（檔案載入順序不一定），和 `AiGeptISpeak.gs` 同一條規則。
+  - **`.claspignore` 是白名單**：新增 .gs 檔一定要加一行 `!檔名.gs`，否則 `clasp push` 不會推上去，部署出來的版本會少檔案（2026-12-12 的 @28 就是這樣漏掉 AiGen.gs，補白名單後重新部署成 @29）。
+  - 部署後請逐一確認既有端點沒壞：ping、list、drive、audio、unknown（GET／POST）、submit、whois、myaudio、audio 上傳、aigrade（email／bad kind）、gept-speak、toefl-speak、gepti-speak、myreviews，共 16 項，部署前後各跑一次比對回應是否逐字相同（這些請求都不寫入資料）。
 - **開場動畫、角色名片、每日任務、Dashboard（2026-10-22 加入）**：加入名片前的版本保留在 git tag `v-before-namecard`／分支 `backup-before-namecard`，要退回就把 docs 換回那一版。
   - 開場動畫 `docs/js/intro.js`（index.html 的 `#intro` 後面同步載入）：景深字雨（遠、中、近三層字母落過畫面，不在底部堆積）＋Apex English 逐字落定（這段 Allen 喜歡，不要改），約 2.2 秒，點一下跳過；
     等 app.js 的 `apex-ready` 事件才收起；CSS 有 3.6 秒保險自動消失；減少動態效果時只淡入品牌字。網址加 `?nointro` 不播。`docs/intro-lab.html` 是當初 A／B／C 三種版本的比較頁（Allen 選 C）。
