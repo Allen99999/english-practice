@@ -332,6 +332,12 @@ gh api -X POST "repos/<帳號>/english-practice/pages" -f "source[branch]=main" 
   - 紀錄頁選了某位學生時，上方是個人 Dashboard（名片、等級環、練習次數、答對率、Combo、時間、連續天數與場景解鎖進度、近 14 天、近 12 次成績）。
   - app.js 的第一次 render 改成等 DOMContentLoaded（所有模組都載入後），新模組的函式才用得到。
   - 3D 角色（Meshy image_to_3d）評估過：每個模型 30～38 點、24 套造型約 900 點，檔案也大，所以維持 2D。
+- **美術（2026-12-13 開始，由「美術」session 負責）**：原型頁在 `docs/lab/`（`index.html` 入口，noindex，不影響正式網站）。
+  - App 圖示：方案比較頁 `lab/icons.html`（A 字＋山峰，黑白＋金色；四個方案等 Allen 選）。目前只做 apple-touch-icon＋各尺寸 favicon，**Allen 決定先不做 web app manifest／service worker**。
+  - 角色系統可行性：原型 A `lab/avatar-svg.html`（SVG 分層紙娃娃，繪圖程式 `avatar-svg.js`＋`avatar-svg.css`：`avatarSVG(cfg, {bust})`、`avPlay(el, "correct"|"wrong"|"level"|"wave")`，表情用 data-expr 切換，動作只動 transform／opacity、待機約 40 秒就停）；
+    原型 B `lab/avatar-3d.html`（three.js 從 unpkg 載入、積木風、只在播動作或拖曳時渲染，靜止 2 秒停止；可截成 2D 頭像給其他頁用）。兩個原型共用 `AV_PRESETS` 設定。Allen 決定先和現有手繪名片**並存**，還沒決定採用哪一個。
+  - **物品目錄 `docs/js/catalog.js`**：角色、造型、場景、稱號（status live）＋紙娃娃零件（status lab），每項有 id（kind.key，上線後不可改）、圖檔、稀有度、`now`（現況規則）、`suggest`（建議價格／等級）。
+    經濟系統只讀這份目錄；**現行規則仍以 card.js 為準**（目錄的場景 streak 要和 SCENES 的 need 一致）。目前還沒有放進 index.html（沒有程式用到），之後接上時記得加進 `build_tts_jobs.mjs` 的排除清單。
 - **功能介紹影片**：製作工具和完整風格規範在 `video-tools/README.md`（本機資料夾，不上傳 GitHub）。做新影片前先讀它。
 - **聽說讀寫進度條**（app.js 的 `skillBarsHTML`）：有正式模擬卷的題庫（托福、英檢）＋它的模擬卷算一組，依 tag 名稱開頭（Reading／閱讀、Listening／聽力…）分成聽說讀寫。
   長條＝這個學生做過的題目佔該部分總題數（同一題只算一次），顏色＝最近一次的得分率，最弱的部分標「建議加強」。

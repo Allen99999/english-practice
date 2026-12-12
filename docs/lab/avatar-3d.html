@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>原型 B｜three.js 低多邊形 3D 角色</title>
+<style>
+  :root{--bg:#e9eaee;--ink:#0b0c0e;--ink2:rgba(11,12,14,.6);--card:#fff;--line:rgba(11,12,14,.09)}
+  @media (prefers-color-scheme:dark){:root{--bg:#08080a;--ink:#f5f5f7;--ink2:rgba(245,245,247,.6);--card:#16171b;--line:rgba(255,255,255,.09)}}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"PingFang TC",sans-serif;padding:20px 14px 60px}
+  h1{font-size:24px;margin:0 0 4px} .lead{color:var(--ink2);margin:0 0 18px;font-size:14.5px;max-width:780px}
+  .wrap{display:grid;grid-template-columns:minmax(280px,420px) 1fr;gap:18px;max-width:1100px}
+  @media (max-width:760px){.wrap{grid-template-columns:minmax(0,1fr)}}
+  .card{background:var(--card);border-radius:22px;padding:16px;min-width:0}
+  #stage{width:100%;aspect-ratio:4/5;border-radius:18px;overflow:hidden;background:linear-gradient(180deg,#bfe3ff,#ffd9b8 70%,#f6a98a);touch-action:none;cursor:grab}
+  #stage canvas{display:block;width:100%;height:100%}
+  .acts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:12px}
+  button{font:inherit;border:0;border-radius:12px;padding:9px 6px;background:var(--line);color:var(--ink);cursor:pointer;font-size:14px}
+  button.on{background:var(--ink);color:var(--bg)}
+  h2{font-size:15px;margin:14px 0 8px;color:var(--ink2);font-weight:600} h2:first-child{margin-top:0}
+  .chips{display:flex;flex-wrap:wrap;gap:7px}
+  .sw{display:flex;gap:7px;flex-wrap:wrap}
+  .sw button{width:28px;height:28px;border-radius:50%;padding:0;box-shadow:inset 0 0 0 2px rgba(0,0,0,.12)}
+  .sw button.on{box-shadow:0 0 0 2px var(--card),0 0 0 4px var(--ink)}
+  .note{font-size:13px;color:var(--ink2);line-height:1.65;margin:0}
+  .shots{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}
+  .shots img{width:84px;height:84px;border-radius:50%;background:#ffd9b8;object-fit:cover}
+  #stat{font-variant-numeric:tabular-nums}
+</style>
+<script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.170.0/build/three.module.min.js"}}</script>
+</head>
+<body>
+<h1>原型 B：three.js 低多邊形 3D 角色</h1>
+<p class="lead">用方塊、球、圓柱即時組成（像玩具／積木風）。可以用手指或滑鼠拖曳轉動角色。只有動作播放時才畫畫面，靜止 2 秒後就停止渲染、不耗電；其他頁面可以用「截成 2D 小圖」的方式顯示，不用每頁都跑 3D。</p>
+
+<div class="wrap">
+  <div class="card">
+    <div id="stage"></div>
+    <div class="acts">
+      <button data-act="correct">答對</button><button data-act="wrong">答錯</button>
+      <button data-act="level">升級</button><button data-act="wave">揮手</button>
+    </div>
+    <p class="note" id="stat" style="margin-top:10px"></p>
+  </div>
+  <div class="card">
+    <h2>預設角色（和原型 A 同一份設定）</h2>
+    <div class="chips" id="presets"></div>
+    <div id="shop"></div>
+    <h2>截成 2D 小圖（給其他頁面用）</h2>
+    <p class="note">按一下把目前角色截成一張 PNG 頭像。正式上線時可以在換裝後截一次、存起來，其他頁面直接顯示圖片。</p>
+    <div class="chips" style="margin-top:8px"><button id="shot">截圖</button></div>
+    <div class="shots" id="shots"></div>
+    <h2>大小與耗電</h2>
+    <p class="note">three.js 函式庫約 675 KB（gzip 約 170 KB），第一次開要多下載這些；WebGL 在播動作時會用到 GPU，所以只建議放在名片／角色頁。</p>
+  </div>
+</div>
+
+<script src="avatar-svg.js"></script>
+<script type="module">
+import * as THREE from "three";
+const $ = id => document.getElementById(id);
+const stage = $("stage");
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.shadowMap.enabled = true;
+stage.appendChild(renderer.domElement);
+const scene = new THREE.Scene();
+const cam = new THREE.PerspectiveCamera(30, 4 / 5, 0.1, 100);
+cam.position.set(0, 1.25, 7.2); cam.lookAt(0, 1.15, 0);
+scene.add(new THREE.HemisphereLight(0xfff4e6, 0x8a7aa8, 1.5));
+const sun = new THREE.DirectionalLight(0xffffff, 2.2); sun.position.set(3, 6, 5); sun.castShadow = true;
+sun.shadow.mapSize.set(1024, 1024); Object.assign(sun.shadow.camera, { left: -2, right: 2, top: 3, bottom: -1 }); scene.add(sun);
+const rim = new THREE.DirectionalLight(0xffc8a0, 1.2); rim.position.set(-4, 3, -3); scene.add(rim);
+const ground = new THREE.Mesh(new THREE.CircleGeometry(1.4, 40), new THREE.ShadowMaterial({ opacity: 0.22 }));
+ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
+
+/* 卡通材質：三段色階 */
+const grad = new THREE.DataTexture(new Uint8Array([90, 90, 90, 255, 175, 175, 175, 255, 255, 255, 255, 255]), 3, 1);
+grad.minFilter = grad.magFilter = THREE.NearestFilter; grad.needsUpdate = true;
+const mat = c => new THREE.MeshToonMaterial({ color: new THREE.Color(c), gradientMap: grad });
+const rbox = (w, h, d) => new THREE.BoxGeometry(w, h, d, 2, 2, 2);
+function mesh(geo, color, x = 0, y = 0, z = 0) { const m = new THREE.Mesh(geo, mat(color)); m.position.set(x, y, z); m.castShadow = true; return m; }
+/* 把一個零件包在「關節」群組裡：關節位置＝旋轉中心 */
+function joint(x, y, z, ...kids) { const g = new THREE.Group(); g.position.set(x, y, z); kids.forEach(k => g.add(k)); return g; }
+
+let rig = null, cfg = Object.assign({}, AV_PRESETS[0].cfg);
+function build() {
+  if (rig) { scene.remove(rig.root); rig.root.traverse(o => { if (o.isMesh) { o.geometry.dispose(); o.material.dispose(); } }); }
+  const skin = AV_SKIN[cfg.skin] || cfg.skin, hc = cfg.hairColor, tc = cfg.topColor, bc = cfg.bottomColor;
+  const root = new THREE.Group(), fig = new THREE.Group(); root.add(fig);
+  /* 腿＋鞋 */
+  const legLen = 0.62, longPants = cfg.bottom === "jeans";
+  const leg = sx => {
+    const g = joint(sx, 0.72, 0);
+    g.add(mesh(new THREE.CylinderGeometry(0.1, 0.09, legLen, 10), longPants ? bc : skin, 0, -legLen / 2, 0));
+    if (cfg.bottom === "shorts") g.add(mesh(new THREE.CylinderGeometry(0.14, 0.13, 0.26, 10), bc, 0, -0.1, 0));
+    const shoe = mesh(rbox(0.2, cfg.shoes === "boots" ? 0.26 : 0.14, 0.3), cfg.shoeColor, 0, -legLen - (cfg.shoes === "boots" ? 0.0 : 0.04), 0.05);
+    g.add(shoe); return g;
+  };
+  const legL = leg(-0.14), legR = leg(0.14); fig.add(legL, legR);
+  if (cfg.bottom === "skirt") fig.add(mesh(new THREE.CylinderGeometry(0.24, 0.4, 0.34, 12), bc, 0, 0.62, 0));
+  else fig.add(mesh(rbox(0.5, 0.16, 0.3), bc, 0, 0.74, 0));
+  /* 身體 */
+  const body = joint(0, 0.78, 0);
+  const torso = mesh(rbox(0.56, 0.62, 0.34), tc, 0, 0.32, 0); body.add(torso);
+  if (cfg.top === "jersey") {   // 號碼用 canvas 畫成貼圖
+    const cv = document.createElement("canvas"); cv.width = cv.height = 128; const x = cv.getContext("2d");
+    x.fillStyle = "#fff"; x.font = "900 104px ui-rounded, Arial Rounded MT Bold, system-ui, sans-serif"; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText("7", 64, 70);
+    const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;
+    const num = new THREE.Mesh(new THREE.PlaneGeometry(0.3, 0.3), new THREE.MeshBasicMaterial({ map: tex, transparent: true })); num.position.set(0, 0.3, 0.172); body.add(num); }
+  if (cfg.top === "hoodie") { body.add(mesh(new THREE.TorusGeometry(0.17, 0.06, 8, 16), new THREE.Color(tc).multiplyScalar(0.8).getStyle(), 0, 0.64, -0.02)); body.add(mesh(rbox(0.34, 0.14, 0.02), new THREE.Color(tc).multiplyScalar(0.85).getStyle(), 0, 0.12, 0.175)); }
+  if (cfg.top === "blazer") { body.add(mesh(rbox(0.16, 0.4, 0.02), "#fbfbfd", 0, 0.42, 0.172)); body.add(mesh(rbox(0.05, 0.3, 0.02), "#c23a4a", 0, 0.4, 0.185)); }
+  if (cfg.top === "tee") body.add(mesh(new THREE.OctahedronGeometry(0.08), "#ffffff", 0, 0.36, 0.18));
+  fig.add(body);
+  /* 手臂（關節在肩膀） */
+  const sleeve = { tee: 0.2, hoodie: 0.5, blazer: 0.5, jersey: 0 }[cfg.top] ?? 0.2;
+  const arm = sx => {
+    const g = joint(sx, 0.6, 0);
+    g.add(mesh(new THREE.CylinderGeometry(0.085, 0.08, 0.5, 10), skin, 0, -0.25, 0));
+    if (sleeve) g.add(mesh(new THREE.CylinderGeometry(0.1, 0.1, sleeve, 10), tc, 0, -sleeve / 2 + 0.02, 0));
+    g.add(mesh(new THREE.SphereGeometry(0.1, 12, 10), skin, 0, -0.54, 0));
+    g.rotation.z = sx < 0 ? -0.12 : 0.12; return g;
+  };
+  const armL = arm(-0.36), armR = arm(0.36); body.add(armL, armR);
+  /* 頭（關節在脖子） */
+  const head = joint(0, 0.66, 0); body.add(head);
+  head.add(mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.14, 10), skin, 0, 0.04, 0));
+  const skull = mesh(rbox(0.74, 0.66, 0.64), skin, 0, 0.44, 0); head.add(skull);
+  [-0.38, 0.38].forEach(x => head.add(mesh(new THREE.SphereGeometry(0.07, 10, 8), skin, x, 0.42, 0)));
+  /* 臉：眼睛、腮紅、嘴（嘴分成平常和開心兩種，表情切換時改可見） */
+  const face = new THREE.Group(); face.position.set(0, 0.42, 0.325); head.add(face);
+  const eyes = [-0.15, 0.15].map(x => { const e = mesh(new THREE.SphereGeometry(0.055, 12, 10), cfg.eyes, x, 0.02, 0); e.scale.set(1, 1.3, 0.5); face.add(e);
+    const hl = mesh(new THREE.SphereGeometry(0.018, 8, 6), "#ffffff", x + 0.02, 0.05, 0.03); face.add(hl); return e; });
+  [-0.24, 0.24].forEach(x => { const b = mesh(new THREE.CircleGeometry(0.05, 14), "#ff9a9a", x, -0.08, 0.005); b.material.transparent = true; b.material.opacity = 0.5; face.add(b); });
+  const mouthIdle = mesh(new THREE.TorusGeometry(0.06, 0.014, 6, 14, Math.PI), "#7a3a30", 0, -0.1, 0.005); mouthIdle.rotation.z = Math.PI; face.add(mouthIdle);
+  const mouthHappy = mesh(new THREE.CircleGeometry(0.08, 16, Math.PI, Math.PI), "#7a2e2e", 0, -0.08, 0.006); face.add(mouthHappy);
+  const mouthSad = mesh(new THREE.TorusGeometry(0.05, 0.014, 6, 14, Math.PI), "#7a3a30", 0, -0.14, 0.005); face.add(mouthSad);
+  /* 頭髮 */
+  const hair = new THREE.Group(); head.add(hair);
+  const hm = (geo, x, y, z, s) => { const m = mesh(geo, hc, x, y, z); if (s) m.scale.set(...s); hair.add(m); return m; };
+  hm(rbox(0.8, 0.2, 0.7), 0, 0.8, -0.01);                     // 頂
+  hm(rbox(0.8, 0.5, 0.16), 0, 0.58, -0.3);                    // 後腦
+  if (cfg.hair === "spiky") for (let i = 0; i < 7; i++) { const c = hm(new THREE.ConeGeometry(0.12, 0.3, 4), -0.33 + i * 0.11, 0.95, 0.12 - (i % 2) * 0.18); c.rotation.z = (i - 3) * 0.18; }
+  if (cfg.hair === "short" || cfg.hair === "spiky") hm(rbox(0.78, 0.12, 0.12), 0, 0.7, 0.3);
+  if (cfg.hair === "bob" || cfg.hair === "long" || cfg.hair === "pony") { hm(rbox(0.78, 0.14, 0.12), 0, 0.69, 0.3); [-0.41, 0.41].forEach(x => hm(rbox(0.12, cfg.hair === "long" ? 0.95 : 0.55, 0.62), x, cfg.hair === "long" ? 0.28 : 0.5, 0)); }
+  if (cfg.hair === "long") hm(rbox(0.8, 0.9, 0.14), 0, 0.3, -0.32);
+  if (cfg.hair === "pony") { const p = hm(new THREE.CapsuleGeometry(0.12, 0.42, 4, 10), 0, 0.5, -0.46); p.rotation.x = 0.5; }
+  if (cfg.hair === "curly") for (let i = 0; i < 14; i++) { const a = i / 14 * Math.PI * 2; hm(new THREE.SphereGeometry(0.15, 10, 8), Math.cos(a) * 0.36, 0.78 + Math.sin(i * 1.7) * 0.06, Math.sin(a) * 0.32); }
+  /* 配件 */
+  if (cfg.acc === "headphones") { head.add(mesh(new THREE.TorusGeometry(0.44, 0.035, 8, 24, Math.PI), "#2b2d36", 0, 0.46, 0));
+    [-0.42, 0.42].forEach(x => { const cup = mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.1, 14), "#2b2d36", x, 0.44, 0); cup.rotation.z = Math.PI / 2; head.add(cup);
+      const g = mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.11, 12), cfg.accColor, x * 1.02, 0.44, 0); g.rotation.z = Math.PI / 2;
+      g.material.emissive = new THREE.Color(cfg.accColor); g.material.emissiveIntensity = 0.8; head.add(g); }); }
+  if (cfg.acc === "cap") { head.add(mesh(new THREE.SphereGeometry(0.42, 18, 10, 0, Math.PI * 2, 0, Math.PI / 2), cfg.accColor, 0, 0.74, 0)); head.add(mesh(rbox(0.6, 0.04, 0.36), new THREE.Color(cfg.accColor).multiplyScalar(0.7).getStyle(), 0, 0.76, 0.42)); }
+  if (cfg.acc === "glasses") [-0.15, 0.15].forEach(x => face.add(mesh(new THREE.TorusGeometry(0.085, 0.014, 6, 18), cfg.accColor, x, 0.02, 0.02)));
+  if (cfg.acc === "star") { const s = mesh(new THREE.OctahedronGeometry(0.1), cfg.accColor, 0.3, 0.8, 0.25); s.scale.set(1, 1, 0.4); head.add(s); }
+  scene.add(root);
+  rig = { root, fig, body, head, armL, armR, legL, legR, eyes, mouthIdle, mouthHappy, mouthSad, sparks: [] };
+  setExpr("idle"); kick();
+}
+function setExpr(e) { rig.mouthIdle.visible = e === "idle"; rig.mouthHappy.visible = e === "happy" || e === "star"; rig.mouthSad.visible = e === "sad";
+  rig.eyes.forEach(m => { m.scale.y = e === "happy" ? 0.35 : 1.3; m.material.color.set(e === "star" ? "#f2b632" : cfg.eyes); }); }
+
+/* ---------- 動作：每個動作是一個依時間 t（秒）設定姿勢的函式 ---------- */
+const ease = x => 1 - Math.pow(1 - x, 3), bump = (t, a, b) => t < a || t > b ? 0 : Math.sin((t - a) / (b - a) * Math.PI);
+const ACTS = {
+  correct: { dur: 1.0, expr: "happy", pose: (r, t) => { r.fig.position.y = bump(t, 0.12, 0.7) * 0.45; r.armL.rotation.z = -0.12 - bump(t, 0.05, 0.95) * 2.5; r.armR.rotation.z = 0.12 + bump(t, 0.05, 0.95) * 2.5; } },
+  wrong: { dur: 1.5, expr: "sad", pose: (r, t) => { const k = bump(t, 0, 1.5); r.head.rotation.x = k * 0.35; r.head.rotation.z = k * 0.15; r.body.rotation.x = k * 0.12; r.fig.position.y = -k * 0.04; r.armL.rotation.z = -0.12 + k * 0.1; r.armR.rotation.z = 0.12 - k * 0.1; } },
+  level: { dur: 1.9, expr: "star", pose: (r, t) => { r.root.rotation.y = ease(Math.min(1, t / 1.1)) * Math.PI * 2; r.fig.position.y = bump(t, 0.1, 0.8) * 0.6 + bump(t, 0.95, 1.5) * 0.3; r.armL.rotation.z = -0.12 - bump(t, 0, 1.9) * 2.6; r.armR.rotation.z = 0.12 + bump(t, 0, 1.9) * 2.6; } },
+  wave: { dur: 1.8, expr: "happy", pose: (r, t) => { const up = bump(t, 0, 1.8); r.armR.rotation.z = 0.12 + Math.min(1, up * 1.6) * 2.6; r.armR.rotation.x = Math.sin(t * 14) * 0.35 * up; r.head.rotation.z = -up * 0.12; } }
+};
+let act = null, t0 = 0, lastMove = 0, raf = 0, dragging = false, yaw = 0.35, yawV = 0;
+function resetPose(r) { r.fig.position.y = 0; r.root.rotation.y = yaw; ["head", "body"].forEach(k => r[k].rotation.set(0, 0, 0)); r.armL.rotation.set(0, 0, -0.12); r.armR.rotation.set(0, 0, 0.12); }
+function play(name) { act = ACTS[name]; t0 = performance.now(); setExpr(act.expr); kick(); }
+/* 只有在播動作、拖曳、或剛互動完 2 秒內才畫，其餘時間停止 requestAnimationFrame */
+function kick() { lastMove = performance.now(); if (!raf) raf = requestAnimationFrame(loop); }
+let frames = 0, fpsT = performance.now();
+function loop(now) {
+  raf = 0; if (!rig) return;
+  resetPose(rig);
+  const breath = Math.sin(now / 520) * 0.012; rig.body.scale.y = 1 + breath;
+  if (!dragging) { yaw += yawV; yawV *= 0.9; }
+  rig.root.rotation.y = yaw;
+  if (act) { const t = (now - t0) / 1000; if (t >= act.dur) { act = null; setExpr("idle"); } else { act.pose(rig, t); if (act === ACTS.level) rig.root.rotation.y = yaw + ease(Math.min(1, t / 1.1)) * Math.PI * 2; } lastMove = now; }
+  renderer.render(scene, cam); frames++;
+  if (now - fpsT > 1000) { $("stat").textContent = `渲染中 ${frames} fps`; frames = 0; fpsT = now; }
+  if (act || dragging || Math.abs(yawV) > 0.0005 || now - lastMove < 2000) raf = requestAnimationFrame(loop);
+  else $("stat").textContent = "靜止中：已停止渲染（0 fps，不耗電）";
+}
+function resize() { const w = stage.clientWidth, h = stage.clientHeight; renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); kick(); }
+new ResizeObserver(resize).observe(stage);
+/* 拖曳轉動 */
+let px = 0;
+stage.addEventListener("pointerdown", e => { dragging = true; px = e.clientX; stage.setPointerCapture(e.pointerId); kick(); });
+stage.addEventListener("pointermove", e => { if (!dragging) return; const dx = e.clientX - px; px = e.clientX; yaw += dx * 0.012; yawV = dx * 0.012; kick(); });
+stage.addEventListener("pointerup", () => { dragging = false; kick(); });
+
+/* ---------- 換裝面板（和原型 A 同一份部位與顏色） ---------- */
+const SLOTS = [
+  ["hair", "髮型", Object.entries(AV_HAIR).map(([k, v]) => [k, v.name]), ["hairColor", ["#1f1a18", "#4a2f20", "#a0522d", "#e7c27a", "#d94f7a", "#6a7bd8"]]],
+  ["top", "上衣", Object.entries(AV_TOPS).map(([k, v]) => [k, v.name]), ["topColor", ["#e8743b", "#ff7eb6", "#2f8f6a", "#27325a", "#7b4fd6", "#5fa8e8", "#f2f2f4"]]],
+  ["bottom", "下身", Object.entries(AV_BOTTOMS).map(([k, v]) => [k, v.name]), ["bottomColor", ["#2c3446", "#3b5a8c", "#5a3a4a", "#c9b48a"]]],
+  ["acc", "配件", Object.entries(AV_ACCS).map(([k, v]) => [k, v.name]), ["accColor", ["#ff4fa8", "#38e1ff", "#ffd66b", "#c42f3c", "#3a2a20"]]],
+  ["skin", "膚色", Object.keys(AV_SKIN).map(k => [k, ""]), null]
+];
+function panel() {
+  $("shop").innerHTML = SLOTS.map(([k, label, opts, col]) => `<h2>${label}</h2><div class="chips">${opts.map(([v, name]) =>
+    name ? `<button class="${cfg[k] === v ? "on" : ""}" data-k="${k}" data-v="${v}">${name}</button>`
+         : `<button class="${cfg[k] === v ? "on" : ""}" data-k="${k}" data-v="${v}" style="width:34px;height:34px;border-radius:50%;padding:0;background:${AV_SKIN[v]}" aria-label="${v}"></button>`).join("")}</div>
+    ${col ? `<div class="sw" style="margin-top:7px">${col[1].map(c => `<button class="${cfg[col[0]] === c ? "on" : ""}" data-k="${col[0]}" data-v="${c}" style="background:${c}" aria-label="${c}"></button>`).join("")}</div>` : ""}`).join("");
+}
+$("presets").innerHTML = AV_PRESETS.map((p, i) => `<button data-p="${i}">${p.name}</button>`).join("");
+document.addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b) return;
+  if (b.dataset.act) play(b.dataset.act);
+  else if (b.dataset.p) { cfg = Object.assign({}, AV_PRESETS[b.dataset.p].cfg); build(); panel(); play("wave"); }
+  else if (b.dataset.k) { cfg[b.dataset.k] = b.dataset.v; build(); panel(); play("correct"); }
+  else if (b.id === "shot") {   // 正面頭像：暫時轉正、拉近鏡頭截一張
+    const keep = yaw; yaw = 0; resetPose(rig); rig.root.rotation.y = 0; setExpr("happy");
+    const p = cam.position.clone(); cam.position.set(0, 1.95, 3.2); cam.lookAt(0, 1.85, 0);
+    renderer.render(scene, cam); const url = renderer.domElement.toDataURL("image/png");
+    cam.position.copy(p); cam.lookAt(0, 1.15, 0); yaw = keep; setExpr("idle"); kick();
+    $("shots").insertAdjacentHTML("afterbegin", `<img src="${url}" alt="頭像">`);
+  }
+});
+build(); panel(); resize(); setTimeout(() => play("wave"), 400);
+window.__rig = () => rig;
+</script>
+</body>
+</html>

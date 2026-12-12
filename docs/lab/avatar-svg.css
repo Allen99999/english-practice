@@ -1,0 +1,69 @@
+/* ===== 原型 A：SVG 紙娃娃的表情與動作（只動 transform／opacity，全部有結束時間） ===== */
+.av{position:relative;display:inline-block;line-height:0}
+.av .av-svg{width:100%;height:auto;overflow:visible}
+.av .av-svg.bust{overflow:hidden}
+.av .av-svg *{transform-box:view-box}
+
+/* 表情：只顯示 data-expr 指定的那組 */
+.av .ex{display:none}
+.av[data-expr="idle"] .ex-idle,.av[data-expr="happy"] .ex-happy,.av[data-expr="sad"] .ex-sad,
+.av[data-expr="wow"] .ex-wow,.av[data-expr="star"] .ex-star{display:inline}
+
+/* 手臂基本姿勢（左右微微張開） */
+.av .av-arm{transition:transform .25s ease}
+.av .av-arm-l{transform-origin:70px 150px;transform:rotate(8deg)}
+.av .av-arm-r{transform-origin:130px 150px;transform:rotate(-8deg)}
+.av .av-fig{transform-origin:100px 280px}
+.av .av-head{transform-origin:100px 132px}
+.av .av-fx{opacity:0}
+.av .av-spark{opacity:0}
+
+/* 待機：呼吸＋眨眼，各跑有限次數（約 40 秒）就停 */
+.av.idle .av-body{animation:avBreath 3.2s ease-in-out 12 alternate;transform-origin:100px 212px}
+.av.idle .av-eyes{animation:avBlink 4.6s ease-in-out 9;transform-origin:100px 95px}
+.av .av-glow{animation:avGlow 2.4s ease-in-out 10 alternate}
+@keyframes avBreath{to{transform:translateY(1.6px) scaleY(.99)}}
+@keyframes avBlink{0%,94%,100%{transform:scaleY(1)}97%{transform:scaleY(.1)}}
+@keyframes avGlow{to{opacity:.45}}
+
+/* 答對：跳起來、雙手舉高 */
+.av.act-correct .av-fig{animation:avJump .9s cubic-bezier(.3,.7,.4,1)}
+.av.act-correct .av-arm-l{animation:avArmUpL .9s ease}
+.av.act-correct .av-arm-r{animation:avArmUpR .9s ease}
+.av.act-correct .av-shadow{animation:avShadow .9s ease}
+@keyframes avJump{0%{transform:none}18%{transform:scale(1.04,.94)}42%{transform:translateY(-30px) scale(.97,1.04)}66%{transform:scale(1.05,.93)}82%{transform:translateY(-6px)}100%{transform:none}}
+@keyframes avArmUpL{0%,100%{transform:rotate(8deg)}30%,70%{transform:rotate(150deg)}}
+@keyframes avArmUpR{0%,100%{transform:rotate(-8deg)}30%,70%{transform:rotate(-150deg)}}
+@keyframes avShadow{42%{transform:scale(.7);opacity:.6}}
+.av .av-shadow{transform-origin:100px 282px}
+
+/* 答錯：垂頭、身體往一邊歪、冒汗 */
+.av.act-wrong .av-fig{animation:avSlump 1.5s ease}
+.av.act-wrong .av-head{animation:avDroop 1.5s ease}
+.av.act-wrong .av-arm-l{animation:avArmInL 1.5s ease}
+.av.act-wrong .av-arm-r{animation:avArmInR 1.5s ease}
+.av.act-wrong .av-sweat{animation:avSweat 1.5s ease}
+@keyframes avSlump{0%,100%{transform:none}20%,80%{transform:translateY(5px) rotate(-3deg) scaleY(.97)}}
+@keyframes avDroop{0%,100%{transform:none}20%,80%{transform:rotate(-7deg) translateY(3px)}}
+@keyframes avArmInL{0%,100%{transform:rotate(8deg)}20%,80%{transform:rotate(-2deg)}}
+@keyframes avArmInR{0%,100%{transform:rotate(-8deg)}20%,80%{transform:rotate(2deg)}}
+@keyframes avSweat{0%{transform:translateY(-6px);opacity:0}25%{opacity:1}100%{transform:translateY(8px);opacity:0}}
+
+/* 升級：轉一圈（scaleX 翻面）＋兩段跳＋星星 */
+.av.act-level .av-fig{animation:avSpin 1.9s cubic-bezier(.3,.7,.4,1)}
+.av.act-level .av-arm-l{animation:avArmUpL 1.9s ease}
+.av.act-level .av-arm-r{animation:avArmUpR 1.9s ease}
+.av.act-level .av-fx{opacity:1}
+.av.act-level .av-spark{animation:avSpark 1.2s ease-out var(--d) 1 both;transform-box:fill-box;transform-origin:center}
+@keyframes avSpin{0%{transform:none}15%{transform:scale(1.05,.92)}30%{transform:translateY(-34px) scaleX(-1)}45%{transform:translateY(-34px) scaleX(1)}58%{transform:scale(1.06,.92)}74%{transform:translateY(-16px)}88%{transform:scale(1.02,.98)}100%{transform:none}}
+@keyframes avSpark{0%{opacity:0;scale:.2}35%{opacity:1;scale:1.25}100%{opacity:0;scale:.6;rotate:90deg}}
+
+/* 揮手 */
+.av.act-wave .av-arm-r{animation:avWave 1.7s ease}
+.av.act-wave .av-head{animation:avTilt 1.7s ease}
+@keyframes avWave{0%,100%{transform:rotate(-8deg)}15%{transform:rotate(-150deg)}30%{transform:rotate(-120deg)}45%{transform:rotate(-155deg)}60%{transform:rotate(-120deg)}75%{transform:rotate(-150deg)}}
+@keyframes avTilt{0%,100%{transform:none}20%,80%{transform:rotate(5deg)}}
+
+/* 低階裝置、減少動態效果：不跑待機，動作只換表情 */
+html.low-perf .av.idle .av-body,html.low-perf .av.idle .av-eyes,html.low-perf .av .av-glow{animation:none}
+@media (prefers-reduced-motion:reduce){.av *{animation:none!important}}

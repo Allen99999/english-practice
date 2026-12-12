@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>原型 A｜SVG 紙娃娃角色</title>
+<link rel="stylesheet" href="avatar-svg.css">
+<style>
+  :root{--bg:#e9eaee;--ink:#0b0c0e;--ink2:rgba(11,12,14,.6);--card:#fff;--line:rgba(11,12,14,.09);--gold:#94733f}
+  @media (prefers-color-scheme:dark){:root{--bg:#08080a;--ink:#f5f5f7;--ink2:rgba(245,245,247,.6);--card:#16171b;--line:rgba(255,255,255,.09);--gold:#e0c38c}}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"PingFang TC",sans-serif;padding:20px 14px 60px}
+  h1{font-size:24px;margin:0 0 4px} .lead{color:var(--ink2);margin:0 0 18px;font-size:14.5px;max-width:760px}
+  .wrap{display:grid;grid-template-columns:minmax(260px,360px) 1fr;gap:18px;max-width:1100px}
+  @media (max-width:720px){.wrap{grid-template-columns:minmax(0,1fr)}}
+  .card{background:var(--card);border-radius:22px;padding:16px;min-width:0}
+  .stage{background:linear-gradient(180deg,#ffd9b8,#f6a98a 60%,#c98473);border-radius:18px;display:flex;justify-content:center;padding:18px 0 6px}
+  .stage .av{width:220px}
+  .acts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:12px}
+  button{font:inherit;border:0;border-radius:12px;padding:9px 6px;background:var(--line);color:var(--ink);cursor:pointer;font-size:14px}
+  button:active{transform:scale(.97)}
+  button.on{background:var(--ink);color:var(--bg)}
+  h2{font-size:15px;margin:14px 0 8px;color:var(--ink2);font-weight:600}
+  h2:first-child{margin-top:0}
+  .chips{display:flex;flex-wrap:wrap;gap:7px}
+  .chip{position:relative;padding:8px 12px}
+  .price{display:inline-flex;align-items:center;gap:3px;margin-left:6px;font-size:11.5px;color:var(--gold);font-weight:700}
+  .price svg{width:12px;height:12px}
+  .sw{display:flex;gap:7px;flex-wrap:wrap;margin-top:7px}
+  .sw button{width:28px;height:28px;border-radius:50%;padding:0;box-shadow:inset 0 0 0 2px rgba(0,0,0,.12)}
+  .sw button.on{box-shadow:0 0 0 2px var(--card),0 0 0 4px var(--ink)}
+  .presets{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+  .presets button{padding:4px 2px 6px;font-size:12px;line-height:1.2}
+  .presets .av{width:100%}
+  .demo{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px;max-width:1100px;margin-top:18px}
+  .demo h3{margin:0 0 10px;font-size:15px}
+  .q{border-radius:14px;background:var(--line);padding:12px;font-size:14px}
+  .q .opt{display:block;width:100%;text-align:left;margin-top:7px;background:var(--card)}
+  .fb{display:flex;align-items:center;gap:10px;margin-top:10px;min-height:66px}
+  .fb .av{width:64px;flex:none}
+  .fb .msg{font-weight:700}
+  .hdr{display:flex;align-items:center;gap:10px;border-radius:999px;background:var(--line);padding:6px 14px 6px 6px}
+  .face{width:40px;height:40px;border-radius:50%;overflow:hidden;background:#ffd9b8;flex:none}
+  .face .av{width:40px}
+  .lv{border-radius:16px;background:linear-gradient(160deg,#1b1c48,#3a3f96);color:#fff;padding:14px;text-align:center}
+  .lv .av{width:130px}
+  .lv b{display:block;font-size:20px;color:#ffd66b}
+  .note{font-size:13px;color:var(--ink2);line-height:1.6;margin:0}
+  code{font-size:12.5px}
+</style>
+</head>
+<body>
+<h1>原型 A：SVG 分層紙娃娃</h1>
+<p class="lead">全部用程式畫（沒有圖片檔），換裝就是換圖層和顏色。動作只動 transform／opacity、都有結束時間；待機呼吸和眨眼約 40 秒後自動停止。下面「其他頁面怎麼用」示範答對、答錯、升級時角色的反應。</p>
+
+<div class="wrap">
+  <div class="card">
+    <div class="stage"><div class="av idle" id="main" data-expr="idle"></div></div>
+    <div class="acts">
+      <button data-act="correct">答對</button><button data-act="wrong">答錯</button>
+      <button data-act="level">升級</button><button data-act="wave">揮手</button>
+    </div>
+    <h2 style="margin-top:16px">表情（單獨看）</h2>
+    <div class="chips" id="exprs"></div>
+    <h2>大小</h2>
+    <p class="note" id="size"></p>
+  </div>
+
+  <div class="card">
+    <h2>預設角色（仿照現有 6 位的感覺）</h2>
+    <div class="presets" id="presets"></div>
+    <div id="shop"></div>
+  </div>
+</div>
+
+<h1 style="margin-top:26px;font-size:20px">其他頁面怎麼用</h1>
+<div class="demo">
+  <div class="card"><h3>作答回饋（小頭像跟著反應）</h3>
+    <div class="q">She ___ to school every day.
+      <button class="opt" data-ans="0">A. go</button><button class="opt" data-ans="1">B. goes</button><button class="opt" data-ans="0">C. going</button>
+      <div class="fb"><div class="av idle" id="mini" data-expr="idle"></div><div class="msg" id="msg">選一個答案看看</div></div>
+    </div>
+  </div>
+  <div class="card"><h3>頁首／排行榜的小頭像</h3>
+    <div class="hdr"><div class="face"><div class="av" id="face" data-expr="idle"></div></div><div><b>Allen</b><br><span class="note">Lv 7・連續 5 天</span></div></div>
+    <p class="note" style="margin-top:12px">同一份設定畫成頭肩版（<code>bust: true</code>），40px 也看得清楚。</p>
+  </div>
+  <div class="card"><h3>升級彈窗</h3>
+    <div class="lv"><div class="av" id="lvav" data-expr="idle"></div><b>LEVEL UP!</b>Lv 7 → Lv 8<br><button id="lvbtn" style="margin-top:10px;background:rgba(255,255,255,.18);color:#fff">再播一次</button></div>
+  </div>
+</div>
+
+<script src="avatar-svg.js"></script>
+<script>
+const COIN = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="currentColor"/><path d="M12 7v10M9.5 9.5h4a1.5 1.5 0 0 1 0 3h-3a1.5 1.5 0 0 0 0 3h4" stroke="#fff" stroke-width="1.8" fill="none" stroke-linecap="round"/></svg>';
+/* 示範用價格（正式價格之後由經濟系統依 catalog.js 決定） */
+const PRICE = { hoodie: 80, blazer: 120, skirt: 60, boots: 90, headphones: 150, cap: 70, glasses: 50, star: 40, curly: 60, pony: 60 };
+const PRESETS = AV_PRESETS;
+let cfg = Object.assign({}, PRESETS[0].cfg);
+const SLOTS = [
+  ["skin", "膚色", Object.keys(AV_SKIN).map(k => [k, "", AV_SKIN[k]]), null],
+  ["hair", "髮型", Object.entries(AV_HAIR).map(([k, v]) => [k, v.name]), ["hairColor", ["#1f1a18", "#4a2f20", "#a0522d", "#e7c27a", "#d94f7a", "#6a7bd8", "#e8e8ee"]]],
+  ["top", "上衣", Object.entries(AV_TOPS).map(([k, v]) => [k, v.name]), ["topColor", ["#e8743b", "#ff7eb6", "#2f8f6a", "#27325a", "#7b4fd6", "#5fa8e8", "#f2f2f4", "#1b1c20"]]],
+  ["bottom", "下身", Object.entries(AV_BOTTOMS).map(([k, v]) => [k, v.name]), ["bottomColor", ["#2c3446", "#3b5a8c", "#5a3a4a", "#c9b48a", "#1b1c20"]]],
+  ["shoes", "鞋子", Object.entries(AV_SHOES).map(([k, v]) => [k, v.name]), ["shoeColor", ["#ffffff", "#1b1c20", "#7a4a2a", "#e8743b"]]],
+  ["acc", "配件", Object.entries(AV_ACCS).map(([k, v]) => [k, v.name]), ["accColor", ["#ff4fa8", "#38e1ff", "#ffd66b", "#c42f3c", "#3a2a20"]]]
+];
+const $ = id => document.getElementById(id);
+function draw() {
+  for (const [id, bust] of [["main"], ["mini", true], ["face", true], ["lvav"]]) $(id).innerHTML = avatarSVG(cfg, { bust });
+  const kb = (new Blob([$("main").innerHTML]).size / 1024).toFixed(1), js = 13;
+  $("size").textContent = `這個角色畫出來的 SVG 約 ${kb} KB；繪圖程式 avatar-svg.js＋css 未壓縮約 ${js} KB，不用下載任何圖片。對照：現在一張手繪角色 webp 約 60～120 KB。`;
+  $("shop").innerHTML = SLOTS.map(([k, label, opts, col]) => `<h2>${label}</h2><div class="chips">${opts.map(([v, name, color]) =>
+      color ? `<button class="chip${cfg[k] === v ? " on" : ""}" data-k="${k}" data-v="${v}" style="width:34px;height:34px;border-radius:50%;padding:0;background:${color}" aria-label="${v}"></button>`
+            : `<button class="chip${cfg[k] === v ? " on" : ""}" data-k="${k}" data-v="${v}">${name}${PRICE[v] ? `<span class="price">${COIN}${PRICE[v]}</span>` : ""}</button>`).join("")}</div>
+    ${col ? `<div class="sw">${col[1].map(c => `<button class="${cfg[col[0]] === c ? "on" : ""}" data-k="${col[0]}" data-v="${c}" style="background:${c}" aria-label="${c}"></button>`).join("")}</div>` : ""}`).join("");
+}
+$("presets").innerHTML = PRESETS.map((p, i) => `<button data-p="${i}"><div class="av" data-expr="happy">${avatarSVG(p.cfg, { bust: true })}</div>${p.name}</button>`).join("");
+$("exprs").innerHTML = ["idle", "happy", "sad", "wow", "star"].map(e => `<button data-e="${e}">${{ idle: "平常", happy: "開心", sad: "難過", wow: "驚訝", star: "星星眼" }[e]}</button>`).join("");
+document.addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b) return;
+  if (b.dataset.act) avPlay($("main"), b.dataset.act);
+  else if (b.dataset.e) { $("main").dataset.expr = b.dataset.e; }
+  else if (b.dataset.p) { cfg = Object.assign({}, PRESETS[b.dataset.p].cfg); draw(); avPlay($("main"), "wave"); }
+  else if (b.dataset.k) { cfg[b.dataset.k] = b.dataset.v; draw(); avPlay($("main"), "correct"); }
+  else if (b.dataset.ans) { const ok = b.dataset.ans === "1"; avPlay($("mini"), ok ? "correct" : "wrong"); $("msg").textContent = ok ? "答對了！goes 是第三人稱單數" : "再想想：主詞 She 是第三人稱單數"; $("msg").style.color = ok ? "#178553" : "#c42f3c"; }
+  else if (b.id === "lvbtn") avPlay($("lvav"), "level");
+});
+draw(); avIdle($("main")); setTimeout(() => avPlay($("lvav"), "level"), 600);
+</script>
+</body>
+</html>

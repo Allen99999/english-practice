@@ -1,0 +1,182 @@
+/* ===== 原型 A：SVG 分層紙娃娃（docs/lab 專用，還沒接進正式網站） =====
+   - avatarSVG(cfg, {bust}) 回傳一段 SVG 字串。cfg 見 AV_DEFAULT；bust: true 只畫頭肩（小頭像用）。
+   - 圖層由下到上：陰影 → 後髮 → 腿 → 下身 → 鞋 → 上身 → 脖子 → 頭 → 臉 → 前髮 → 配件 → 手臂 → 特效。
+   - 換裝＝換 cfg 裡的 id 或顏色；表情由外層 data-expr（idle／happy／sad／wow／star）用 CSS 切換，不重畫。
+   - 動作＝外層加 class（act-correct／act-wrong／act-level／act-wave），CSS 只動 transform／opacity，都有結束時間。
+   ============================================================================ */
+const AV_SKIN = { light: "#ffe0c8", warm: "#f6c9a4", tan: "#dca27a", brown: "#a86e4a", deep: "#6e4330" };
+/* 預設角色（仿照現有 6 位手繪角色的感覺）；原型 A、B 共用 */
+const AV_PRESETS = [
+  { name: "Kai", cfg: { skin: "warm", hair: "spiky", hairColor: "#1f1a18", top: "jersey", topColor: "#e8743b", bottom: "shorts", bottomColor: "#2c3446", shoes: "sneakers", shoeColor: "#ffffff", acc: "none" } },
+  { name: "Jaylen", cfg: { skin: "deep", hair: "curly", hairColor: "#141010", top: "hoodie", topColor: "#ff7eb6", bottom: "jeans", bottomColor: "#3b5a8c", shoes: "sneakers", shoeColor: "#f4f4f4", acc: "headphones", accColor: "#38e1ff" } },
+  { name: "Mateo", cfg: { skin: "tan", hair: "short", hairColor: "#4a2f20", top: "tee", topColor: "#2f8f6a", bottom: "jeans", bottomColor: "#2a3550", shoes: "boots", shoeColor: "#7a4a2a", acc: "cap", accColor: "#c42f3c" } },
+  { name: "Yuna", cfg: { skin: "light", hair: "bob", hairColor: "#22191a", top: "blazer", topColor: "#27325a", bottom: "skirt", bottomColor: "#5a3a4a", shoes: "boots", shoeColor: "#2a2226", acc: "star", accColor: "#ffd66b" } },
+  { name: "Priya", cfg: { skin: "brown", hair: "long", hairColor: "#1a1210", top: "tee", topColor: "#7b4fd6", bottom: "jeans", bottomColor: "#26304a", shoes: "sneakers", shoeColor: "#ffffff", acc: "glasses", accColor: "#3a2a20" } },
+  { name: "Freya", cfg: { skin: "light", hair: "pony", hairColor: "#e7c27a", eyes: "#3a5a8a", top: "hoodie", topColor: "#5fa8e8", bottom: "skirt", bottomColor: "#2c3446", shoes: "sneakers", shoeColor: "#ffffff", acc: "headphones", accColor: "#ff4fa8" } }
+];
+const AV_DEFAULT = { skin: "warm", hair: "spiky", hairColor: "#2a2420", eyes: "#3a2a20",
+  top: "jersey", topColor: "#e8743b", bottom: "shorts", bottomColor: "#2c3446", shoes: "sneakers", shoeColor: "#ffffff", acc: "none", accColor: "#ff4fa8" };
+
+/* 顏色深淺：amt < 0 變暗，> 0 變亮 */
+function avShade(hex, amt) {
+  const n = parseInt(hex.slice(1), 16); let r = n >> 16, g = (n >> 8) & 255, b = n & 255;
+  const f = v => Math.max(0, Math.min(255, Math.round(amt < 0 ? v * (1 + amt) : v + (255 - v) * amt)));
+  return "#" + [f(r), f(g), f(b)].map(v => v.toString(16).padStart(2, "0")).join("");
+}
+
+/* ---------- 頭髮（back＝畫在身體後面，front＝畫在臉上面） ---------- */
+const AV_HAIR = {
+  short: { name: "短髮",
+    front: "M55 92 Q50 46 100 42 Q150 46 145 92 Q140 70 126 64 Q112 74 96 66 Q80 74 66 70 Q58 78 55 92 Z" },
+  spiky: { name: "刺蝟頭",
+    front: "M55 90 Q53 56 68 50 L62 34 L82 44 L90 26 L102 42 L118 28 L120 46 L140 38 L134 56 Q147 66 145 90 Q136 70 120 66 Q104 76 88 68 Q72 76 60 80 Z" },
+  bob: { name: "鮑伯頭",
+    back: "M48 96 Q44 44 100 40 Q156 44 152 96 L154 130 Q140 138 128 130 L126 104 L74 104 L72 130 Q60 138 46 130 Z",
+    front: "M55 92 Q53 48 100 44 Q147 48 145 92 Q141 74 131 68 L129 80 Q116 68 100 70 Q84 68 71 80 L69 68 Q59 74 55 92 Z" },
+  long: { name: "長直髮",
+    back: "M48 92 Q44 42 100 40 Q156 42 152 92 L158 168 Q132 178 120 156 L120 112 L80 112 L80 156 Q68 178 42 168 Z",
+    front: "M55 94 Q55 46 100 44 Q145 46 145 94 Q132 62 100 54 Q68 62 55 94 Z" },
+  pony: { name: "馬尾",
+    back: "M54 92 Q50 44 100 40 Q150 44 146 92 Z M138 58 Q178 66 170 118 Q166 142 152 150 Q160 118 146 94 Z",
+    front: "M55 92 Q53 48 100 44 Q142 46 146 80 Q122 58 84 74 Q66 80 55 92 Z",
+    extra: c => `<circle cx="143" cy="62" r="5" fill="${avShade(c, -0.45)}"/>` },
+  curly: { name: "捲髮",
+    back: "M50 98 Q42 40 100 36 Q158 40 150 98 Z",
+    front: "", curls: true }
+};
+function avCurls(c) {   // 捲髮：沿頭頂排一圈小圓
+  let s = "";
+  for (let i = 0; i <= 10; i++) {
+    const a = Math.PI * (1.02 + i * 0.096), x = 100 + Math.cos(a) * 46, y = 84 + Math.sin(a) * 44;
+    s += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${i % 2 ? 11 : 13}" fill="${i % 2 ? c : avShade(c, 0.08)}"/>`;
+  }
+  return s + `<circle cx="84" cy="56" r="10" fill="${c}"/><circle cx="104" cy="52" r="11" fill="${avShade(c, 0.08)}"/><circle cx="122" cy="58" r="9" fill="${c}"/>`;
+}
+
+/* ---------- 上身（sleeve＝袖長，0 是無袖） ---------- */
+const AV_TORSO = "M70 150 Q72 142 86 140 L114 140 Q128 142 130 150 L126 212 L74 212 Z";
+const AV_TOPS = {
+  tee: { name: "T 恤", sleeve: 22, draw: c => `<path d="${AV_TORSO}" fill="${c}"/>
+    <path d="m100 166 3.2 6.6 7.2.9-5.3 5 1.4 7.1-6.5-3.5-6.5 3.5 1.4-7.1-5.3-5 7.2-.9z" fill="${avShade(c, 0.55)}"/>` },
+  hoodie: { name: "連帽衫", sleeve: 52, draw: c => `<path d="${AV_TORSO}" fill="${c}"/>
+    <path d="M84 188 H116 L121 208 H79 Z" fill="${avShade(c, -0.14)}"/>
+    <path d="M76 146 Q100 160 124 146 Q122 138 100 136 Q78 138 76 146 Z" fill="${avShade(c, -0.2)}"/>
+    <path d="M94 150 L93 172 M106 150 L107 172" stroke="${avShade(c, 0.6)}" stroke-width="2" stroke-linecap="round"/>` },
+  jersey: { name: "球衣", sleeve: 0, draw: c => `<path d="M76 150 Q80 140 88 140 Q100 150 112 140 Q120 140 124 150 L126 212 L74 212 Z" fill="${c}"/>
+    <path d="M88 140 Q100 150 112 140" fill="none" stroke="#fff" stroke-width="3"/>
+    <path d="M76 150 Q80 140 88 140 M124 150 Q120 140 112 140" fill="none" stroke="#fff" stroke-width="2.5"/>
+    <text x="100" y="192" text-anchor="middle" font-family="ui-rounded,Arial Rounded MT Bold,system-ui,sans-serif" font-weight="900" font-size="30" fill="#fff">7</text>` },
+  blazer: { name: "學院外套", sleeve: 52, draw: c => `<path d="${AV_TORSO}" fill="${c}"/>
+    <path d="M88 140 L100 174 L112 140 Z" fill="#fbfbfd"/>
+    <path d="M98 146 H102 L104.5 170 L100 177 L95.5 170 Z" fill="#c23a4a"/>
+    <path d="M88 140 L100 174 M112 140 L100 174" stroke="${avShade(c, -0.35)}" stroke-width="2.2" fill="none"/>
+    <circle cx="96" cy="190" r="2" fill="${avShade(c, 0.45)}"/><circle cx="96" cy="201" r="2" fill="${avShade(c, 0.45)}"/>
+    <rect x="110" y="184" width="10" height="3" rx="1.5" fill="${avShade(c, 0.35)}"/>` }
+};
+
+/* ---------- 下身 ---------- */
+const AV_BOTTOMS = {
+  jeans: { name: "長褲", draw: c => `<rect x="74" y="204" width="52" height="18" rx="4" fill="${c}"/>
+    <rect x="79" y="210" width="20" height="56" rx="6" fill="${c}"/><rect x="101" y="210" width="20" height="56" rx="6" fill="${c}"/>
+    <path d="M100 210 V228" stroke="${avShade(c, -0.3)}" stroke-width="1.6"/>` },
+  shorts: { name: "短褲", draw: c => `<rect x="74" y="204" width="52" height="18" rx="4" fill="${c}"/>
+    <rect x="77" y="210" width="23" height="28" rx="5" fill="${c}"/><rect x="100" y="210" width="23" height="28" rx="5" fill="${c}"/>
+    <path d="M78 233 H99 M101 233 H122" stroke="${avShade(c, 0.5)}" stroke-width="2"/>` },
+  skirt: { name: "百褶裙", draw: c => `<path d="M74 204 H126 L136 244 H64 Z" fill="${c}"/>
+    <path d="M88 208 L84 244 M100 208 V244 M112 208 L116 244" stroke="${avShade(c, -0.25)}" stroke-width="1.6"/>` }
+};
+
+/* ---------- 鞋 ---------- */
+const AV_SHOES = {
+  sneakers: { name: "球鞋", draw: c => [80, 102].map(x => `<path d="M${x - 6} 266 Q${x - 6} 260 ${x} 260 H${x + 18} Q${x + 24} 262 ${x + 26} 272 Q${x + 26} 278 ${x + 20} 278 H${x - 2} Q${x - 6} 278 ${x - 6} 272 Z" fill="${c}"/>
+    <path d="M${x - 6} 275 H${x + 26}" stroke="${avShade(c, -0.25)}" stroke-width="3"/>
+    <path d="M${x + 4} 266 L${x + 16} 264" stroke="#e8743b" stroke-width="2.5" stroke-linecap="round"/>`).join("") },
+  boots: { name: "短靴", draw: c => [80, 102].map(x => `<path d="M${x - 3} 250 H${x + 17} V264 Q${x + 26} 266 ${x + 26} 274 V278 H${x - 4} Z" fill="${c}"/>
+    <path d="M${x - 4} 276 H${x + 26}" stroke="${avShade(c, -0.4)}" stroke-width="3"/>`).join("") }
+};
+
+/* ---------- 配件 ---------- */
+const AV_ACCS = {
+  none: { name: "無", draw: () => "" },
+  headphones: { name: "發光耳機", draw: c => `<path d="M52 90 Q50 34 100 32 Q150 34 148 90" fill="none" stroke="#2b2d36" stroke-width="7" stroke-linecap="round"/>
+    <rect x="44" y="78" width="16" height="28" rx="7" fill="#2b2d36"/><rect x="140" y="78" width="16" height="28" rx="7" fill="#2b2d36"/>
+    <rect x="47" y="83" width="5" height="18" rx="2.5" fill="${c}" class="av-glow"/><rect x="148" y="83" width="5" height="18" rx="2.5" fill="${c}" class="av-glow"/>` },
+  cap: { name: "棒球帽", draw: c => `<path d="M55 72 Q58 32 100 32 Q142 32 145 72 Z" fill="${c}"/>
+    <path d="M50 72 Q100 84 150 72 L152 80 Q100 96 48 80 Z" fill="${avShade(c, -0.3)}"/>
+    <circle cx="100" cy="34" r="3.5" fill="${avShade(c, -0.3)}"/>
+    <path d="M94 54 L100 44 L106 54 M96.5 50 H103.5" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>` },
+  glasses: { name: "圓框眼鏡", draw: c => `<g fill="none" stroke="${c}" stroke-width="2.8"><circle cx="84" cy="95" r="11"/><circle cx="116" cy="95" r="11"/><path d="M95 94 Q100 90 105 94 M73 93 L58 89 M127 93 L142 89"/></g>` },
+  star: { name: "星星髮夾", draw: c => `<path d="m134 52 4 8.2 9 1.1-6.6 6.2 1.7 8.9-8.1-4.4-8.1 4.4 1.7-8.9-6.6-6.2 9-1.1z" fill="${c}" stroke="#fff" stroke-width="1.5"/>` }
+};
+
+/* ---------- 臉：五種表情都畫好，CSS 依 data-expr 只顯示一種 ---------- */
+function avFace(eye) {
+  const eyeN = (x) => `<ellipse cx="${x}" cy="95" rx="5.6" ry="7.2" fill="${eye}"/><circle cx="${x + 2}" cy="92" r="2" fill="#fff"/>`;
+  const star = (x) => `<path transform="translate(${x} 95)" d="m0-8 2.3 5 5.5.6-4 3.8 1 5.4-4.8-2.6-4.8 2.6 1-5.4-4-3.8 5.5-.6z" fill="#f2b632" stroke="#b07a10" stroke-width=".8"/>`;
+  return `<g class="av-face">
+    <ellipse cx="74" cy="108" rx="7" ry="4" fill="#ff8f8f" opacity=".42"/><ellipse cx="126" cy="108" rx="7" ry="4" fill="#ff8f8f" opacity=".42"/>
+    <g class="ex ex-idle"><path d="M77 80 Q84 76 91 79 M109 79 Q116 76 123 80" stroke="${avShade(eye, -0.2)}" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+      <g class="av-eyes">${eyeN(84)}${eyeN(116)}</g><path d="M92 112 Q100 119 108 112" stroke="#7a3a30" stroke-width="2.6" fill="none" stroke-linecap="round"/></g>
+    <g class="ex ex-happy"><path d="M77 96 Q84 87 91 96 M109 96 Q116 87 123 96" stroke="${eye}" stroke-width="3.2" fill="none" stroke-linecap="round"/>
+      <path d="M89 108 Q100 108 111 108 Q110 122 100 122 Q90 122 89 108 Z" fill="#7a2e2e"/><path d="M94 117 Q100 113 106 117 Q103 121 100 121 Q97 121 94 117Z" fill="#ff7b8a"/></g>
+    <g class="ex ex-sad"><path d="M77 78 Q84 82 91 84 M109 84 Q116 82 123 78" stroke="${avShade(eye, -0.2)}" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+      <g>${eyeN(84)}${eyeN(116)}</g><path d="M93 117 Q100 111 107 117" stroke="#7a3a30" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+      <path class="av-sweat" d="M140 64 Q146 74 143 78 Q138 81 136 76 Q135 72 140 64Z" fill="#8fd0ff" stroke="#4a9ad6" stroke-width="1"/></g>
+    <g class="ex ex-wow"><path d="M77 76 Q84 72 91 75 M109 75 Q116 72 123 76" stroke="${avShade(eye, -0.2)}" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+      <g>${eyeN(84)}${eyeN(116)}</g><ellipse cx="100" cy="114" rx="5" ry="6.4" fill="#7a2e2e"/></g>
+    <g class="ex ex-star">${star(84)}${star(116)}<path d="M89 108 Q100 108 111 108 Q110 122 100 122 Q90 122 89 108 Z" fill="#7a2e2e"/></g>
+  </g>`;
+}
+
+/* 一隻手臂（袖子顏色跟上衣）；side＝l／r */
+function avArm(side, cfg, skin) {
+  const x = side === "l" ? 62 : 122, hx = x + 8, top = AV_TOPS[cfg.top] || AV_TOPS.tee;
+  const sleeve = top.sleeve ? `<rect x="${x - 1}" y="145" width="18" height="${top.sleeve}" rx="8" fill="${cfg.topColor}"/>
+    <rect x="${x - 1}" y="${143 + top.sleeve - 4}" width="18" height="4" rx="2" fill="${avShade(cfg.topColor, -0.18)}"/>` : "";
+  return `<g class="av-arm av-arm-${side}"><rect x="${x}" y="146" width="16" height="60" rx="8" fill="${skin}"/>${sleeve}
+    <circle cx="${hx}" cy="208" r="8.5" fill="${skin}"/></g>`;
+}
+
+function avatarSVG(cfg, opt = {}) {
+  cfg = Object.assign({}, AV_DEFAULT, cfg);
+  const skin = AV_SKIN[cfg.skin] || cfg.skin, skinD = avShade(skin, -0.14), hc = cfg.hairColor;
+  const hair = AV_HAIR[cfg.hair] || AV_HAIR.short;
+  const vb = opt.bust ? "38 26 124 124" : "0 20 200 280";
+  const sparkle = (x, y, s, d) => `<path class="av-spark" style="--d:${d}s" transform="translate(${x} ${y}) scale(${s})" d="M0-10 2.4-2.4 10 0 2.4 2.4 0 10-2.4 2.4-10 0-2.4-2.4z" fill="#ffd66b"/>`;
+  return `<svg class="av-svg${opt.bust ? " bust" : ""}" viewBox="${vb}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="角色">
+  <ellipse class="av-shadow" cx="100" cy="282" rx="40" ry="7" fill="rgba(0,0,0,.18)"/>
+  <g class="av-fig">
+    ${hair.back ? `<path d="${hair.back}" fill="${avShade(hc, -0.12)}" fill-rule="evenodd"/>` : ""}
+    <g class="av-legs"><rect x="81" y="206" width="17" height="62" rx="8" fill="${skin}"/><rect x="102" y="206" width="17" height="62" rx="8" fill="${skin}"/></g>
+    ${(AV_BOTTOMS[cfg.bottom] || AV_BOTTOMS.jeans).draw(cfg.bottomColor)}
+    ${(AV_SHOES[cfg.shoes] || AV_SHOES.sneakers).draw(cfg.shoeColor)}
+    <g class="av-body">
+      ${(AV_TOPS[cfg.top] || AV_TOPS.tee).draw(cfg.topColor)}
+      <rect x="93" y="124" width="14" height="20" rx="5" fill="${skinD}"/>
+      <g class="av-head">
+        <ellipse cx="55" cy="96" rx="7" ry="9" fill="${skinD}"/><ellipse cx="145" cy="96" rx="7" ry="9" fill="${skinD}"/>
+        <ellipse cx="100" cy="90" rx="45" ry="43" fill="${skin}"/>
+        ${avFace(cfg.eyes)}
+        ${hair.curls ? avCurls(hc) : `<path d="${hair.front}" fill="${hc}"/>`}
+        ${hair.extra ? hair.extra(hc) : ""}
+        ${(AV_ACCS[cfg.acc] || AV_ACCS.none).draw(cfg.accColor)}
+      </g>
+    </g>
+    ${avArm("l", cfg, skin)}${avArm("r", cfg, skin)}
+  </g>
+  <g class="av-fx">${sparkle(40, 70, 1, 0)}${sparkle(162, 60, 1.3, .12)}${sparkle(30, 170, .8, .22)}${sparkle(172, 160, .9, .3)}${sparkle(100, 30, 1.1, .4)}</g>
+</svg>`;
+}
+
+/* 播一個動作：加 class、換表情，結束後回到待機。名稱：correct／wrong／level／wave */
+const AV_ACT = { correct: ["happy", 1000], wrong: ["sad", 1500], level: ["star", 1900], wave: ["happy", 1700] };
+function avPlay(el, act) {
+  const [expr, ms] = AV_ACT[act] || ["idle", 600];
+  clearTimeout(el._avT);
+  el.classList.remove("act-correct", "act-wrong", "act-level", "act-wave");
+  void el.offsetWidth;                         // 重新觸發同一個動畫
+  el.classList.add("act-" + act); el.dataset.expr = expr;
+  el._avT = setTimeout(() => { el.classList.remove("act-" + act); el.dataset.expr = "idle"; avIdle(el); }, ms);
+}
+/* 待機（呼吸＋眨眼）只跑約 40 秒就停，避免一直耗電；有互動時再重啟 */
+function avIdle(el) { el.classList.remove("idle"); void el.offsetWidth; el.classList.add("idle"); }

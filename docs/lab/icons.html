@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Apex English｜App 圖示方案比較</title>
+<style>
+  :root{--bg:#e9eaee;--ink:#0b0c0e;--ink2:rgba(11,12,14,.6);--card:#fff}
+  @media (prefers-color-scheme:dark){:root{--bg:#08080a;--ink:#f5f5f7;--ink2:rgba(245,245,247,.6);--card:#16171b}}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"PingFang TC",sans-serif;padding:24px 16px 60px}
+  h1{font-size:26px;margin:0 0 4px} p.lead{color:var(--ink2);margin:0 0 22px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:18px;max-width:1200px}
+  .opt{background:var(--card);border-radius:22px;padding:18px;box-shadow:0 1px 0 rgba(0,0,0,.05)}
+  .opt h2{font-size:18px;margin:0 0 2px} .opt .d{color:var(--ink2);font-size:14px;margin:0 0 14px}
+  .row{display:flex;align-items:flex-end;gap:14px;flex-wrap:wrap}
+  .ic{display:block}
+  .ic.r{border-radius:22.5%;overflow:hidden;box-shadow:0 6px 18px rgba(0,0,0,.22)}
+  .sz{font-size:11px;color:var(--ink2);text-align:center;margin-top:4px}
+  .tabs{display:flex;gap:10px;margin-top:14px}
+  .tab{display:flex;align-items:center;gap:6px;background:#dee1e6;color:#222;border-radius:8px 8px 0 0;padding:6px 10px;font-size:12px}
+  .tab.dk{background:#2b2c30;color:#eee}
+  .home{margin-top:28px;max-width:1200px;border-radius:30px;padding:28px 20px;
+    background:linear-gradient(160deg,#4a6fa5,#9a5f8a 55%,#e3a06c)}
+  .home h3{color:#fff;margin:0 0 16px;font-size:16px}
+  .apps{display:grid;grid-template-columns:repeat(auto-fill,72px);gap:22px 20px}
+  .app{text-align:center;color:#fff;font-size:11px}
+  .app .ph{width:60px;height:60px;border-radius:14px;margin:0 auto 5px;background:rgba(255,255,255,.35)}
+  .app svg{border-radius:13.5px;box-shadow:0 4px 10px rgba(0,0,0,.25)}
+</style>
+</head>
+<body>
+<h1>App 圖示方案（A 字＋山峰）</h1>
+<p class="lead">Apex＝頂峰。四個方案都用網站本身的黑白＋金色。每個方案依序顯示 180（主畫面）、60、32、16（瀏覽器分頁）的大小，請選一個（或說要混合哪兩個）。</p>
+<div class="grid" id="grid"></div>
+<div class="home"><h3>放在 iPad／iPhone 主畫面的樣子</h3><div class="apps" id="apps"></div></div>
+
+<script>
+/* 每個方案都是 100×100 的 SVG 內容（不含外框），正式輸出時直接拿去轉 PNG */
+const DEF = `<defs>
+  <linearGradient id="dk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#25262b"/><stop offset="1" stop-color="#08080a"/></linearGradient>
+  <linearGradient id="au" gradientUnits="userSpaceOnUse" x1="40" y1="12" x2="82" y2="60"><stop offset="0" stop-color="#f3dba8"/><stop offset=".55" stop-color="#d1ad6c"/><stop offset="1" stop-color="#9a7740"/></linearGradient>
+  <linearGradient id="lt" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#e4e5ea"/></linearGradient>
+  <linearGradient id="wh" gradientUnits="userSpaceOnUse" x1="0" y1="15" x2="0" y2="84"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#d9dbe2"/></linearGradient>
+</defs>`;
+/* A 字山：外三角挖掉內三角（evenodd），再加一條橫槓 */
+const A = (fill) => `<path fill-rule="evenodd" fill="${fill}" d="M50 15 L87 84 L66 84 L50 53 L34 84 L13 84 Z"/>
+  <path fill="${fill}" d="M37.6 66 H62.4 L59.2 72 H40.8 Z"/>`;
+/* 山頂積雪（金色）：頂點到 y=33 之間，下緣鋸齒 */
+const CAP = (fill) => `<path fill="${fill}" d="M50 15 L59.65 33 L55.2 29.6 L50 34.4 L44.8 29.6 L40.35 33 Z"/>`;
+const OPTS = [
+  { id: "summit", name: "① 金頂（推薦）", d: "黑底白色 A 字山，山頂一層金色積雪。最簡潔，16px 也認得出是 A。",
+    svg: `<rect width="100" height="100" fill="url(#dk)"/>${A("url(#wh)")}${CAP("url(#au)")}` },
+  { id: "ridge", name: "② 雙峰日出", d: "前面白色 A 字山、後面一座灰色遠山，右上一顆金色太陽。有畫面感，縮小時遠山會變淡。",
+    svg: `<rect width="100" height="100" fill="url(#dk)"/>
+      <circle cx="75" cy="27" r="9" fill="url(#au)"/>
+      <path fill="#4a4c55" d="M66 40 L92 84 L44 84 Z"/>
+      <g transform="translate(-6 0)">${A("url(#wh)")}</g>` },
+  { id: "arrow", name: "③ 上升箭頭", d: "A 字的橫槓換成往右上衝到山頂的金色箭頭，表示「往頂峰進步」。",
+    svg: `<rect width="100" height="100" fill="url(#dk)"/>
+      <path fill-rule="evenodd" fill="url(#wh)" d="M50 15 L87 84 L66 84 L50 53 L34 84 L13 84 Z"/>
+      <path fill="none" stroke="url(#au)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" d="M24 74 L42 62 L52 67 L74 47"/>
+      <path fill="url(#au)" d="M80 40 L77.5 55 L67 44.5 Z"/>` },
+  { id: "light", name: "④ 白底版", d: "和①同一個圖形，改成白底黑字、金頂。和網站淺色主題一致，但在白色主畫面背景上比較不顯眼。",
+    svg: `<rect width="100" height="100" fill="url(#lt)"/>${A("#0b0c0e")}${CAP("url(#au)")}` }
+];
+const icon = (o, px, round) => `<svg class="ic${round ? " r" : ""}" width="${px}" height="${px}" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">${DEF}${o.svg}</svg>`;
+document.getElementById("grid").innerHTML = OPTS.map(o => `<div class="opt"><h2>${o.name}</h2><p class="d">${o.d}</p>
+  <div class="row">${[180, 60, 32, 16].map(px => `<div>${icon(o, px, px >= 60)}<div class="sz">${px}</div></div>`).join("")}</div>
+  <div class="tabs"><span class="tab">${icon(o, 16)}Apex English</span><span class="tab dk">${icon(o, 16)}Apex English</span></div></div>`).join("");
+const fake = ["相機", "照片", "Safari", "備忘錄", "", "", "", ""];
+document.getElementById("apps").innerHTML = OPTS.map(o => `<div class="app">${icon(o, 60)}<div>Apex ${o.name.slice(0, 1)}</div></div>`).join("")
+  + fake.map(n => `<div class="app"><div class="ph"></div>${n}</div>`).join("");
+window.APEX_ICONS = { DEF, OPTS };
+</script>
+</body>
+</html>
