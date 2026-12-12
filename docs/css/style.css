@@ -1157,3 +1157,38 @@ html.low-perf .tabbar { background: var(--glass-solid); }
 .bug-thx-list svg{width:16px;height:16px;flex:none;margin-top:2px;color:var(--good)}
 @media (max-width:520px){.bug-thanks{flex-direction:column;gap:10px}.bug-thanks .q-gain{flex-direction:row;align-items:baseline;gap:6px;width:auto;height:auto;padding:10px 14px}}
 @media (prefers-reduced-motion:reduce){.bug-thanks{animation:none}}
+/* 圖文排版（kind "doc"、q.doc）：原卷的菜單、公告、聊天、圖表改成網頁文字（2026-12-13） */
+.doc{font-family:var(--read);font-size:17px;line-height:1.6}
+.doc p{margin:0 0 8px}
+.doc-h1{font-weight:800;font-size:19px;margin:2px 0 8px}
+.doc-h2{font-weight:700;margin:12px 0 4px;color:var(--accent)}
+.doc-li{position:relative;padding-left:18px;margin:2px 0}
+.doc-li::before{content:"•";position:absolute;left:4px;color:var(--ink-3)}
+.doc-li.sub{margin-left:20px}
+.doc-li.sub::before{content:"→"}
+.doc-num{display:flex;gap:8px;margin:3px 0}
+.doc-num b{flex:none;min-width:22px;color:var(--ink-3)}
+.doc-box{margin:10px 0;padding:10px 14px;border-radius:var(--r-md);box-shadow:inset 0 0 0 1px var(--edge);background:var(--glass-lo)}
+.doc-chat{display:flex;flex-direction:column;align-items:flex-start;margin:6px 0}
+.doc-chat b{font-size:13px;color:var(--ink-3);margin-left:4px}
+.doc-chat span{padding:7px 12px;border-radius:14px;background:var(--glass-hi);box-shadow:inset 0 0 0 1px var(--edge);max-width:92%}
+.doc-tbl{overflow-x:auto;margin:8px 0}
+.doc-tbl table{border-collapse:collapse;font-size:15.5px;min-width:60%}
+.doc-tbl th,.doc-tbl td{border:1px solid var(--edge);padding:5px 9px;text-align:left;vertical-align:top}
+.doc-tbl th{background:var(--glass-hi);font-weight:700}
+.doc-fig{color:var(--ink-3);font-size:.92em}
+.doc-q{font-weight:400;margin-top:8px}
+/* 放大看圖（openZoom）與題組原卷圖（imgMode "page"） */
+.limg img{cursor:zoom-in}
+.zbtn{display:block;margin:6px 8px 8px auto;min-height:36px;padding:0 12px;border:0;border-radius:999px;background:rgba(0,0,0,.62);color:#fff;font:600 13.5px/1 var(--round, system-ui);cursor:pointer}
+.zbtn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.zoomer{position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.86);display:flex;align-items:center;justify-content:center;overflow:auto;-webkit-overflow-scrolling:touch}
+.zoomer .zwrap{margin:auto;padding:3vh 2vw}
+.zoomer img{display:block;max-width:none;height:auto;background:#fff;border-radius:6px;box-shadow:0 8px 40px rgba(0,0,0,.5);cursor:zoom-in}
+.zoomer.big{align-items:flex-start;justify-content:flex-start}.zoomer.big img{cursor:zoom-out}
+.zoomer.tall{align-items:flex-start}
+.zoomer .zx{position:fixed;top:max(12px,env(safe-area-inset-top));right:12px;width:44px;height:44px;border:0;border-radius:50%;background:rgba(255,255,255,.9);color:#111;font-size:20px;cursor:pointer}
+html.zoom-open,html.zoom-open body{overflow:hidden}
+.passage .limg.page{margin-bottom:10px}
+.ofig.txtv{margin-top:6px}
+.ofig.txtv>summary{cursor:pointer;color:var(--ink-3);font-size:14px;padding:6px 0}

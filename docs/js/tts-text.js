@@ -25,12 +25,19 @@ function ttsVoice(who, map) {
   map["_" + pool]++;
   return map[who] = v;
 }
+/* 圖文排版（kind "doc"）的一行 → 要念的文字：去掉排版符號、表格格線、圖片說明 */
+function docPlain(l) {
+  if (/^\|[\s|:-]+\|?$/.test(l) && /-/.test(l)) return "";
+  return String(l).replace(/\[圖：[^\]]*\]/g, "").replace(/\[\[\d+\]\]/g, " blank ").replace(/__([^_]+)__/g, "$1").replace(/🥄/g, "")
+    .replace(/^#{1,2} |^ *- |^> /, "").replace(/^@([^:]+): /, "$1: ").replace(/^\||\|$/g, "").replace(/\s*\|\s*/g, ", ").replace(/\s+/g, " ").trim();
+}
 /* 題組文章：每一段一個項目（index 對應畫面上的段落） */
 function passageSpeech(g) {
   const map = {};
   if (g.kind === "ctest") return [];
   if (g.v2) { map._female = 1; map._male = 1; }
   return g.passage.map(p => {
+    if (g.kind === "doc") return { text: ttsClean(docPlain(p)), voice: ttsVoice(null, map) };
     const s = g.kind === "dialogue" || g.kind === "listening" ? ttsSpeaker(p) : { who: null, text: p };
     return { text: ttsClean(s.text), voice: ttsVoice(s.who, map) };
   });

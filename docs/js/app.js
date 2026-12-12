@@ -736,6 +736,43 @@ function quizHTML() {
   </div></div></section>`;
   return h;
 }
+/* 圖文排版（kind "doc"、q.doc）：把原卷的菜單、公告、聊天、圖表改成網頁文字（2026-12-13）。每行一種格式：
+   "# 標題"、"## 小標"、"- 項目"（前面兩個空白＝第二層）、"1. 編號項目"、"> 方框"（連續幾行併成一框）、"@名字: 對話"、
+   "| 格 | 格 |"（連續幾行＝一張表；下一行是 "|---|" 時上一行當表頭）、"[[40]]" 克漏字空格、"__字__" 底線、"[圖：說明]" 圖片說明、其他＝段落 */
+function docInline(t, m, blank) {
+  return String(t).split(/(\[\[\d+\]\]|__[^_]+__|\[圖：[^\]]*\])/).map(seg => {
+    let mm;
+    if ((mm = /^\[\[(\d+)\]\]$/.exec(seg))) return blank ? blank(+mm[1]) : `<span class="cz">${mm[1]}</span>`;
+    if ((mm = /^__([^_]+)__$/.exec(seg))) return `<u>${wrapWords(mm[1], m)}</u>`;
+    if ((mm = /^\[圖：([^\]]*)\]$/.exec(seg))) return `<span class="doc-fig">（圖：${esc(mm[1])}）</span>`;
+    return wrapWords(seg, m);
+  }).join("");
+}
+function docHTML(lines, m, blank) {
+  const out = []; let k = 0;
+  const L = i => lines[i] || "";
+  while (k < lines.length) {
+    const l = L(k);
+    if (/^\|/.test(l)) {
+      const rows = []; let head = -1;
+      while (k < lines.length && /^\|/.test(L(k))) { if (/^\|[\s|:-]+\|?$/.test(L(k)) && /-/.test(L(k))) head = rows.length - 1; else rows.push(L(k).replace(/^\||\|$/g, "").split("|").map(c => c.trim())); k++; }
+      out.push(`<div class="doc-tbl"><table>${rows.map((r, j) => `<tr>${r.map(c => j === head ? `<th>${docInline(c, m, blank)}</th>` : `<td>${docInline(c, m, blank)}</td>`).join("")}</tr>`).join("")}</table></div>`);
+      continue;
+    }
+    if (/^> /.test(l)) {
+      const box = []; while (k < lines.length && /^> /.test(L(k))) box.push(L(k++).slice(2));
+      out.push(`<div class="doc-box">${box.map(b => `<div>${docInline(b, m, blank)}</div>`).join("")}</div>`); continue;
+    }
+    let mm;
+    if ((mm = /^(#{1,2}) (.*)$/.exec(l))) out.push(`<div class="doc-h${mm[1].length}">${docInline(mm[2], m, blank)}</div>`);
+    else if ((mm = /^( *)- (.*)$/.exec(l))) out.push(`<div class="doc-li${mm[1].length >= 2 ? " sub" : ""}">${docInline(mm[2], m, blank)}</div>`);
+    else if ((mm = /^(\d+)\. (.*)$/.exec(l))) out.push(`<div class="doc-num"><b>${mm[1]}.</b><span>${docInline(mm[2], m, blank)}</span></div>`);
+    else if ((mm = /^@([^:]+): (.*)$/.exec(l))) out.push(`<div class="doc-chat"><b>${esc(mm[1])}</b><span>${docInline(mm[2], m, blank)}</span></div>`);
+    else out.push(`<p>${docInline(l, m, blank)}</p>`);
+    k++;
+  }
+  return `<div class="doc" data-ctx>${out.join("")}</div>`;
+}
 function passageHTML(X, i) {
   const g = X.group, m = S.words;
   let body = "";
@@ -752,22 +789,46 @@ function passageHTML(X, i) {
     }).join("")}</p>`).join("");
   } else if (g.kind === "dialogue") {
     body = g.passage.map(l => `<span class="dl" data-ctx>${lineHTML(l, m, null, g.uline)}</span>`).join("");
+  } else if (g.kind === "doc") {
+    body = docHTML(g.passage, m, n => {   // 克漏字空格：和 cloze 一樣顯示作答狀態
+      const qi = S.qs.findIndex((r, k) => { const y = getQ(k); return y && y.group === g && y.q.blank === n; });
+      const qa = qi >= 0 ? S.ans[qi] : null, qq = qi >= 0 ? getQ(qi).q : null;
+      if (qa) return `<span class="cz done">${n}. ${esc(qq.opts[S.blind ? qa.resp : qq.ans])}</span>`;
+      return `<span class="cz ${qi === i ? "now" : ""}">${n}</span>`;
+    });
   } else if (g.kind === "notice") {
     body = g.passage.map((l, k) => `<span class="dl" data-ctx ${k === 0 ? 'style="font-weight:700"' : ""}>${wrapWords(l, m)}</span>`).join("");
   } else {
     body = insMarks(g.passage.map(p => `<p data-ctx>${wrapWords(p, m, g.uline)}</p>`).join(""), g, insShown(g));
   }
   const toefl = X.bank && /^toefl/.test(X.bank.id);
-  return `<div class="glass card passage"><div class="eyebrow">${toefl ? esc(tagName(X.bank, X.q.tag)) : "題組・" + { dialogue: "對話", article: "短文", cloze: "克漏字", notice: "公告" }[g.kind]}</div>
+  return `<div class="glass card passage"><div class="eyebrow">${toefl ? esc(tagName(X.bank, X.q.tag)) : "題組・" + { dialogue: "對話", article: "短文", cloze: "克漏字", notice: "公告", doc: "圖文" }[g.kind]}</div>
   <h3 class="ptitle" data-ctx>${wrapWords(g.title, m)}</h3>
   ${S.blind || (X.bank && /^toefl/.test(X.bank.id)) ? "" : `<div class="read-bar"><button class="btn sm" data-act="read-all">${reading ? `${I.stop}<span>停止</span>` : `${I.speaker}<span>朗讀全文</span>`}</button>
   <div class="seg sm">${[0.7, 0.9, 1.1].map(r => `<button data-act="rate" data-v="${r}" aria-pressed="${(store.settings.rate || 0.9) === r}">${r === 0.7 ? "慢" : r === 0.9 ? "中" : "快"}</button>`).join("")}</div></div>`}
-  ${g.img ? (g.imgMode === "fold" ? `<details class="ofig" open><summary>原卷版面（含圖表，點圖可放大）</summary>${figHTML(g.img, "題組圖片", 0, "full")}</details>` : figHTML(g.img, "題組圖片", 0, g.prov && g.prov.kind === "official" ? "full" : "")) : ""}
+  ${g.img && g.imgMode === "page" ? `${figHTML(g.img, "題組原卷圖", 0, "full page")}<details class="ofig txtv"><summary>文字版（點單字查字典）</summary><div class="ptext ${g.kind}">${body}</div></details></div>` : ""}
+  ${g.img && g.imgMode === "page" ? "" : `${g.img ? (g.imgMode === "fold" ? `<details class="ofig" open><summary>原卷版面（含圖表，點圖可放大）</summary>${figHTML(g.img, "題組圖片", 0, "full")}</details>` : figHTML(g.img, "題組圖片", 0, g.prov && g.prov.kind === "official" ? "full" : "")) : ""}
   <div class="ptext ${g.kind}">${body}</div>
-  ${g.gloss ? `<div class="gloss">${g.gloss.map(([e, z]) => `<span><b>${esc(e)}</b> ${esc(z)}</span>`).join("")}</div>` : ""}</div>`;
+  ${g.gloss ? `<div class="gloss">${g.gloss.map(([e, z]) => `<span><b>${esc(e)}</b> ${esc(z)}</span>`).join("")}</div>` : ""}</div>`}`;
 }
 /* 圖片（點一下開原圖，手機可放大看）；官方試題的年份出處標籤 */
-function figHTML(src, alt, maxw, cls) { return `<div class="limg ${cls || ""}" style="margin-bottom:12px${maxw ? ";max-width:" + maxw + "px" : ""}"><a href="${esc(src)}" target="_blank" rel="noopener"><img src="${esc(src)}" alt="${esc(alt)}" onerror="this.closest('.limg').classList.add('noimg');this.remove()"></a></div>`; }
+function figHTML(src, alt, maxw, cls) { return `<div class="limg ${cls || ""}" style="margin-bottom:12px${maxw ? ";max-width:" + maxw + "px" : ""}"><img src="${esc(src)}" alt="${esc(alt)}" onerror="this.closest('.limg').classList.add('noimg');this.remove()"><button class="zbtn" data-zoom="${esc(src)}" aria-label="放大圖片">${I.zoom || "⤢"} 放大</button></div>`; }
+/* 放大看圖（2026-12-13）：點任何題目圖片或「放大」→ 全螢幕攤開，照原比例盡量放大；太高的圖在窄螢幕改成滿寬、可上下捲動 */
+function openZoom(src) {
+  closeZoom();
+  const d = document.createElement("div"); d.className = "zoomer"; d.setAttribute("role", "dialog"); d.setAttribute("aria-label", "放大的題目圖片");
+  d.innerHTML = `<div class="zwrap"><img alt="放大的題目圖片"></div><button class="zx" aria-label="關閉">✕</button>`;
+  const im = d.querySelector("img");
+  const fit = () => { if (!im.naturalWidth) return; const r = im.naturalWidth / im.naturalHeight, vw = innerWidth, vh = innerHeight;
+    let w = Math.min(vw * .96, vh * .94 * r); if (w < vw * .7 && vw < 900) { w = vw * .96; d.classList.add("tall"); } else d.classList.remove("tall");
+    if (d.classList.contains("big")) { w *= 2; d.classList.add("tall"); } im.style.width = Math.round(w) + "px"; };
+  im.onload = fit; im.src = src; window.addEventListener("resize", fit); d._fit = fit;
+  d.addEventListener("click", e => { if (e.target.closest(".zx") || !e.target.closest("img")) closeZoom(); else { d.classList.toggle("big"); fit(); } });   // 點圖：再放大兩倍／縮回
+  document.body.appendChild(d); document.documentElement.classList.add("zoom-open");
+}
+function closeZoom() { const d = document.querySelector(".zoomer"); if (!d) return; window.removeEventListener("resize", d._fit); d.remove(); document.documentElement.classList.remove("zoom-open"); }
+document.addEventListener("click", e => { const t = e.target.closest("[data-zoom], .limg img"); if (!t || t.closest(".zoomer")) return; e.preventDefault(); e.stopPropagation(); openZoom(t.dataset.zoom || t.getAttribute("src")); }, true);
+document.addEventListener("keydown", e => { if (e.key === "Escape" && document.querySelector(".zoomer")) { e.stopPropagation(); closeZoom(); } }, true);
 function srcTagHTML(X) { const p = (X.group && X.group.prov) || X.q.prov; if (!p || p.kind !== "official") return ""; return `<span class="tag src-tag">${p.exam === "cap" ? `${p.year} 年會考` : `${p.year} 學測`}・官方試題</span>`; }
 /* ---------- 聽力 ---------- */
 function listenScript(q) { return q.script.map(l => l.replace(/^([WM]\d?): /, (m, w) => (w[0] === "W" ? "女：" : "男："))); }
@@ -819,6 +880,7 @@ function questionBody(X, i, a, review) {
     else if (q.blank) h += `<div class="stem">第 <b>${q.blank}</b> 格應填入${q.opts.some(o => o.split(" ").length > 4) ? "哪一句" : "哪一個"}？</div>`;
     else h += `<div class="stem" data-ctx>${[].concat(q.stem).map(l => `<span class="line" data-ctx>${lineHTML(l, m, fills)}</span>`).join("")}</div>`;
     if (q.img && q.type !== "listen") h += figHTML(q.img, "題目附圖", 640);
+    if (q.doc) h += `<div class="boxed doc-q">${docHTML(q.doc, m)}</div>`;
     if (q.box) h += `<div class="boxed${q.type === "listen" ? " ltab" : ""}" data-ctx>${q.box.map(l => `<div>${lineHTML(l, m, null, [q.uline])}</div>`).join("")}</div>`;
     if (q.post) h += `<div class="stem" style="font-size:17px" data-ctx>${wrapWords(q.post, m)}</div>`;
     const struck = st.struck || [];
@@ -1303,7 +1365,7 @@ function reviewItem(att, i) {
   let body = "";
   if (X.group && X.group.kind === "listening") body += `<details class="pfold"><summary><span class="muted">聽力原文：${esc(X.group.title)}</span>${I.chevR.replace("<svg", '<svg width="16" height="16"')}</summary><div class="ptext dialogue" style="margin-top:8px;font-size:15.5px">${listenGroupScript(X.group).map(l => `<p>${esc(l)}</p>`).join("")}</div></details>`;
   else if (X.group && X.group.kind === "ctest") body += `<div class="ptext" style="font-size:15.5px">${esc(X.group.passage[0].replace(/\{([^}]*)\}/g, "$1"))}</div>`;
-  else if (X.group) body += `<details class="pfold"><summary><span class="muted">題組：${esc(X.group.title)}（展開文章）</span>${I.chevR.replace("<svg", '<svg width="16" height="16"')}</summary>${X.group.img ? `<div class="limg" style="max-width:520px;margin-top:8px"><img src="${esc(X.group.img)}" alt="" onerror="this.parentNode.remove()"></div>` : ""}<div class="ptext ${X.group.kind}" style="margin-top:8px;font-size:15.5px">${insMarks(X.group.passage.map(p => `<p>${esc(p).replace(/\[\[(\d+)\]\]/g, '<span class="cz">$1</span>')}</p>`).join(""), X.group, true)}</div></details>`;
+  else if (X.group) body += `<details class="pfold"><summary><span class="muted">題組：${esc(X.group.title)}（展開文章）</span>${I.chevR.replace("<svg", '<svg width="16" height="16"')}</summary>${X.group.img ? `<div class="limg" style="max-width:${X.group.imgMode === "page" ? 760 : 520}px;margin-top:8px"><img src="${esc(X.group.img)}" alt="" onerror="this.parentNode.remove()"></div>` : ""}${X.group.imgMode === "page" ? "" : X.group.kind === "doc" ? docHTML(X.group.passage, {}) : `<div class="ptext ${X.group.kind}" style="margin-top:8px;font-size:15.5px">${insMarks(X.group.passage.map(p => `<p>${esc(p).replace(/\[\[(\d+)\]\]/g, '<span class="cz">$1</span>')}</p>`).join(""), X.group, true)}</div>`}</details>`;
   body += `<div>${questionReview(q)}</div>`;
   body += `<dl class="kv"><dt>你的答案</dt><dd class="${a && a.correct ? "ans-ok" : "ans-no"}" style="${a && a.correct ? "" : "text-decoration:none"}">${esc(respText(q, a))}${a && a.claim ? "（學生反應：我寫的也對）" : ""}${a && (a.self || a.tmark || rubricOf(q, X.bank) || q.pts) ? `（${a.tmark ? "老師評分" : a.resp && a.resp.ai ? "AI 評分" : a.self || q.type === "essay" || q.type === "speak" ? "自評" : "得分"} ${ptsOf(q, X.bank, a)} / ${maxPts(q, X.bank)}）` : ""}${a && a.hint ? ` <span class="tag">用了提示</span>` : ""}</dd>
   ${q.mail || (typeof isAiQ === "function" && isAiQ(q)) ? "" : `<dt>正確答案</dt><dd class="ans-ok">${esc(correctText(q))}</dd>`}
@@ -1324,7 +1386,7 @@ function reviewItem(att, i) {
 function questionReview(q) {
   const opts = q.opts ? `<ol type="A" style="margin:6px 0 0;padding-left:26px">${q.opts.map((o, k) => `<li style="${k === q.ans ? "color:var(--good);font-weight:700" : ""}">${esc(o)}</li>`).join("")}</ol>` : "";
   if (q.type === "listen") return `${q.img ? `<div class="limg ${q.part === 4 ? "tri" : ""}" style="max-width:420px"><img src="${esc(q.img)}" alt="" onerror="this.parentNode.remove()">${q.part === 4 ? "<span>A</span><span>B</span><span>C</span>" : ""}</div>` : ""}${q.plabel ? `<div class="muted" style="font-size:13.5px;margin-bottom:6px">${esc(q.plabel)}</div>` : ""}<div class="script">${listenScript(q).map(l => `<div>${esc(l)}</div>`).join("")}</div>${q.part === 1 ? "" : opts}`;
-  if (isMC(q)) return `${q.blank ? `<b>第 ${q.blank} 格</b>` : [].concat(q.stem).map(l => `<div>${esc(l)}</div>`).join("")}${q.img ? figHTML(q.img, "題目附圖", 420) : ""}${q.box ? `<div class="boxed" style="font-size:15px;margin-top:6px">${q.box.map(esc).join("<br>")}</div>` : ""}${q.post ? `<div>${esc(q.post)}</div>` : ""}${opts}`;
+  if (isMC(q)) return `${q.blank ? `<b>第 ${q.blank} 格</b>` : [].concat(q.stem).map(l => `<div>${esc(l)}</div>`).join("")}${q.img ? figHTML(q.img, "題目附圖", 420) : ""}${q.doc ? `<div class="boxed doc-q">${docHTML(q.doc, {})}</div>` : ""}${q.box ? `<div class="boxed" style="font-size:15px;margin-top:6px">${q.box.map(esc).join("<br>")}</div>` : ""}${q.post ? `<div>${esc(q.post)}</div>` : ""}${opts}`;
   if (q.type === "order") return `<div>${esc(q.stem)}</div><div style="margin-top:6px">${q.items.map((t, k) => `<div><b>${"abcd"[k]}.</b> ${esc(t)}</div>`).join("")}</div>`;
   if (q.type === "spell") return `${q.dictation ? `<div class="muted" style="font-size:13.5px">${esc(q.plabel || "聽單字，把它拼出來")}${q.dictSent ? `（例句：${esc(q.dictSent)}）` : ""}</div>` : ""}${q.zhPrompt ? `<div>${esc(q.zhPrompt)}</div>` : ""}<div>${esc(q.stem).replace("___", `<b>${esc(spellParts(q.ans, q.full).first)}____${esc(spellParts(q.ans, q.full).last)}</b>`)}</div>`;
   if (q.type === "trans") return `<div style="font-weight:650">${esc(q.zh)}</div>`;

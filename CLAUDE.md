@@ -249,7 +249,12 @@ gh api -X POST "repos/<帳號>/english-practice/pages" -f "source[branch]=main" 
   - **學測混合題**（tag `m`，題組 `s<年>-g47`，原卷版面圖 `gsat<年>-mix.png`）：新題型 `gap`（填充／簡答，`ans` 可接受答案、`half` 給一半分、`pts: 2`；拼錯一兩個字母或字形不對給一半，scoring.js 的 `gapPts`）、`msel`（多選，`pts: 4`，照大考公式 (n−2k)/n 給分、錯超過一半 0 分，`mselPts`）。答案照大考中心「非選擇題參考答案與評分原則」。
   - **學測中譯英、英文作文**（tag `t`／`w`，`type: "essay"`、`gsat: true`、`part: "trans"／"comp"`）：RUBRICS `gt`（每題 4 分）、`gc`（20 分，特優／優／可／差／劣），學生寫完看參考答案（中譯英＝大考中心參考譯文、作文＝Gemini 3.1 Pro 範文）自評，老師批改覆蓋。**還沒有 AI 批改**；要加的話先寫一份評分文件、問過 Allen。
   - 資料層：官方題 `prov: {kind: "official", exam, year, qno, url}`、`fixedOrder: true`（選項照原卷，不做選項平衡），題目卡自動顯示「115 年會考・官方試題」（app.js 的 `srcTagHTML`）；AI 原創題 `prov.kind = "ai"`，畫面不特別標示（Allen 決定）。
-    題號 id：會考 `o<年>-<題號>`、學測 `s<年>-<題號>`，題組 `…-g<起始題號>`。圖片在 `docs/img/official/`（從原卷 PDF 裁切、48 色 PNG），題組 `img`＋`imgMode`（`fold`＝原卷版面、文字另外列出）、單題 `q.img`（app.js 的 `figHTML`，點圖開原圖）。
+    題號 id：會考 `o<年>-<題號>`、學測 `s<年>-<題號>`，題組 `…-g<起始題號>`。圖片在 `docs/img/official/`（從原卷 PDF 裁切、48 色 PNG），單題 `q.img`（app.js 的 `figHTML`）。
+    **原卷圖規則（2026-12-13 Allen 定案）**：考古題只要不是純文字（有插圖、照片、地圖、表格，或網頁、報紙、書本、聊天這類版面），一律顯示原卷裁切的完整題組圖（題組 `img`＋`imgMode: "page"`，build_site.mjs 的 `PAGEIMG`），
+    網頁文字收在預設收起的「文字版（點單字查字典）」裡，字詞註解在圖上就不另外列。純文字的題組（例如學測選擇題、會考 111-25 對話）照舊顯示文字。原本只有圖的題組，文字版用 `題庫產線/imgtext/doc.json` 的圖文排版（kind `doc`）。
+    曾試過把圖轉成網頁文字和表格，Allen 看過後決定不要：原卷的排版本身就是題目的一部分，轉成文字感覺完全不一樣。
+    所有題目圖片（`.limg img`）點一下或按圖下方的「放大」會全螢幕攤開（app.js 的 `openZoom`）：照原比例盡量放大、不裁切；窄螢幕上太高的圖改成滿寬上下捲動；在放大畫面再點一下圖片會放大兩倍。
+  - 圖文排版 kind `doc`（app.js 的 `docHTML`、tts-text.js 的 `docPlain`）：一行一種格式（`#`／`##` 標題、`-` 清單、`1.` 編號、`>` 方框、`@名字:` 對話、`|` 表格、`[[n]]` 空格、`__底線__`、`[圖：說明]`），目前只用在考古題的文字版。
   - 第三方權利：依 2026-12-13 的新規則，報紙插圖、人物照片、照片選項都從原卷裁切收錄（會考 114-35、115-27，學測 111-35、113-35、114-36）。
   - 產生方式（本機 `題庫產線/`，已 gitignore；`off/build_site.mjs` 用 `DOCS=<worktree>/docs/` 指定輸出位置；聽力在 `listen/`、混合題在 `gsat_mix/`；本機呼叫 Vertex 用 `listen/vx.mjs`＝gcloud 權杖＋`VERTEX_PROJECT`，用量記在 `listen/usage.log`）：官方 PDF → Gemini 結構化 → 逐字比對原卷 → 答案照官方答案 PDF → 解析由 Gemini 3.1 Pro 依公布答案撰寫（看不到圖的 5 題人工寫）→ `build_site.mjs` 產生兩個檔案。上線前每份正式卷都在瀏覽器照官方答案作答一遍，10 份全部滿分。
     AI 原創題（會考 89、學測 59）是 2026-12-12 第一波量產（三層審題，長度、生字比例對照 115 年官方題的 P25～P75）。新增題目一律加在 items 最後。
