@@ -1199,3 +1199,7 @@ html.zoom-open,html.zoom-open body{overflow:hidden}
 .ofig.txtv{margin-top:6px}
 .ofig.txtv>summary{cursor:pointer;color:var(--ink-3);font-size:14px;padding:6px 0}
 @media (max-width:520px){.bug-foot{flex-direction:column;align-items:stretch}.bug-foot .btn{justify-content:center}.bug-imgs{gap:8px}.bug-thumb,.bug-add{width:84px;height:84px}}
+/* 自動更新提示（update.js） */
+.upd-note{position:fixed;right:16px;bottom:calc(96px + env(safe-area-inset-bottom));z-index:9000;padding:10px 16px;border-radius:999px;font-size:13.5px;font-weight:650;color:var(--ink);animation:upd-in .3s ease-out both}
+@keyframes upd-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.upd-note{animation:none}}

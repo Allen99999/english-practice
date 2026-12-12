@@ -348,6 +348,13 @@ gh api -X POST "repos/<帳號>/english-practice/pages" -f "source[branch]=main" 
   底下 14 塊 `backdrop-filter` 覆蓋 158% 畫面、每格都要重算模糊（120fps 不間斷）。已做：背景動畫只留平移、28 秒後停止；光澤層拿掉 `mix-blend-mode`、掃兩趟就停；
   手機／平板／低階裝置（`html.low-perf`）自動關掉毛玻璃與背景動畫，改用 `--glass-solid` 半透明底色（桌機外觀不變）。
   **以後加動畫前先想**：全螢幕的無限循環動畫 ＋ 毛玻璃＝耗電元凶；要動就只動 transform／opacity，而且盡量有結束時間。
+- **自動更新（2026-12-13，`docs/js/update.js`）**：Safari「加入 Dock」、iPad「加入主畫面」的網頁 App 會直接用快取的舊 index.html（GitHub Pages 回 `max-age=600`），所以只把 `?v=` 加一，它不會更新。
+  - 開站時，以及從背景切回來時（最多每分鐘一次），程式會用 `cache: "no-store"` 重抓 index.html，比對 `app.js?v=` 的號碼。版本號只有這一個來源，**不要另外做 version.json**。
+  - 版本變新時：
+    - 不在作答、批改中 → 用 `?r=<新版本>` 的網址重新載入，載入後把 `?r=` 從網址拿掉。
+    - 作答中，或回報頁寫了字、附了圖 → 顯示「網站有新版本，回到首頁後會自動更新」，等離開作答畫面（`go` 被包一層）才更新。
+    - 同一個新版本最多只自動重整一次（sessionStorage `apex-upd-tried`），避免一直重整。
+  - **之後要加 manifest 或 service worker 的人**：沿用這一套，service worker 不可以把 index.html 用 cache-first 存起來，否則這個檢查會失效。
 - **瀏覽器上一頁／下一頁**（app.js 的 `pushView`／`popstate`）：切換分頁會寫進歷史、不改網址；作答中按上一頁會先跳「要離開嗎？」不會離站。
   開站時先 `replaceState` 一筆首頁，否則第一次切換會變成取代、第一次按上一頁還是會離站。
 - **交卷保底（2026-11-26）**：Jovi 寫了 10 分鐘的作文沒按「送出批改」就按交卷，文字整個消失、拿 0 分（草稿只存在 `S.work[i].val`，`finish()` 沒寫進 `ans`，交卷後暫存就被刪掉）。
