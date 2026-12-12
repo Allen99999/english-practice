@@ -446,8 +446,8 @@ details.pfold>summary::-webkit-details-marker{display:none}
 .trend .barm{fill:var(--ink);opacity:.78}
 .trend .bar-g{cursor:pointer}
 .trend .bar-g:hover .barm{opacity:1}
-.tabbar button{min-width:72px}
-@media (max-width:420px){.tabbar button{min-width:62px;padding:7px 8px 6px}}
+.tabbar button{min-width:68px}
+@media (max-width:420px){.tabbar{gap:2px;padding:5px}.tabbar button{min-width:0;flex:1;padding:7px 6px 6px;font-size:10.5px;white-space:nowrap}.tabbar{width:calc(100% - 20px);max-width:400px}}
 
 /* ---------- writing ---------- */
 .scenes{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}
@@ -1119,3 +1119,41 @@ html.low-perf .tabbar { background: var(--glass-solid); }
 .passage .limg.full img{max-height:none}
 .ofig>summary{cursor:pointer;font-size:13.5px;color:var(--ink-2);margin:0 0 8px;min-height:32px;display:flex;align-items:center}
 .tag.src-tag{color:var(--accent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--accent) 45%,transparent)}
+
+/* ---------- 回報問題（bugs.js） ---------- */
+.bug-form{display:flex;flex-direction:column;gap:12px}
+.bug-lab{font-weight:700;font-size:15px}
+#bug-text{font-size:16px;min-height:120px}
+.bug-ctx{display:flex;align-items:center;gap:8px;padding:8px 12px;border-radius:var(--r-sm);background:var(--accent-soft);font-size:14px}
+.bug-ctx svg{width:16px;height:16px;flex:none}.bug-ctx span{flex:1;min-width:0}
+.bug-imgs{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.bug-thumb{position:relative;width:96px;height:96px;border-radius:var(--r-sm);overflow:hidden;box-shadow:inset 0 0 0 1px var(--edge)}
+.bug-thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.bug-thumb .icon-btn{position:absolute;top:4px;right:4px;width:28px;height:28px;background:var(--glass-solid)}
+.bug-add{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;width:96px;height:96px;border-radius:var(--r-sm);border:1.5px dashed var(--edge);background:var(--glass-lo);color:var(--ink-2);font-size:11.5px;text-align:center;cursor:pointer;padding:6px}
+.bug-add svg{width:22px;height:22px}
+.bug-list{display:flex;flex-direction:column;gap:10px}
+.bug-row{display:flex;flex-direction:column;gap:8px}
+.bug-text{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.bug-reply{display:flex;gap:8px;align-items:flex-start;font-size:14px;padding:8px 10px;border-radius:var(--r-sm);background:var(--glass-lo)}
+.bug-reply svg{width:16px;height:16px;flex:none;margin-top:2px}
+.tag.bug-st{box-shadow:none;font-weight:750}
+.tag.st-received{background:var(--glass-hi);color:var(--ink-2)}
+.tag.st-working{background:color-mix(in srgb,var(--sp-fl) 16%,transparent);color:var(--sp-fl)}
+.tag.st-review{background:color-mix(in srgb,var(--sp-warn) 18%,transparent);color:var(--sp-warn)}
+.tag.st-fixed{background:var(--good-soft);color:var(--good)}
+.tag.st-notbug{background:var(--glass-lo);color:var(--ink-3)}
+.tag.st-idea{background:color-mix(in srgb,var(--sp-pr) 15%,transparent);color:var(--sp-pr)}
+.bug-t>summary{display:flex;align-items:center;gap:6px;flex-wrap:wrap;cursor:pointer;list-style:none}
+.bug-t>summary::-webkit-details-marker{display:none}
+.bug-t>summary>svg{width:18px;height:18px;margin-left:auto;transition:transform .25s}
+.bug-t[open]>summary>svg{transform:rotate(90deg)}
+.bug-sum{flex:1 1 220px;min-width:0}
+.bug-t .kv{margin-top:12px}
+.bug-diag{font-size:11.5px;white-space:pre-wrap;overflow-wrap:anywhere;max-height:240px;overflow:auto;background:var(--glass-lo);padding:8px;border-radius:var(--r-sm)}
+.bug-thanks{display:flex;gap:16px;align-items:flex-start;animation:qIn .5s cubic-bezier(.16,1,.3,1) both}
+.bug-thx-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.bug-thx-list li{display:flex;gap:8px;align-items:flex-start;font-size:14px}
+.bug-thx-list svg{width:16px;height:16px;flex:none;margin-top:2px;color:var(--good)}
+@media (max-width:520px){.bug-thanks{flex-direction:column;gap:10px}.bug-thanks .q-gain{flex-direction:row;align-items:baseline;gap:6px;width:auto;height:auto;padding:10px 14px}}
+@media (prefers-reduced-motion:reduce){.bug-thanks{animation:none}}

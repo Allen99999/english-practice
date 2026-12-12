@@ -97,7 +97,7 @@ function titleOf(L) { let t = CARD_TITLES[0]; CARD_TITLES.forEach(x => { if (L >
 function playerStats(who, atts) {
   atts = atts || attsOf(who);
   const ex = atts.filter(a => a.kind !== "vocab" && a.total), sk = streaks(atts);
-  const xp = atts.reduce((s, a) => s + 20 + Math.round(a.score || 0) * 10, 0) + questXP(who, atts);
+  const xp = atts.reduce((s, a) => s + 20 + Math.round(a.score || 0) * 10, 0) + questXP(who, atts) + (typeof bugXP === "function" ? bugXP(who) : 0);   // 回報問題修好的獎勵
   return {
     count: atts.length, xp, lv: levelOf(xp), streak: sk.cur, best: sk.best,
     acc: ex.length ? Math.round(ex.reduce((s, a) => s + a.score / a.total, 0) / ex.length * 100) : null,

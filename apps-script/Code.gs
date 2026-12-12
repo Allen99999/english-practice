@@ -67,6 +67,7 @@ function doPost(e) {
     if (body.action === "aigen") return aiGen_(body);   // 老師用的 AI 出題／生圖（AiGen.gs；網站前端不呼叫）
     if (body.action === "whois") return whois_(body);   // 只讀：查名字有沒有人用、拿他的名片（新裝置的歡迎畫面）
     if (body.action === "myaudio") return myAudio_(body);   // 學生重聽自己的錄音（只讀，不佔用鎖）   // AI 批改要跑幾十秒，不佔用鎖（見 Ai.gs）
+    if (/^(bug|mybugs$)/.test(String(body.action || ""))) { const r = bugRoute_(body); if (r) return r; }   // 回報問題（Bugs.gs），不佔用鎖
     if (body.action === "audio") return audioUpload_(body);   // 上傳錄音不佔用鎖（檔名各不相同）：寫雲端硬碟要好幾秒，佔著鎖會讓同時送出的 AI 批改等不到而失敗
     const lock = LockService.getScriptLock(); lock.waitLock(10000);
     try {
@@ -202,6 +203,7 @@ function doGet(e) {
     const blob = it.next().getBlob();
     return json_({ ok: true, mime: blob.getContentType(), data: Utilities.base64Encode(blob.getBytes()) });
   }
+  if (p.action === "bugimg") return bugImg_(p);   // 老師看回報的截圖（Bugs.gs）
   if (p.action === "drive") {   // 老師檢查雲端硬碟空間（錄音存不進去時用）
     const terr = teacherErr_(p.teacherCode); if (terr) return json_({ ok: false, error: terr });
     let n = 0, bytes = 0; const it = recFolder_().getFiles(); while (it.hasNext()) { const f = it.next(); n++; bytes += f.getSize(); }

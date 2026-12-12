@@ -532,6 +532,7 @@ function render() {
   else if (view === "result") app.innerHTML = resultHTML(viewArg);
   else if (view === "hist") app.innerHTML = histHTML();
   else if (view === "vocab") app.innerHTML = vocabHTML();
+  else if (view === "bugs") app.innerHTML = bugsHTML();
   else if (view === "teacher") app.innerHTML = teacherHTML();
   else if (view === "grade") app.innerHTML = gradeHTML(viewArg);
   if (view === "quiz" && S) linkPhrases(app, S.words); else linkPhrases(app, null);
@@ -1316,6 +1317,7 @@ function reviewItem(att, i) {
   if (q.type === "speak" && a && a.resp && a.resp.rec && !store.teacherCode && recIdx(att, i) === i && typeof myRecBtnHTML === "function") body += myRecBtnHTML(att.id, i);   // 學生重聽自己的錄音
   if (q.type === "speak" && a && store.teacherCode) body += `<button class="btn" data-act="rec-fetch" data-att="${esc(att.id)}" data-i="${recIdx(att, i)}">${I.play}播放學生錄音</button>`;
   if (typeof gradeButtonsHTML === "function") body += gradeButtonsHTML(att, i);
+  if (!store.teacherCode && typeof BUG_ICON === "string") body += `<div class="row" style="justify-content:flex-end;margin-top:6px"><button class="btn ghost sm" data-act="bug-here" data-att="${esc(att.id)}" data-i="${i}">${BUG_ICON}這題有問題？</button></div>`;   // 回報這題（bugs.js）
   const autoOpen = animNext && att.regrade && att.regrade.some(c => c.i === i) && !(typeof isRemote === "function" && isRemote(att) && store.teacherCode);
   return `<details class="rv" id="rv-${i}" ${autoOpen ? "open" : ""}><summary><span class="st ${st}">${st === "ok" ? I.check : st === "no" ? I.x : "–"}</span><span class="tag">${i + 1}</span><span class="sum">${esc(sumText)}</span><span class="tag">${typeL}</span><span class="chev">${I.chevR.replace("<svg", '<svg width="16" height="16"')}</span></summary><div class="rv-body">${body}</div></details>`;
 }
@@ -1550,7 +1552,7 @@ document.addEventListener("click", e => {
       break;
     }
     case "goto": closeSheet(); gotoQ(+d.i); break;
-    case "exit": sheet(`<h3>要離開嗎？</h3><p class="muted" style="margin:0 0 16px">選「暫存離開」之後可以從首頁繼續。</p><div class="row" style="justify-content:flex-end"><button class="btn" data-act="close-sheet">繼續作答</button><button class="btn" data-act="save-exit">暫存離開</button><button class="btn danger" data-act="quit-nosave">不存檔離開</button><button class="btn primary" data-act="finish">交卷</button></div>`); break;
+    case "exit": sheet(`<h3>要離開嗎？</h3><p class="muted" style="margin:0 0 16px">選「暫存離開」之後可以從首頁繼續。</p><div class="row" style="justify-content:flex-end"><button class="btn" data-act="close-sheet">繼續作答</button><button class="btn" data-act="save-exit">暫存離開</button><button class="btn danger" data-act="quit-nosave">不存檔離開</button><button class="btn primary" data-act="finish">交卷</button></div><div class="row" style="justify-content:flex-start;margin-top:10px"><button class="btn ghost sm" data-act="bug-here">${typeof BUG_ICON === "string" ? BUG_ICON : ""}這題怪怪的？回報問題</button></div>`); break;
     case "quit-nosave": sheet(`<h3>不存檔離開？</h3><p class="muted" style="margin:0 0 16px">這份的答案和生字都不會保存，也不會留在「繼續作答」。</p><div class="row" style="justify-content:flex-end"><button class="btn" data-act="close-sheet">取消</button><button class="btn danger" data-act="quit-now">確定離開</button></div>`); break;
     case "quit-now": closeSheet(); store.sessions = store.sessions.filter(x => x.id !== S.id); S = null; save(true); go("home"); toast("已離開，沒有存檔"); break;
     case "save-exit": S.saved = Date.now(); save(true); S = null; go("home"); toast("已存檔"); break;

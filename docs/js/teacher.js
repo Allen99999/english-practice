@@ -66,6 +66,7 @@ function teacherHTML() {
   </div>
   ${typeof syncTeacherHTML === "function" ? syncTeacherHTML() : ""}`;
   h += pendingHTML(atts);
+  if (typeof bugTeacherHTML === "function") h += bugTeacherHTML();   // 學生回報的問題（bugs.js）
   if (!atts.length) return h + `<div class="glass card empty"><b>還沒有資料</b>在上方輸入老師代碼，按「載入全班成績」。學生交卷後成績會自動同步到這裡。</div></section>`;
 
   /* 全班摘要表 */
