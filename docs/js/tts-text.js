@@ -41,6 +41,7 @@ function questionSpeech(q) {
   const add = (line, dialog) => { const s = dialog ? ttsSpeaker(line) : { who: null, text: line }; const t = ttsClean(s.text); if (/[A-Za-z]/.test(t)) out.push({ text: t, voice: ttsVoice(s.who, map) }); };
   if (q.type === "cword") return out;
   if (q.type === "speak") { (q.script || []).forEach(l => add(l, true)); return out; }
+  if (q.audio || q.type === "gap" || q.type === "msel") return out;   // 會考聽力播官方音檔；學測混合題不念題目
   if (q.type === "listen") {   // 聽力：照稿念；用 v2 換一組聲音，讓不同題目聽起來不一樣
     if (q.v2) { map._female = 1; map._male = 1; }
     q.script.forEach(l => add(l, true));

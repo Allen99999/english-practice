@@ -49,8 +49,8 @@ function save(now) {
 }
 
 /* ================= 題庫索引 ================= */
-const TYPE_LABEL = { listen: "聽力", cword: "補字母", speak: "口說", lgroup: "聽力題組", rewrite: "句子改寫／合併", essay: "段落寫作", mc: "單選題", dict: "字典題", group: "閱讀題組", spell: "文意字彙", trans: "翻譯", scramble: "句子重組", match: "配對", error: "挑錯改正", order: "排序", vocab: "單字練習" };
-const TYPE_ORDER = ["cword", "listen", "lgroup", "mc", "dict", "group", "spell", "trans", "scramble", "match", "error", "rewrite", "essay", "speak"];
+const TYPE_LABEL = { listen: "聽力", cword: "補字母", speak: "口說", lgroup: "聽力題組", rewrite: "句子改寫／合併", essay: "段落寫作", mc: "單選題", dict: "字典題", group: "閱讀題組", spell: "文意字彙", trans: "翻譯", scramble: "句子重組", match: "配對", error: "挑錯改正", order: "排序", vocab: "單字練習", gap: "填充／簡答", msel: "多選題" };
+const TYPE_ORDER = ["cword", "listen", "lgroup", "mc", "dict", "group", "spell", "trans", "scramble", "match", "error", "gap", "msel", "rewrite", "essay", "speak"];
 const ESSAY_CHECK = ["寫了大約 50 個字以上", "每一個提示（圖或問題）都有寫到", "時態正確（過去的事用過去式）", "句首大寫、句尾有標點", "至少用了一個連接詞（and / but / so / because / when）"];
 const isMC = q => q.type === "mc" || q.type === "dict" || q.type === "listen";
 /* 題組依內容分類：補字母（Complete the Words）、聽力題組、一般閱讀題組 */
@@ -358,6 +358,8 @@ function grade(q, resp) {
     case "mc": case "dict": case "listen": return resp === q.ans;
     case "order": return JSON.stringify(resp) === JSON.stringify(q.ans);
     case "spell": return spellFull(q, resp) === q.ans;   // 大小寫也要對
+    case "gap": return gapPts(q, resp) >= (q.pts || 2);
+    case "msel": return mselPts(q, resp) >= (q.pts || 4);
     case "trans": case "rewrite": { const n = norm(resp); return transRefs(q).some(r => norm(r) === n && !caseErr(resp, r)); }
     case "essay": case "speak": return !!resp && (typeof resp.level === "number" ? resp.level >= passPts(q) : resp.rate === "ok");
     case "cword": return [q.ans, ...(q.alt || [])].some(x => norm(x) === norm(resp) && caseSame(x, String(resp || "").trim()));
@@ -373,6 +375,8 @@ function correctText(q) {
     case "mc": case "dict": case "listen": return `(${LETTERS[q.ans]}) ${q.opts[q.ans]}`;
     case "order": return q.ans.map(i => "abcdefgh"[i]).join(" → ");
     case "spell": return q.ans;
+    case "gap": return q.ans.join("／");
+    case "msel": return q.ans.map(k => `(${LETTERS[k]})`).join(" ") + (q.opts.some(o => o.length > 3) ? "　" + q.ans.map(k => q.opts[k]).join("／") : "");
     case "trans": case "rewrite": return q.ans.map(a => expand(a)[0]).filter((v, i, a) => a.indexOf(v) === i).slice(0, 2).join("／");
     case "essay": return "參考範文：" + q.model;
     case "speak": return q.mode === "repeat" || q.mode === "g-repeat" || q.mode === "g-read" || q.mode === "i-read" ? q.text : "參考回答：" + (q.model || "");
@@ -390,6 +394,8 @@ function respText(q, a) {
     case "mc": case "dict": case "listen": return `(${LETTERS[r]}) ${q.opts[r]}`;
     case "order": return r.map(i => "abcdefgh"[i]).join(" → ");
     case "spell": return spellFull(q, r);
+    case "gap": return r || "（空白）";
+    case "msel": return (r || []).length ? r.slice().sort((x, y) => x - y).map(k => `(${LETTERS[k]})`).join(" ") : "（未選）";
     case "trans": case "rewrite": return r || "（空白）";
     case "essay": return `${r.text || "（空白）"}（${wcount(r.text)} 字・${typeof r.level === "number" ? `${r.ai ? "AI 評分" : "自評"} ${r.level} / ${maxPts(q)} 分` : `自評${r.rate === "ok" ? "達到要求" : "還需加強"}`}）`;
     case "speak": if (r.ai) return r.ai.transcript ? `「${r.ai.transcript.slice(0, 160)}」` : "（沒有聽到英文）";
@@ -771,7 +777,7 @@ function listenHTML(q, i, a, review) {
   const reveal = review || (a && !once);
   let h = q.img ? `<div class="limg ${q.part === 4 ? "tri" : ""}"><img src="${esc(q.img)}" alt="聽力題圖片" onerror="this.parentNode.classList.add('noimg');this.remove()">${q.part === 4 ? "<span>A</span><span>B</span><span>C</span>" : ""}</div>` : "";
   if (!review) h += `<div class="listen-bar"><button class="btn ${used ? "" : "primary"}" data-act="listen-play" ${used ? "disabled" : ""}>${I.speaker}<span>${used ? "已播放" : w.played ? "再聽一次" : "播放題目"}</span></button>
-  <span class="muted" style="font-size:13.5px">${esc(q.plabel || { 1: "看圖，聽問題和三個選項", 2: "聽一句話，選出最適合的回應", 3: "聽一段對話和問題", 4: "聽短文和問題，選出符合的圖", cr: "Listen and choose the best response. 聽一句話，選出最適合的回應" }[q.part] || "")}${once ? "（正式考：每題只播一遍）" : ""}</span></div>`;
+  <span class="muted" style="font-size:13.5px">${esc(q.plabel || { 1: "看圖，聽問題和三個選項", 2: "聽一句話，選出最適合的回應", 3: "聽一段對話和問題", 4: "聽短文和問題，選出符合的圖", cr: "Listen and choose the best response. 聽一句話，選出最適合的回應" }[q.part] || "")}${once ? (q.audio ? "（照正式考試：題目念兩次，只能播放一次）" : "（正式考：每題只播一遍）") : q.audio ? "（官方音檔，題目會念兩次）" : ""}</span></div>`;
   if (reveal && !review) h += `<details class="script"><summary>聽力原文</summary>${listenScript(q).map(l => `<div data-ctx>${wrapWords(l, S.words)}</div>`).join("")}</details>`;
   return h;
 }
@@ -818,7 +824,7 @@ function questionBody(X, i, a, review) {
     h += `<div class="opts ${locked ? "locked" : ""}">${q.opts.map((o, k) => {
       let cls = "opt"; if (locked) { cls += " locked"; if (k === q.ans) cls += " right"; else if (a.resp === k) cls += " wrong"; } else if (struck.includes(k)) cls += " struck";
       if (!review && !locked && S.blind && S.ans[i] && S.ans[i].resp === k) cls += " picked";
-      const hideTxt = q.type === "listen" && (q.part === 1 || q.part === 4) && !locked;
+      const hideTxt = q.type === "listen" && (q.part === 1 || q.part === 4 || q.picOpts) && !locked;
       return `<div class="${cls}" data-k="${k}"><button class="opt-main" data-act="opt" data-k="${k}" ${locked ? 'aria-disabled="true"' : ""}><span class="letter">${LETTERS[k]}</span><span class="txt" data-ctx>${hideTxt ? `<span class="muted">${q.part === 1 ? "（聽選項 " + LETTERS[k] + "）" : "圖 " + LETTERS[k]}</span>` : q.zhOpts ? esc(o) : wrapWords(o, m)}</span></button>${locked ? "" : `<button class="strike" data-act="strike" data-k="${k}" aria-label="劃掉 ${LETTERS[k]}" title="劃掉">${I.strike}</button>`}</div>`;
     }).join("")}</div>`;
   }
@@ -841,6 +847,19 @@ function questionBody(X, i, a, review) {
     h += `<div class="stem" data-ctx>${q.stem.split("___").map((s, k, arr) => wrapWords(s, m) + (k < arr.length - 1 ? inp : "")).join("")}</div>
     <div class="muted" style="font-size:13.5px">${q.full ? (q.ans.length <= 2 ? "請填入正確的字母（大小寫要一樣）。" : "請寫出完整的英文單字。") : `提示字母已給：第一個字母${p.last ? "和最後一個字母" : ""}，請填入中間 ${p.mid} 個字母（也可以打完整單字）。`}</div>
     ${locked ? "" : `<div class="row"><button class="btn primary" data-act="submit">確認</button></div>`}`;
+  }
+  else if (q.type === "gap") {
+    h += `${q.instr ? `<div class="instr">${esc(q.instr)}</div>` : ""}<div class="stem" data-ctx>${esc(q.stem).replace(/_{3,}/g, `<b class="gap-mk">（${esc(q.no || "")}）</b>`)}</div>
+    <input class="field" id="gapin" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${q.short ? "寫出文章裡的詞組…" : "填入一個單詞…"}" value="${esc(locked ? a.resp : (st.val || ""))}" ${locked ? "readonly" : ""}>
+    ${locked ? "" : `<div class="row"><button class="btn primary" data-act="submit">確認</button></div>`}`;
+  }
+  else if (q.type === "msel") {
+    const pick = locked ? (a.resp || []) : (st.picks || []);
+    h += `<div class="stem" data-ctx>${esc(q.stem)}</div><div class="muted" style="font-size:13.5px">多選題：可以選一個以上的選項，選好再按「確認」。${q.pts ? `（${q.pts} 分，答錯的選項會倒扣部分分數）` : ""}</div>
+    <div class="opts msel ${locked ? "locked" : ""}">${q.opts.map((o, k) => { let cls = "opt" + (pick.includes(k) ? " picked" : "");
+      if (locked && !S.blind) { if (q.ans.includes(k)) cls += " right"; else if (pick.includes(k)) cls += " wrong"; }
+      return `<div class="${cls}" data-k="${k}"><button class="opt-main" data-act="mpick" data-k="${k}" ${locked ? 'aria-disabled="true"' : ""}><span class="letter">${pick.includes(k) ? I.check : LETTERS[k]}</span><span class="txt" data-ctx>${wrapWords(o, m)}</span></button></div>`; }).join("")}</div>
+    ${locked ? "" : `<div class="row"><button class="btn primary" data-act="submit" ${pick.length ? "" : "disabled"}>確認</button></div>`}`;
   }
   else if (q.type === "trans") {
     h += `<div class="eyebrow">請翻譯成英文</div><div class="zh">${esc(q.zh)}</div>
@@ -928,7 +947,7 @@ function feedbackHTML(X, a) {
   const self = canClaim ? `<div class="muted" style="font-size:13.5px;margin-top:10px">標準答案只列出常見寫法。如果你覺得自己的寫法也對：</div><button class="btn" data-act="claim" style="margin-top:6px">我覺得我寫的也對</button>`
     : a.claim ? `<div class="muted" style="font-size:13.5px;margin-top:8px">已反應給老師，這題先給你分數；老師批改後可能會調整。</div>` : "";
   return `<div class="feedback ${a.correct ? "ok" : "no"}"><span class="fb-ic">${a.correct ? I.check : I.x}</span><div style="min-width:0">
-  <b>${a.aiSent && !a.claim && !a.self ? `AI 評分：${a.aiSent.score} / 2 分` : a.claim ? "已反應：我寫的也對" : a.self ? `自評 ${ptsOf(q, X.bank, a)} / ${maxPts(q, X.bank)} 分` : a.correct ? ["答對了！", "正確！", "漂亮！", "沒錯！"][Math.floor(Math.random() * 4)] : "答錯了"}</b>
+  <b>${a.aiSent && !a.claim && !a.self ? `AI 評分：${a.aiSent.score} / 2 分` : a.claim ? "已反應：我寫的也對" : a.self ? `自評 ${ptsOf(q, X.bank, a)} / ${maxPts(q, X.bank)} 分` : (q.type === "gap" || q.type === "msel") && !a.correct && ptsOf(q, X.bank, a) > 0 ? `部分給分：${ptsOf(q, X.bank, a)} / ${maxPts(q, X.bank)} 分` : a.correct ? ["答對了！", "正確！", "漂亮！", "沒錯！"][Math.floor(Math.random() * 4)] : "答錯了"}</b>
   ${a.correct && !a.claim ? "" : `<p>正確答案：<b style="display:inline;color:var(--ink)">${esc(correctText(q))}</b></p>`}
   <p>${esc(q.exp || "")}</p>${typeof sentAiHTML === "function" ? sentAiHTML(X, a, S && S.work[S.idx]) : ""}${extra}${self}</div></div>`;
 }
@@ -971,6 +990,8 @@ function submitCurrent() {
   const i = S.idx, q = getQ(i).q, w = work(i);
   if (q.type === "spell") { const v = $("#spellin").value.trim(); if (!v) { toast("先填入字母"); return; } commit(v); }
   else if (q.type === "trans" || q.type === "rewrite") { const v = $("#transin").value.trim(); if (!v) { toast("先輸入英文句子"); return; } commit(v); }
+  else if (q.type === "gap") { const v = $("#gapin").value.trim(); if (!v) { toast("先填入答案"); return; } commit(v); }
+  else if (q.type === "msel") { if ((w.picks || []).length) commit(w.picks.slice().sort((x, y) => x - y)); }
   else if (q.type === "order") { if ((w.pick || []).length === q.items.length) commit(w.pick.slice()); }
   else if (q.type === "scramble") { if ((w.seq || []).length === q.tiles.length && !w.seq.includes(null)) commit(w.seq.slice()); }
   else if (q.type === "match") { const arr = q.left.map((_, k) => w.pairs[k]); if (arr.every(v => v !== undefined && v !== null)) commit(arr); }
@@ -995,7 +1016,8 @@ function autoSave(i) {
   const X = getQ(i); if (!X) return;
   const q = X.q, w = S.work[i] || {};
   let resp;
-  if (["trans", "rewrite", "spell", "cword"].includes(q.type)) { const t = String(w.val || "").trim(); if (t) resp = t; }
+  if (["trans", "rewrite", "spell", "cword", "gap"].includes(q.type)) { const t = String(w.val || "").trim(); if (t) resp = t; }
+  else if (q.type === "msel") { if ((w.picks || []).length) resp = w.picks.slice().sort((x, y) => x - y); }
   else if (q.type === "error") { const f = String(w.fix || "").trim(); if (w.tok !== undefined && w.tok !== null && f) resp = { tok: w.tok, fix: f }; }
   else if (q.type === "scramble") { if ((w.seq || []).length === q.tiles.length && !w.seq.includes(null)) resp = w.seq; }
   else if (q.type === "match") { const arr = q.left.map((_, k) => (w.pairs || {})[k]); if (arr.every(v => v !== undefined && v !== null)) resp = arr; }
@@ -1027,7 +1049,7 @@ function draftIdx() {
   return S.qs.map((_, i) => i).filter(i => {
     if (S.ans[i]) return false;
     const X = getQ(i); if (!X) return false;
-    const t = X.q.type; if (!["essay", "trans", "rewrite", "spell"].includes(t)) return false;
+    const t = X.q.type; if (!["essay", "trans", "rewrite", "spell", "gap"].includes(t)) return false;
     return wcount(((S.work[i] || {}).val) || "") >= 1;
   });
 }
@@ -1282,7 +1304,7 @@ function reviewItem(att, i) {
   else if (X.group && X.group.kind === "ctest") body += `<div class="ptext" style="font-size:15.5px">${esc(X.group.passage[0].replace(/\{([^}]*)\}/g, "$1"))}</div>`;
   else if (X.group) body += `<details class="pfold"><summary><span class="muted">題組：${esc(X.group.title)}（展開文章）</span>${I.chevR.replace("<svg", '<svg width="16" height="16"')}</summary>${X.group.img ? `<div class="limg" style="max-width:520px;margin-top:8px"><img src="${esc(X.group.img)}" alt="" onerror="this.parentNode.remove()"></div>` : ""}<div class="ptext ${X.group.kind}" style="margin-top:8px;font-size:15.5px">${insMarks(X.group.passage.map(p => `<p>${esc(p).replace(/\[\[(\d+)\]\]/g, '<span class="cz">$1</span>')}</p>`).join(""), X.group, true)}</div></details>`;
   body += `<div>${questionReview(q)}</div>`;
-  body += `<dl class="kv"><dt>你的答案</dt><dd class="${a && a.correct ? "ans-ok" : "ans-no"}" style="${a && a.correct ? "" : "text-decoration:none"}">${esc(respText(q, a))}${a && a.claim ? "（學生反應：我寫的也對）" : ""}${a && (a.self || a.tmark || rubricOf(q, X.bank)) ? `（${a.tmark ? "老師評分" : a.resp && a.resp.ai ? "AI 評分" : a.self || q.type === "essay" || q.type === "speak" ? "自評" : "得分"} ${ptsOf(q, X.bank, a)} / ${maxPts(q, X.bank)}）` : ""}${a && a.hint ? ` <span class="tag">用了提示</span>` : ""}</dd>
+  body += `<dl class="kv"><dt>你的答案</dt><dd class="${a && a.correct ? "ans-ok" : "ans-no"}" style="${a && a.correct ? "" : "text-decoration:none"}">${esc(respText(q, a))}${a && a.claim ? "（學生反應：我寫的也對）" : ""}${a && (a.self || a.tmark || rubricOf(q, X.bank) || q.pts) ? `（${a.tmark ? "老師評分" : a.resp && a.resp.ai ? "AI 評分" : a.self || q.type === "essay" || q.type === "speak" ? "自評" : "得分"} ${ptsOf(q, X.bank, a)} / ${maxPts(q, X.bank)}）` : ""}${a && a.hint ? ` <span class="tag">用了提示</span>` : ""}</dd>
   ${q.mail || (typeof isAiQ === "function" && isAiQ(q)) ? "" : `<dt>正確答案</dt><dd class="ans-ok">${esc(correctText(q))}</dd>`}
   ${q.type === "trans" || q.type === "rewrite" ? `<dt>可接受</dt><dd class="muted" style="font-size:14px">${q.ans.map(x => esc(x).replace(/\{([^}]*)\}/g, (m, g) => `[${g.split("|").map(s => s || "∅").join(" / ")}]`)).join("<br>")}</dd>` : ""}
   ${a && a.aiSent && typeof sentAiHTML === "function" ? `<dt>AI 評分</dt><dd>${sentAiHTML(X, a, null)}</dd>` : ""}
@@ -1304,6 +1326,8 @@ function questionReview(q) {
   if (q.type === "order") return `<div>${esc(q.stem)}</div><div style="margin-top:6px">${q.items.map((t, k) => `<div><b>${"abcd"[k]}.</b> ${esc(t)}</div>`).join("")}</div>`;
   if (q.type === "spell") return `${q.dictation ? `<div class="muted" style="font-size:13.5px">${esc(q.plabel || "聽單字，把它拼出來")}${q.dictSent ? `（例句：${esc(q.dictSent)}）` : ""}</div>` : ""}${q.zhPrompt ? `<div>${esc(q.zhPrompt)}</div>` : ""}<div>${esc(q.stem).replace("___", `<b>${esc(spellParts(q.ans, q.full).first)}____${esc(spellParts(q.ans, q.full).last)}</b>`)}</div>`;
   if (q.type === "trans") return `<div style="font-weight:650">${esc(q.zh)}</div>`;
+  if (q.type === "gap") return `${q.instr ? `<div class="muted" style="font-size:14px">${esc(q.instr)}</div>` : ""}<div style="font-weight:650">${esc(q.stem)}</div>`;
+  if (q.type === "msel") return `<div style="font-weight:650">${esc(q.stem)}</div><ol type="A" style="margin:6px 0 0;padding-left:26px">${q.opts.map((o, k) => `<li style="${q.ans.includes(k) ? "color:var(--good);font-weight:700" : ""}">${esc(o)}</li>`).join("")}</ol>`;
   if (q.type === "rewrite") return `<div class="muted">${esc(q.instr)}</div>${[].concat(q.src).map(s => `<div style="font-weight:650">${esc(s)}</div>`).join("")}`;
   if (q.type === "essay") return `<div>${esc(q.prompt)}</div>${q.scenario ? `<div class="muted">${esc(q.scenario)}</div>` : ""}${(q.bullets || []).map(b => `<div class="muted">• ${esc(b)}</div>`).join("")}${(q.posts || []).map(([w, t]) => `<div class="muted"><b>${esc(w)}：</b>${esc(t)}</div>`).join("")}${(q.scenes || []).map((s, k) => `<div class="muted">${k + 1}. ${esc(s)}</div>`).join("")}<div style="margin-top:8px"><b>參考範文：</b>${esc(q.model)}</div>`;
   if (q.type === "scramble") return `${q.ctx ? `<div>${esc(q.ctx)}</div>` : ""}<div style="font-weight:650">${esc(q.frame ? q.frame.replace(/_/g, "____") : q.zh || "")}</div><div class="muted">${q.tiles.concat(q.extra || []).map(esc).join(" / ")}</div>`;
@@ -1513,6 +1537,7 @@ document.addEventListener("click", e => {
 
     // quiz
     case "opt": if (S && (!S.ans[S.idx] || S.blind)) { const st = work(S.idx).struck || []; if (st.includes(+d.k)) { toast("這個選項已劃掉，先取消劃掉再選"); break; } commit(+d.k); } break;
+    case "mpick": if (S && (!S.ans[S.idx] || S.blind)) { const w2 = work(S.idx), p = w2.picks || (w2.picks = []), k = +d.k, j = p.indexOf(k); if (j >= 0) p.splice(j, 1); else p.push(k); save(); rerenderKeep(); } break;
     case "strike": { const w2 = work(S.idx); const st = w2.struck || (w2.struck = []); const k = +d.k; const i = st.indexOf(k); if (i >= 0) st.splice(i, 1); else st.push(k); save(); const el = act.closest(".opt"); el.classList.toggle("struck"); break; }
     case "prev": gotoQ(S.idx - 1); break;
     case "next": gotoQ(S.idx + 1); break;
@@ -1612,7 +1637,7 @@ document.addEventListener("input", e => {
   if (e.target.id === "who") { store.who = typeof canonName === "function" ? canonName(e.target.value) : e.target.value.trim(); store.histWho = ""; save(); document.querySelectorAll('[data-act="pick-who"]').forEach(c => c.setAttribute("aria-pressed", c.dataset.n === store.who)); return; }
   if (!S || view !== "quiz") return;
   const w = work(S.idx);
-  if (e.target.id === "spellin" || e.target.id === "transin") { w.val = e.target.value; save(); }
+  if (e.target.id === "spellin" || e.target.id === "transin" || e.target.id === "gapin") { w.val = e.target.value; save(); }
   if (e.target.id === "errfix") { w.fix = e.target.value; save(); }
   if (e.target.id === "essayin") { w.val = e.target.value; save(); const c = $("#wc"); if (c) c.textContent = `${wcount(w.val)} 字（建議 ${getQ(S.idx).q.minWords || 50} 字以上）`; }
 });
@@ -1621,7 +1646,7 @@ document.addEventListener("change", e => { if (e.target && e.target.id === "who"
 document.addEventListener("keydown", e => {
   if (view !== "quiz" || !S || $("#scrim")) return;
   const tag = (e.target.tagName || "").toLowerCase();
-  if (e.key === "Enter" && (e.target.id === "spellin" || e.target.id === "errfix" || (e.target.id === "transin" && !e.shiftKey))) { e.preventDefault(); if (!S.ans[S.idx]) submitCurrent(); else gotoQ(S.idx + 1); return; }
+  if (e.key === "Enter" && (e.target.id === "spellin" || e.target.id === "gapin" || e.target.id === "errfix" || (e.target.id === "transin" && !e.shiftKey))) { e.preventDefault(); if (!S.ans[S.idx]) submitCurrent(); else gotoQ(S.idx + 1); return; }
   if (tag === "input" || tag === "textarea") return;
   if (e.key === "ArrowRight") gotoQ(S.idx + 1);
   if (e.key === "ArrowLeft") gotoQ(S.idx - 1);

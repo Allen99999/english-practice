@@ -49,6 +49,17 @@ const RUBRICS = {
     [2, "發音、語調錯誤均多，朗讀時常因缺乏辨識能力而略過不讀；因語法、字彙常有錯誤，而無法進行有效的溝通。"],
     [1, "發音、語調錯誤多且嚴重，又因語法錯誤甚多，認識之單字片語有限，無法清楚表達，幾乎無溝通能力。"],
     [0, "未答／等同未答。"]] },
+  /* 高中學測（大考中心「英文考科非選擇題參考答案與評分原則」） */
+  gt: { name: "學測中譯英評分（大考中心：每題 4 分，每個錯誤扣 0.5 分）", max: 4, pass: 3, levels: [
+    [4, "完全正確：句法、用字、拼字、大小寫與標點都正確"], [3, "有 1～2 個錯誤（每個錯誤扣 0.5 分；相同的拼字或文法錯誤只扣一次）"],
+    [2, "有 3～4 個錯誤，或漏譯部分意思"], [1, "錯誤很多，只譯出部分意思"], [0, "空白或完全錯誤"]] },
+  gc: { name: "學測英文作文評分（大考中心 0～20 分）", max: 20, pass: 10, levels: [
+    [19, "特優（19～20 分）：各項表現優異"],
+    [15, "優（15～18 分）：主題清楚切題，有具體、完整的細節；有開頭、發展、結尾，前後連貫、轉承語得當；文法、標點幾乎無誤，句構富變化；用字精確，拼字幾乎無誤"],
+    [10, "可（10～14 分）：主題不夠清楚，部分敘述發展不全；重點安排或轉承語欠妥；文法、標點偶有錯誤但不影響文意；字詞單調重複，拼字偶有錯誤"],
+    [5, "差（5～9 分）：主題不明，敘述發展不全或與主題無關；連貫性差；文法、拼字錯誤多，明顯影響文意表達"],
+    [1, "劣（1～4 分）：幾乎沒有內容或文意難辨；毫無重點、前後不連貫；文法、拼字幾乎全錯"],
+    [0, "0 分：空白、完全文不對題或離題、完全抄襲選文、文句完全錯誤或文字不足成句"]] },
   ti: { name: "Take an Interview 評分（ETS 0～5 分）", max: 5, pass: 3, levels: [
     [5, "完全成功：完整回答、充分展開；語速自然、很容易聽懂；文法字彙多樣正確"], [4, "大致成功：有回答也有展開，可能缺少連接；偶有停頓或要稍微用力聽的字"],
     [3, "部分成功：有回答但展開有限；停頓多、斷斷續續；文法字彙明顯限制表達"], [2, "大多不成功：只沾到問題的邊、幾乎沒有展開或照念題目；常常聽不出意思"],
@@ -56,6 +67,7 @@ const RUBRICS = {
 };
 function rubricOf(q, bank) {
   if (!q) return null;
+  if (q.type === "essay" && q.gsat) return RUBRICS[q.part === "trans" ? "gt" : "gc"];   // 高中學測：中譯英 4 分、作文 20 分
   if (q.type === "essay") return RUBRICS[q.gi ? (q.part === "trans" ? "it" : "ic") : q.label ? "tw" : "ge"];   // gi：英檢中級
   if (q.type === "speak" && q.gi) return RUBRICS.is;   // 英檢中級口說：整體 0～5 級分
   if (q.type === "speak" && q.gept) return RUBRICS[q.mode === "g-answer" ? "gg" : "gp"];   // 英檢初級口說（gept.org.tw 口說分數說明）
@@ -64,7 +76,7 @@ function rubricOf(q, bank) {
   if (q.type === "scramble" && !q.ctx && bank && /^gept/.test(bank.id)) return RUBRICS.gs;   // 英檢重組也是單句寫作
   return null;
 }
-function maxPts(q, bank) { const r = rubricOf(q, bank); return r ? r.max : 1; }
+function maxPts(q, bank) { const r = rubricOf(q, bank); return r ? r.max : (q.pts || 1); }   // q.pts：學測混合題（填充 2、多選 4）
 function passPts(q, bank) { const r = rubricOf(q, bank); return r ? r.pass : 1; }
 /* 這題得幾分：老師／自評給的分數 > 自評等級 > 系統判對錯 */
 function ptsOf(q, bank, a) {
@@ -72,7 +84,28 @@ function ptsOf(q, bank, a) {
   const m = maxPts(q, bank);
   if (typeof a.pts === "number") return Math.max(0, Math.min(m, a.pts));
   if (a.resp && typeof a.resp.level === "number") return Math.max(0, Math.min(m, a.resp.level));
+  if (q.type === "gap") return gapPts(q, a.resp);     // 學測混合題：部分給分
+  if (q.type === "msel") return mselPts(q, a.resp);
   return a.correct ? m : 0;
+}
+/* 學測混合題 填充／簡答（大考中心）：完全正確 2 分；字形變化錯或拼字錯 1 分；其他 0 分 */
+const gapNorm = s => String(s || "").toLowerCase().replace(/[’‘]/g, "'").replace(/[.,!?;:"“”]+/g, " ").replace(/\s+/g, " ").trim();
+function editDist(a, b) { const d = [...Array(b.length + 1).keys()]; for (let i = 1; i <= a.length; i++) { let p = d[0]; d[0] = i; for (let j = 1; j <= b.length; j++) { const t = d[j]; d[j] = Math.min(d[j] + 1, d[j - 1] + 1, p + (a[i - 1] === b[j - 1] ? 0 : 1)); p = t; } } return d[b.length]; }
+function gapPts(q, resp) {
+  const r = gapNorm(resp), full = q.pts || 2; if (!r) return 0;
+  if (q.ans.some(x => gapNorm(x) === r)) return full;
+  if ((q.half || []).some(x => gapNorm(x) === r)) return full / 2;
+  // 字形變化錯（同字根）或拼錯（差 1～2 個字母）：一半分數
+  const near = x => { const a = gapNorm(x); if (r.split(" ").length !== a.split(" ").length) return false;
+    const n = Math.min(a.length, r.length), stem = a.slice(0, Math.max(4, Math.min(n, a.length - 3)));
+    return editDist(a, r) <= (a.length >= 6 ? 2 : 1) || (r.startsWith(stem) && Math.abs(r.length - a.length) <= 4); };
+  return q.ans.some(near) ? full / 2 : 0;
+}
+/* 學測多選題（大考中心）：n 個選項各自判定，答錯 k 個選項得 (n－2k)/n × 配分；全未作答或答錯多於 n/2 個得 0 分 */
+function mselPts(q, resp) {
+  const n = q.opts.length, full = q.pts || 4, pick = new Set(resp || []); if (!pick.size) return 0;
+  const k = q.opts.filter((_, i) => pick.has(i) !== q.ans.includes(i)).length;
+  return k > n / 2 ? 0 : Math.max(0, Math.round((n - 2 * k) / n * full * 100) / 100);
 }
 function attPoints(att) {
   let s = 0, t = 0;
@@ -156,7 +189,7 @@ function geptIWritingHTML(att) {
 }
 
 /* 學生自評：簡化成三個選項（老師批改才用完整的官方量表） */
-function selfLevels(max) { return max >= 5 ? [[1, "還需加強"], [3, "中等"], [5, "達到要求"]] : [[0, "還需加強"], [1, "中等"], [max, "達到要求"]]; }
+function selfLevels(max) { if (max === 20) return [[7, "還需加強"], [12, "中等"], [17, "達到要求"]]; if (max === 4) return [[1, "還需加強"], [2, "中等"], [4, "達到要求"]]; return max >= 5 ? [[1, "還需加強"], [3, "中等"], [5, "達到要求"]] : [[0, "還需加強"], [1, "中等"], [max, "達到要求"]]; }
 function selfButtonsHTML(q, bank, act) {
   const m = maxPts(q, bank);
   return `<div class="row self-rate">${selfLevels(m).map(([lv, t]) => `<button class="btn ${lv === m ? "primary" : ""}" data-act="${act}" data-v="${lv}">${t}<span class="muted" style="font-size:12px;margin-left:4px">${lv} 分</span></button>`).join("")}</div>`;

@@ -42,6 +42,19 @@ function playItems(items, onEnd) {
   };
   next();
 }
+/* 播放一個音檔（失敗重試一次，還是不行就結束，不卡住考試） */
+function playFile(src, onEnd) {
+  const token = ++playToken;
+  try { speechSynthesis.cancel(); } catch (e) { }
+  PLAYER.pause(); PLAYER.playbackRate = 1;
+  const done = () => { if (token === playToken) onEnd && onEnd(); };
+  const attempt = k => {
+    let fin = false;
+    const fail = () => { if (fin || token !== playToken) return; fin = true; if (k) { done(); return; } setTimeout(() => { if (token !== playToken) return; PLAYER.src = src + "?r=" + Date.now(); attempt(1); }, 400); };
+    PLAYER.onended = done; PLAYER.onerror = fail; PLAYER.play().catch(fail);
+  };
+  PLAYER.src = src; attempt(0);
+}
 function stopReading() {
   playToken++;
   try { speechSynthesis.cancel(); } catch (e) { }
@@ -72,6 +85,13 @@ function playListen() {
   const X = S && getQ(S.idx); if (!X || (X.q.type !== "listen" && !X.q.dictation)) return;
   const w = work(S.idx);
   if (S.blind && w.played && !(X.bank && X.bank.relisten) && !X.q.dictation) return;   // relisten 的考卷和聽寫題：正式考模式也能重聽
+  if (X.q.audio) {   // 官方音檔（會考聽力）：整題一個檔，檔案裡已經念兩次
+    w.played = (w.played || 0) + 1; save(true);
+    const b = document.querySelector('[data-act="listen-play"]');
+    if (b) { b.disabled = true; b.innerHTML = `${I.speaker}<span>播放中…</span>`; }
+    playFile(X.q.audio, () => { if (view === "quiz") rerenderKeep(); });
+    return;
+  }
   const items = questionSpeech(X.q).map((it, k, arr) => Object.assign({ gap: k === arr.length - 1 ? 0 : (X.q.part === 1 && k > 0 ? 900 : 600) }, it));
   w.played = (w.played || 0) + 1; save(true);
   const b = document.querySelector('[data-act="listen-play"]');
