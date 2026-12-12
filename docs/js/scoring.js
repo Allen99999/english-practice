@@ -143,17 +143,29 @@ function geptLRCore(att, inter) {
   <div class="muted" style="font-size:12.5px">通過標準：聽力＋閱讀總和 160 分以上，且任一科不低於 72 分。官方成績是量尺分數，這裡用答對率 × 120 估算${full ? "" : `；這次題數不是完整的 ${N}＋${N} 題，估算僅供參考`}${both ? "" : "；這次只做了一科，所以不判斷是否通過"}。</div></div>`;
 }
 /* 英檢初級寫作成績（官方換算） */
-function geptWritingHTML(att) {
-  let p1 = 0, m1 = 0, p2 = [], any = false;
+function geptWritingCalc(att) {
+  let p1 = 0, m1 = 0, p2 = [], any = false, other = false;
   (att.qs || []).forEach((_, i) => {
-    const X = getQ(i, att); if (!X || !X.bank || !/^gept/.test(X.bank.id)) return;
-    const r = rubricOf(X.q, X.bank); if (r !== RUBRICS.gs && r !== RUBRICS.ge) return; any = true;   // 只算寫作（口說也有級分）
+    const X = getQ(i, att); if (!X) return;
+    const r = X.bank && /^gept/.test(X.bank.id) ? rubricOf(X.q, X.bank) : null;
+    if (r !== RUBRICS.gs && r !== RUBRICS.ge) { other = true; return; } any = true;   // 只算寫作（口說也有級分）
     const p = ptsOf(X.q, X.bank, (att.ans || {})[i]);
     if (r === RUBRICS.gs) { p1 += p; m1 += r.max; } else if (r === RUBRICS.ge) p2.push(p);
   });
-  if (!any) return "";
   const lv = p2.length ? p2.reduce((a, b) => a + b, 0) / p2.length : null;
-  const full = m1 && lv !== null, score = full ? Math.round((p1 / m1 + lv / 5) * 50) : null;
+  const full = !!(m1 && lv !== null), score = full ? Math.round((p1 / m1 + lv / 5) * 50) : null;
+  return { any, other, p1, m1, lv, full, score };
+}
+/* 整份都是英檢寫作、而且單句＋段落都有做 → 用官方換算的百分制當這份的成績（結果頁大字、紀錄、首頁、Dashboard 一致；2026-12-13）。其他卷子＝得分 ÷ 滿分 */
+function attPct(att) {
+  if (!att) return 0;
+  const e = geptWritingCalc(att); if (e.any && !e.other && e.full) return e.score / 100;
+  const g = typeof geptIWritingCalc === "function" ? geptIWritingCalc(att) : null; if (g && g.only && g.score !== null) return g.score / 100;
+  return att.total ? att.score / att.total : 0;
+}
+function geptWritingHTML(att) {
+  const { any, p1, m1, lv, full, score } = geptWritingCalc(att);
+  if (!any) return "";
   return `<div class="glass card" style="display:flex;flex-direction:column;gap:14px"><div class="section-h" style="margin:0"><h2>英檢寫作成績（官方換算）</h2>${full ? `<span class="tag" style="background:${score >= 70 ? "var(--good)" : "var(--bad)"};color:#fff">${score} / 100・${score >= 70 ? "通過" : "未通過"}</span>` : ""}</div>
   <div class="stats">${m1 ? `<div class="stat"><div class="k">單句寫作</div><div class="v">${p1}<span class="muted" style="font-size:15px"> / ${m1}</span></div></div>` : ""}${lv !== null ? `<div class="stat"><div class="k">段落寫作</div><div class="v">${Number.isInteger(lv) ? lv : lv.toFixed(1)}<span class="muted" style="font-size:15px"> / 5 級分</span></div></div>` : ""}</div>
   <div class="muted" style="font-size:12.5px">單句寫作每題 0～2 分、段落寫作 0～5 級分；寫作成績＝（單句得分 ÷ 30 ＋ 段落級分 ÷ 5）× 50，70 分通過。${full ? "" : "這次只做了部分題型，所以不換算總分。"}</div></div>`;
@@ -161,6 +173,16 @@ function geptWritingHTML(att) {
 
 /* 英檢中級寫作（官方）：中譯英 40%＋英文作文 60%，各 0～5 級分 × 20 換成百分制，80 分通過；
    口說：整體 0～5 級分 × 20，80 分通過（兩位評分員平均；這裡用自評／老師給的級分，多題就取平均） */
+function geptIWritingCalc(att) {
+  const L = { it: [], ic: [] }; let other = false;
+  (att.qs || []).forEach((_, i) => {
+    const X = getQ(i, att); if (!X) return;
+    const r = X.q.gi ? rubricOf(X.q, X.bank) : null, k = Object.keys(L).find(k => RUBRICS[k] === r); if (!k) { other = true; return; }
+    const a = (att.ans || {})[i]; L[k].push(a ? ptsOf(X.q, X.bank, a) : 0);
+  });
+  const avg = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : null, t = avg(L.it), c = avg(L.ic);
+  return { only: !other && (t !== null || c !== null), score: t !== null && c !== null ? t * 20 * 0.4 + c * 20 * 0.6 : null };
+}
 function geptIWritingHTML(att) {
   const L = { it: [], ic: [], is: [] };
   (att.qs || []).forEach((_, i) => {

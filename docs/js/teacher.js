@@ -73,7 +73,7 @@ function teacherHTML() {
   const rows = names.map(n => {
     const list = atts.filter(a => (a.who || "未署名") === n);
     const ex = list.filter(a => a.kind !== "vocab");
-    const avg = ex.length ? Math.round(ex.reduce((s, a) => s + a.score / a.total, 0) / ex.length * 100) : null;
+    const avg = ex.length ? Math.round(ex.reduce((s, a) => s + attPct(a), 0) / ex.length * 100) : null;
     return { n, count: list.length, avg, last: list[0] ? list[0].date : 0, time: list.reduce((s, a) => s + (a.duration || 0), 0), words: vocabOf(n).length };
   });
   h += `<div class="glass card" style="display:flex;flex-direction:column;gap:12px"><div class="section-h" style="margin:0"><h2>學生一覽</h2><span class="muted" style="font-size:13px">點一列看詳細</span></div>
@@ -87,7 +87,7 @@ function teacherHTML() {
   const mine = atts.filter(a => (a.who || "未署名") === who);
   const exams = mine.filter(a => a.kind !== "vocab");
   const best = exams.length ? Math.max(...exams.map(a => pct(a.score, a.total))) : 0;
-  const avg = exams.length ? Math.round(exams.reduce((s, a) => s + a.score / a.total, 0) / exams.length * 100) : 0;
+  const avg = exams.length ? Math.round(exams.reduce((s, a) => s + attPct(a), 0) / exams.length * 100) : 0;
   const cardCfg = (mine.slice().sort((a, b) => (b.date || 0) - (a.date || 0)).find(a => a.card && a.card.char) || {}).card;   // 學生交卷時附上的名片
   h += `<div class="section-h"><h2>${esc(who)} 的學習狀況</h2></div>
   ${typeof dashboardHTML === "function" ? dashboardHTML(who, mine, { cfg: cardCfg, readonly: true }) : ""}

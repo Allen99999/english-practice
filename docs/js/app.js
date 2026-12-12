@@ -527,21 +527,30 @@ function go(v, arg) {
 }
 function render() {
   const app = $("#app");
-  if (view === "home") app.innerHTML = homeHTML();
-  else if (view === "quiz") { app.innerHTML = quizHTML(); startTick(); }
-  else if (view === "result") app.innerHTML = resultHTML(viewArg);
-  else if (view === "hist") app.innerHTML = histHTML();
-  else if (view === "vocab") app.innerHTML = vocabHTML();
-  else if (view === "bugs") app.innerHTML = bugsHTML();
-  else if (view === "teacher") app.innerHTML = teacherHTML();
-  else if (view === "grade") app.innerHTML = gradeHTML(viewArg);
+  /* 2026-12-13：某一題畫面出錯（例如 AI 批改結果的格式不對）時，以前整頁停在舊畫面、上一題／下一題／繼續作答全部沒反應。
+     現在出錯只影響那一頁：顯示錯誤卡，題號列照常能用，錯誤記進 bugErrs（回報問題會一起送出） */
+  try {
+    if (view === "home") app.innerHTML = homeHTML();
+    else if (view === "quiz") { app.innerHTML = quizHTML(); startTick(); }
+    else if (view === "result") app.innerHTML = resultHTML(viewArg);
+    else if (view === "hist") app.innerHTML = histHTML();
+    else if (view === "vocab") app.innerHTML = vocabHTML();
+    else if (view === "bugs") app.innerHTML = bugsHTML();
+    else if (view === "teacher") app.innerHTML = teacherHTML();
+    else if (view === "grade") app.innerHTML = gradeHTML(viewArg);
+  } catch (e) {
+    console.error(e);
+    if (typeof bugErrs !== "undefined") { bugErrs.push({ t: Date.now(), m: ("render " + view + ": " + (e && e.message)).slice(0, 200), at: String((e && e.stack) || "").split("\n")[1] || "" }); if (bugErrs.length > 10) bugErrs.shift(); }
+    app.innerHTML = `<section class="view"><div class="glass card empty"><b>這${view === "quiz" ? "一題" : "個畫面"}暫時無法顯示</b>${view === "quiz" ? "你的答案沒有遺失，可以用下方按鈕換到其他題，或按「存檔」稍後再回來。" : "請重新整理再試一次。"}遇到這個畫面可以到「回報問題」告訴我們，系統會自動附上錯誤資訊。</div></section>`;
+    if (view === "quiz") startTick();
+  }
   if (view === "quiz" && S) linkPhrases(app, S.words); else linkPhrases(app, null);
   const vw = app.querySelector(".view");
   if (vw && animNext) { vw.classList.add("enter"); [...vw.children].forEach((c, k) => c.style.setProperty("--i", Math.min(k, 10))); }
   animNext = false;
   $("#tabbar").hidden = view === "quiz";
   $("#qbar").hidden = view !== "quiz";
-  if (view === "quiz") $("#qbar").innerHTML = qbarHTML();
+  if (view === "quiz") { try { $("#qbar").innerHTML = qbarHTML(); } catch (e) { console.error(e); } }
   document.querySelectorAll("#tabbar button").forEach(b => b.setAttribute("aria-current", b.dataset.v === (view === "result" ? resultBack : view === "grade" ? "teacher" : view) ? "page" : "false"));
   moveTabIndicator();
 }
@@ -709,14 +718,14 @@ function qbarHTML() {
   const bare = S.blind || (S.mock && getQ(S.idx).q.type === "speak");   // 正式考模式、英檢口說模擬卷：不顯示提示、生字
   const hintOK = !bare || !!((getQ(S.idx).bank || {}).hints && getQ(S.idx).q.hint);   // hints 的考卷（學生專區）正式考模式也留著提示鍵，但只在這題真的有提示時才出現
   const last = ctSpan(S.idx)[1] === S.qs.length - 1 && !(typeof adaptPending === "function" && adaptPending());
-  return `<button class="nav" data-act="prev" ${S.idx === 0 ? "disabled" : ""} aria-label="上一題">${I.chevL}<span>上一題</span></button>
+  return `<button class="nav" data-act="prev" ${S.idx === 0 || (typeof toeflNoBack === "function" && toeflNoBack()) ? "disabled" : ""} aria-label="上一題">${I.chevL}<span>上一題</span></button>
   ${hintOK ? `<button class="tb ${showHint ? "on" : ""}" data-act="hint">${I.bulb}提示</button>` : ""}
   <button class="tb" data-act="grid">${I.grid}題號</button>
   ${bare ? "" : `<button class="tb ${wordMode ? "on" : ""}" data-act="wordmode">${I.aa}生字</button>`}
   <button class="nav next" data-act="${last ? "finish" : "next"}"><span>${last ? "交卷" : "下一題"}</span>${last ? I.flag : I.chevR}</button>`;
 }
 function quizHTML() {
-  const i = S.idx, X = getQ(i); const q = X.q; const a = S.blind ? null : S.ans[i];
+  const i = S.idx, X = getQ(i); const q = X.q; const a = S.blind && q.type !== "essay" ? null : S.ans[i];   // 作文的 AI 批改回饋在正式考模式也照常顯示
   const answered = Object.keys(S.ans).length;
   const typeLabel = X.ftype === "vocab" ? "單字練習" : q.label ? q.label : q.ctx ? "Build a Sentence" : X.group && KIND_LABEL[X.group.kind] ? KIND_LABEL[X.group.kind] : TYPE_LABEL[X.ftype] + (q.type === "order" ? "・排序" : "");
   let h = `<section class="view ${wordMode ? "wordmode" : ""}" style="gap:16px">
@@ -1021,7 +1030,8 @@ function commit(resp, el) {
   const i = S.idx, X = getQ(i), q = X.q;
   if (S.ans[i] && !S.blind) return;
   const correct = grade(q, resp);
-  if (S.blind) { S.ans[i] = { resp, correct, hint: false, t: Math.round(S.elapsed) }; S.ans[i].max = maxPts(q, X.bank); S.ans[i].pts = ptsOf(q, X.bank, S.ans[i]); S.tipSeen = true; save(); rerenderKeep();
+  if (S.blind) { S.ans[i] = { resp, correct, hint: false, t: Math.round(S.elapsed), sys: correct }; S.ans[i].max = maxPts(q, X.bank); S.ans[i].pts = ptsOf(q, X.bank, S.ans[i]); S.tipSeen = true; save(); rerenderKeep();
+    if (!correct && typeof isGeptSent === "function" && isGeptSent(X, S)) sentAiRun(S, i);   // 英檢單句寫作：背景請 AI 再判，畫面不顯示
     // 選擇題選完自動跳下一題（最後一題留著讓學生自己按交卷；補字母整段一頁的不跳）
     if (isMC(q) && ctSpan(i)[1] + 1 < S.qs.length) setTimeout(() => { if (S && view === "quiz" && S.idx === i) gotoQ(i + 1); }, 420);
     return; }
@@ -1087,7 +1097,8 @@ function autoSave(i) {
   if (resp === undefined) return;
   const cur = S.ans[i]; if (cur && JSON.stringify(cur.resp) === JSON.stringify(resp)) return;   // 沒改就不用重存
   const a = { resp, correct: grade(q, resp), hint: !!w.hint, t: Math.round(S.elapsed), auto: true, max: maxPts(q, X.bank) };
-  a.pts = ptsOf(q, X.bank, a); S.ans[i] = a; save();
+  a.sys = a.correct; a.pts = ptsOf(q, X.bank, a); S.ans[i] = a; save();
+  if (!a.correct && typeof isGeptSent === "function" && isGeptSent(X, S)) sentAiRun(S, i);
 }
 function gotoQ(n) {
   autoSave(S.idx);
@@ -1313,14 +1324,14 @@ function scoreColor(p) { return p >= .85 ? "var(--good)" : p >= .6 ? "var(--gold
 function resultHTML(id) {
   const att = findAtt(id);
   if (!att) return `<section class="view"><div class="glass card empty"><b>找不到這筆紀錄</b><button class="btn" data-act="tab" data-v="hist">回紀錄</button></div></section>`;
-  const p = att.total ? att.score / att.total : 0;
+  const p = attPct(att);
   const C = 2 * Math.PI * 70;
   const hintCount = Object.values(att.ans).filter(a => a.hint).length;
   let h = `<section class="view"><div class="row" style="justify-content:space-between"><button class="btn ghost" data-act="tab" data-v="${resultBack}">${I.chevL}${resultBack === "teacher" ? "總覽" : "紀錄"}</button><span class="muted" style="font-size:14px">${fmtDate(att.date)}</span></div>
   <div><div class="eyebrow">${att.kind === "vocab" ? "單字練習" : "作答結果"}・作答人 ${esc(att.who || "未署名")}</div><h1 class="large-title" style="font-size:clamp(26px,5vw,36px)">${esc(att.title)}</h1></div>
   <div class="glass card res-top"><div class="ring-score"><svg viewBox="0 0 160 160"><circle cx="80" cy="80" r="70" fill="none" stroke="var(--edge)" stroke-width="12"/>
   <circle cx="80" cy="80" r="70" fill="none" stroke="${scoreColor(p)}" stroke-width="12" stroke-linecap="round" stroke-dasharray="${C * p} ${C}"/></svg>
-  <div class="lbl"><div><div class="big tnum">${Math.round(p * 100)}</div><div class="small">${att.total !== (att.qs || []).length ? `得分 ${att.score} / ${att.total}` : `${att.score} / ${att.total} 題答對`}</div></div></div></div>
+  <div class="lbl"><div><div class="big tnum">${Math.round(p * 100)}</div><div class="small">${Math.round(p * 100) !== Math.round((att.total ? att.score / att.total : 0) * 100) ? `官方換算 / 100・原始得分 ${att.score} / ${att.total}` : att.total !== (att.qs || []).length ? `得分 ${att.score} / ${att.total}` : `${att.score} / ${att.total} 題答對`}</div></div></div></div>
   <div class="stats"><div class="stat"><div class="k">用時</div><div class="v">${fmtTime(att.duration)}</div></div>
   <div class="stat"><div class="k">最高 Combo</div><div class="v" style="color:var(--gold)">×${attCombo(att)}</div></div>
   <div class="stat"><div class="k">用了提示</div><div class="v">${hintCount}</div></div>
@@ -1336,9 +1347,9 @@ function resultHTML(id) {
   if (typeof toeflBandHTML === "function") h += toeflBandHTML(att);
   // 細項分析
   if (att.kind !== "vocab") {
-    const by = {};
+    const by = {}, paper = (att.banks || []).some(id => (bankById(id) || {}).fixed);   // 正式模擬卷：照考卷順序（聽力一、二…）
     att.qs.forEach((r, i) => { const X = getQ(i, att); if (!X) return; const t = tagName(X.bank, X.q.tag); by[t] = by[t] || [0, 0]; by[t][1]++; if (att.ans[i] && att.ans[i].correct) by[t][0]++; });
-    h += `<div class="glass card" style="display:flex;flex-direction:column;gap:14px"><div class="section-h" style="margin:0"><h2>各細項答對率</h2></div><div class="tagbars">${Object.entries(by).sort((a, b) => a[1][0] / a[1][1] - b[1][0] / b[1][1]).map(([t, [o, n]]) =>
+    h += `<div class="glass card" style="display:flex;flex-direction:column;gap:14px"><div class="section-h" style="margin:0"><h2>各細項答對率</h2>${paper ? "" : `<span class="muted" style="font-size:12.5px">答對率低的排前面</span>`}</div><div class="tagbars">${Object.entries(by).sort((a, b) => paper ? 0 : a[1][0] / a[1][1] - b[1][0] / b[1][1]).map(([t, [o, n]]) =>
       `<div class="tb-row"><span>${esc(t)}</span><span class="track"><i style="width:${o / n * 100}%;background:${scoreColor(o / n)}"></i></span><span class="pct">${o}/${n}</span></div>`).join("")}</div></div>`;
   }
   // 單字表
@@ -1448,7 +1459,7 @@ function skillBarsHTML(root, atts, who, canGo) {
     const s = st[k], cov = s.done / s.total, p = acc(k), col = s.done ? scoreColor(p) : "var(--ink-3)";
     return `<div class="sk-row"><div class="sk-name"><b>${zh}</b><span>${en}</span></div>
     <div class="sk-bar" title="完成度 ${Math.round(cov * 100)}%"><i style="width:${Math.max(cov * 100, s.done ? 1.5 : 0)}%;background:${col}"></i></div>
-    <div class="sk-meta"><span class="tnum">已做 <b>${s.done}</b> / ${s.total} 題（${Math.round(cov * 100)}%）</span>${s.done ? `<span class="tnum">答對率 <b style="color:${col}">${Math.round(p * 100)}%</b></span>` : ""}
+    <div class="sk-meta"><span class="tnum">已做 <b>${s.done}</b> / ${s.total} 題（${Math.round(cov * 100)}%）</span>${s.done ? `<span class="tnum">得分率 <b style="color:${col}">${Math.round(p * 100)}%</b></span>` : ""}
     ${!s.done ? `<span class="tag none">還沒練習</span>` : k === weak ? `<span class="tag weak">建議加強</span>` : ""}
     ${canGo ? `<button class="chip" data-act="skill-go" data-b="${esc(root.id)}" data-k="${k}" style="min-height:28px;padding:0 10px;font-size:12.5px">練這部分</button>` : ""}</div></div>`;
   }).join("")}
@@ -1456,7 +1467,7 @@ function skillBarsHTML(root, atts, who, canGo) {
   <div class="muted" style="font-size:12px">長條長度＝做過的題目佔這部分總題數（練習題＋正式模擬卷，同一題只算一次）；顏色＝最近一次作答的得分率：綠 ≥ 85%、黃 ≥ 60%、紅 &lt; 60%。寫作、口說依自評或老師評分計算。</div></div>`;
 }
 function histItem(a) {
-  const p = a.total ? a.score / a.total : 0;
+  const p = attPct(a);
   return `<button class="hitem" data-act="open-att" data-id="${esc(a.id)}"><span class="hs" style="background:color-mix(in srgb,${scoreColor(p)} 16%,transparent);color:${scoreColor(p)}">${Math.round(p * 100)}</span>
   <span class="hm"><span class="ht" style="display:block"><span class="tag who-tag">${esc(a.who || "未署名")}</span> ${esc(a.title)}</span>${a.regrade && a.regrade.length ? `<span class="tag regrade-tag">老師已批改・${a.origTotal === a.total ? `原 ${a.origScore} → ` : ""}${a.score}/${a.total}</span>` : ""}<span class="hd tnum">${fmtDate(a.date)}・${a.score}/${a.total} ${a.total !== (a.qs || []).length ? "分" : "題"}・${fmtTime(a.duration)}・Combo ×${attCombo(a)}・生字 ${Object.keys(a.words || {}).length}</span></span>
   <span style="color:var(--ink-3)">${I.chevR.replace("<svg", '<svg width="18" height="18"')}</span></button>`;
@@ -1478,7 +1489,7 @@ function histHTML() {
   else {
     const hw0 = cur;
     if (hw0 && typeof dashboardHTML === "function") h += dashboardHTML(hw0, list);   // 個人 Dashboard（card.js）
-    const avg = hw0 && typeof dashboardHTML === "function" ? [] : list.filter(a => a.kind === "exam").map(a => a.score / a.total);
+    const avg = hw0 && typeof dashboardHTML === "function" ? [] : list.filter(a => a.kind === "exam").map(a => attPct(a));
     if (avg.length) h += `<div class="stats"><div class="stat glass"><div class="k">練習次數</div><div class="v">${list.length}</div></div><div class="stat glass"><div class="k">平均答對率</div><div class="v">${Math.round(avg.reduce((s, x) => s + x, 0) / avg.length * 100)}%</div></div><div class="stat glass"><div class="k">最佳 Combo</div><div class="v" style="color:var(--gold)">×${Math.max(...list.map(attCombo))}</div></div><div class="stat glass"><div class="k">作答人</div><div class="v">${names.length}</div></div></div>`;
     const hw = cur;
     if (hw) famRoots(list).forEach(fr => h += skillBarsHTML(fr, list, names.length > 1 ? hw : "", false));

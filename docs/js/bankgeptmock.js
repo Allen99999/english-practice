@@ -11,7 +11,8 @@ const GEPT_MOCK_TAGS = {
 function geptMock(n, items) {
   const LR = ["l1", "l2", "l3", "l4", "r1", "r2", "r3"], W = ["w1", "w2", "w3", "w4"], SP = ["s1", "s2", "s3"];
   const b = {
-    id: "gept-m" + n, grade: 11, fixed: true, blind: LR, hidden: true,   // 不單獨列在首頁：在「全民英檢 初級」的模擬段考裡選
+    id: "gept-m" + n, grade: 11, fixed: true, blind: LR.concat(W),   // 寫作單句題也交卷後才公布（2026-12-13）
+    hidden: true,   // 不單獨列在首頁：在「全民英檢 初級」的模擬段考裡選
     title: "全民英檢初級・模擬卷 " + n,
     range: "初試 聽力 30＋閱讀 30・複試 寫作 16＋口說 18",
     added: "2026-10-17",

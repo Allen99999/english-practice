@@ -8,7 +8,7 @@ const RT = it => Object.assign(it, { stage: "router" }), LO = it => Object.assig
 function toeflMock(n, items) {
   const R = ["r1", "r2", "r3"], Li = ["l1", "l2", "l3", "l4"], W = ["w1", "w2", "w3"], Sp = ["s1", "s2"];
   const b = {
-    id: "toefl-m" + n, grade: 21, fixed: true, hidden: true, blind: R.concat(Li),
+    id: "toefl-m" + n, grade: 21, fixed: true, hidden: true, blind: R.concat(Li, W),   // 2026-12-13：Writing 的 Build a Sentence 也要交卷後才公布對錯（作文的 AI 回饋照常顯示）
     title: "TOEFL iBT・正式模擬卷 " + n, range: "Reading・Listening・Writing・Speaking", added: "2026-10-22", note: "",
     exams: [
       { name: "Reading（約 30 分鐘）", tags: R }, { name: "Listening（約 29 分鐘）", tags: Li },

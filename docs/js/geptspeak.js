@@ -211,7 +211,7 @@ function gsModelPlay(w) {
 }
 
 /* 換題時中止進行中的口說流程 */
-{ const go0 = gotoQ; gotoQ = function (n) { if (GSP) gsAbort(GSP); gsModelStop(); return go0(n); }; }
+{ const go0 = gotoQ; gotoQ = function (n, ...rest) { if (GSP) gsAbort(GSP); gsModelStop(); return go0(n, ...rest); }; }
 
 document.addEventListener("click", e => {
   const el = e.target.closest("[data-act]"); if (!el || !S || view !== "quiz") return;

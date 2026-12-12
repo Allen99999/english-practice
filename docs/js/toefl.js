@@ -228,3 +228,35 @@ async function fetchRec(btn) {
     btn.replaceWith(au); au.play().catch(() => { });
   } catch (e) { btn.disabled = false; btn.textContent = String(e.message).includes("no audio") ? "找不到錄音（可能還沒上傳完成）" : "載入失敗，再試一次"; }
 }
+
+/* ---------- 正式模擬卷的作答順序（2026-12-13，照 ETS）----------
+   - 第二階段開始後，不能回到第一階段（含題號跳題）
+   - Listening 不能回到上一題
+   - 第一階段還有題目沒作答就要進第二階段時，先提醒（進去後就回不來） */
+function toeflLockIdx() {   // 這個題號之前都不能回去
+  if (!S || !S.mock || !S.adaptive) return 0;
+  return Math.max(0, ...S.adaptive.filter(p => p.done).map(p => Math.max(...p.router.map(r => S.qs.indexOf(r))) + 1));
+}
+function toeflIsListen(i) { const X = getQ(i); return !!(S && S.mock && X && X.bank && /^toefl/.test(X.bank.id) && skillOf(X.bank, X.q.tag) === "l"); }
+function toeflNoBack() { return !!S && (toeflIsListen(S.idx) || (S.idx > 0 && S.idx - 1 < toeflLockIdx())); }
+{ const go1 = gotoQ;
+  gotoQ = function (n, force) {
+    if (!S || !S.mock || !S.adaptive || n === S.idx) return go1(n);
+    if (n < S.idx && toeflIsListen(S.idx)) { toast("Listening 照正式考試規定，不能回到前面的題目"); return; }
+    if (n < toeflLockIdx()) { toast("已進入第二階段，不能回到第一階段的題目"); return; }
+    if (!force && n > S.idx) {
+      const p = S.adaptive.find(p => !p.done && (() => { const last = Math.max(...p.router.map(r => S.qs.indexOf(r))); return last >= 0 && n > last; })());
+      if (p) {
+        autoSave(S.idx);
+        const miss = p.router.map(r => S.qs.indexOf(r)).filter(k => k >= 0 && !S.ans[k]);
+        if (miss.length) {
+          sheet(`<h3>${esc(p.name)} 第一階段還有 ${miss.length} 題沒作答</h3><p class="muted" style="margin:0 0 16px">進入第二階段後就不能回到第一階段，沒作答的題目會算錯。第二階段的難度依第一階段的答對率決定。</p>
+          <div class="row" style="justify-content:flex-end;flex-wrap:wrap"><button class="btn" data-act="goto" data-i="${miss[0]}">回去作答（第 ${miss[0] + 1} 題）</button><button class="btn primary" data-act="adapt-go" data-i="${n}">進入第二階段</button></div>`);
+          return;
+        }
+      }
+    }
+    return go1(n);
+  };
+}
+document.addEventListener("click", e => { const el = e.target.closest('[data-act="adapt-go"]'); if (!el || !S) return; closeSheet(); gotoQ(+el.dataset.i, true); });

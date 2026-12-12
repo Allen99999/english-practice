@@ -6,7 +6,8 @@
 function geptiMock(n, items) {
   const LR = ["l1", "l2", "l3", "l4", "r1", "r2", "r3"], W = ["w1", "w2"], SP = ["s1", "s2", "s3", "s4"];
   const b = {
-    id: "gept-i-m" + n, grade: 11.5, fixed: true, blind: LR, hidden: true,   // 不單獨列在首頁：在「全民英檢 中級」裡選正式模擬卷
+    id: "gept-i-m" + n, grade: 11.5, fixed: true, blind: LR.concat(W),   // 2026-12-13
+    hidden: true,   // 不單獨列在首頁：在「全民英檢 中級」裡選正式模擬卷
     title: "全民英檢中級・模擬卷 " + n,
     range: "初試 聽力 35＋閱讀 35・複試 寫作 2＋口說 13",
     added: "2026-11-01",

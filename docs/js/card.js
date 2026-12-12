@@ -100,7 +100,7 @@ function playerStats(who, atts) {
   const xp = atts.reduce((s, a) => s + 20 + Math.round(a.score || 0) * 10, 0) + questXP(who, atts) + (typeof bugXP === "function" ? bugXP(who) : 0);   // 回報問題修好的獎勵
   return {
     count: atts.length, xp, lv: levelOf(xp), streak: sk.cur, best: sk.best,
-    acc: ex.length ? Math.round(ex.reduce((s, a) => s + a.score / a.total, 0) / ex.length * 100) : null,
+    acc: ex.length ? Math.round(ex.reduce((s, a) => s + attPct(a), 0) / ex.length * 100) : null,
     combo: atts.reduce((m, a) => Math.max(m, attCombo(a)), 0),
     answered: atts.reduce((s, a) => s + Object.keys(a.ans || {}).length, 0),
     time: atts.reduce((s, a) => s + (a.duration || 0), 0),
@@ -287,6 +287,6 @@ function dashboardHTML(who, atts, opt = {}) {
       <div class="ms-track">${SCENES.filter(s => s.need).map(s => { const ok = st.best >= s.need; return `<div class="ms ${ok ? "ok" : ""}"><span class="ms-img"><img src="${sceneSrc(s.id, true)}" alt="" loading="lazy">${ok ? "" : CI.lock}</span><b>${s.need} 天</b><small>${esc(s.name)}</small></div>`; }).join("")}</div>
       <small>${next ? `再連續練習 ${next.need - st.streak} 天，解鎖場景「${esc(next.name)}」` : "所有場景都解鎖了！"}</small></div>
     <div class="dg dg-wide"><span>最近 14 天</span><div class="dg-act">${st.activity.map(a => `<i style="--a:${a.n ? .25 + .75 * a.n / maxA : 0}" title="${a.d.getMonth() + 1}/${a.d.getDate()}：${a.n} 次"></i>`).join("")}</div>
-      <span style="margin-top:10px">最近 ${st.recent.length} 次成績</span>${st.recent.length ? `<div class="dg-trend">${st.recent.map(a => { const p = a.score / a.total; return `<i style="height:${Math.max(6, p * 100)}%;background:${scoreColor(p)}" title="${esc(a.title)}：${Math.round(p * 100)}%"></i>`; }).join("")}</div>` : `<div class="muted" style="font-size:13.5px">做完第一份練習就會出現。</div>`}</div>
+      <span style="margin-top:10px">最近 ${st.recent.length} 次成績</span>${st.recent.length ? `<div class="dg-trend">${st.recent.map(a => { const p = attPct(a); return `<i style="height:${Math.max(6, p * 100)}%;background:${scoreColor(p)}" title="${esc(a.title)}：${Math.round(p * 100)}%"></i>`; }).join("")}</div>` : `<div class="muted" style="font-size:13.5px">做完第一份練習就會出現。</div>`}</div>
   </div></section>`;
 }
