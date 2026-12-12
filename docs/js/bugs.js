@@ -1,8 +1,9 @@
 /* ===== 回報問題：學生回報頁、我的回報、老師總覽的回報區、修好後的感謝彈窗 =====
    後端 apps-script/Bugs.gs。回報內容一律當資料處理，畫面上全部 esc()。 */
+/* 狀態值＝試算表 status 欄（Duet、LINE 也讀這欄）→ [學生看到的字, 顏色] */
 const BUG_ST = {
-  received: ["已收到", "st-received"], working: ["處理中", "st-working"], review: ["等老師確認", "st-review"],
-  fixed: ["已修復", "st-fixed"], notbug: ["不是問題", "st-notbug"], idea: ["功能建議", "st-idea"]
+  "已收到": ["已收到", "st-received"], "待確認": ["等老師確認", "st-review"], "同意": ["處理中", "st-working"], "不要改": ["不會修改", "st-notbug"],
+  "修復中": ["處理中", "st-working"], "已上線": ["已修復", "st-fixed"], "不是問題": ["不是問題", "st-notbug"], "功能建議": ["功能建議", "st-idea"]
 };
 const BUG_CAT = { code: "程式錯誤", content: "題目內容", misuse: "操作誤會", idea: "功能建議", invalid: "無效" };
 const BUG_SEV = { high: "嚴重", medium: "中", low: "輕微" };
@@ -63,11 +64,11 @@ function bugsHTML() {
     : `<div class="glass card empty"><b>還沒有回報</b>送出的回報和處理進度會出現在這裡。</div>`;
   return h + `</section>`;
 }
-function bugTag(st) { const s = BUG_ST[st] || BUG_ST.received; return `<span class="tag bug-st ${s[1]}">${s[0]}</span>`; }
+function bugTag(st, teacher) { const s = BUG_ST[st] || BUG_ST["已收到"]; return `<span class="tag bug-st ${s[1]}">${esc(teacher ? st || "已收到" : s[0])}</span>`; }
 function bugRowHTML(b) {
   return `<div class="glass card bug-row"><div class="row" style="justify-content:space-between;gap:8px">${bugTag(b.status)}<span class="muted tnum" style="font-size:12.5px">${fmtDate(b.date)}</span></div>
   <p class="bug-text">${esc(b.text)}</p>${b.reply ? `<div class="bug-reply">${I.bulb}<span>${esc(b.reply)}</span></div>` : ""}
-  ${b.status === "fixed" && b.xp ? `<div class="muted" style="font-size:13px">獎勵：+${b.xp} XP</div>` : ""}</div>`;
+  ${b.status === "已上線" && b.xp ? `<div class="muted" style="font-size:13px">獎勵：+${b.xp} XP</div>` : ""}</div>`;
 }
 
 /* 圖片壓縮：長邊 1600、JPEG */
@@ -97,7 +98,7 @@ function bugKeepDraft() { const t = $("#bug-text"); if (t) { store.bugDraft = t.
 async function bugSubmit(who, text, imgs) {
   const d = bugDiag();
   const j = await postSync({ action: "bugreport", name: who, code: store.codes[who], text, page: d.view, qref: d.question ? `${d.question.ref || ""} #${d.question.no}` : "", diag: JSON.stringify(d), images: imgs.map(m => ({ data: m.data, mime: m.mime })) }, 60000);
-  (store.bugs[who] = store.bugs[who] || []).unshift({ id: j.id, date: Date.now(), text: text.slice(0, 200), status: "received", reply: "" }); save();
+  (store.bugs[who] = store.bugs[who] || []).unshift({ id: j.id, date: Date.now(), text: text.slice(0, 200), status: "已收到", reply: "" }); save();
   postSync({ action: "bugtriage", id: j.id, name: who, code: store.codes[who] }, 90000).then(r => {   // AI 先看一遍（不用等）
     const b = (store.bugs[who] || []).find(x => x.id === j.id); if (b) { b.status = r.status || b.status; b.reply = r.reply || ""; save(); if (view === "bugs") rerenderKeep(); }
   }).catch(() => { });
@@ -121,7 +122,7 @@ async function pullMyBugs(showThanks) {
     for (const who of Object.keys(store.codes || {})) {
       let j; try { j = await postSync({ action: "mybugs", name: who, code: store.codes[who] }, 20000); } catch (e) { continue; }
       store.bugs[who] = j.bugs || [];
-      store.bugs[who].filter(b => b.status === "fixed" && !b.seen).forEach(b => thanks.push(Object.assign({ who }, b)));
+      store.bugs[who].filter(b => b.status === "已上線" && !b.seen).forEach(b => thanks.push(Object.assign({ who }, b)));
     }
     save(true);
   } catch (e) { }
@@ -130,7 +131,7 @@ async function pullMyBugs(showThanks) {
   if (showThanks && thanks.length) bugThanks(thanks);
 }
 /* 回報修好獎勵的 XP（card.js 的 playerStats 會加進去） */
-function bugXP(who) { return (store.bugs[who] || []).reduce((s, b) => s + (b.status === "fixed" ? Number(b.xp) || 0 : 0), 0); }
+function bugXP(who) { return (store.bugs[who] || []).reduce((s, b) => s + (b.status === "已上線" ? Number(b.xp) || 0 : 0), 0); }
 function bugThanks(list) {
   if (document.querySelector(".scrim,.cm-scrim") || view === "quiz") { setTimeout(() => bugThanks(list), 4000); return; }
   const xp = list.reduce((s, b) => s + (Number(b.xp) || 0), 0), one = list.length === 1;
@@ -152,15 +153,15 @@ store.tBugs = store.tBugs || null;
 let tBugFilter = "open";
 function bugTeacherHTML() {
   if (!store.teacherCode) return "";
-  const all = store.tBugs || [], open = all.filter(b => ["received", "working", "review"].includes(b.status));
-  const list = tBugFilter === "open" ? open : tBugFilter === "review" ? all.filter(b => b.status === "review") : all;
-  const nReview = all.filter(b => b.status === "review").length;
-  let h = `<div class="section-h"><h2>回報</h2>${open.length ? `<span class="tag" style="background:var(--bad);color:#fff">${open.length} 則待處理</span>` : ""}${nReview ? `<span class="tag bug-st st-review">${nReview} 則等你確認</span>` : ""}<button class="btn ghost sm" data-act="t-bug-load" style="margin-left:auto">${store.tBugs ? "重新整理" : "載入回報"}</button></div>`;
+  const all = store.tBugs || [], open = all.filter(b => ["已收到", "待確認", "同意", "修復中"].includes(b.status));
+  const list = tBugFilter === "open" ? open : tBugFilter === "review" ? all.filter(b => b.status === "待確認") : tBugFilter === "idea" ? all.filter(b => b.status === "功能建議") : all;
+  const nReview = all.filter(b => b.status === "待確認").length;
+  let h = `<div class="section-h"><h2>回報</h2>${open.length ? `<span class="tag" style="background:var(--bad);color:#fff">${open.length} 則待處理</span>` : ""}${nReview ? `<span class="tag bug-st st-review">${nReview} 則待確認</span>` : ""}<button class="btn ghost sm" data-act="t-bug-load" style="margin-left:auto">${store.tBugs ? "重新整理" : "載入回報"}</button></div>`;
   if (!store.tBugs) return h + `<div class="glass card muted" style="font-size:14px">按「載入回報」查看學生回報的問題。</div>`;
-  h += `<div class="row" style="gap:6px">${[["open", "待處理"], ["review", "等你確認"], ["all", "全部"]].map(([k, t]) => `<button class="chip" data-act="t-bug-filter" data-k="${k}" aria-pressed="${tBugFilter === k}">${t}</button>`).join("")}</div>`;
+  h += `<div class="row" style="gap:6px">${[["open", "待處理"], ["review", "待確認"], ["idea", "功能建議"], ["all", "全部"]].map(([k, t]) => `<button class="chip" data-act="t-bug-filter" data-k="${k}" aria-pressed="${tBugFilter === k}">${t}</button>`).join("")}</div>`;
   if (!list.length) return h + `<div class="glass card muted" style="font-size:14px">${tBugFilter === "all" ? "還沒有任何回報。" : "沒有這類回報。"}</div>`;
   return h + `<div class="bug-list">${list.slice(0, 60).map(b => `<details class="glass card bug-t" ${store.ui && store.ui["bug:" + b.id] ? "open" : ""} data-bug="${esc(b.id)}">
-    <summary>${bugTag(b.status)}${b.category ? `<span class="tag">${esc(BUG_CAT[b.category] || b.category)}</span>` : ""}${b.severity && b.valid ? `<span class="tag ${b.severity === "high" ? "warn" : ""}">${esc(BUG_SEV[b.severity] || "")}</span>` : ""}
+    <summary>${bugTag(b.status, true)}${b.category ? `<span class="tag">${esc(BUG_CAT[b.category] || b.category)}</span>` : ""}${b.severity && b.valid ? `<span class="tag ${b.severity === "high" ? "warn" : ""}">${esc(BUG_SEV[b.severity] || "")}</span>` : ""}
       <span class="bug-sum"><b>${esc(b.summary || b.text.slice(0, 50))}</b><br><span class="muted" style="font-size:12.5px">${esc(b.name)}・${fmtDate(b.createdAt)}${b.dupOf ? `・重複 ${esc(b.dupOf)}` : ""}</span></span>${I.chevR}</summary>
     <dl class="kv">
       <dt>學生寫的</dt><dd class="bug-text">${esc(b.text)}</dd>
@@ -174,7 +175,7 @@ function bugTeacherHTML() {
     </dl>
     <details class="pfold"><summary><span class="muted">診斷資訊</span></summary><pre class="bug-diag">${esc(b.diag)}</pre></details>
     <div class="row" style="gap:6px;flex-wrap:wrap;margin-top:10px">
-      ${b.status === "review" ? `<button class="btn primary sm" data-act="t-bug-approve" data-v="同意">同意上線</button><button class="btn sm" data-act="t-bug-approve" data-v="不要改">不要改</button>` : ""}
+      ${["待確認", "同意", "不要改"].includes(b.status) ? `<button class="btn ${b.status === "同意" ? "" : "primary"} sm" data-act="t-bug-approve" data-v="同意" ${b.status === "同意" ? "disabled" : ""}>核准（派工修改）</button><button class="btn sm" data-act="t-bug-approve" data-v="不要改" ${b.status === "不要改" ? "disabled" : ""}>不要改</button>` : ""}
       <button class="btn sm" data-act="t-bug-reply">改回覆說明</button>
       <button class="btn sm" data-act="t-bug-status">改狀態</button>
       <button class="btn ghost sm" data-act="t-bug-retriage">重新分流</button>
@@ -208,7 +209,7 @@ document.addEventListener("click", async e => {
   else if (a === "bug-sheet-send") bugSheetSend(b);
   else if (a === "t-bug-load") { b.disabled = true; await tBugLoad(); }
   else if (a === "t-bug-filter") { tBugFilter = b.dataset.k; rerenderKeep(); }
-  else if (a === "t-bug-approve") tBugSet(id, { approve: b.dataset.v + "｜" + new Date().toLocaleString("zh-TW") }, b.dataset.v === "同意" ? "已同意，下一次排程會上線" : "已記下：不要改");
+  else if (a === "t-bug-approve") tBugSet(id, { status: b.dataset.v }, b.dataset.v === "同意" ? "已核准，Duet 會在一小時內派給 Claude Code 修" : "已記下：不要改");
   else if (a === "t-bug-reply") {
     const x = (store.tBugs || []).find(y => y.id === id);
     sheet(`<h3>回覆學生</h3><p class="muted" style="margin:0 0 10px">學生在「我的回報」會看到這段話。</p><textarea id="tb-reply" class="field" maxlength="300">${esc(x && x.reply || "")}</textarea>
@@ -217,8 +218,8 @@ document.addEventListener("click", async e => {
   else if (a === "t-bug-reply-save") { const v = ($("#tb-reply") || {}).value || ""; closeSheet(); tBugSet(b.dataset.id, { reply: v }, "已更新回覆"); }
   else if (a === "t-bug-status") {
     const x = (store.tBugs || []).find(y => y.id === id);
-    sheet(`<h3>改狀態</h3><p class="muted" style="margin:0 0 10px">改成「已修復」時，會自動給回報的學生獎勵（第一個回報的 50 XP，重複回報的 20 XP），他下次打開網站會看到感謝訊息。</p>
-    <div class="row" style="gap:6px;flex-wrap:wrap">${Object.entries(BUG_ST).map(([k, v]) => `<button class="chip" data-act="t-bug-status-set" data-id="${esc(id)}" data-k="${k}" aria-pressed="${x && x.status === k}">${v[0]}</button>`).join("")}</div>
+    sheet(`<h3>改狀態</h3><p class="muted" style="margin:0 0 10px">改成「已上線」時，會自動給回報的學生獎勵（第一個回報的 50 XP，重複回報的 20 XP），他下次打開網站會看到感謝訊息。</p>
+    <div class="row" style="gap:6px;flex-wrap:wrap">${Object.entries(BUG_ST).map(([k, v]) => `<button class="chip" data-act="t-bug-status-set" data-id="${esc(id)}" data-k="${k}" aria-pressed="${x && x.status === k}">${k}</button>`).join("")}</div>
     <div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn" data-act="close-sheet">取消</button></div>`);
   }
   else if (a === "t-bug-status-set") { closeSheet(); tBugSet(b.dataset.id, { status: b.dataset.k }, "狀態已更新"); }

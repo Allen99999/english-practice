@@ -62,6 +62,7 @@ function check_(name, code) {
 function doPost(e) {
   try {
     const body = JSON.parse(e.postData.contents);
+    if (body.events && "destination" in body) return lineWebhook_(e, body);   // LINE webhook（Bugs.gs；網址要帶 ?line=暗號，而且只認 Allen 的 userId）
     if (CLASS_CODE && String(body.classCode || "").trim() !== CLASS_CODE) return json_({ ok: false, error: "wrong class code" });
     if (body.action === "aigrade") return aiGrade_(body);
     if (body.action === "aigen") return aiGen_(body);   // 老師用的 AI 出題／生圖（AiGen.gs；網站前端不呼叫）
