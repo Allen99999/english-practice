@@ -1282,3 +1282,9 @@ textarea.essay{min-height:240px;field-sizing:content;resize:vertical;font-family
 .bnote[open] summary{margin-bottom:4px}
 .start-float{position:fixed;z-index:29;left:50%;transform:translateX(-50%);bottom:calc(86px + env(safe-area-inset-bottom,0px));box-shadow:0 8px 24px rgba(0,0,0,.25)}
 .start-float[hidden]{display:none}
+
+/* 申訴（學生在解析裡按「申訴這題」；老師批改頁顯示申訴理由） */
+.appeal-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:8px;padding:8px 12px;border-radius:12px;
+  background:var(--gold-soft,rgba(220,170,60,.14));color:var(--text);font-size:13.5px}
+.appeal-row.done{background:var(--good-soft,rgba(60,170,110,.14))}
+.appeal-row .muted{font-size:13px}

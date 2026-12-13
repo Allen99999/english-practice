@@ -324,14 +324,24 @@ function geptLogHTML(who, atts, gi) {
 }
 
 /* ===================== 全民英檢初級：單句寫作（改寫、合併）系統判錯時請 AI 依官方 0／1／2 分再判一次 ===================== */
-const isGeptSent = (X, sess) => X && X.q && X.q.type === "rewrite" && X.bank && /^gept/.test(X.bank.id);   // 正式模擬卷（blind）也在背景再判，交卷後才看到
+/* 要 AI 判分的單句題：英檢的句子改寫、合併依官方 0／1／2；國中翰林和學生專區的翻譯、改寫沒有官方標準，依合理性評分。
+   回傳 "gept"／"jh"／""（不送 AI）。學測的中譯英、作文是 essay 型，不走這裡。正式模擬卷（blind）也在背景判，交卷後才看到。 */
+function sentMode(X) {
+  if (!X || !X.q || !X.bank) return "";
+  if (X.q.type !== "rewrite" && X.q.type !== "trans") return "";
+  return /^gept/.test(X.bank.id) ? "gept" : "jh";
+}
+const isGeptSent = (X, sess) => !!sentMode(X);
 async function sentAiRun(sess, i) {
   const X = getQ(i, sess), q = X.q, a = sess.ans[i]; if (!a || a.correct || a.aiSent) return;
   const w = sess.work[i] || (sess.work[i] = {});
   const refresh = () => { save(true); if (S === sess && view === "quiz" && sess.idx === i) rerenderKeep(); };
   w.sentBusy = true; w.sentErr = ""; refresh();
-  const payload = { action: "aigrade", kind: "gept-sent", name: sess.who, code: store.codes[sess.who] || "", essay: String(a.resp || ""),
-    task: { type: X.q.tag === "g5" || X.q.tag === "w2" ? "句子合併" : "句子改寫", src: q.src, instr: q.instr, start: q.start, ans: q.ans.map(x => typeof expand === "function" ? expand(x)[0] : x) } };
+  const mode = sentMode(X), exp1 = x => typeof expand === "function" ? expand(x)[0] : x;
+  const task = q.type === "trans"
+    ? { type: "中翻英", zh: q.zh, hint: q.hint, ans: q.ans.map(exp1) }
+    : { type: mode === "gept" && (X.q.tag === "g5" || X.q.tag === "w2") ? "句子合併" : "句子改寫", src: q.src, instr: q.instr, start: q.start, ans: q.ans.map(exp1) };
+  const payload = { action: "aigrade", kind: "gept-sent", mode, name: sess.who, code: store.codes[sess.who] || "", essay: String(a.resp || ""), task };
   if (!payload.code && store.teacherCode) payload.teacherCode = store.teacherCode;
   try {
     if (typeof SYNC_ON === "undefined" || !SYNC_ON) { const e = new Error("offline"); e.server = true; throw e; }
@@ -344,11 +354,12 @@ async function sentAiRun(sess, i) {
 }
 function sentAiHTML(X, a, w) {
   if (!isGeptSent(X) || !a || (a.sys !== false && !a.aiSent)) return "";
-  if (w && w.sentBusy) return `<div class="gx-sent busy"><span class="ai-spin"></span>AI 正在依英檢標準評分（0～2 分）…</div>`;
+  const jh = sentMode(X) === "jh", std = jh ? "合理性" : "英檢標準";
+  if (w && w.sentBusy) return `<div class="gx-sent busy"><span class="ai-spin"></span>AI 正在依${std}評分（0～2 分）…</div>`;
   const s = a.aiSent;
-  if (!s) return w && w.sentErr ? `<div class="gx-sent"><span class="muted">${esc(w.sentErr === "slimit-1h" ? "AI 單句評分每小時最多 10 句，先依系統判定，老師會再批改。" : w.sentErr === "slimit-5h" ? "AI 單句評分每 5 小時最多 30 句，先依系統判定，老師會再批改。" : "AI 評分沒有完成，先依系統判定，老師會再批改。")}</span></div>` : "";
+  if (!s) return w && w.sentErr ? `<div class="gx-sent"><span class="muted">${esc(w.sentErr === "slimit-1h" ? "AI 單句評分每小時最多 40 句，先依系統判定，你可以在解析裡按「申訴這題」請老師看。" : w.sentErr === "slimit-5h" ? "AI 單句評分每 5 小時最多 120 句，先依系統判定，你可以在解析裡按「申訴這題」請老師看。" : "AI 評分沒有完成，先依系統判定；覺得自己寫的對，可以在解析裡按「申訴這題」。")}</span></div>` : "";
   const col = s.score === 2 ? "var(--good)" : s.score === 1 ? "var(--gold)" : "var(--bad)";
-  return `<div class="gx-sent"><div class="gx-sent-h"><b style="color:${col}">🤖 AI 依英檢標準：${s.score} / 2 分</b><span class="tag">${s.score === 2 ? "正確無誤" : s.score === 1 ? "重點對了，有小錯" : "重點結構有誤"}</span></div>
+  return `<div class="gx-sent"><div class="gx-sent-h"><b style="color:${col}">🤖 AI 依${std}：${s.score} / 2 分</b><span class="tag">${s.score === 2 ? "正確無誤" : s.score === 1 ? "重點對了，有小錯" : "重點結構有誤"}</span></div>
   ${s.point ? `<div class="muted" style="font-size:13px">考點：${esc(s.point)}</div>` : ""}<div style="font-size:14px">${esc(s.reason)}</div>
   ${s.corrected && s.score < 2 ? `<div style="font-size:14px">改成：<b>${esc(s.corrected)}</b></div>` : ""}</div>`;
 }

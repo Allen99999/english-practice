@@ -79,6 +79,7 @@ function doPost(e) {
         case "login": if (rateLimited_("login", 200)) return json_({ ok: false, error: "busy" }); return login_(body);
         case "setcode": return setcode_(body);
         case "review": return review_(body);
+        case "appeal": return appeal_(body);   // 學生申訴一題（只有申訴的才會進老師的待批改）
         case "delete": return deleteAttempt_(body);
         case "delstudent": return deleteStudent_(body);
         case "myreviews": if (rateLimited_("myreviews", 400)) return json_({ ok: false, error: "busy" }); return myReviews_(body);
@@ -216,10 +217,11 @@ function doGet(e) {
   const sh = sheet_(), st = students_();
   const students = st.getLastRow() < 2 ? [] : st.getRange(2, 1, st.getLastRow() - 1, 2).getValues().map(r => ({ name: name_(r[0]), code: code_(r[1]) }));
   const reviews = reviewMap_();
-  if (sh.getLastRow() < 2) return json_({ ok: true, attempts: [], students: students, reviews: reviews });
+  const appeals = appealList_();
+  if (sh.getLastRow() < 2) return json_({ ok: true, attempts: [], students: students, reviews: reviews, appeals: appeals });
   const rows = sh.getRange(2, 1, sh.getLastRow() - 1, HEADERS.length).getValues();
   const attempts = rows.map(r => { try { return JSON.parse(r[9]); } catch (x) { return null; } }).filter(Boolean);
-  return json_({ ok: true, attempts: attempts, students: students, reviews: reviews });
+  return json_({ ok: true, attempts: attempts, students: students, reviews: reviews, appeals: appeals });
 }
 
 /* 老師代碼檢查（連續輸錯 10 次鎖 15 分鐘）；回傳錯誤字串或 "" */
@@ -253,6 +255,7 @@ function review_(body) {
   if (body.marks && typeof body.marks === "object") Object.keys(body.marks).forEach(i => { const v = body.marks[i]; if (v === null) delete marks[i]; else marks[i] = typeof v === "number" ? Math.max(0, Math.min(10, Math.round(v))) : !!v; });
   const done = body.done === undefined ? (cur[1] === true || cur[1] === "TRUE") : !!body.done;
   sh.getRange(row, 1, 1, 4).setValues([[id, done, JSON.stringify(marks), new Date()]]);
+  appealResolve_(id, done);   // 標成批改完成＝這一回的申訴處理完，不再出現在待批改
   return json_({ ok: true, done, marks });
 }
 /* 刪除一筆作答紀錄（連同批改紀錄、錄音） */
@@ -260,11 +263,54 @@ function deleteAttempt_(body) {
   const err = teacherErr_(body.teacherCode); if (err) return json_({ ok: false, error: err });
   const id = String(body.attemptId || ""); if (!/^[A-Za-z0-9_-]{4,40}$/.test(id)) return json_({ ok: false, error: "bad id" });
   const del = (sh, col) => { const last = sh.getLastRow(); if (last < 2) return 0; const v = sh.getRange(2, col, last - 1, 1).getValues(); let n = 0; for (let r = v.length - 1; r >= 0; r--) if (String(v[r][0]) === id) { sh.deleteRow(r + 2); n++; } return n; };
-  const n = del(sheet_(), 2); del(reviews_(), 1);
+  const n = del(sheet_(), 2); del(reviews_(), 1); del(appeals_(), 1);
   try { const it = recFolder_().searchFiles('title contains "rec_' + id + '_"'); while (it.hasNext()) it.next().setTrashed(true); } catch (e) { }
   return json_({ ok: true, deleted: n });
 }
 
+
+/* ================= 學生申訴 =================
+   AI 批改之後，老師的「待批改」只收學生主動申訴的題目（2026-12-14）。
+   一題只會有一筆申訴；老師把那一回標成批改完成時，這一回的申訴就算處理完。 */
+function appeals_() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let sh = ss.getSheetByName("appeals");
+  if (!sh) { sh = ss.insertSheet("appeals"); sh.appendRow(["attemptId", "idx", "who", "reason", "createdAt", "resolvedAt"]); sh.setFrozenRows(1); }
+  return sh;
+}
+function appealRows_() {
+  const sh = appeals_(); if (sh.getLastRow() < 2) return [];
+  return sh.getRange(2, 1, sh.getLastRow() - 1, 6).getValues().map((r, k) => ({ row: k + 2, id: String(r[0]), i: Number(r[1]), who: name_(r[2]), reason: String(r[3] || ""), at: r[4], done: !!r[5] }));
+}
+function appealList_(filter) {
+  return appealRows_().filter(a => !filter || filter(a)).map(a => ({ id: a.id, i: a.i, who: a.who, reason: a.reason, at: a.at instanceof Date ? a.at.getTime() : 0, done: a.done }));
+}
+/* 學生申訴一題（名字＋個人代碼） */
+function appeal_(body) {
+  if (rateLimited_("appeal", 300)) return json_({ ok: false, error: "busy" });
+  const name = name_(body.name), err = check_(name, code_(body.code));
+  if (err) return json_({ ok: false, error: err });
+  const id = String(body.attemptId || ""); if (!/^[A-Za-z0-9_-]{4,40}$/.test(id)) return json_({ ok: false, error: "bad id" });
+  const i = Math.round(Number(body.idx)); if (!(i >= 0 && i < 400)) return json_({ ok: false, error: "bad idx" });
+  const reason = String(body.reason || "").slice(0, 500);
+  const sh = sheet_();   // 這筆紀錄必須是這個名字的，才能申訴
+  let owner = false;
+  if (sh.getLastRow() > 1) sh.getRange(2, 2, sh.getLastRow() - 1, 2).getValues().forEach(r => { if (String(r[0]) === id && key_(r[1]) === key_(name)) owner = true; });
+  if (!owner) return json_({ ok: false, error: "not yours" });
+  const rows = appealRows_(), cur = rows.filter(a => a.id === id && a.i === i)[0], asheet = appeals_();
+  if (body.undo) { if (cur) asheet.deleteRow(cur.row); return json_({ ok: true, removed: true }); }   // 取消申訴
+  if (cur) asheet.getRange(cur.row, 1, 1, 6).setValues([[id, i, name, reason, new Date(), ""]]);   // 再按一次＝更新理由、重新打開
+  else {
+    if (rows.filter(a => key_(a.who) === key_(name) && !a.done).length >= 30) return json_({ ok: false, error: "too many" });
+    asheet.appendRow([id, i, name, reason, new Date(), ""]);
+  }
+  return json_({ ok: true });
+}
+/* 老師把一回標成批改完成 → 這一回的申訴標為處理完 */
+function appealResolve_(id, done) {
+  const sh = appeals_();
+  appealRows_().forEach(a => { if (a.id === id) sh.getRange(a.row, 6).setValue(done ? new Date() : ""); });
+}
 /* 學生取回自己被老師批改的結果（名字＋個人代碼） */
 function myReviews_(body) {
   const name = name_(body.name), err = check_(name, code_(body.code));
@@ -273,7 +319,7 @@ function myReviews_(body) {
   if (sh.getLastRow() > 1) sh.getRange(2, 2, sh.getLastRow() - 1, 2).getValues().forEach(r => { if (name_(r[1]) === name) ids[r[0]] = 1; });
   const all = reviewMap_(), out = {};
   Object.keys(all).forEach(id => { if (ids[id]) out[id] = all[id]; });
-  return json_({ ok: true, reviews: out });
+  return json_({ ok: true, reviews: out, appeals: appealList_(a => key_(a.who) === key_(name)) });
 }
 /* 刪除一位學生：作答紀錄、批改紀錄、錄音、個人代碼全部刪掉 */
 function deleteStudent_(body) {
@@ -282,6 +328,7 @@ function deleteStudent_(body) {
   const sh = sheet_(); let ids = [];
   if (sh.getLastRow() > 1) { const v = sh.getRange(2, 2, sh.getLastRow() - 1, 2).getValues(); for (let r = v.length - 1; r >= 0; r--) if (name_(v[r][1]) === name) { ids.push(String(v[r][0])); sh.deleteRow(r + 2); } }
   const rvs = reviews_(); if (rvs.getLastRow() > 1) { const v = rvs.getRange(2, 1, rvs.getLastRow() - 1, 1).getValues(); for (let r = v.length - 1; r >= 0; r--) if (ids.indexOf(String(v[r][0])) >= 0) rvs.deleteRow(r + 2); }
+  const aps = appeals_(); if (aps.getLastRow() > 1) { const v = aps.getRange(2, 1, aps.getLastRow() - 1, 1).getValues(); for (let r = v.length - 1; r >= 0; r--) if (ids.indexOf(String(v[r][0])) >= 0) aps.deleteRow(r + 2); }
   try { const f = recFolder_(); ids.forEach(id => { const it = f.searchFiles('title contains "rec_' + id + '_"'); while (it.hasNext()) it.next().setTrashed(true); }); } catch (e) { }
   const st = students_(); let removed = 0;
   if (st.getLastRow() > 1) { const v = st.getRange(2, 1, st.getLastRow() - 1, 1).getValues(); for (let r = v.length - 1; r >= 0; r--) if (name_(v[r][0]) === name) { st.deleteRow(r + 2); removed++; } }
@@ -296,4 +343,4 @@ function rateLimited_(key, max) {
 }
 
 /* 在編輯器裡手動執行一次，用來授權並建立工作表 */
-function setup() { sheet_(); students_(); reviews_(); recFolder_(); Logger.log("ok: sheet ready"); }
+function setup() { sheet_(); students_(); reviews_(); appeals_(); recFolder_(); Logger.log("ok: sheet ready"); }

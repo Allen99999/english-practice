@@ -13,8 +13,8 @@ const AI_USER_LIMITS = [[5, 1], [10, 5]];   // [篇數, 小時]（2026-12-13 All
 const AI_TOTAL = [300, 12];
 const AI_NO_LIMIT = ["test", "allen"];
 /* 英檢單句寫作（系統判錯時才送 AI）另外計數：每個名字 1 小時 10 句、5 小時 30 句；全站 12 小時 1500 句 */
-const SENT_USER_LIMITS = [[10, 1], [30, 5]];
-const SENT_TOTAL = [1500, 12];
+const SENT_USER_LIMITS = [[40, 1], [120, 5]];   // 一份國中段考最多 12 題翻譯，原本每小時 10 句會卡住
+const SENT_TOTAL = [4000, 12];
 const AI_MODELS_FAST = ["gemini-3.5-flash", "gemini-2.5-flash"];   // 單句寫作用便宜快速的模型
 
 const EMAIL_SYSTEM = `You are a certified TOEFL iBT (2026 format) rater for the "Write an Email" task, giving feedback to a Taiwanese learner. Score and give feedback strictly by the rules below. Write ALL feedback text in Traditional Chinese (台灣用語), but keep quoted English exactly as written.
@@ -241,6 +241,18 @@ Rules:
 - R2: if the required start words given in the instruction are missing, at most 1 point.
 - R3: score each item once; if the tested point is correct, the minimum is 1 point — several small slips do not push it to 0.
 Write point, reason and fix in Traditional Chinese that a junior high student understands (no grammar jargon). corrected = the learner's answer with the smallest changes that make it a 2-point answer (English). Return JSON only.`;
+/* 國中（翰林段考、學生專區）的翻譯與改寫：沒有官方評分標準，依「合理性」給分——意思和文法對就給分，不逐字比對課本用字 */
+const JH_SENT_SYSTEM = `You are an experienced Taiwanese junior-high English teacher marking ONE short translation or sentence-rewriting item from a school exam. Score 0, 1 or 2.
+There is NO official rubric for this exam, so mark by reasonableness, the way a fair teacher marks by hand:
+- 2 points: the sentence conveys the whole Chinese meaning AND is grammatical. Accept any wording that works — synonyms, a different but correct sentence pattern, contractions, and British/American spelling are all fine even when they differ from the reference answer. Ignore capitalization and end punctuation entirely.
+- 1 point: the meaning comes across but there is a real language error (wrong tense or verb form, missing article where it matters, subject-verb disagreement, wrong preposition, a misspelled word that is still recognizable, one missing or extra small word).
+- 0 points: blank, English that cannot be understood, or a sentence that says something different from the Chinese.
+Important:
+- The reference answers are examples, not the only correct answers. NEVER deduct merely for not matching them.
+- If the instruction explicitly requires a structure (改成疑問句、用 ... 開頭、改為否定句), that structure must be there; if it is missing, at most 1 point, and 0 if the sentence does not do the transformation at all.
+- Do not demand vocabulary from a particular textbook unless the instruction gives the word to use.
+- A single small slip never drags a correct, understandable sentence below 1.
+Write point, reason and the fix in Traditional Chinese a junior-high student understands (no grammar jargon). point = 這題在考什麼（一句話）. corrected = the learner's own sentence with the smallest changes that make it a 2-point answer (English); if it is already 2 points, repeat the learner's sentence. Return JSON only.`;
 const GEPT_SENT_SCHEMA = { type: "OBJECT", properties: { score: { type: "INTEGER" }, point: { type: "STRING" }, reason: { type: "STRING" }, corrected: { type: "STRING" } }, required: ["score", "point", "reason", "corrected"] };
 
 /* 檢查並登記一次 AI 使用：回傳 "" 表示可以，或錯誤代碼（limit-1h、limit-5h、busy）。
@@ -287,9 +299,12 @@ function aiGrade_(body) {
   const clip = (s, n) => String(s || "").slice(0, n);
   if (body.kind === "gept-i") return geptIGrade_(body, essay, clip);   // 英檢中級：中譯英、英文作文（AiGeptI.gs）
   if (body.kind === "gept-sent") {
-    const sp = "TASK TYPE: " + clip(t.type, 30) + "\nGIVEN SENTENCE(S):\n" + [].concat(t.src || []).map(x => clip(x, 300)).join("\n") + "\nINSTRUCTION: " + clip(t.instr, 200) +
-      "\nREQUIRED START: " + clip(t.start, 120) + "\nREFERENCE ANSWER(S):\n" + [].concat(t.ans || []).slice(0, 6).map(x => clip(x, 300)).join("\n") + "\n\nLEARNER'S ANSWER:\n" + clip(essay, 600);
-    const rs = gemini_(GEPT_SENT_SYSTEM, sp, GEPT_SENT_SCHEMA, AI_MODELS_FAST);
+    const jh = String(body.mode || "") === "jh";   // 國中翰林、學生專區：依合理性評分（沒有官方標準）
+    const sp = "TASK TYPE: " + clip(t.type, 30) + (t.zh ? "\nCHINESE TO TRANSLATE: " + clip(t.zh, 300) : "") +
+      (t.src ? "\nGIVEN SENTENCE(S):\n" + [].concat(t.src).map(x => clip(x, 300)).join("\n") : "") + (t.instr ? "\nINSTRUCTION: " + clip(t.instr, 200) : "") +
+      (t.start ? "\nREQUIRED START: " + clip(t.start, 120) : "") + (t.hint ? "\nHINT SHOWN TO THE LEARNER: " + clip(t.hint, 200) : "") +
+      "\nREFERENCE ANSWER(S):\n" + [].concat(t.ans || []).slice(0, 6).map(x => clip(x, 300)).join("\n") + "\n\nLEARNER'S ANSWER:\n" + clip(essay, 600);
+    const rs = gemini_(jh ? JH_SENT_SYSTEM : GEPT_SENT_SYSTEM, sp, GEPT_SENT_SCHEMA, AI_MODELS_FAST);
     if (!rs.ok) return json_({ ok: false, error: rs.error });
     return json_({ ok: true, result: rs.result, model: rs.model });
   }

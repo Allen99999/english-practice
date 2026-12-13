@@ -149,10 +149,20 @@ function teacherHTML() {
 }
 
 /* ================= 老師批改 ================= */
-const GRADE_TYPES = ["rewrite", "trans", "essay", "speak"];   // 需要老師判斷的題型：寫作、句子改寫、翻譯、口說
-/* 要老師批改的題目：作文、口說一律要；改寫、翻譯只有「系統判錯」的才要（不管學生有沒有反應） */
-function gradeIdx(att) { return (att.qs || []).map((_, i) => i).filter(i => { const X = getQ(i, att), a = att.ans && att.ans[i]; if (!X || !a || !GRADE_TYPES.includes(X.q.type)) return false; if (X.group && X.group.kind === "readaloud" && recIdx(att, i) !== i) return false;   // 英檢朗讀 6 題共用一段錄音：只列第一題
-    return X.q.type === "essay" || X.q.type === "speak" || sysWrong(a); }); }
+const GRADE_TYPES = ["rewrite", "trans", "essay", "speak"];   // 可以用級分重新評分的題型：寫作、句子改寫、翻譯、口說
+/* 待批改＝學生申訴的題目（2026-12-14）。
+   寫作、口說、翻譯、改寫現在都由 AI 依官方標準（國中翰林依合理性）批改，所以不再自動進待批改；
+   學生覺得判錯了，在解析裡按「申訴這題」，那一題才會出現在這裡。 */
+function appealsOf(att) { return (store.tAppeals || []).filter(a => a.id === att.id && !a.done); }
+function gradeIdx(att) {
+  const ap = appealsOf(att).map(a => a.i);
+  return (att.qs || []).map((_, i) => i).filter(i => {
+    const X = getQ(i, att), a = att.ans && att.ans[i]; if (!X || !a) return false;
+    if (X.group && X.group.kind === "readaloud" && recIdx(att, i) !== i) return ap.includes(i);   // 英檢朗讀 6 題共用一段錄音：只列第一題
+    return ap.includes(i);
+  });
+}
+function appealReason(att, i) { const a = appealsOf(att).find(x => x.i === i); return a ? a.reason : ""; }
 function isRemote(att) { return ((store.imported || {}).attempts || []).some(a => a.id === att.id); }
 function rv(att) { return (store.reviews || {})[att.id] || { done: false, marks: {} }; }
 /* 把老師的改判套到載入的紀錄上（保留系統原本的判定，取消改判時可以還原） */
@@ -160,12 +170,12 @@ function applyReviews() { ((store.imported || {}).attempts || []).forEach(att =>
 function pendingHTML(atts) {
   if (!store.teacherCode) return "";
   const list = atts.filter(a => isRemote(a) && !rv(a).done && gradeIdx(a).length);
-  if (!list.length) return `<div class="glass card" style="display:flex;align-items:center;gap:12px"><span class="fb-ic" style="width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--good);color:#fff">${I.check}</span><div><b>沒有待批改的作答</b><div class="muted" style="font-size:13.5px">寫作、句子改寫、翻譯和口說題，都會先出現在這裡等你批改。</div></div></div>`;
+  if (!list.length) return `<div class="glass card" style="display:flex;align-items:center;gap:12px"><span class="fb-ic" style="width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--good);color:#fff">${I.check}</span><div><b>沒有待批改的作答</b><div class="muted" style="font-size:13.5px">寫作、句子改寫、翻譯和口說都由 AI 依官方標準批改；只有學生按「申訴這題」的才會出現在這裡。</div></div></div>`;
   const byWho = {}; list.forEach(a => (byWho[a.who || "未署名"] = byWho[a.who || "未署名"] || []).push(a));
   return `<div class="section-h"><h2>待批改</h2><span class="tag" style="background:var(--bad);color:#fff">${list.length} 回</span></div>
   <div class="pending">${Object.entries(byWho).map(([who, arr]) => `<details class="glass card pend" data-who="${esc(who)}" ${store.ui && store.ui["pend:" + who] ? "open" : ""}>
-    <summary><span class="pend-ava">${esc(who.slice(0, 1))}</span><b style="font-size:17px">${esc(who)}</b><span class="muted" style="font-size:13.5px">${arr.length} 回待批改</span><span class="fold-ic" style="margin-left:auto">${I.chevR}</span></summary>
-    <div class="pend-list">${arr.map(att => `<button class="pend-row" data-act="t-grade" data-id="${esc(att.id)}"><span class="tag">第 ${roundNo(att)} 回</span><span style="flex:1;min-width:0;text-align:left"><b>${esc(att.title)}</b><br><span class="muted tnum" style="font-size:12.5px">${fmtDate(att.date)}・${gradeIdx(att).length} 題要批改</span></span>${I.chevR}</button>`).join("")}</div></details>`).join("")}</div>`;
+    <summary><span class="pend-ava">${esc(who.slice(0, 1))}</span><b style="font-size:17px">${esc(who)}</b><span class="muted" style="font-size:13.5px">${arr.length} 回有申訴</span><span class="fold-ic" style="margin-left:auto">${I.chevR}</span></summary>
+    <div class="pend-list">${arr.map(att => `<button class="pend-row" data-act="t-grade" data-id="${esc(att.id)}"><span class="tag">第 ${roundNo(att)} 回</span><span style="flex:1;min-width:0;text-align:left"><b>${esc(att.title)}</b><br><span class="muted tnum" style="font-size:12.5px">${fmtDate(att.date)}・${gradeIdx(att).length} 題申訴</span></span>${I.chevR}</button>`).join("")}</div></details>`).join("")}</div>`;
 }
 /* 第幾回：這位學生的第幾份作答（由舊到新） */
 function roundNo(att) { const mine = allAttempts().filter(a => (a.who || "未署名") === (att.who || "未署名")).sort((a, b) => a.date - b.date); return mine.findIndex(a => a.id === att.id) + 1; }
@@ -176,35 +186,57 @@ function gradeHTML(id) {
   const idx = gradeIdx(att), P = attPoints(att), done = rv(att).done;
   return `<section class="view"><div class="row" style="justify-content:space-between"><button class="btn ghost" data-act="tab" data-v="teacher">${I.chevL}總覽</button><span class="muted" style="font-size:14px">${fmtDate(att.date)}</span></div>
   <div><div class="eyebrow">批改・第 ${roundNo(att)} 回</div><h1 class="large-title" style="font-size:clamp(26px,5vw,36px)"><span class="tag who-tag" style="font-size:16px;vertical-align:middle">${esc(att.who || "未署名")}</span> ${esc(att.title)}</h1>
-  <p class="subtitle">共 ${idx.length} 題需要你評分・目前得分 ${P.s} / ${P.t}</p></div>
+  <p class="subtitle">學生申訴了 ${idx.length} 題・目前得分 ${P.s} / ${P.t}</p></div>
   <div class="pend-list">${idx.map(i => gradeItemHTML(att, i)).join("")}</div>
   <div class="row" style="justify-content:flex-end;gap:10px"><button class="btn ghost" data-act="open-att" data-id="${esc(att.id)}">看整份解析</button>
   <button class="btn primary big" data-act="t-done" data-id="${esc(att.id)}" data-v="${done ? "" : "1"}" data-back="1">${done ? "改回未批改" : `${I.check}批改完成`}</button></div></section>`;
 }
 function gradeItemHTML(att, i) {
   const X = getQ(i, att), q = X.q, a = att.ans[i];
+  const why = appealReason(att, i);
   return `<div class="pend-item"><div class="row" style="gap:8px"><span class="tag">第 ${i + 1} 題</span><span class="tag">${esc(tagName(X.bank, q.tag))}</span></div>
+  ${why ? `<div class="appeal-row">🙋 學生申訴：${esc(why)}</div>` : ""}
   <div style="font-size:15.5px">${questionReview(q)}</div>
   <dl class="kv"><dt>學生答案</dt><dd style="white-space:pre-wrap">${esc(respText(q, a))}</dd>${q.type === "essay" || q.type === "speak" ? "" : `<dt>參考答案</dt><dd class="ans-ok">${esc(correctText(q))}</dd>`}</dl>
   ${q.type === "speak" ? `<button class="btn" data-act="rec-fetch" data-att="${esc(att.id)}" data-i="${recIdx(att, i)}">${I.play}播放學生錄音</button>` : ""}
   ${typeof isAiQ === "function" && isAiQ(q) && a && a.resp && a.resp.ai && typeof aiReviewHTML === "function" ? `<div class="ai-tsum"><b>AI 評分 ${a.resp.ai.score} / 5</b>・${esc(a.resp.ai.diagnosis || "")}</div><details class="pfold" data-key="t-ai-${esc(att.id)}-${i}"><summary><span>看 AI 完整批改</span>${I.chevR.replace("<svg", '<svg width="16" height="16"')}</summary>${aiReviewHTML(q, a, att, i)}</details>` : ""}
   ${gradeButtonsHTML(att, i, true)}</div>`;
 }
+/* 沒有級分表的題型（選擇題、拼字…）被申訴時的改判按鈕：直接給 0 ～ 滿分 */
+function plainMarkHTML(att, i, m) {
+  const a = att.ans[i], cur = a.tmark ? ptsOf(getQ(i, att).q, getQ(i, att).bank, a) : null;
+  const n = Math.max(1, Math.min(10, Math.round(m)));
+  return `<div class="rubric"><div class="rb-row">${Array.from({ length: n + 1 }, (_, v) =>
+    `<button class="rb ${cur === v ? "on" : ""}" data-act="t-mark" data-v="${v}" data-id="${esc(att.id)}" data-i="${i}"><b>${v}</b><span>${v === n ? "對" : v === 0 ? "錯" : ""}</span></button>`).join("")}</div>
+  <div class="muted rb-desc">這題沒有級分表，直接給分（滿分 ${n}）</div></div>`;
+}
+/* 這一題 AI 給了幾分（沒有 AI 批改回 null）：作文、口說在 resp.ai，單句寫作與翻譯在 aiSent */
+function aiScoreOf(a) {
+  if (!a) return null;
+  if (a.aiSent && typeof a.aiSent.score === "number") return a.aiSent.score;
+  const r = a.resp && a.resp.ai;
+  if (r && typeof r.score === "number") return r.score;
+  if (r && typeof r.level === "number") return r.level;
+  return null;
+}
 /* 改判按鈕（老師裝置、雲端紀錄、需批改的題型才顯示） */
 function gradeButtonsHTML(att, i, full) {
   if (!store.teacherCode || !isRemote(att)) return "";
-  const X = getQ(i, att); if (!X || !GRADE_TYPES.includes(X.q.type) || !att.ans[i]) return "";
+  const X = getQ(i, att); if (!X || !att.ans[i]) return "";
+  const appealed = appealsOf(att).some(x => x.i === i);
+  if (!GRADE_TYPES.includes(X.q.type) && !appealed) return "";   // 其他題型只有學生申訴時才給改判按鈕
   const a = att.ans[i], m = maxPts(X.q, X.bank), before = a.autoPts !== undefined ? a.autoPts : ptsOf(X.q, X.bank, a);
-  const why = X.q.type === "essay" || X.q.type === "speak" ? `學生自評 ${before} 分` : (a.claim || a.self) ? `系統判錯・<b style="color:var(--gold)">學生反應「我寫的也對」</b>（暫給 ${before} 分）` : `系統判錯（${before} 分）`;
+  const ai = aiScoreOf(a);
+  const why = ai !== null ? `AI 評分 ${ai} 分` : X.q.type === "essay" || X.q.type === "speak" ? `學生自評 ${before} 分` : (a.claim || a.self) ? `系統判錯・<b style="color:var(--gold)">學生反應「我寫的也對」</b>（暫給 ${before} 分）` : `系統判錯（${before} 分）`;
   return `<div class="grade-bar"><span style="font-size:13.5px">${why}${a.tmark ? `　→　<b class="tscore">老師評分 ${ptsOf(X.q, X.bank, a)} / ${m} 分</b>` : `　<span class="muted">尚未評分</span>`}</span>
   ${a.tmark ? `<button class="chip" data-act="t-mark" data-id="${esc(att.id)}" data-i="${i}" data-v="">還原</button>` : ""}</div>
-  ${rubricButtonsHTML(X.q, X.bank, "t-mark", a.tmark ? ptsOf(X.q, X.bank, a) : null, `data-id="${esc(att.id)}" data-i="${i}"`)}`;
+  ${rubricButtonsHTML(X.q, X.bank, "t-mark", a.tmark ? ptsOf(X.q, X.bank, a) : null, `data-id="${esc(att.id)}" data-i="${i}"`) || plainMarkHTML(att, i, m)}`;
 }
 function teacherResultBar(att) {
   if (!store.teacherCode || !isRemote(att)) return "";
   const need = gradeIdx(att).length, done = rv(att).done;
   return `<div class="glass card row" style="justify-content:space-between;gap:10px">
-  <span>${need ? (done ? `<b style="color:var(--good)">${I.check} 已批改完成</b>` : `<b style="color:var(--bad)">待批改</b>・${need} 題需要你判斷（在下方解析裡改判）`) : `<span class="muted">這份沒有需要人工批改的題目</span>`}</span>
+  <span>${need ? (done ? `<b style="color:var(--good)">${I.check} 已批改完成</b>` : `<b style="color:var(--bad)">有申訴</b>・${need} 題學生申訴（在下方解析裡改判）`) : `<span class="muted">這份沒有學生申訴的題目</span>`}</span>
   <div class="row" style="gap:8px">${need ? `<button class="btn ${done ? "ghost" : "primary"}" data-act="t-done" data-id="${esc(att.id)}" data-v="${done ? "" : "1"}">${done ? "改回未批改" : "標記批改完成"}</button>` : ""}
   <button class="btn danger" data-act="t-del" data-id="${esc(att.id)}">刪除這筆紀錄</button></div></div>`;
 }

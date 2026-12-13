@@ -1550,10 +1550,68 @@ function reviewItem(att, i) {
   if (q.type === "speak" && a && a.resp && a.resp.rec && !store.teacherCode && recIdx(att, i) === i && typeof myRecBtnHTML === "function") body += myRecBtnHTML(att.id, i);   // 學生重聽自己的錄音
   if (q.type === "speak" && a && store.teacherCode) body += `<button class="btn" data-act="rec-fetch" data-att="${esc(att.id)}" data-i="${recIdx(att, i)}">${I.play}播放學生錄音</button>`;
   if (typeof gradeButtonsHTML === "function") body += gradeButtonsHTML(att, i);
+  body += appealHTML(att, i);   // 學生申訴這題（只有申訴的才進老師的待批改）
   if (!store.teacherCode && typeof BUG_ICON === "string") body += `<div class="row" style="justify-content:flex-end;margin-top:6px"><button class="btn ghost sm" data-act="bug-here" data-att="${esc(att.id)}" data-i="${i}">${BUG_ICON}回報本題</button></div>`;   // 回報這題（bugs.js）
   const autoOpen = animNext && att.regrade && att.regrade.some(c => c.i === i) && !(typeof isRemote === "function" && isRemote(att) && store.teacherCode);
   return `<details class="rv" id="rv-${i}" ${autoOpen ? "open" : ""}><summary><span class="st ${st}">${st === "ok" ? I.check : st === "no" ? I.x : "–"}</span><span class="tag">${offNo(i, att) || i + 1}</span><span class="sum">${esc(sumText)}</span><span class="tag">${typeL}</span><span class="chev">${I.chevR.replace("<svg", '<svg width="16" height="16"')}</span></summary><div class="rv-body">${body}</div></details>`;
 }
+
+/* ================= 申訴（2026-12-14） =================
+   寫作、口說、翻譯、改寫都由 AI 批改，老師的「待批改」只收學生主動申訴的題目。
+   學生覺得 AI 或系統判得不對，就在解析裡按「申訴這題」，那一回才會出現在老師的待批改。 */
+function myAppeal(attId, i) { return (store.myAppeals || []).find(a => a.id === attId && a.i === i) || null; }
+function appealHTML(att, i) {
+  if (store.teacherCode) return "";
+  const X = getQ(i, att), a = att.ans && att.ans[i];
+  if (!X || !a) return "";
+  const ap = myAppeal(att.id, i);
+  if (!ap && ptsOf(X.q, X.bank, a) >= maxPts(X.q, X.bank)) return "";   // 已經滿分就不用申訴（已經申訴過的照樣顯示結果）
+  if (ap) return `<div class="appeal-row ${ap.done ? "done" : ""}">${ap.done ? `✅ 老師看過你的申訴了，這題現在是 ${ptsOf(X.q, X.bank, a)} / ${maxPts(X.q, X.bank)} 分。` : "🙋 已申訴，等老師看。"}${ap.reason ? `<span class="muted">理由：${esc(ap.reason)}</span>` : ""}
+    ${ap.done ? "" : `<button class="btn ghost sm" data-act="appeal-undo" data-att="${esc(att.id)}" data-i="${i}">取消申訴</button>`}</div>`;
+  return `<div class="row" style="justify-content:flex-end;margin-top:6px"><button class="btn ghost sm" data-act="appeal-here" data-att="${esc(att.id)}" data-i="${i}">🙋 申訴這題</button></div>`;
+}
+function appealSheet(attId, i) {
+  const att = (typeof findAtt === "function" ? findAtt(attId) : null) || store.attempts.find(x => x.id === attId);
+  const X = att && getQ(i, att);
+  sheet(`<h3>申訴第 ${i + 1} 題</h3>
+  <p class="muted" style="margin:0 0 10px">覺得這題被判錯了嗎？寫一句話說明，老師會親自看這題並重新評分。${X ? `<br><b>你的答案：</b>${esc(respText(X.q, att.ans[i]))}` : ""}</p>
+  <textarea id="apin" rows="3" placeholder="例如：我用的句型不一樣，但意思一樣"></textarea>
+  <div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn" data-act="close-sheet">取消</button>
+  <button class="btn primary" data-act="appeal-send" data-att="${esc(attId)}" data-i="${i}">送出申訴</button></div>`);
+  setTimeout(() => { const el = $("#apin"); if (el) el.focus(); }, 60);
+}
+async function appealSend(attId, i, reason, undo) {
+  const att = (typeof findAtt === "function" ? findAtt(attId) : null) || store.attempts.find(x => x.id === attId);
+  const who = (att && att.who) || store.who || "";
+  const code = (store.codes || {})[who] || "";
+  if (!code) { toast("要先有個人代碼才能申訴，請到「紀錄」頁確認"); return; }
+  const send = () => postSync({ action: "appeal", name: who, code, attemptId: attId, idx: i, reason: String(reason || "").slice(0, 500), undo: !!undo }, 30000);
+  try {
+    let j;
+    try { j = await send(); }
+    catch (e1) {
+      const m1 = String(e1.message || "");
+      if (m1.includes("not yours") && typeof flushOutbox === "function") { await flushOutbox(); j = await send(); }   // 這份還在待上傳的佇列裡：先傳上去再申訴
+      else if (e1.server && !m1.includes("busy")) throw e1;   // 代碼不對這類錯誤不用重試
+      else { await new Promise(ok => setTimeout(ok, 2000)); j = await send(); }   // 連線逾時：自動再送一次
+    }
+    if (!j.ok) throw new Error(j.error || "");
+    store.myAppeals = (store.myAppeals || []).filter(x => !(x.id === attId && x.i === i));
+    if (!undo) store.myAppeals.push({ id: attId, i, who, reason: String(reason || ""), at: Date.now(), done: false });
+    save(true); closeSheet(); rerenderKeep();
+    toast(undo ? "已取消申訴" : "已送出申訴，老師會再看這題");
+  } catch (e) {
+    const m = String(e.message || "");
+    toast(m.includes("not yours") ? "這筆紀錄還沒同步到雲端，請稍後再試" : m.includes("wrong code") ? "個人代碼不對，請到「紀錄」頁確認" : m.includes("too many") ? "申訴太多了，等老師處理完再申訴" : "送不出去，請檢查網路");
+  }
+}
+document.addEventListener("click", e => {
+  const t = e.target.closest("[data-act]"); if (!t) return;
+  const a = t.dataset.act;
+  if (a === "appeal-here") appealSheet(t.dataset.att, Number(t.dataset.i));
+  else if (a === "appeal-send") appealSend(t.dataset.att, Number(t.dataset.i), ($("#apin") || {}).value || "", false);
+  else if (a === "appeal-undo") appealSend(t.dataset.att, Number(t.dataset.i), "", true);
+});
 function questionReview(q) {
   const opts = q.opts ? `<ol type="A" style="margin:6px 0 0;padding-left:26px">${q.opts.map((o, k) => `<li style="${k === q.ans ? "color:var(--good);font-weight:700" : ""}">${esc(o)}</li>`).join("")}</ol>` : "";
   if (q.type === "listen") return `${q.box ? `<div class="boxed ltab" style="max-width:420px">${q.box.map(l => `<div>${esc(l)}</div>`).join("")}</div>` : ""}${q.img ? `<div class="limg ${q.part === 4 ? "tri" : ""}" style="max-width:420px"><img src="${esc(q.img)}" alt="${q.part === 4 ? "選項圖片 A、B、C" : "題目圖片"}" onerror="this.parentNode.remove()">${q.part === 4 ? "<span>A</span><span>B</span><span>C</span>" : ""}</div>` : ""}${q.plabel ? `<div class="muted" style="font-size:13.5px;margin-bottom:6px">${esc(q.plabel)}</div>` : ""}<div class="script">${listenScript(q).map(l => `<div>${esc(l)}</div>`).join("")}</div>${q.part === 1 ? "" : opts}`;

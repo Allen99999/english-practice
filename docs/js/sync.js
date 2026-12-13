@@ -186,7 +186,7 @@ async function pullRemote() {
     store.teacherCode = code;
     const imp = store.imported || (store.imported = { attempts: [], vocab: {}, at: 0 });
     imp.attempts = j.attempts;   // 以雲端為準：老師刪掉的紀錄也會從這裡消失
-    store.reviews = j.reviews || {}; applyReviews();
+    store.reviews = j.reviews || {}; store.tAppeals = j.appeals || []; applyReviews();   // 申訴清單＝老師的待批改來源
     imp.at = store.remoteAt = Date.now(); store.remoteCount = j.attempts.length; store.remoteStudents = j.students || [];
     save(true); render(); toast(`載入 ${j.attempts.length} 筆雲端紀錄`);
   } catch (e) { toast(String(e.message).includes("teacher") ? "老師代碼不對" : String(e.message).includes("locked") ? "老師代碼輸錯太多次，請 15 分鐘後再試" : "載入失敗，請檢查網路"); }
@@ -242,6 +242,7 @@ async function pullMyReviews(silent) {
     for (const who of Object.keys(store.codes || {})) {
       const mine = store.attempts.filter(a => (a.who || "未署名") === who); if (!mine.length) continue;
       let j; try { j = await postSync({ action: "myreviews", name: who, code: store.codes[who] }, 20000); } catch (e) { continue; }   // 一個名字出錯（例如被老師刪掉）不影響其他名字
+      store.myAppeals = (store.myAppeals || []).filter(x => String(x.who || "").toLowerCase() !== String(who).toLowerCase()).concat(j.appeals || []);   // 自己送出的申訴與處理狀態
       mine.forEach(att => {
         const r = (j.reviews || {})[att.id]; if (!r) return;
         const before = JSON.stringify(att.regrade || []);
