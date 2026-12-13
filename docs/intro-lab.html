@@ -26,13 +26,17 @@
   .intro-mark{z-index:5}
   .mark-veil{position:absolute;z-index:4;left:50%;top:41%;width:min(560px,92vw);height:min(260px,40vw);transform:translate(-50%,-50%);border-radius:50%;
     background:radial-gradient(closest-side,color-mix(in srgb,var(--bg) 92%,transparent),transparent);pointer-events:none;opacity:0}
+  /* N：字雨＋登頂（定案後搬進 style.css） */
+  .intro-logo{width:min(600px,84vw);color:var(--ink)}
+  .intro-logo svg{display:block;width:100%;height:auto;overflow:visible}
 </style>
+<script src="js/brand.js"></script>
 </head>
 <body>
 <iframe id="site" src="./?nointro=1" title="網站"></iframe>
-<div class="lab-note">開場動畫試驗頁：選一個版本看效果（點畫面可跳過）</div>
+<div class="lab-note">開場動畫試驗頁：N 是新的「字雨＋APX English 登頂」，點按鈕重播（點畫面可跳過）</div>
 <div class="lab-bar">
-  <button data-v="A">A 物理堆疊</button><button data-v="B">B 巨字牆</button><button data-v="C">C 景深字雨</button><button data-v="0">目前版本</button>
+  <button data-v="N">N 字雨＋登頂（新）</button><button data-v="A">A 物理堆疊</button><button data-v="B">B 巨字牆</button><button data-v="C">C 景深字雨</button><button data-v="0">目前版本</button>
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/matter-js/0.19.0/matter.min.js"></script>
 <script>
@@ -141,9 +145,19 @@
     const d = document.createElement("div"); d.id = "intro"; d.className = "intro"; d.style.animation = "none"; document.body.appendChild(d);
     (0, eval)(t); setTimeout(() => window.dispatchEvent(new Event("apex-ready")), 50);
   }
-  const run = v => { document.querySelectorAll(".lab-bar button").forEach(b => b.setAttribute("aria-pressed", b.dataset.v === v)); ({ A: variantA, B: variantB, C: variantC, 0: variant0 })[v](); };
+  /* 新版：字雨＋APX English 登頂（候選的 intro.js） */
+  async function variantN() {
+    overlay().remove();
+    const t = await fetch("lab/intro-n1.js?x=" + Date.now()).then(r => r.text());
+    const d = document.createElement("div"); d.id = "intro"; d.className = "intro"; document.body.appendChild(d);
+    (0, eval)(t); setTimeout(() => window.dispatchEvent(new Event("apex-ready")), 50);
+    /* 檢查用：?n=毫秒 → 停在那一刻 */
+    const at = +new URLSearchParams(location.search).get("n");
+    if (at) document.getAnimations().forEach(a => { a.pause(); a.currentTime = at; });
+  }
+  const run = v => { document.querySelectorAll(".lab-bar button").forEach(b => b.setAttribute("aria-pressed", b.dataset.v === v)); ({ N: variantN, A: variantA, B: variantB, C: variantC, 0: variant0 })[v](); };
   document.querySelector(".lab-bar").addEventListener("click", e => { const b = e.target.closest("button"); if (b) run(b.dataset.v); });
-  setTimeout(() => run("A"), 400);
+  setTimeout(() => run("N"), 400);
 })();
 </script>
 </body>
