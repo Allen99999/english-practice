@@ -773,7 +773,7 @@ function offNo(i, sess = S) {
 }
 function ctSpan(i) { const X = getQ(i); if (!X || !X.group || (X.group.kind !== "ctest" && X.group.kind !== "readaloud")) return [i, i]; const idxs = groupIdx(X.group); return [Math.min(...idxs), Math.max(...idxs)]; }
 function qbarHTML() {
-  const bare = S.blind || (S.mock && getQ(S.idx).q.type === "speak");   // 正式考模式、英檢口說模擬卷：不顯示提示、生字
+  const bare = S.blind || (S.mock && ["speak", "essay", "trans", "rewrite"].includes(getQ(S.idx).q.type));   // 正式考模式、口說／寫作模擬卷：不顯示提示、生字（2026-12-13 I4）
   const hintOK = !bare || !!((getQ(S.idx).bank || {}).hints && getQ(S.idx).q.hint);   // hints 的考卷（學生專區）正式考模式也留著提示鍵，但只在這題真的有提示時才出現
   const last = ctSpan(S.idx)[1] === S.qs.length - 1 && !(typeof adaptPending === "function" && adaptPending());
   return `<button class="nav" data-act="prev" ${S.idx === 0 || geptListenLock(S.idx - 1) || (typeof toeflNoBack === "function" && toeflNoBack()) ? "disabled" : ""} aria-label="上一題">${I.chevL}<span>上一題</span></button>
@@ -800,7 +800,7 @@ function quizHTML() {
     ${typeof toeflLHide === "function" && toeflLHide(i) ? `<div class="lhide-note muted">${I.speaker}<span>聽完錄音後才會顯示題目和選項（和正式考試一樣）</span></div>` : ""}
     ${showHint && !a ? `<div class="hintbox">${I.bulb}<div>${esc(q.hint || "這題沒有提示")}</div></div>` : ""}
     ${a ? feedbackHTML(X, a) : S.blind && S.ans[i] && !isMC(q) && !["speak", "essay", "cword"].includes(q.type) ? blindSavedHTML(q, S.ans[i]) : ""}
-    ${i === 0 && !a && !S.tipSeen && !S.blind && q.type !== "speak" ? `<div class="muted" style="font-size:13.5px">小技巧：題目裡不會的字直接點一下就會加入生字表；${isMC(q) ? "選項裡的字請先打開下方「生字」。選項右邊的圓圈斜線按鈕可以先劃掉不要的答案。" : ""}</div>` : ""}
+    ${i === 0 && !a && !S.tipSeen && !S.blind && !S.mock && q.type !== "speak" ? `<div class="muted" style="font-size:13.5px">小技巧：題目裡不會的字直接點一下就會加入生字表；${isMC(q) ? "選項裡的字請先打開下方「生字」。選項右邊的圓圈斜線按鈕可以先劃掉不要的答案。" : ""}</div>` : ""}
   </div></div></section>`;
   return h;
 }
@@ -877,7 +877,7 @@ function passageHTML(X, i) {
   ${g.img && g.imgMode === "page" ? `${figHTML(g.img, "題組原卷圖", 0, "full page")}<details class="ofig txtv"><summary>文字版（點單字查字典）</summary><div class="ptext ${g.kind}">${body}</div></details></div>` : ""}
   ${g.img && g.imgMode === "page" ? "" : `${g.img ? (g.imgMode === "fold" ? `<details class="ofig" open><summary>原卷版面（含圖表，點圖可放大）</summary>${figHTML(g.img, "題組圖片", 0, "full")}</details>` : figHTML(g.img, "題組圖片", 0, g.prov && g.prov.kind === "official" ? "full" : "")) : ""}
   <div class="ptext ${g.kind}">${body}</div>
-  ${g.gloss ? `<div class="gloss">${g.gloss.map(([e, z]) => `<span><b>${esc(e)}</b> ${esc(z)}</span>`).join("")}</div>` : ""}</div>`}`;
+  ${g.gloss && !(view === "quiz" && S && (S.mock || S.blind)) ? `<div class="gloss">${g.gloss.map(([e, z]) => `<span><b>${esc(e)}</b> ${esc(z)}</span>`).join("")}</div>` : ""}</div>`}`;
 }
 /* 圖片（點一下開原圖，手機可放大看）；官方試題的年份出處標籤 */
 function figHTML(src, alt, maxw, cls) { return `<div class="limg ${cls || ""}" style="margin-bottom:12px${maxw ? ";max-width:" + maxw + "px" : ""}"><img src="${esc(src)}" alt="${esc(alt)}" onerror="this.closest('.limg').classList.add('noimg');this.remove()"><button class="zbtn" data-zoom="${esc(src)}" aria-label="放大圖片">${I.zoom || "⤢"} 放大</button></div>`; }
@@ -1449,9 +1449,9 @@ function resultHTML(id) {
   if (typeof toeflBandHTML === "function") h += toeflBandHTML(att);
   // 細項分析
   if (att.kind !== "vocab") {
-    const by = {}, paper = (att.banks || []).some(id => (bankById(id) || {}).fixed);   // 正式模擬卷：照考卷順序（聽力一、二…）
-    att.qs.forEach((r, i) => { const X = getQ(i, att); if (!X) return; const t = tagName(X.bank, X.q.tag); by[t] = by[t] || [0, 0]; by[t][1]++; if (att.ans[i] && att.ans[i].correct) by[t][0]++; });
-    h += `<div class="glass card" style="display:flex;flex-direction:column;gap:14px"><div class="section-h" style="margin:0"><h2>各細項答對率</h2>${paper ? "" : `<span class="muted" style="font-size:12.5px">答對率低的排前面</span>`}</div><div class="tagbars">${Object.entries(by).sort((a, b) => paper ? 0 : a[1][0] / a[1][1] - b[1][0] / b[1][1]).map(([t, [o, n]]) =>
+    const by = {}, ord = {}, paper = (att.banks || []).some(id => (bankById(id) || {}).fixed) || att.qs.some((r, i) => { const X = getQ(i, att); return X && X.bank && X.bank.tagIsType; });   // 正式模擬卷、英檢托福這類「細項就是題型」的題庫：照題型順序（聽力一、二…，2026-12-13 I6）
+    att.qs.forEach((r, i) => { const X = getQ(i, att); if (!X) return; const t = tagName(X.bank, X.q.tag); if (!(t in ord)) ord[t] = (BANKS.indexOf(X.bank) + 1) * 1000 + Object.keys(X.bank.tags || {}).indexOf(X.q.tag); by[t] = by[t] || [0, 0]; by[t][1]++; if (att.ans[i] && att.ans[i].correct) by[t][0]++; });
+    h += `<div class="glass card" style="display:flex;flex-direction:column;gap:14px"><div class="section-h" style="margin:0"><h2>各細項答對率</h2>${paper ? "" : `<span class="muted" style="font-size:12.5px">答對率低的排前面</span>`}</div><div class="tagbars">${Object.entries(by).sort((a, b) => paper ? ord[a[0]] - ord[b[0]] : a[1][0] / a[1][1] - b[1][0] / b[1][1]).map(([t, [o, n]]) =>
       `<div class="tb-row"><span>${esc(t)}</span><span class="track"><i style="width:${o / n * 100}%;background:${scoreColor(o / n)}"></i></span><span class="pct">${o}/${n}</span></div>`).join("")}</div></div>`;
   }
   // 單字表
@@ -1498,8 +1498,8 @@ function reviewItem(att, i) {
 }
 function questionReview(q) {
   const opts = q.opts ? `<ol type="A" style="margin:6px 0 0;padding-left:26px">${q.opts.map((o, k) => `<li style="${k === q.ans ? "color:var(--good);font-weight:700" : ""}">${esc(o)}</li>`).join("")}</ol>` : "";
-  if (q.type === "listen") return `${q.img ? `<div class="limg ${q.part === 4 ? "tri" : ""}" style="max-width:420px"><img src="${esc(q.img)}" alt="" onerror="this.parentNode.remove()">${q.part === 4 ? "<span>A</span><span>B</span><span>C</span>" : ""}</div>` : ""}${q.plabel ? `<div class="muted" style="font-size:13.5px;margin-bottom:6px">${esc(q.plabel)}</div>` : ""}<div class="script">${listenScript(q).map(l => `<div>${esc(l)}</div>`).join("")}</div>${q.part === 1 ? "" : opts}`;
-  if (isMC(q)) return `${q.blank ? `<b>第 ${q.blank} 格</b>` : [].concat(q.stem).map(l => `<div>${esc(l)}</div>`).join("")}${q.img ? figHTML(q.img, "題目附圖", 420) : ""}${q.doc ? `<div class="boxed doc-q">${docHTML(q.doc, {})}</div>` : ""}${q.box ? `<div class="boxed" style="font-size:15px;margin-top:6px">${q.box.map(esc).join("<br>")}</div>` : ""}${q.post ? `<div>${esc(q.post)}</div>` : ""}${opts}`;
+  if (q.type === "listen") return `${q.box ? `<div class="boxed ltab" style="max-width:420px">${q.box.map(l => `<div>${esc(l)}</div>`).join("")}</div>` : ""}${q.img ? `<div class="limg ${q.part === 4 ? "tri" : ""}" style="max-width:420px"><img src="${esc(q.img)}" alt="" onerror="this.parentNode.remove()">${q.part === 4 ? "<span>A</span><span>B</span><span>C</span>" : ""}</div>` : ""}${q.plabel ? `<div class="muted" style="font-size:13.5px;margin-bottom:6px">${esc(q.plabel)}</div>` : ""}<div class="script">${listenScript(q).map(l => `<div>${esc(l)}</div>`).join("")}</div>${q.part === 1 ? "" : opts}`;
+  if (isMC(q)) return `${q.blank ? `<b>第 ${q.blank} 格</b>` : [].concat(q.stem).map(l => `<div>${esc(l)}</div>`).join("")}${q.img ? figHTML(q.img, "題目附圖", 420) : ""}${q.box ? `<div class="boxed ltab">${q.box.map(l => `<div>${esc(l)}</div>`).join("")}</div>` : ""}${q.doc ? `<div class="boxed doc-q">${docHTML(q.doc, {})}</div>` : ""}${q.box ? `<div class="boxed" style="font-size:15px;margin-top:6px">${q.box.map(esc).join("<br>")}</div>` : ""}${q.post ? `<div>${esc(q.post)}</div>` : ""}${opts}`;
   if (q.type === "order") return `<div>${esc(q.stem)}</div><div style="margin-top:6px">${q.items.map((t, k) => `<div><b>${"abcd"[k]}.</b> ${esc(t)}</div>`).join("")}</div>`;
   if (q.type === "spell") return `${q.dictation ? `<div class="muted" style="font-size:13.5px">${esc(q.plabel || "聽單字，把它拼出來")}${q.dictSent ? `（例句：${esc(q.dictSent)}）` : ""}</div>` : ""}${q.zhPrompt ? `<div>${esc(q.zhPrompt)}</div>` : ""}<div>${esc(q.stem).replace("___", `<b>${esc(spellParts(q.ans, q.full).first)}____${esc(spellParts(q.ans, q.full).last)}</b>`)}</div>`;
   if (q.type === "trans") return `<div style="font-weight:650">${esc(q.zh)}</div>`;
