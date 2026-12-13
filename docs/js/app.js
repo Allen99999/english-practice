@@ -204,8 +204,10 @@ function isFixedSel(sel) { return sel.banks.length > 0 && sel.banks.every(id => 
 /* 做過的題目：從「這個名字」的作答紀錄和暫存即時計算。刪掉紀錄或暫存，那些題目就算沒做過 */
 function seenRefs(who) {
   const set = new Set(), me = r => (r.who || "未署名") === (who || "未署名");
-  store.attempts.filter(me).forEach(a => (a.qs || []).forEach(r => typeof r === "string" && set.add(r)));
-  store.sessions.filter(me).forEach(s => (s.qs || []).forEach(r => typeof r === "string" && set.add(r)));
+  // 只算真的作答過的題（2026-12-13：以前抽到但沒作答、只是存在暫存裡的題也算「做過」）
+  const add = x => (x.qs || []).forEach((r, i) => typeof r === "string" && x.ans && x.ans[i] && set.add(r));
+  store.attempts.filter(me).forEach(add);
+  store.sessions.filter(me).forEach(add);
   return set;
 }
 /* 打亂後，把沒做過的題目排前面（題組看裡面做過的比例） */
@@ -244,13 +246,14 @@ function buildRefs(sel, countOnly) {
   units = mix(units);
   let out = []; let n = 0;
   if (sel.count && units.some(u => skillOf(bankById(u.bank), u.tag))) out = balancedPick(units, sel.count);   // 英檢、托福：選到的部分平均出現
-  else for (const u of units) { if (sel.count && n >= sel.count) break; out.push(u); n += u.refs.length; }
+  else for (const u of units) { if (sel.count && n >= sel.count) break; if (sel.count && n + u.refs.length > sel.count) continue; out.push(u); n += u.refs.length; }   // 題組放不下就換下一個，題數不超過選的數字
+  if (sel.count && !out.length && units.length) out = [units.reduce((m, u) => u.refs.length < m.refs.length ? u : m)];   // 每個題組都比選的題數大：只放最小的一組
   if (sel.order === "type") out.sort((a, b) => TYPE_ORDER.indexOf(a.type) - TYPE_ORDER.indexOf(b.type));
   return (sel.order === "type" || countOnly ? out : shuffle(out)).flatMap(u => u.refs);   // 選好題目後，完全隨機就再打亂一次
 }
 
 /* 平均抽題：題數平均分給選到的部分（聽／說／讀／寫），每部分裡再輪流抽各題型；
-   題組（例如補字母 10 格）放不下就換下一個，整份最多超出 2 題 */
+   題組（例如補字母 10 格）放不下就換下一個。2026-12-13：題數照選的數字，不再超出（某部分放不下時由其他部分補滿） */
 function balancedPick(units, count) {
   const keyOf = u => skillOf(bankById(u.bank), u.tag) || u.tag;
   const secs = {}; units.forEach(u => { const k = keyOf(u), t = u.tag; ((secs[k] = secs[k] || {})[t] = secs[k][t] || []).push(u); });
@@ -263,20 +266,20 @@ function balancedPick(units, count) {
     for (const k of keys) {
       const left = quota[k] - got[k]; if (left <= 0) continue;
       const tags = Object.keys(secs[k]).filter(t => secs[k][t].length); if (!tags.length) continue;
-      const fits = u => u.refs.length <= left || (u.refs.length <= left + 2 && total + u.refs.length <= count + 2);
+      const fits = u => u.refs.length <= left && total + u.refs.length <= count;
       let pick = null;
       for (let j = 0; j < tags.length && !pick; j++) {
         const list = secs[k][tags[(turn[k] + j) % tags.length]], i = list.findIndex(fits);
         if (i >= 0) { pick = list.splice(i, 1)[0]; turn[k] += j + 1; }
       }
-      if (!pick && !got[k]) {   // 這部分一題都還沒有、但每個題組都太大：放最小的那個
-        const all = tags.flatMap(t => secs[k][t]), min = Math.min(...all.map(u => u.refs.length)), u = all.find(x => x.refs.length === min);
-        const list = secs[k][u.tag]; pick = list.splice(list.indexOf(u), 1)[0];
-      }
       if (!pick) continue;
       out.push(pick); got[k] += pick.refs.length; total += pick.refs.length; moved = true;
     }
   }
+  // 有部分的題組都太大放不下：用其他部分剩下、放得下的題目補滿
+  const rest = shuffle(keys.flatMap(k => Object.values(secs[k]).flat()));
+  for (const u of rest) { if (total >= count) break; if (total + u.refs.length <= count) { out.push(u); total += u.refs.length; } }
+  if (!out.length && rest.length) out.push(rest.reduce((m, u) => u.refs.length < m.refs.length ? u : m));   // 每個題組都比選的題數大：只放最小的一組
   return out;
 }
 function newSession(refs, opts = {}) {
@@ -855,6 +858,12 @@ function openZoom(src) {
 function closeZoom() { const d = document.querySelector(".zoomer"); if (!d) return; window.removeEventListener("resize", d._fit); d.remove(); document.documentElement.classList.remove("zoom-open"); }
 document.addEventListener("click", e => { const t = e.target.closest("[data-zoom], .limg img"); if (!t || t.closest(".zoomer")) return; e.preventDefault(); e.stopPropagation(); openZoom(t.dataset.zoom || t.getAttribute("src")); }, true);
 document.addEventListener("keydown", e => { if (e.key === "Escape" && document.querySelector(".zoomer")) { e.stopPropagation(); closeZoom(); } }, true);
+/* Esc 關掉最上層的視窗：生字彈窗 → 確認視窗（2026-12-13 F9；名片視窗在 card.js） */
+document.addEventListener("keydown", e => {
+  if (e.key !== "Escape" || document.querySelector(".zoomer")) return;
+  if ($("#wpop")) { closePop(); e.preventDefault(); return; }
+  if ($("#scrim") && !document.querySelector(".cm-scrim")) { closeSheet(); e.preventDefault(); }
+});
 function srcTagHTML(X) { const p = (X.group && X.group.prov) || X.q.prov; if (!p || p.kind !== "official") return ""; return `<span class="tag src-tag">${p.exam === "cap" ? `${p.year} 年會考` : `${p.year} 學測`}・官方試題</span>`; }
 /* ---------- 聽力 ---------- */
 function listenScript(q) { return q.script.map(l => l.replace(/^([WM]\d?): /, (m, w) => (w[0] === "W" ? "女：" : "男："))); }
@@ -914,7 +923,7 @@ function questionBody(X, i, a, review) {
       let cls = "opt"; if (locked) { cls += " locked"; if (k === q.ans) cls += " right"; else if (a.resp === k) cls += " wrong"; } else if (struck.includes(k)) cls += " struck";
       if (!review && !locked && S.blind && S.ans[i] && S.ans[i].resp === k) cls += " picked";
       const hideTxt = q.type === "listen" && (q.part === 1 || q.part === 4 || q.picOpts) && !locked;
-      return `<div class="${cls}" data-k="${k}"><button class="opt-main" data-act="opt" data-k="${k}" ${locked ? 'aria-disabled="true"' : ""}><span class="letter">${LETTERS[k]}</span><span class="txt" data-ctx>${hideTxt ? `<span class="muted">${q.part === 1 ? "（聽選項 " + LETTERS[k] + "）" : "圖 " + LETTERS[k]}</span>` : q.type === "listen" && q.part === 4 && /[\u4e00-\u9fff]/.test(o) ? `圖 ${LETTERS[k]}<span class="muted">（${esc(o)}）</span>` : q.zhOpts ? esc(o) : wrapWords(o, m)}</span></button>${locked ? "" : `<button class="strike" data-act="strike" data-k="${k}" aria-label="劃掉 ${LETTERS[k]}" title="劃掉">${I.strike}</button>`}</div>`;
+      return `<div class="${cls}" data-k="${k}"><button class="opt-main" data-act="opt" data-k="${k}" aria-pressed="${(a && a.resp === k) || (!review && S && S.blind && S.ans[i] && S.ans[i].resp === k) ? "true" : "false"}" ${locked ? 'aria-disabled="true"' : ""}><span class="letter">${LETTERS[k]}</span><span class="txt" data-ctx>${hideTxt ? `<span class="muted">${q.part === 1 ? "（聽選項 " + LETTERS[k] + "）" : "圖 " + LETTERS[k]}</span>` : q.type === "listen" && q.part === 4 && /[\u4e00-\u9fff]/.test(o) ? `圖 ${LETTERS[k]}<span class="muted">（${esc(o)}）</span>` : q.zhOpts ? esc(o) : wrapWords(o, m)}</span></button>${locked ? "" : `<button class="strike" data-act="strike" data-k="${k}" aria-label="劃掉 ${LETTERS[k]}" title="劃掉">${I.strike}</button>`}</div>`;
     }).join("")}</div>`;
   }
   else if (q.type === "order") {
@@ -1228,10 +1237,15 @@ function finish() {
 /* ================= 單字 ================= */
 function sentenceOf(el, word) {
   const r = sentenceOf0(el, word);
-  // 點的是選項裡的字（例如只有 "kept"）：改用題目的句子，空格填入這個字（2026-12-13）
+  // 點的是選項裡的字（例如只有 "kept"、"rural"）：找文章或題目裡有這個字的句子；題目有空格就把字填進去（2026-12-13）
   if (r.split(/\s+/).length < 4) {
-    const stem = el.closest("#qcard") && document.querySelector("#qcard .stem");
-    if (stem) { const t = stem.textContent.replace(/\s+/g, " ").trim(); if (/_{2,}/.test(t)) return t.replace(/_{2,}/, word).slice(0, 180); }
+    const wre = new RegExp("\\b" + String(word).replace(/[^a-z'-]/gi, "") + "\\b", "i");
+    const txt = sel => [...document.querySelectorAll(sel)].map(x => x.textContent.replace(/\s+/g, " ").trim()).join(" ");
+    const sents = t => t.match(/[^.!?]+[.!?"”]*/g) || [];
+    const hit = [txt(".passage"), txt("#qcard .stem")].flatMap(sents).map(x => x.trim()).find(x => wre.test(x) && x.split(/\s+/).length >= 4);
+    if (hit) return hit.slice(0, 180);
+    const stem = txt("#qcard .stem");
+    if (/_{2,}/.test(stem)) return stem.replace(/_{2,}/, word).slice(0, 180);
   }
   return r;
 }
@@ -1294,8 +1308,13 @@ function showPop(el, k, inSession, isPh) {
   ${inSession ? `<div class="wact">${marked ? `<span class="tag mark-tag">已加入生字表</span><button class="btn ghost" data-act="w-unmark" data-k="${esc(k)}">移除</button>` : ""}${isPh ? `<button class="btn ghost" data-act="w-single">只加「${esc(el.textContent)}」</button>` : ""}<button class="btn ghost" data-act="w-close" style="margin-left:auto">關閉</button></div>` : ""}`;
   document.body.appendChild(p);
   const r = el.getBoundingClientRect(); const pr = p.getBoundingClientRect();
-  let left = Math.min(Math.max(12, r.left + r.width / 2 - pr.width / 2), innerWidth - pr.width - 12);
-  let top = r.bottom + 10; if (top + pr.height > innerHeight - 90) top = Math.max(12, r.top - pr.height - 10);
+  // 2026-12-13 F10：不超出題目卡片左右；選項裡的字優先放在上方，不蓋住下面的選項
+  const card = el.closest("#qcard, .card"), cr = card && card.getBoundingClientRect();
+  const lo = cr && cr.width >= pr.width + 8 ? Math.max(12, cr.left + 4) : 12, hi = cr && cr.width >= pr.width + 8 ? Math.min(innerWidth - 12, cr.right - 4) : innerWidth - 12;
+  let left = Math.min(Math.max(lo, r.left + r.width / 2 - pr.width / 2), hi - pr.width);
+  const above = r.top - pr.height - 10, below = r.bottom + 10, inOpt = !!el.closest(".opts, .order-list, .tiles, .match");
+  let top = inOpt && above >= 12 ? above : below;
+  if (top + pr.height > innerHeight - 90) top = Math.max(12, above);
   p.style.left = left + "px"; p.style.top = top + "px";
 }
 
@@ -1306,7 +1325,7 @@ function distractors(k, field, n, ph, pool) {
   const all = ph ? shuffle(PHRASES.filter(p => p.k !== k).map(p => ({ w: p.k, zh: p.zh, pos: "phr." })))
     : shuffle(Object.values(DICT).filter(e => e.w !== k && e.zh !== "人名" && !/[A-Z]/.test(e.zh) && e.w.length > 2));
   const ok = e => e.w !== k && e.zh !== "人名", mine = ph ? [] : shuffle((pool || []).map(w => DICT[w]).filter(e => e && ok(e)));
-  const samePos = e => e.pos.split(/[./]/)[0] === pos0, sameL = e => e.w[0] === k[0];
+  const samePos = e => String(e.pos || "").split(/[./]/)[0] === pos0, sameL = e => e.w[0] === k[0];
   const order = [mine, all].flatMap(L => [L.filter(e => sameL(e) && samePos(e)), L.filter(sameL)]).concat(mine.filter(samePos), mine, all.filter(samePos), all).flat();
   const out = []; const seen = new Set([DICT[k] ? DICT[k][field] : k]);
   for (const e of order) { if (out.length >= n) break; if (seen.has(e[field])) continue; seen.add(e[field]); out.push(e[field]); }
@@ -1341,8 +1360,10 @@ function makeDrill(words, max, pool) {
   return shuffle(items).slice(0, max || items.length);
 }
 function startDrill(words, title, who, pool) {
-  if (!words.length) { toast("還沒有生字"); return; }
-  const items = makeDrill(words, 30, pool);
+  if (!words.length) { toast("還沒有生字，作答時點一下不會的單字就會加入"); return; }
+  let items;
+  try { items = makeDrill(words, 30, pool); } catch (e) { if (typeof bugErrs !== "undefined") try { bugErrs.push(String(e && e.stack || e).slice(0, 300)); } catch (_) {} items = []; }
+  if (!items.length) { toast("這些字暫時無法出成練習題，請再多加幾個生字"); return; }
   newSession(items, { kind: "vocab", who: who || store.who, title: title || "單字練習" });
 }
 function vocabOwner() {
@@ -1707,8 +1728,15 @@ document.addEventListener("click", e => {
       break;
     }
     case "del-att": {
-      if (act.dataset.confirm) { store.attempts = store.attempts.filter(a => a.id !== d.id); save(true); render(); toast("已刪除"); }
-      else { act.dataset.confirm = "1"; act.innerHTML = '<span style="font-size:12px;font-weight:700;color:var(--bad)">刪除?</span>'; setTimeout(() => { if (act.isConnected) { delete act.dataset.confirm; act.innerHTML = I.x; } }, 2500); }
+      // 2026-12-13 F8／F13：原本「刪除?」2.5 秒就跳回叉叉（畫面重繪時也會），改成確認視窗，並說明會一起扣掉什麼
+      const att = findAtt(d.id); if (!att) break;
+      sheet(`<h3>刪除這筆紀錄？</h3><p style="margin:0 0 8px"><b>${esc(att.title)}</b>（${fmtDate(att.date)}，${att.score} / ${att.total} 分）</p>
+        <p class="muted" style="margin:0 0 16px;font-size:14px">刪除後這份作答的經驗值、今日任務進度、連續練習天數都會重新計算，不能復原。單字本裡的生字會保留。</p>
+        <div class="row" style="justify-content:flex-end"><button class="btn" data-act="close-sheet">取消</button><button class="btn danger" data-act="del-att-ok" data-id="${esc(d.id)}">刪除</button></div>`);
+      break;
+    }
+    case "del-att-ok": {
+      closeSheet(); store.attempts = store.attempts.filter(a => a.id !== d.id); save(true); render(); toast("已刪除");
       break;
     }
     case "backup-legacy": {

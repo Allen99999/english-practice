@@ -58,7 +58,7 @@ function streaks(atts) {
   while (has.has(d)) { cur++; d = dayStart(d - 432e5); }
   return { cur, best: Math.max(best, cur) };
 }
-const UNLOCK_ALL = true;   // 測試用：場景全部先開放；測完改回 false 就恢復「連續練習解鎖」
+const UNLOCK_ALL = false;   // 2026-12-13 網站檢查清單 F6：恢復「連續練習解鎖」（改成 true 就全部開放，測試用）
 const sceneOpen = (sc, best) => UNLOCK_ALL || best >= sc.need;
 
 /* ---------- 每日任務 ---------- */

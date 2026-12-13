@@ -1209,3 +1209,7 @@ html.zoom-open,html.zoom-open body{overflow:hidden}
 #qcard.lhide .stem,#qcard.lhide .opts,#qcard.lhide .boxed,#qcard.lhide .limg{display:none}
 .lhide-note{display:flex;align-items:center;gap:8px;font-size:14.5px;padding:14px 0 4px}
 .lhide-note svg{width:18px;height:18px;flex:none}
+/* 作答工具列：字不換行（500 px 時「上／一／題」直排，2026-12-13 F7）；窄螢幕縮小間距，再窄才只留箭頭 */
+.qbar .nav,.qbar .tb{white-space:nowrap;flex:none}
+@media (max-width:600px){.qbar{gap:2px;padding:5px}.qbar .tb{min-width:46px;padding:6px 3px 5px}.qbar .nav{padding:0 11px}}
+@media (max-width:400px){.qbar .nav span{display:none}.qbar .nav{padding:0 13px}}
