@@ -215,6 +215,26 @@ function freshFirst(units, seen) {
   const rate = u => u.refs.filter(r => seen.has(r)).length / u.refs.length;
   return shuffle(units).map((u, k) => [u, rate(u), k]).sort((a, b) => a[1] - b[1] || a[2] - b[2]).map(x => x[0]);
 }
+/* 選了段考範圍或部分單元時，標題寫出實際範圍，不寫「全冊」（2026-12-13 H4） */
+function scopeTitle(b) {
+  const sel = store.sel;
+  if (!b || !sel || !sel.tags || b.tagIsType || b.mockPapers || b.fixed) return b ? b.title : "";
+  const all = Object.keys(b.tags || {}), on = all.filter(t => sel.tags.includes(t));
+  if (!on.length || on.length === all.length) return b.title;
+  const base = b.title.replace(" 全冊", ""), ex = (b.exams || []).find(e => e.tags.length === on.length && e.tags.every(t => on.includes(t)));
+  return ex ? `${base} ${ex.name}` : `${base}（${on.length} 個單元）`;
+}
+/* 翻譯題的答案是不是已抽到的單選題（填好空格）同一句 */
+function sameAsMC(u, picked) {
+  const key = x => String(x || "").toLowerCase().replace(/[^a-z ]+/g, " ").replace(/\s+/g, " ").trim();
+  const X = QX[u.refs[0]]; if (!X) return false;
+  const t = key((transRefs(X.q) || [])[0]); if (t.split(" ").length < 3) return false;
+  return picked.some(p => p.type === "mc" && p.refs.some(r => { const Y = QX[r]; if (!Y || !Y.q.opts) return false;
+    const fills = String(Y.q.opts[Y.q.ans]).split(/\s*;\s*/); let n = 0;
+    const f = key([].concat(Y.q.stem).map(l => l.replace(/^[A-Z][A-Za-z. ]{0,14}:\s/, "")).join(" ").replace(/_{3,}/g, () => " " + (fills[n++] || fills[0]) + " "));
+    const fw = new Set(f.split(" ")), tw = t.split(" ");   // 翻譯答案的字 80% 以上都在這題單選裡＝同一句
+    return f.includes(t) || (tw.length >= 5 && tw.filter(w => fw.has(w)).length >= tw.length * .8); }));
+}
 function buildRefs(sel, countOnly) {
   const seen = countOnly ? null : seenRefs(((document.getElementById("who") || {}).value || store.who || "").trim());
   const mix = countOnly ? (x => x) : (u => freshFirst(u, seen));
@@ -232,13 +252,16 @@ function buildRefs(sel, countOnly) {
     const isMock = u => mockBanks.some(b => b.id === u.bank);
     units = units.filter(u => !isMock(u));
     const quota = { mc: 15, dict: 1, group: 3, spell: 10, trans: 4 };
-    const out = [];
-    TYPE_ORDER.forEach(t => { const q = quota[t]; if (q) out.push(...mix(units.filter(u => u.type === t)).slice(0, q)); });
-    // 範圍小（例如國一只考兩課）時，用重組、配對、挑錯補到約 30 題
+    const out = []; let short = 0;   // 範圍裡不夠的題數（題組一組約算 4 題）
+    TYPE_ORDER.forEach(t => { const q = quota[t]; if (!q) return;
+      let pool = mix(units.filter(u => u.type === t));
+      if (t === "trans") pool = pool.filter(u => !sameAsMC(u, out));   // 翻譯不要和已抽到的單選同一句（2026-12-13 H3）
+      const got = pool.slice(0, q); out.push(...got); short += (q - got.length) * (t === "group" ? 4 : 1); });
+    // 範圍小（例如國一只考兩課）時，用重組、配對、挑錯補上不夠的題數，而且至少到約 30 題（2026-12-13 H5）
     if (out.length) {
-      let n = out.reduce((s, u) => s + u.refs.length, 0);
+      let n = out.reduce((s, u) => s + u.refs.length, 0); const goal = Math.max(30, n + short);
       const extra = mix(units.filter(u => ["scramble", "match", "error"].includes(u.type)));
-      for (const u of extra) { if (n >= 30) break; out.push(u); n += u.refs.length; }
+      for (const u of extra) { if (n >= goal) break; out.push(u); n += u.refs.length; }
       out.sort((x, y) => TYPE_ORDER.indexOf(x.type) - TYPE_ORDER.indexOf(y.type));
     }
     return mockOut.concat(out).flatMap(u => u.refs);
@@ -372,7 +395,15 @@ function sentPunct(X, resp) {
   const rs = transRefs(X.q).filter(r => norm(r) === n && !caseErr(resp, r));
   return rs.length > 0 && !rs.some(r => !end(r) || end(r) === end(resp));
 }
-function grade(q, resp) {
+/* 國中翰林版：文意字彙、挑錯改正、翻譯不看大小寫（2026-12-13 網站檢查清單 H2；英檢、托福等照舊要對） */
+const caseFree = bank => !!bank && /翰林/.test(bank.range || "");
+function grade(q, resp, bank) {
+  if (caseFree(bank) && typeof resp !== "undefined") {
+    const lo = x => String(x == null ? "" : x).trim().toLowerCase();
+    if (q.type === "spell") return lo(spellFull(q, resp)) === lo(q.ans);
+    if (q.type === "trans") { const n = norm(resp); return transRefs(q).some(r => norm(r) === n); }
+    if (q.type === "error") return resp.tok === q.wrong && q.fix.some(f => { const a = String(f).trim(), b = String(resp.fix || "").trim(); return a.toLowerCase() === b.toLowerCase() || (!/'/.test(a) && !/'/.test(b) && norm(a) === norm(b)); });
+  }
   switch (q.type) {
     case "mc": case "dict": case "listen": return resp === q.ans;
     case "order": return JSON.stringify(resp) === JSON.stringify(q.ans);
@@ -659,7 +690,7 @@ function homeHTML() {
     if (!name) { list.forEach(b => h += bankCardHTML(b, sel, gm)); return; }
     const picked = list.filter(b => sel.banks.includes(b.id));
     h += `<details class="bank-group" data-group="${esc(name)}" ${store.ui[`open:${name}`] ? "open" : ""}><summary class="glass card"><span style="min-width:0;flex:1"><span class="bank-title" style="display:block">${esc(name)}</span>
-      <span class="muted" style="font-size:14px">${list.map(b => esc(b.title.replace(" 全冊", ""))).join("・")}${picked.length ? `<br>已選：<b style="color:var(--ink)">${picked.map(b => esc(b.title)).join("、")}</b>` : ""}</span></span><span class="fold-btn" aria-hidden="true"><span class="fold-hint">${store.ui[`open:${name}`] ? "收合" : "展開"}</span><span class="fold-ic">${I.chevR}</span></span></summary>
+      <span class="muted" style="font-size:14px">${list.map(b => esc(b.title.replace(" 全冊", ""))).join("・")}${picked.length ? `<br>已選：<b style="color:var(--ink)">${picked.map(b => esc(scopeTitle(b))).join("、")}</b>` : ""}</span></span><span class="fold-btn" aria-hidden="true"><span class="fold-hint">${store.ui[`open:${name}`] ? "收合" : "展開"}</span><span class="fold-ic">${I.chevR}</span></span></summary>
       <div class="bank-group-body">${list.map(b => bankCardHTML(b, sel, gm)).join("")}</div></details>`;
   });
   h += `<div class="glass card" style="display:flex;flex-direction:column;gap:18px">
@@ -667,7 +698,7 @@ function homeHTML() {
       <button data-act="mode" data-v="exam" aria-pressed="${sel.mode === "exam"}">模擬段考</button>
       <button data-act="mode" data-v="custom" aria-pressed="${sel.mode === "custom"}">自訂練習</button></div>`}
       <div class="muted" style="font-size:13.5px">${gm ? `${esc(gm.bank.title)}・${esc(gm.name)}：${gm.pis.map(k => esc((gm.bank.partNotes || [])[k] || "")).join(" ")}${gm.blind ? `作答時不顯示對錯、沒有提示，${gm.tags.some(t => skillOf(gm.bank, t) === "l") ? (/^cap/.test(gm.bank.id) ? "聽力每題只能按一次播放（官方音檔裡每題念兩次），" : "聽力每題只播一遍，") : ""}交卷後才看成績和解析。` : ""}`
-      : sel.mode === "exam" ? (sel.banks.some(id => (bankById(id) || {}).mock) ? "依英檢各部分的題數，從練習題隨機抽題組卷" : "照段考配分抽題：單選 15・字典題 1・題組 3 組・文意字彙 10・翻譯 4；範圍小時自動用重組、配對、挑錯補到約 30 題") : sel.banks.length && sel.banks.every(id => (bankById(id) || {}).tagIsType) ? "依上方勾選的題型，隨機抽題" : "依下方題型與題數隨機抽題"}</div></div>
+      : sel.mode === "exam" ? (sel.banks.some(id => (bankById(id) || {}).mock) ? "依英檢各部分的題數，從練習題隨機抽題組卷" : "照段考配分抽題：單選 15・字典題 1・題組 3 組・文意字彙 10・翻譯 4；範圍小、某種題目不夠時，用重組、配對、挑錯補上（至少約 30 題）") : sel.banks.length && sel.banks.every(id => (bankById(id) || {}).tagIsType) ? "依上方勾選的題型，隨機抽題" : "依下方題型與題數隨機抽題"}</div></div>
     ${gm || (sel.banks.length && sel.banks.every(id => (bankById(id) || {}).tagIsType)) ? "" : `<div class="opt-block"><label>題型</label><div class="chips">${TYPE_ORDER.map(t => {
       const c = countBy(sel, t); const dis = false; if (!c) return "";
       return `<button class="chip" data-act="type" data-t="${t}" aria-pressed="${sel.types.includes(t) && !dis}" ${dis ? "disabled style=\"opacity:.4\"" : ""}>${TYPE_LABEL[t]}<span class="n">${c}</span></button>`;
@@ -1065,7 +1096,7 @@ function work(i) { return S.work[i] || (S.work[i] = {}); }
 function commit(resp, el) {
   const i = S.idx, X = getQ(i), q = X.q;
   if (S.ans[i] && !S.blind) return;
-  const punct = sentPunct(X, resp), correct = !punct && grade(q, resp);
+  const punct = sentPunct(X, resp), correct = !punct && grade(q, resp, X.bank);
   if (S.blind) { S.ans[i] = { resp, correct, hint: false, t: Math.round(S.elapsed), sys: correct, punct }; S.ans[i].max = maxPts(q, X.bank); S.ans[i].pts = ptsOf(q, X.bank, S.ans[i]); S.tipSeen = true; save(); rerenderKeep();
     if (!correct && !punct && typeof isGeptSent === "function" && isGeptSent(X, S)) sentAiRun(S, i);   // 英檢單句寫作：背景請 AI 再判，畫面不顯示
     // 選擇題選完自動跳下一題（最後一題留著讓學生自己按交卷；補字母整段一頁的不跳）
@@ -1139,7 +1170,7 @@ function autoSave(i) {
   if (resp === undefined) return;
   const cur = S.ans[i]; if (cur && JSON.stringify(cur.resp) === JSON.stringify(resp)) return;   // 沒改就不用重存
   const punct = sentPunct(X, resp);
-  const a = { resp, correct: !punct && grade(q, resp), hint: !!w.hint, t: Math.round(S.elapsed), auto: true, max: maxPts(q, X.bank), punct };
+  const a = { resp, correct: !punct && grade(q, resp, X.bank), hint: !!w.hint, t: Math.round(S.elapsed), auto: true, max: maxPts(q, X.bank), punct };
   a.sys = a.correct; a.pts = ptsOf(q, X.bank, a); S.ans[i] = a; save();
   if (!a.correct && !punct && typeof isGeptSent === "function" && isGeptSent(X, S)) sentAiRun(S, i);
 }
@@ -1176,7 +1207,7 @@ function saveDrafts() {
     const X = getQ(i), q = X.q, txt = String((S.work[i] || {}).val || "").trim();
     const max = maxPts(q, X.bank);
     if (q.type === "essay") S.ans[i] = { resp: { text: txt }, correct: false, hint: false, t: Math.round(S.elapsed), unsent: true, max, pts: 0 };
-    else { const correct = grade(q, txt); const a = { resp: txt, correct, hint: !!(S.work[i] || {}).hint, t: Math.round(S.elapsed), unsent: true, max };
+    else { const correct = grade(q, txt, X.bank); const a = { resp: txt, correct, hint: !!(S.work[i] || {}).hint, t: Math.round(S.elapsed), unsent: true, max };
       a.pts = ptsOf(q, X.bank, a); S.ans[i] = a; }
   });
 }
@@ -1642,7 +1673,7 @@ document.addEventListener("click", e => {
       const nm = (($("#who") || {}).value || store.who || "").trim();
       if (!nm) { toast("請先輸入作答人名字"); const f = $("#who"); if (f) { f.focus(); f.scrollIntoView({ block: "center" }); } break; }
       store.who = nm; store.names = [nm, ...store.names.filter(n => n !== nm)].slice(0, 8);
-      const titles = sel.banks.map(id => bankById(id).title).join("＋");
+      const titles = sel.banks.map(id => scopeTitle(bankById(id))).join("＋");
       // 英檢模擬考：照正式考試時間倒數（閱讀 35 分、寫作 40 分）
       let limit = 0;
       const gm = geptMock(sel);
