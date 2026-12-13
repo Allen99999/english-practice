@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>APX English｜App 圖示 v3（字標／吉祥物）</title>
+<style>
+  body{margin:0;background:oklch(0.965 0 0);font:15px -apple-system,"PingFang TC",sans-serif;color:oklch(0.2 0 0);padding:28px 18px 60px}
+  h1{font-size:26px;margin:0 0 6px;letter-spacing:-.02em} .lead{margin:0 0 22px;color:oklch(0.45 0 0)}
+  .row{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:20px;max-width:1240px}
+  .card{background:#fff;border-radius:16px;padding:18px;box-shadow:inset 0 0 0 1px oklch(0.9 0 0)}
+  .big svg{width:100%;height:auto;filter:drop-shadow(0 10px 14px oklch(0.2 0 0 / .18))}
+  .grp{font-size:20px;margin:26px 0 12px}
+  .card h2{font-size:18px;margin:6px 0 4px}
+  .card p{margin:0 0 12px;color:oklch(0.42 0 0);font-size:13px;line-height:1.55;min-height:60px}
+  .sm{display:flex;gap:10px;align-items:center;padding:10px;border-radius:10px}.sm.l{background:oklch(0.93 0 0)}.sm.d{background:oklch(0.22 0 0);margin-top:6px}
+  .sm span{flex:none;display:block}.s64{width:64px;height:64px}.s32{width:32px;height:32px}.s16{width:16px;height:16px}
+  .sm svg{width:100%;height:100%}
+  .dockwrap{margin-top:28px;max-width:1240px;padding:36px 0 28px;border-radius:18px;background:linear-gradient(160deg,oklch(0.62 0.07 60),oklch(0.42 0.06 30))}
+  .dock{margin:0 auto;width:max-content;max-width:94%;display:flex;flex-wrap:wrap;justify-content:center;gap:12px;padding:12px 16px;border-radius:26px;background:oklch(0.35 0.01 250 / .55);box-shadow:inset 0 0 0 1px oklch(1 0 0 / .3)}
+  .dock svg{width:64px;height:64px}.cap{text-align:center;color:#fff;margin:0 0 12px;font-size:13px;opacity:.9}
+</style>
+</head>
+<body>
+<h1>App 圖示 v3：字標／吉祥物／兩個都有</h1>
+<p class="lead">各兩個，共六個，顏色跟著新字標走：黑、白為主，只留 Pip 臉頰的粉紅。字標是正式的 APX English 向量字標（brand.js），Pip 沿用 v2 的畫法。每張下面是 64／32／16（瀏覽器分頁）的大小，最下面是放進 Dock 的樣子。</p>
+<div id="groups"></div>
+<div class="dockwrap"><p class="cap">放進 Dock／主畫面的樣子</p><div class="dock" id="dock"></div></div>
+<script src="../js/brand.js"></script>
+<script src="pip-icons.js"></script>
+<script src="apx-icons.js"></script>
+<script>
+/* 同一頁放很多份 SVG，id 會重複：每一份把 id 加上流水號 */
+let n = 0;
+const uniq = s => { const k = "_" + (n++); return s.replace(/id="([^"]+)"/g, `id="$1${k}"`).replace(/url\(#([^)]+)\)/g, `url(#$1${k})`); };
+const card = i => `<div class="card"><div class="big">${uniq(i.svg)}</div><h2>${i.name}</h2><p>${i.note}</p>
+  <div class="sm l"><span class="s64">${uniq(i.svg)}</span><span class="s32">${uniq(i.svg)}</span><span class="s16">${uniq(i.svg)}</span></div>
+  <div class="sm d"><span class="s64">${uniq(i.svg)}</span><span class="s32">${uniq(i.svg)}</span><span class="s16">${uniq(i.svg)}</span></div></div>`;
+groups.innerHTML = ["字標", "吉祥物", "字標＋吉祥物"].map(g => `<h2 class="grp">${g}</h2><div class="row">${APX_ICONS.filter(i => i.group === g).map(card).join("")}</div>`).join("");
+dock.innerHTML = APX_ICONS.map(i => uniq(i.svg)).join("");
+</script>
+</body>
+</html>
