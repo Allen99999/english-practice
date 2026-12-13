@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>APX English｜字標提案・第三輪（刀劃變化）</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Michroma&display=block" rel="stylesheet">
+<style>
+  :root{--paper:#f4f4f5;--ink:#0a0a0b;--mute:#6b6b70;--line:#dcdce0}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.6 -apple-system,BlinkMacSystemFont,"PingFang TC",sans-serif;padding:32px 18px 80px}
+  main{max-width:1100px;margin:0 auto}
+  h1{font-size:28px;margin:0 0 4px;letter-spacing:-.02em} h2{font-size:20px;margin:40px 0 6px}
+  .lead{color:var(--mute);margin:0 0 8px}
+  .ans{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 0;padding:0;list-style:none}
+  .ans li{background:#fff;border:1px solid var(--line);border-radius:99px;padding:4px 12px;font-size:13px}
+  /* 參考 */
+  .refs{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;margin-top:14px}
+  .ref{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+  .ref b{display:block;font-size:16px} .ref .t{color:var(--mute);font-size:13px;margin:2px 0 8px}
+  .ref p{margin:0;font-size:13.5px} .ref p+p{margin-top:6px} .ref .take{color:var(--ink)} .ref a{font-size:12.5px;color:var(--mute)}
+  .warn{margin-top:14px;background:#fff;border:1px solid var(--ink);border-radius:12px;padding:12px 16px;font-size:13.5px}
+  .warn ul{margin:6px 0 0;padding-left:20px}
+  /* 提案 */
+  .con{background:#fff;border:1px solid var(--line);border-radius:18px;padding:22px;margin-top:18px;min-width:0}
+  .con h3{font-size:19px;margin:0 0 2px} .con .idea{margin:0;color:#333;font-size:14px} .con .r{color:var(--mute);font-size:12.5px;margin:2px 0 14px}
+  .pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+  .tile{border-radius:12px;display:flex;align-items:center;justify-content:center;padding:28px 22px;min-height:150px;--bg:#fff;background:var(--bg);color:#0a0a0b;border:1px solid var(--line)}
+  .tile.dk{--bg:#0a0a0b;background:var(--bg);color:#fff;border-color:#0a0a0b}
+  .tile svg{width:100%;max-width:420px;height:auto;display:block}
+  .row3{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.8fr) minmax(0,1.1fr);gap:10px;margin-top:10px}
+  .lab{font-size:12px;color:var(--mute);margin:8px 0 0}
+  .short svg{max-width:150px}
+  .sym{gap:14px;flex-wrap:wrap}
+  .sym .big{width:84px} .sym .s32{width:32px} .sym .s16{width:16px}
+  .sym svg{width:100%}
+  .hd{display:flex;flex-direction:column;gap:8px;padding:12px;justify-content:center}
+  .bar{display:flex;align-items:center;gap:10px;height:48px;padding:0 14px;border-radius:10px;--bg:#fff;background:var(--bg);color:#0a0a0b;border:1px solid var(--line)}
+  .bar.dk{--bg:#0a0a0b;color:#fff;border-color:#0a0a0b}
+  .bar .s{width:24px;flex:none} .bar .w{height:17px;flex:none} .bar .w svg,.bar .s svg{height:100%;width:auto;display:block}
+  .bar .nav{margin-left:auto;display:flex;gap:12px;font-size:12px;opacity:.55}
+  .snote{font-size:12px;color:var(--mute);margin:6px 0 0}
+  @media (max-width:720px){.pair,.row3{grid-template-columns:minmax(0,1fr)}.tile{min-height:110px;padding:22px 16px}}
+  .hero{border-radius:14px;background:#0a0a0b;color:#fff;--bg:#0a0a0b;display:flex;align-items:center;justify-content:center;padding:56px 40px;margin-bottom:10px}
+  .hero svg{width:100%;max-width:760px;max-height:200px;display:block}
+  .tagc{display:inline-block;font-size:12px;border:1px solid var(--ink);border-radius:99px;padding:1px 9px;margin-right:8px;vertical-align:3px}
+  .back{font-size:13px;color:var(--mute)}
+  @media (max-width:720px){.hero{padding:34px 18px}}
+  .hero{position:relative;cursor:pointer}
+  .play{position:absolute;right:12px;bottom:10px;font:12px -apple-system,"PingFang TC",sans-serif;color:#fff;background:transparent;border:1px solid rgba(255,255,255,.45);border-radius:99px;padding:3px 11px;cursor:pointer}
+  .blade{transform-box:fill-box;transform-origin:0 50%}
+  .playall{font:inherit;font-size:13px;border:1px solid var(--ink);background:var(--ink);color:#fff;border-radius:99px;padding:5px 14px;cursor:pointer;margin-top:12px}
+</style>
+</head>
+<body>
+<main>
+<p class="back"><a href="apx-brand2.html" style="color:inherit">← 第二輪（鏤空 × 寬體）</a></p>
+<h1>APX English 字標・第三輪：刀劃變化</h1>
+<p class="lead">全部用 W1（實心寬體）的字母，做七種「切開」的變化。每個黑色大圖都是可以播的開場動畫：點一下就重播，最後停住的畫面就是字標本身。動畫只動位置和透明度，播一次就停，不耗電。</p>
+<button class="playall" id="playall">全部重播</button>
+<div id="cons"></div>
+</main>
+<script src="apx-brand.js"></script>
+<script src="apx-brand2.js"></script>
+<script src="apx-brand3.js"></script>
+<script>
+const bar = (v, dk) => `<div class="bar${dk ? " dk" : ""}"><span class="s">${r3Symbol(v)}</span><span class="w">${r3Mark(v, true)}</span><span class="nav"><span>練習</span><span>紀錄</span></span></div>`;
+cons.innerHTML = APX_R3.map(v => `<section class="con">
+  <h3>${v.name}</h3><p class="idea">${v.idea}</p><p class="r"></p>
+  <div class="hero" title="點一下重播">${r3Mark(v, true)}<button class="play" type="button">▶ 重播</button></div>
+  <div class="pair"><div class="tile">${r3Mark(v, true)}</div><div class="tile short">${r3Mark(v)}</div></div>
+  <div class="row3">
+    <div><div class="tile dk short">${r3Mark(v)}</div><p class="lab">APX 短標</p></div>
+    <div><div class="tile sym"><span class="big">${r3Symbol(v)}</span><span class="s32">${r3Symbol(v)}</span><span class="s16">${r3Symbol(v)}</span></div><p class="lab">符號：大、32px、16px</p></div>
+    <div class="tile hd" style="background:#f4f4f5;border-color:#f4f4f5">${bar(v)}${bar(v, 1)}</div>
+  </div></section>`).join("");
+document.querySelectorAll(".hero").forEach(h => h.addEventListener("click", () => r3Play(h.querySelector("svg"))));
+playall.onclick = () => document.querySelectorAll(".hero svg").forEach(r3Play);
+document.fonts.ready.then(() => {
+  apxFit(); r3FitSquares();
+  /* 檢查用：?at=毫秒 → 全部播放並停在那一刻 */
+  const at = +new URLSearchParams(location.search).get("at");
+  if (at) { document.querySelectorAll(".hero svg").forEach(r3Play); document.getAnimations().forEach(a => { a.pause(); a.currentTime = at; }); return; }
+  /* 捲到畫面裡時自動播一次 */
+  const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { r3Play(e.target.querySelector("svg")); io.unobserve(e.target); } }), { threshold: .6 });
+  document.querySelectorAll(".hero").forEach(h => io.observe(h));
+});
+</script>
+</body>
+</html>
