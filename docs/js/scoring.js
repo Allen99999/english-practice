@@ -83,6 +83,7 @@ function ptsOf(q, bank, a) {
   if (!a) return 0;
   const m = maxPts(q, bank);
   if (typeof a.pts === "number") return Math.max(0, Math.min(m, a.pts));
+  if (a.punct && !a.correct) return Math.min(m, 1);   // 英檢單句寫作只錯句尾標點：1 分
   if (a.resp && typeof a.resp.level === "number") return Math.max(0, Math.min(m, a.resp.level));
   if (q.type === "gap") return gapPts(q, a.resp);     // 學測混合題：部分給分
   if (q.type === "msel") return mselPts(q, a.resp);
@@ -134,8 +135,8 @@ function geptLRCore(att, inter) {
     const k = X.q.type === "listen" ? "l" : /^(g[123]|r[123])$/.test(X.q.tag || (X.group && X.group.tag) || "") ? "r" : null; if (!k) return;
     P[k][1]++; if ((att.ans || {})[i] && att.ans[i].correct) P[k][0]++;
   });
-  if (!P.l[1] && !P.r[1]) return "";
-  const sc = k => P[k][1] ? Math.round(P[k][0] / P[k][1] * 120) : null, L = sc("l"), R = sc("r"), both = L !== null && R !== null;
+  if (P.l[1] + P.r[1] < 10) return "";   // 題數太少（例如只做 1 題）不估算，免得出現 120/120
+  const sc = k => P[k][1] >= 5 ? Math.round(P[k][0] / P[k][1] * 120) : null, L = sc("l"), R = sc("r"), both = L !== null && R !== null;
   const pass = both && L + R >= 160 && L >= 72 && R >= 72, full = P.l[1] === N && P.r[1] === N;
   const cell = (name, v, p) => v === null ? "" : `<div class="stat"><div class="k">${name}</div><div class="v" style="color:${v >= 72 ? "var(--good)" : "var(--bad)"}">${v}<span class="muted" style="font-size:15px"> / 120</span></div><div class="muted" style="font-size:12.5px">答對 ${p[0]} / ${p[1]} 題${v < 72 ? "・低於 72" : ""}</div></div>`;
   return `<div class="glass card" style="display:flex;flex-direction:column;gap:14px"><div class="section-h" style="margin:0"><h2>英檢${inter ? "中級" : "初級"}初試成績（估算）</h2>${both ? `<span class="tag" style="background:${pass ? "var(--good)" : "var(--bad)"};color:#fff">${pass ? "達到通過標準" : "未達通過標準"}</span>` : ""}</div>

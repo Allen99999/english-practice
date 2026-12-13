@@ -80,7 +80,8 @@ function readQuestion() {
   if (!items.length) { toast("這題沒有英文可以念"); return; }
   playItems(items);
 }
-/* 聽力題：整段播放，句子之間停頓；正式考每題只能播一次 */
+/* 聽力題：整段播放，句子之間停頓；正式考每題只能播一次。播完記 w.heard（托福正式模擬卷聽完才顯示題目） */
+let LPLAYING = false;
 function playListen() {
   const X = S && getQ(S.idx); if (!X || (X.q.type !== "listen" && !X.q.dictation)) return;
   const w = work(S.idx);
@@ -89,13 +90,13 @@ function playListen() {
     w.played = (w.played || 0) + 1; save(true);
     const b = document.querySelector('[data-act="listen-play"]');
     if (b) { b.disabled = true; b.innerHTML = `${I.speaker}<span>播放中…</span>`; }
-    playFile(X.q.audio, () => { if (view === "quiz") rerenderKeep(); });
+    LPLAYING = true; playFile(X.q.audio, () => { LPLAYING = false; w.heard = true; save(true); if (view === "quiz") rerenderKeep(); });
     return;
   }
   const items = questionSpeech(X.q).map((it, k, arr) => Object.assign({ gap: k === arr.length - 1 ? 0 : (X.q.part === 1 && k > 0 ? 900 : 600) }, it));
   w.played = (w.played || 0) + 1; save(true);
   const b = document.querySelector('[data-act="listen-play"]');
   if (b) { b.disabled = true; b.innerHTML = `${I.speaker}<span>播放中…</span>`; }
-  playItems(items, () => { if (view === "quiz") rerenderKeep(); });
+  LPLAYING = true; playItems(items, () => { LPLAYING = false; w.heard = true; save(true); if (view === "quiz") rerenderKeep(); });
 }
 document.addEventListener("click", e => { const b = e.target.closest('[data-act="listen-play"]'); if (b && !b.disabled) playListen(); });

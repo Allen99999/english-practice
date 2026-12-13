@@ -1203,3 +1203,9 @@ html.zoom-open,html.zoom-open body{overflow:hidden}
 .upd-note{position:fixed;right:16px;bottom:calc(96px + env(safe-area-inset-bottom));z-index:9000;padding:10px 16px;border-radius:999px;font-size:13.5px;font-weight:650;color:var(--ink);animation:upd-in .3s ease-out both}
 @keyframes upd-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.upd-note{animation:none}}
+/* 作答中的提示（toast）放在題號列上方，不蓋住頂端的進度條（2026-12-13） */
+.toast.in-quiz{top:auto;bottom:calc(92px + env(safe-area-inset-bottom,0px))}
+/* 托福正式模擬卷聽力：錄音播完前不顯示題目與選項 */
+#qcard.lhide .stem,#qcard.lhide .opts,#qcard.lhide .boxed,#qcard.lhide .limg{display:none}
+.lhide-note{display:flex;align-items:center;gap:8px;font-size:14.5px;padding:14px 0 4px}
+.lhide-note svg{width:18px;height:18px;flex:none}

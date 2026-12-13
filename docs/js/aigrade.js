@@ -47,7 +47,7 @@ function emailHTML(X, i, a, st, m) {
   if (!sub) h += `<div class="etimer ${mock && left < 60 ? "low" : !mock && secs > K.limit ? "over" : ""}" id="etime">${emailTimerText(secs, mock, K)}</div>`;
   h += `<textarea class="field essay" id="essayin" spellcheck="false" autocorrect="off" autocapitalize="sentences" placeholder="${q.gi ? (q.part === "trans" ? "Write your translation…" : "Write your essay…") : isGeptQ(q) ? "Write your paragraph…" : isDiscQ(q) ? "Write your post…" : "Dear …,"}" ${sub ? "readonly" : ""}>${esc(txt)}</textarea>
   <div class="muted tnum" id="wc" style="font-size:13.5px">${wcText(q, txt)}</div>`;
-  if (!sub) return h + `<div class="row"><button class="btn primary" data-act="ai-submit">${I.check}寫好了，交給 AI 批改</button></div>
+  if (!sub) return h + `<div class="row"><button class="btn primary" data-act="ai-submit">${I.check}寫好了，交給 AI 批改</button><span class="muted ai-left" style="font-size:13px">${aiLeftText()}</span></div>
     <div class="muted" style="font-size:12.5px">${isGeptQ(q) ? "AI 依全民英檢官方 0～5 級分標準批改" : "AI 依 ETS 官方 0～5 分標準批改"}，約需 30～90 秒；老師之後也會再看。練習時建議關掉自動校正。</div>`;
   if (st.aiBusy && !a && !AI_LIVE.has(S.id + ":" + i + ":first")) { st.aiBusy = false; st.aiErr = "interrupted"; }   // 暫存裡的「批改中」，但這次開網頁沒有送出過＝請求已經斷了
   if (st.aiBusy && !a) return h + aiBusyHTML(`AI 正在依${isGeptQ(q) ? "全民英檢官方" : " ETS "}標準批改你的${K.what}…`, st.aiT0);
@@ -74,7 +74,7 @@ function aiWaitTick() {
   el.textContent = `（已等 ${fmtTime(s)}${s > 120 ? "，這次比較慢，可以先做其他題" : ""}）`;
 }
 function aiErrText(e) {
-  return { interrupted: "批改中斷了（網頁重新整理或離開過），請按「再試一次」重新送出。", timeout: "AI 批改超過 4 分鐘沒有回應，請按「再試一次」。", busy: "現在批改的人太多，請稍後再試。", "limit-1h": "AI 批改每小時最多 3 篇，請到下一個整點再試（可以先看範文自評）。", "limit-5h": "AI 批改每 5 小時最多 10 篇，請稍後再試（可以先看範文自評）。", empty: "內容太短，AI 無法批改。", "wrong code": "個人代碼不對，請到「紀錄」頁確認代碼。", "no such name": "這個名字還沒登記，請先完成一次作答讓系統產生代碼。", offline: "沒有網路連線。" }[e] || "連線逾時或發生錯誤，請再試一次。";
+  return { interrupted: "批改中斷了（網頁重新整理或離開過），請按「再試一次」重新送出。", timeout: "AI 批改超過 4 分鐘沒有回應，請按「再試一次」。", busy: "現在批改的人太多，請稍後再試。", "limit-1h": "AI 批改每小時最多 5 篇，請到下一個整點再試（可以先看範文自評）。", "limit-5h": "AI 批改每 5 小時最多 10 篇，請稍後再試（可以先看範文自評）。", empty: "內容太短，AI 無法批改。", "wrong code": "個人代碼不對，請到「紀錄」頁確認代碼。", "no such name": "這個名字還沒登記，請先完成一次作答讓系統產生代碼。", offline: "沒有網路連線。" }[e] || "連線逾時或發生錯誤，請再試一次。";
 }
 function modelsHTML(q) {
   if (!q.models) return q.model ? `<div class="model"><div class="step-label">${q.part === "trans" ? "參考譯文" : "參考範文"}</div><div class="ptext" style="font-size:16px">${esc(q.model)}</div>${q.gi && q.exp ? `<div class="muted" style="font-size:13.5px;margin-top:6px">💡 ${esc(q.exp)}</div>` : ""}</div>` : "";
@@ -197,7 +197,7 @@ function emailTick() {
 function emailSubmit(auto) {
   const i = S.idx, w = work(i), inp = $("#essayin"); if (inp) w.val = inp.value;
   if (!auto && wcount(w.val) < 5) { toast("先寫幾句再交出"); return; }
-  w.submitted = true; save(true); aiRun(S, i, "first");
+  w.submitted = true; save(true); AI_LEFT.t = 0; aiRun(S, i, "first");
 }
 function rewriteSubmit(auto) {
   const w = work(S.idx), inp = $("#rwin"); if (inp) w.rw.val = inp.value;
@@ -373,3 +373,28 @@ let aiAsk0 = null;
   };
 }
 document.addEventListener("click", e => { if (!e.target.closest('[data-act="aiw-skip"]')) return; closeSheet(); aiAsk0(); });
+
+/* 送出作文前顯示「這小時還能批改幾篇」（後端 aileft 只讀，不計數；60 秒內用快取）。2026-12-13 */
+const AI_LEFT = { who: "", t: 0, txt: "", busy: false };
+function aiLeftText() {
+  const who = S && S.who;
+  if (who && (AI_LEFT.who !== who || Date.now() - AI_LEFT.t > 60000)) setTimeout(aiLeftFetch, 0);
+  return AI_LEFT.who === who ? AI_LEFT.txt : "";
+}
+async function aiLeftFetch() {
+  const who = S && S.who; if (!who || AI_LEFT.busy || typeof postSync !== "function") return;
+  const code = (store.codes || {})[who]; if (!code) return;
+  AI_LEFT.busy = true;
+  try {
+    const j = await postSync({ action: "aileft", name: who, code }, 15000);
+    let txt = "";
+    if (j && j.ok && !j.unlimited && j.left) {
+      const h1 = j.left.find(x => x.hours === 1), h5 = j.left.find(x => x.hours === 5);
+      const n = Math.min(h1 ? h1.left : 99, h5 ? h5.left : 99);
+      txt = n <= 0 ? `AI 批改額度已用完（每小時 ${h1 ? h1.max : 5} 篇、每 5 小時 ${h5 ? h5.max : 10} 篇）` : `AI 批改這段時間還能用 ${n} 篇`;
+    }
+    Object.assign(AI_LEFT, { who, t: Date.now(), txt });
+    document.querySelectorAll(".ai-left").forEach(el => el.textContent = txt);
+  } catch (e) { AI_LEFT.t = Date.now(); }
+  AI_LEFT.busy = false;
+}

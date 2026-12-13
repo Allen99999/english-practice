@@ -9,7 +9,7 @@
 const AI_MODELS = ["gemini-3.1-pro-preview", "gemini-2.5-pro"];   // 第一個被限流或失敗就換下一個
 /* 使用上限（固定時段計算，例如 1 小時＝每個整點重新計算）：每個名字 1 小時 3 篇、5 小時 10 篇；全站 12 小時 300 篇。
    AI_NO_LIMIT 的名字（測試與老師自己）不受每人上限限制，但仍計入全站上限。老師代碼呼叫也不受每人上限。 */
-const AI_USER_LIMITS = [[3, 1], [10, 5]];   // [篇數, 小時]
+const AI_USER_LIMITS = [[5, 1], [10, 5]];   // [篇數, 小時]（2026-12-13 Allen：每小時 3 → 5 篇，5 小時維持 10 篇）
 const AI_TOTAL = [300, 12];
 const AI_NO_LIMIT = ["test", "allen"];
 /* 英檢單句寫作（系統判錯時才送 AI）另外計數：每個名字 1 小時 10 句、5 小時 30 句；全站 12 小時 1500 句 */
@@ -262,6 +262,16 @@ function aiQuota_(name, exempt, bucket) {
     }
     return "";
   } finally { lock.releaseLock(); }
+}
+/* 作文 AI 批改剩幾篇（只讀，不計數）：送出前顯示給學生看 */
+function aiLeft_(body) {
+  const teacher = body.teacherCode && String(body.teacherCode) === TEACHER_CODE;
+  const name = name_(body.name);
+  if (!teacher) { const err = check_(name, code_(body.code)); if (err) return json_({ ok: false, error: err }); }
+  if (teacher || AI_NO_LIMIT.includes(name.toLowerCase())) return json_({ ok: true, unlimited: true });
+  const P = PropertiesService.getScriptProperties(), now = Date.now(), H = 3600000;
+  const left = AI_USER_LIMITS.map(([n, h]) => ({ hours: h, max: n, left: Math.max(0, n - Number(P.getProperty("ai:n:" + name.toLowerCase() + ":" + h + "h:" + Math.floor(now / (h * H))) || 0)) }));
+  return json_({ ok: true, left: left });
 }
 function aiGrade_(body) {
   if (body.kind === "gept-speak") return speakGrade_(body);   // 英檢初級口說（AiSpeak.gs）

@@ -62,7 +62,7 @@ function playListenGroup() {
   const items = passageSpeech(X.group).map((it, k, arr) => Object.assign({ gap: k === arr.length - 1 ? 0 : 450 }, it)).filter(it => /[A-Za-z]/.test(it.text));
   w.played = (w.played || 0) + 1; save(true);
   const b = document.querySelector('[data-act="lg-play"]'); if (b) { b.disabled = true; b.innerHTML = `${I.speaker}<span>播放中…</span>`; }
-  playItems(items, () => { if (view === "quiz") rerenderKeep(); });
+  LPLAYING = true; playItems(items, () => { LPLAYING = false; w.heard = true; save(true); if (view === "quiz") rerenderKeep(); });
 }
 
 /* ---------- 口說：播放題目、錄音、重聽、看參考答案自評 ---------- */
@@ -260,3 +260,12 @@ function toeflNoBack() { return !!S && (toeflIsListen(S.idx) || (S.idx > 0 && S.
   };
 }
 document.addEventListener("click", e => { const el = e.target.closest('[data-act="adapt-go"]'); if (!el || !S) return; closeSheet(); gotoQ(+el.dataset.i, true); });
+
+/* 托福正式模擬卷聽力：和正式考試一樣，錄音播完才顯示題目和選項（2026-12-13）。
+   播放中途重新整理（錄音已經不能再播）就直接顯示，免得卡住；練習模式不受影響。 */
+function toeflLHide(i) {
+  if (!S || S.ans[i] || !toeflIsListen(i)) return false;
+  const X = getQ(i), w = S.work[X.group ? groupIdx(X.group)[0] : i] || {};
+  if (w.heard) return false;
+  return !w.played || LPLAYING;
+}

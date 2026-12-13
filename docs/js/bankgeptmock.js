@@ -72,13 +72,13 @@ L("l30","l4",4,["Hello, everyone. Our school band will play in the school hall t
 M("r01","r1","My mom asked me to ___ the dishes after dinner.",["wash","cook","eat","buy"],0,"","wash the dishes = 洗碗。"),
 M("r02","r1","It's raining. Take an ___ with you.",["umbrella","eraser","orange","example"],0,"","下雨帶雨傘。"),
 M("r03","r1","Tina is very ___. She always helps her classmates.",["kind","lazy","shy","angry"],0,"","總是幫助同學 → kind。"),
-M("r04","r1","We need to ___ quickly, or we'll miss the train.",["hurry","wait","rest","sleep"],0,"","hurry = 趕快。"),
+M("r04","r1","We need to ___, or we'll miss the train.",["hurry","wait","rest","sleep"],0,"","hurry = 趕快。（2026-12-13 拿掉 quickly，hurry quickly 語意重複）"),
 M("r05","r1","Excuse me. Is there a bank ___ here?",["near","far","between","under"],0,"","near here = 這附近。"),
 M("r06","r1","I ___ my homework already. Can I watch TV now?",["have finished","finish","will finish","am finishing"],0,"","already → 現在完成式。"),
 M("r07","r1","The store opens ___ 9 a.m. every day.",["at","on","in","for"],0,"","時刻用 at。"),
 M("r08","r1","This bag is ___ than that one. I'll buy this one.",["cheaper","cheap","cheapest","the cheaper"],0,"","than → 比較級。"),
 M("r09","r1","Ben: Do you mind if I open the window?\nAmy: ___",["No, go ahead.","Yes, please open it.","Sure, I mind.","Thank you very much."],0,"","Do you mind ...? 表示不介意要回答 No。"),
-M("r10","r1","Mr. Lin ___ to work by car every day, but today he took the MRT.",["drives","drove","is driving","will drive"],0,"","every day → 現在簡單式。"),
+M("r10","r1","Mr. Lin usually ___ to work by car, but today he is taking the MRT.",["drives","drove","is driving","will drive"],0,"","usually（通常）表示習慣 → 現在簡單式；後半句 today he is taking 是現在，所以不用過去式 drove。"),
 /* 閱讀二・段落填空 */
 G("r11","r2","cloze","A Rainy Saturday",[
   "Last Saturday, I planned to go hiking with my friends. But when I woke up, it was raining [[1]]. We had to change our plan. We went to Andy's house [[2]]. We played board games and made pizza together. [[3]] Andy's mom said our pizza looked funny, but it tasted great. It was a rainy day, but we [[4]] a lot of fun."
@@ -104,7 +104,7 @@ G("r13","r3","notice","Sunny Day Water Park",[
   "• No food from outside.",
   "• Everyone must wear a swimsuit in the water."
 ],[["swimsuit","泳衣"]],[
-  Q("r13a","Mr. and Mrs. Wang want to go with their two kids, ages 6 and 9. How much will they save with a family ticket?",["$200.","$100.","$300.","$0."],0,"","分開買：500×2 + 300×2 = 1,600；家庭票 1,400 → 省 200。"),
+  Object.assign(Q("r13a","Mr. and Mrs. Wang want to go with their two kids, ages 6 and 9. How much will they save with a family ticket?",["$0.","$100.","$200.","$300."],2,"","分開買：500×2 + 300×2 = 1,600；家庭票 1,400 → 省 200。"), { fixedOrder: true }),   // 金額照大小排，不做選項平衡
   Q("r13b","When can people NOT go to the water park?",["In December.","In July.","On a Sunday in August.","At 10 a.m. in June."],0,"","只在 6 月 1 日到 9 月 30 日開放。"),
   Q("r13c","Which is NOT allowed at the water park?",["Bringing your own lunch.","Wearing a swimsuit.","Bringing a two-year-old child.","Swimming in the afternoon."],0,"","No food from outside → 不能帶自己的午餐。")
 ]),
@@ -112,7 +112,7 @@ G("r14","r3","article","Helping at the Animal Shelter",[
   "Every Saturday morning, fourteen-year-old Ella goes to an animal shelter near her home. The shelter takes care of dogs and cats that don't have homes.",
   "Ella feeds the animals, cleans their cages, and takes the dogs for walks. \"The work is tiring, but I love it,\" she says. Her favorite dog is Lucky, a big black dog with only three legs. Lucky was hit by a car two years ago.",
   "Last month, a family came and took Lucky home. Ella cried a little, but she was happy for him. \"Every animal should have a family,\" she says."
-],[["shelter","收容所"],["cage","籠子"],["tiring","累人的"]],[
+],[["cage","籠子"],["tiring","累人的"]],[   // shelter 不放註解：第 52 題就是問 shelter 是什麼
   Q("r14a","What is an animal shelter?",["A place for animals without homes.","A shop that sells pets.","A hospital for people.","A zoo for wild animals."],0,"","takes care of dogs and cats that don't have homes。"),
   Q("r14b","What do we know about Lucky?",["He has three legs.","He is a small white dog.","He belongs to Ella.","He was born at the shelter."],0,"","a big black dog with only three legs。"),
   Q("r14c","How did Ella feel when Lucky left?",["Both sad and happy.","Only angry.","Very bored.","Not interested."],0,"","哭了一下，但替他開心。")

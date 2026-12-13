@@ -65,6 +65,7 @@ function doPost(e) {
     if (body.events && "destination" in body) return lineWebhook_(e, body);   // LINE webhook（Bugs.gs；網址要帶 ?line=暗號，而且只認 Allen 的 userId）
     if (CLASS_CODE && String(body.classCode || "").trim() !== CLASS_CODE) return json_({ ok: false, error: "wrong class code" });
     if (body.action === "aigrade") return aiGrade_(body);
+    if (body.action === "aileft") return aiLeft_(body);   // 作文 AI 批改剩幾篇（只讀）
     if (body.action === "aigen") return aiGen_(body);   // 老師用的 AI 出題／生圖（AiGen.gs；網站前端不呼叫）
     if (body.action === "whois") return whois_(body);   // 只讀：查名字有沒有人用、拿他的名片（新裝置的歡迎畫面）
     if (body.action === "myaudio") return myAudio_(body);   // 學生重聽自己的錄音（只讀，不佔用鎖）   // AI 批改要跑幾十秒，不佔用鎖（見 Ai.gs）

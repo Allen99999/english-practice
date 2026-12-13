@@ -57,22 +57,30 @@ const isMC = q => q.type === "mc" || q.type === "dict" || q.type === "listen";
 const unitType = it => it.type === "group" ? (it.kind === "ctest" ? "cword" : it.kind === "listening" ? "lgroup" : "group") : it.type;
 const KIND_LABEL = { ctest: "Complete the Words", listening: "聽力題組", readaloud: "口說・朗讀句子與短文" };
 const wcount = s => (String(s || "").match(/[A-Za-z]+(?:['’-][A-Za-z]+)*/g) || []).length;
-/* 選項順序平衡：每份題庫的單選正解輪流落在 A/B/C/D，其餘選項以題號為種子固定打散；
-   解析裡的 (A)（B 錯）等字母會跟著換。舊紀錄（沒有 optv）仍用原始順序顯示。 */
-const OPTV = 2;
+/* 選項順序平衡：每份題庫的單選正解平均落在 A/B/C/D，其餘選項以題號為種子固定打散；
+   解析裡的 (A)（B 錯）等字母會跟著換。舊紀錄（沒有 optv）仍用原始順序顯示。
+   OPTV 3（2026-12-13）：照順序作答的整份卷子（fixed 模擬卷、學生專區 balance 卷）原本正解照 A→B→C→D 輪流，看得出規律；
+   改成每 n 題一輪、輪內順序用種子打亂（還是平均）。其他題庫的排法不變。optv 2 的舊紀錄用 q.v2 保留當時的順序。 */
+const OPTV = 3;
 function seeded(str) { let h = 2166136261; for (const c of str) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return () => { h ^= h << 13; h ^= h >>> 17; h ^= h << 5; return ((h >>> 0) % 100000) / 100000; }; }
 BANKS.forEach(b => {
-  let k = 0;
+  let k = 0, round = [];
+  const seq = !!(b.fixed || b.balance), rr = seeded(b.id + ":rounds");
+  const shuffle = (a, rnd) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const permOf = (q, n, target) => { const others = shuffle([...Array(n).keys()].filter(i => i !== q.ans), seeded(b.id + ":" + q.id)); others.splice(target, 0, q.ans); return others; };
+  const apply = (o, perm) => {
+    const newOf = {}; perm.forEach((x, ni) => newOf[x] = ni);
+    const remap = s => s && s.replace(/([(（])([A-D])(?=[)）\s])/g, (m, p, l) => p + LETTERS[newOf[LETTERS.indexOf(l)]]);
+    return { opts: perm.map(x => o.opts[x]), ans: newOf[o.ans], exp: remap(o.exp), hint: remap(o.hint) };
+  };
   b.items.forEach(it => (it.type === "group" ? it.qs : [it]).forEach(q => {
     if (!isMC(q) || q.fixedOrder) return;
-    const n = q.opts.length, rnd = seeded(b.id + ":" + q.id), target = (k++) % n;
-    const others = [...Array(n).keys()].filter(i => i !== q.ans);
-    for (let i = others.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [others[i], others[j]] = [others[j], others[i]]; }
-    const perm = others.slice(); perm.splice(target, 0, q.ans);           // perm[新位置] = 舊位置
-    const newOf = {}; perm.forEach((o, ni) => newOf[o] = ni);
-    const remap = s => s && s.replace(/([(（])([A-D])(?=[)）\s])/g, (m, p, l) => p + LETTERS[newOf[LETTERS.indexOf(l)]]);
+    const n = q.opts.length, t2 = (k++) % n;
+    let t3 = t2;
+    if (seq) { if (!round.length || round.n !== n) { round = shuffle([...Array(n).keys()], rr); round.n = n; } t3 = round.shift(); }
     q.orig = { opts: q.opts, ans: q.ans, exp: q.exp, hint: q.hint };
-    q.opts = perm.map(o => q.orig.opts[o]); q.ans = newOf[q.orig.ans]; q.exp = remap(q.exp); q.hint = remap(q.hint);
+    if (t3 !== t2) q.v2 = apply(q.orig, permOf(q, n, t2));   // optv 2 舊紀錄用
+    Object.assign(q, apply(q.orig, permOf(q, n, t3)));
   }));
 });
 const QX = {};   // "bank:qid" -> {q, bank, group}
@@ -286,6 +294,7 @@ function getQ(i, sess = S) {
     const x = QX[r]; if (!x) return null;
     const y = Object.assign({ ref: r }, x);
     if (!sess.optv && x.q.orig) y.q = Object.assign({}, x.q, x.q.orig);
+    else if (sess.optv === 2 && x.q.v2) y.q = Object.assign({}, x.q, x.q.v2);
     return y;
   }
   return { ref: r.id, q: r, bank: null, group: null, ftype: "vocab" };
@@ -353,6 +362,13 @@ function caseErr(resp, ref) {
 const caseSame = (a, b) => /[A-Z]/.test(a) === /[A-Z]/.test(b) && /^[A-Z]/.test(a) === /^[A-Z]/.test(b);
 /* 寫對了但大小寫錯：回傳說明（給回饋用） */
 function caseNote(q, resp) { const n = norm(resp), rs = transRefs(q).filter(r => norm(r) === n); return rs.length && !rs.some(r => !caseErr(resp, r)) ? caseErr(resp, rs[0]) : ""; }
+/* 英檢單句寫作：字和大小寫都對、只有句尾標點少了或用錯 → 官方「有小錯誤但不影響理解」＝1 分，不送 AI（2026-12-13 Allen 定案） */
+function sentPunct(X, resp) {
+  if (!X || !X.q || X.q.type !== "rewrite" || !X.bank || !/^gept/.test(X.bank.id) || typeof resp !== "string") return false;
+  const n = norm(resp), end = s => (String(s).trim().replace(/["'”’)\s]+$/, "").slice(-1).match(/[.?!]/) || [""])[0];
+  const rs = transRefs(X.q).filter(r => norm(r) === n && !caseErr(resp, r));
+  return rs.length > 0 && !rs.some(r => !end(r) || end(r) === end(resp));
+}
 function grade(q, resp) {
   switch (q.type) {
     case "mc": case "dict": case "listen": return resp === q.ans;
@@ -490,7 +506,7 @@ function comboFX(c, el) {
 }
 
 /* ================= 共用 UI ================= */
-function toast(msg) { document.querySelectorAll(".toast").forEach(t => t.remove()); const t = document.createElement("div"); t.className = "toast glass"; t.textContent = msg; document.body.appendChild(t); setTimeout(() => t.remove(), 2500); }
+function toast(msg) { document.querySelectorAll(".toast").forEach(t => t.remove()); const t = document.createElement("div"); t.className = "toast glass" + (view === "quiz" ? " in-quiz" : ""); t.textContent = msg; document.body.appendChild(t); setTimeout(() => t.remove(), 2500); }
 function sheet(html) { closeSheet(); const s = document.createElement("div"); s.className = "scrim"; s.id = "scrim"; s.innerHTML = `<div class="sheet glass" role="dialog" aria-modal="true">${html}</div>`; document.body.appendChild(s); s.addEventListener("click", e => { if (e.target === s) closeSheet(); }); }
 function closeSheet() { const s = $("#scrim"); if (s) s.remove(); }
 function closePop() { const p = $("#wpop"); if (p) p.remove(); }
@@ -726,7 +742,7 @@ function qbarHTML() {
 }
 function quizHTML() {
   const i = S.idx, X = getQ(i); const q = X.q; const a = S.blind && q.type !== "essay" ? null : S.ans[i];   // 作文的 AI 批改回饋在正式考模式也照常顯示
-  const answered = Object.keys(S.ans).length;
+  const answered = Object.keys(S.ans).length + (S.blind && !S.ans[i] && draftResp(i) !== undefined ? 1 : 0);   // 這題寫好還沒自動存的也算（和存檔清單一致）
   const typeLabel = X.ftype === "vocab" ? "單字練習" : q.label ? q.label : q.ctx ? "Build a Sentence" : X.group && KIND_LABEL[X.group.kind] ? KIND_LABEL[X.group.kind] : TYPE_LABEL[X.ftype] + (q.type === "order" ? "・排序" : "");
   let h = `<section class="view ${wordMode ? "wordmode" : ""}" style="gap:16px">
   <div class="qtop glass pill"><button class="icon-btn" data-act="exit" aria-label="離開">${I.x}</button>
@@ -736,12 +752,13 @@ function quizHTML() {
     ${S.limit ? `<div class="tbar-track" title="剩餘時間"><i id="tbar" class="${S.limit - S.elapsed <= 0 ? "over" : S.limit - S.elapsed < 300 ? "low" : ""}" style="width:${Math.max(0, (S.limit - S.elapsed) / S.limit * 100)}%"></i></div>` : ""}</div>
     <div class="combo-mini ${S.combo ? "" : "zero"}" id="combomini">×${S.combo}</div></div>`;
   const passage = X.group ? passageHTML(X, i) : "";
-  h += `<div class="qlayout ${passage ? "has-passage" : ""}">${passage}<div class="glass card qcard" id="qcard" data-i="${i}">
+  h += `<div class="qlayout ${passage ? "has-passage" : ""}">${passage}<div class="glass card qcard${typeof toeflLHide === "function" && toeflLHide(i) ? " lhide" : ""}" id="qcard" data-i="${i}">
     <div class="qhead"><span class="qnum">Q${ctSpan(i)[0] === ctSpan(i)[1] ? i + 1 : `${ctSpan(i)[0] + 1}–${ctSpan(i)[1] + 1}`}</span>${["trans", "essay", "listen", "cword", "speak"].includes(q.type) || (X.group && X.group.kind === "listening") || (X.bank && /^toefl/.test(X.bank.id)) || q.zhPrompt || S.blind ? "" : `<button class="speak" data-act="read-q" aria-label="念題目" title="念題目">${I.speaker}</button>`}<span class="tag">${typeLabel}</span>${X.group ? "" : X.bank ? `<span class="tag">${esc(tagName(X.bank, q.tag))}</span>` : ""}${srcTagHTML(X)}</div>
     ${S.blind && S.ans[i] ? questionBody(X, i, a, false).replace(/class="btn primary" data-act="submit"([^>]*)>確認</g, 'class="btn" data-act="submit"$1>重新確認<') : questionBody(X, i, a, false)}
+    ${typeof toeflLHide === "function" && toeflLHide(i) ? `<div class="lhide-note muted">${I.speaker}<span>聽完錄音後才會顯示題目和選項（和正式考試一樣）</span></div>` : ""}
     ${showHint && !a ? `<div class="hintbox">${I.bulb}<div>${esc(q.hint || "這題沒有提示")}</div></div>` : ""}
     ${a ? feedbackHTML(X, a) : S.blind && S.ans[i] && !isMC(q) && !["speak", "essay", "cword"].includes(q.type) ? blindSavedHTML(q, S.ans[i]) : ""}
-    ${i === 0 && !a && !S.tipSeen && !S.blind && q.type !== "speak" ? `<div class="muted" style="font-size:13.5px">小技巧：題目裡不會的字直接點一下就會加入生字表；選項裡的字請先打開下方「生字」。選項右邊的圓圈斜線按鈕可以先劃掉不要的答案。</div>` : ""}
+    ${i === 0 && !a && !S.tipSeen && !S.blind && q.type !== "speak" ? `<div class="muted" style="font-size:13.5px">小技巧：題目裡不會的字直接點一下就會加入生字表；${isMC(q) ? "選項裡的字請先打開下方「生字」。選項右邊的圓圈斜線按鈕可以先劃掉不要的答案。" : ""}</div>` : ""}
   </div></div></section>`;
   return h;
 }
@@ -897,7 +914,7 @@ function questionBody(X, i, a, review) {
       let cls = "opt"; if (locked) { cls += " locked"; if (k === q.ans) cls += " right"; else if (a.resp === k) cls += " wrong"; } else if (struck.includes(k)) cls += " struck";
       if (!review && !locked && S.blind && S.ans[i] && S.ans[i].resp === k) cls += " picked";
       const hideTxt = q.type === "listen" && (q.part === 1 || q.part === 4 || q.picOpts) && !locked;
-      return `<div class="${cls}" data-k="${k}"><button class="opt-main" data-act="opt" data-k="${k}" ${locked ? 'aria-disabled="true"' : ""}><span class="letter">${LETTERS[k]}</span><span class="txt" data-ctx>${hideTxt ? `<span class="muted">${q.part === 1 ? "（聽選項 " + LETTERS[k] + "）" : "圖 " + LETTERS[k]}</span>` : q.zhOpts ? esc(o) : wrapWords(o, m)}</span></button>${locked ? "" : `<button class="strike" data-act="strike" data-k="${k}" aria-label="劃掉 ${LETTERS[k]}" title="劃掉">${I.strike}</button>`}</div>`;
+      return `<div class="${cls}" data-k="${k}"><button class="opt-main" data-act="opt" data-k="${k}" ${locked ? 'aria-disabled="true"' : ""}><span class="letter">${LETTERS[k]}</span><span class="txt" data-ctx>${hideTxt ? `<span class="muted">${q.part === 1 ? "（聽選項 " + LETTERS[k] + "）" : "圖 " + LETTERS[k]}</span>` : q.type === "listen" && q.part === 4 && /[\u4e00-\u9fff]/.test(o) ? `圖 ${LETTERS[k]}<span class="muted">（${esc(o)}）</span>` : q.zhOpts ? esc(o) : wrapWords(o, m)}</span></button>${locked ? "" : `<button class="strike" data-act="strike" data-k="${k}" aria-label="劃掉 ${LETTERS[k]}" title="劃掉">${I.strike}</button>`}</div>`;
     }).join("")}</div>`;
   }
   else if (q.type === "order") {
@@ -1014,8 +1031,8 @@ function feedbackHTML(X, a) {
   if (q.type === "speak" || q.type === "essay") { const p = ptsOf(q, X.bank, a), m = maxPts(q, X.bank);
     return `<div class="feedback ${a.correct ? "ok" : "no"}"><span class="fb-ic">${a.correct ? I.check : I.x}</span><div style="min-width:0"><b>自評 ${p} / ${m} 分</b><p>${esc(levelDesc(q, X.bank, p))}</p><p>${esc(q.exp || "")}</p></div></div>`; }
   const cn = (q.type === "trans" || q.type === "rewrite") && !a.correct ? caseNote(q, a.resp) : "";
-  const extra = cn ? `<div class="diff"><div><b>大小寫有錯：</b>${esc(cn)}</div></div>` : (q.type === "trans" || q.type === "rewrite") && !a.correct ? diffHTML(q, a.resp) : "";
-  const canClaim = (q.type === "trans" || q.type === "rewrite") && !a.correct && !a.claim && !a.self;
+  const extra = a.punct && !a.correct && !a.tmark ? `<div class="diff"><div><b>句尾標點少了或用錯，扣 1 分（得 1 / 2 分）。</b>其他都對；官方評分「有小錯誤但不影響理解」給 1 分。</div></div>` : cn ? `<div class="diff"><div><b>大小寫有錯：</b>${esc(cn)}</div></div>` : (q.type === "trans" || q.type === "rewrite") && !a.correct ? diffHTML(q, a.resp) : "";
+  const canClaim = (q.type === "trans" || q.type === "rewrite") && !a.correct && !a.claim && !a.self && !a.punct;
   const self = canClaim ? `<div class="muted" style="font-size:13.5px;margin-top:10px">標準答案只列出常見寫法。如果你覺得自己的寫法也對：</div><button class="btn" data-act="claim" style="margin-top:6px">我覺得我寫的也對</button>`
     : a.claim ? `<div class="muted" style="font-size:13.5px;margin-top:8px">已反應給老師，這題先給你分數；老師批改後可能會調整。</div>` : "";
   return `<div class="feedback ${a.correct ? "ok" : "no"}"><span class="fb-ic">${a.correct ? I.check : I.x}</span><div style="min-width:0">
@@ -1029,20 +1046,20 @@ function work(i) { return S.work[i] || (S.work[i] = {}); }
 function commit(resp, el) {
   const i = S.idx, X = getQ(i), q = X.q;
   if (S.ans[i] && !S.blind) return;
-  const correct = grade(q, resp);
-  if (S.blind) { S.ans[i] = { resp, correct, hint: false, t: Math.round(S.elapsed), sys: correct }; S.ans[i].max = maxPts(q, X.bank); S.ans[i].pts = ptsOf(q, X.bank, S.ans[i]); S.tipSeen = true; save(); rerenderKeep();
-    if (!correct && typeof isGeptSent === "function" && isGeptSent(X, S)) sentAiRun(S, i);   // 英檢單句寫作：背景請 AI 再判，畫面不顯示
+  const punct = sentPunct(X, resp), correct = !punct && grade(q, resp);
+  if (S.blind) { S.ans[i] = { resp, correct, hint: false, t: Math.round(S.elapsed), sys: correct, punct }; S.ans[i].max = maxPts(q, X.bank); S.ans[i].pts = ptsOf(q, X.bank, S.ans[i]); S.tipSeen = true; save(); rerenderKeep();
+    if (!correct && !punct && typeof isGeptSent === "function" && isGeptSent(X, S)) sentAiRun(S, i);   // 英檢單句寫作：背景請 AI 再判，畫面不顯示
     // 選擇題選完自動跳下一題（最後一題留著讓學生自己按交卷；補字母整段一頁的不跳）
     if (isMC(q) && ctSpan(i)[1] + 1 < S.qs.length) setTimeout(() => { if (S && view === "quiz" && S.idx === i) gotoQ(i + 1); }, 420);
     return; }
-  S.ans[i] = { resp, correct, hint: !!(S.work[i] && S.work[i].hint), t: Math.round(S.elapsed) };
+  S.ans[i] = { resp, correct, hint: !!(S.work[i] && S.work[i].hint), t: Math.round(S.elapsed), punct };
   S.ans[i].max = maxPts(q, X.bank); S.ans[i].pts = ptsOf(q, X.bank, S.ans[i]); S.ans[i].sys = correct;
   if (q.type === "match") S.ans[i].perm = work(i).perm;
   if (correct) { S.combo++; S.maxCombo = Math.max(S.maxCombo, S.combo); } else S.combo = 0;
   S.tipSeen = true; showHint = false;
   save();
   const sy = scrollY; render(); scrollTo(0, sy);
-  if (!correct && typeof isGeptSent === "function" && isGeptSent(X, S)) sentAiRun(S, i);   // 英檢單句寫作：系統判錯時請 AI 依官方 0／1／2 分再判
+  if (!correct && !punct && typeof isGeptSent === "function" && isGeptSent(X, S)) sentAiRun(S, i);   // 英檢單句寫作：系統判錯時請 AI 依官方 0／1／2 分再判
   const card = $("#qcard");
   if (correct) {
     sfxGood(S.combo);
@@ -1084,8 +1101,8 @@ function rerenderKeep() {
 }
 /* 「做完才公布答案」的卷子（S.blind）：離開一題時自動存檔，不用每題按確認。
    2026-11-26 Allen：反正最後才公布分數，填空寫完直接按下一題就好。作文不在此列（要按「送出批改」才會送 AI）。 */
-function autoSave(i) {
-  if (!S || !S.blind) return;
+/* 這一題寫好、還沒存進 ans 的答案（正式考模式離開一題時自動存） */
+function draftResp(i) {
   const X = getQ(i); if (!X) return;
   const q = X.q, w = S.work[i] || {};
   let resp;
@@ -1094,11 +1111,18 @@ function autoSave(i) {
   else if (q.type === "error") { const f = String(w.fix || "").trim(); if (w.tok !== undefined && w.tok !== null && f) resp = { tok: w.tok, fix: f }; }
   else if (q.type === "scramble") { if ((w.seq || []).length === q.tiles.length && !w.seq.includes(null)) resp = w.seq; }
   else if (q.type === "match") { const arr = q.left.map((_, k) => (w.pairs || {})[k]); if (arr.every(v => v !== undefined && v !== null)) resp = arr; }
+  return resp;
+}
+function autoSave(i) {
+  if (!S || !S.blind) return;
+  const X = getQ(i); if (!X) return;
+  const q = X.q, w = S.work[i] || {}, resp = draftResp(i);
   if (resp === undefined) return;
   const cur = S.ans[i]; if (cur && JSON.stringify(cur.resp) === JSON.stringify(resp)) return;   // 沒改就不用重存
-  const a = { resp, correct: grade(q, resp), hint: !!w.hint, t: Math.round(S.elapsed), auto: true, max: maxPts(q, X.bank) };
+  const punct = sentPunct(X, resp);
+  const a = { resp, correct: !punct && grade(q, resp), hint: !!w.hint, t: Math.round(S.elapsed), auto: true, max: maxPts(q, X.bank), punct };
   a.sys = a.correct; a.pts = ptsOf(q, X.bank, a); S.ans[i] = a; save();
-  if (!a.correct && typeof isGeptSent === "function" && isGeptSent(X, S)) sentAiRun(S, i);
+  if (!a.correct && !punct && typeof isGeptSent === "function" && isGeptSent(X, S)) sentAiRun(S, i);
 }
 function gotoQ(n) {
   autoSave(S.idx);
@@ -1203,6 +1227,15 @@ function finish() {
 
 /* ================= 單字 ================= */
 function sentenceOf(el, word) {
+  const r = sentenceOf0(el, word);
+  // 點的是選項裡的字（例如只有 "kept"）：改用題目的句子，空格填入這個字（2026-12-13）
+  if (r.split(/\s+/).length < 4) {
+    const stem = el.closest("#qcard") && document.querySelector("#qcard .stem");
+    if (stem) { const t = stem.textContent.replace(/\s+/g, " ").trim(); if (/_{2,}/.test(t)) return t.replace(/_{2,}/, word).slice(0, 180); }
+  }
+  return r;
+}
+function sentenceOf0(el, word) {
   const box0 = el.closest("[data-ctx]"); if (!box0) return "";
   const box = box0.cloneNode(true);
   box.querySelectorAll(".spk").forEach(x => x.remove());
@@ -1605,7 +1638,7 @@ document.addEventListener("click", e => {
     case "discard": sheet(`<h3>刪除這份存檔？</h3><p class="muted" style="margin:0 0 16px">還沒交卷的答案和生字都不會保存。</p><div class="row" style="justify-content:flex-end"><button class="btn" data-act="close-sheet">取消</button><button class="btn danger" data-act="discard-now" data-id="${d.id}">刪除</button></div>`); break;
     case "discard-now": store.sessions = store.sessions.filter(x => x.id !== d.id); save(true); closeSheet(); render(); break;
     case "pick-who": store.who = d.n; store.histWho = ""; save(); rerenderKeep(); if (typeof openCardEditor === "function" && !cardOf(d.n)) openCardEditor(d.n, true); break;
-    case "save-now": S.saved = Date.now(); save(true); toast("已存檔，下次在首頁「繼續作答」接著做"); break;
+    case "save-now": autoSave(S.idx); S.saved = Date.now(); save(true); toast("已存檔，下次在首頁「繼續作答」接著做"); break;
     case "hist-who": store.histWho = d.n; save(); rerenderKeep(); break;
     case "vocab-who": store.vocabWho = d.n; save(); rerenderKeep(); break;
     case "close-sheet": closeSheet(); break;
@@ -1628,7 +1661,7 @@ document.addEventListener("click", e => {
     case "exit": sheet(`<h3>要離開嗎？</h3><p class="muted" style="margin:0 0 16px">選「暫存離開」之後可以從首頁繼續。</p><div class="row" style="justify-content:flex-end"><button class="btn" data-act="close-sheet">繼續作答</button><button class="btn" data-act="save-exit">暫存離開</button><button class="btn danger" data-act="quit-nosave">不存檔離開</button><button class="btn primary" data-act="finish">交卷</button></div><div class="row" style="justify-content:flex-start;margin-top:10px"><button class="btn ghost sm" data-act="bug-here">${typeof BUG_ICON === "string" ? BUG_ICON : ""}本題有誤？回報問題</button></div>`); break;
     case "quit-nosave": sheet(`<h3>不存檔離開？</h3><p class="muted" style="margin:0 0 16px">這份的答案和生字都不會保存，也不會留在「繼續作答」。</p><div class="row" style="justify-content:flex-end"><button class="btn" data-act="close-sheet">取消</button><button class="btn danger" data-act="quit-now">確定離開</button></div>`); break;
     case "quit-now": closeSheet(); store.sessions = store.sessions.filter(x => x.id !== S.id); S = null; save(true); go("home"); toast("已離開，沒有存檔"); break;
-    case "save-exit": S.saved = Date.now(); save(true); S = null; go("home"); toast("已存檔"); break;
+    case "save-exit": autoSave(S.idx); S.saved = Date.now(); save(true); S = null; go("home"); toast("已存檔"); break;
     case "finish": closeSheet(); askFinish(); break;
     case "finish-now": closeSheet(); finish(); break;
     case "goto-draft": closeSheet(); gotoQ(+d.i); break;
@@ -1726,7 +1759,7 @@ document.addEventListener("keydown", e => {
   if (e.key === "ArrowRight") gotoQ(S.idx + 1);
   if (e.key === "ArrowLeft") gotoQ(S.idx - 1);
   const q = getQ(S.idx).q;
-  if (isMC(q) && (!S.ans[S.idx] || S.blind)) { const k = "abcd".indexOf(e.key.toLowerCase()); if (k >= 0 && k < q.opts.length) commit(k); }
+  if (isMC(q) && (!S.ans[S.idx] || S.blind) && !(typeof toeflLHide === "function" && toeflLHide(S.idx))) { const k = "abcd".indexOf(e.key.toLowerCase()); if (k >= 0 && k < q.opts.length) commit(k); }
 });
 // 每次進題目前準備亂序
 const _render = render;

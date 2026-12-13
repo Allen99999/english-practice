@@ -112,7 +112,7 @@ job|n.|工作
 junior|adj.|初級的（junior high 國中）
 kaohsiung|n.|高雄
 keep|v.|持續；保持
-kept|v.|持續（keep 的過去式）
+kept|v.|保持；保留（keep 的過去式、過去分詞）
 know|v.|知道
 known|v.|知道（know 的過去分詞）
 lai|n.|賴（姓氏）

@@ -271,7 +271,8 @@ function dashboardHTML(who, atts, opt = {}) {
   const next = SCENES.find(s => s.need > st.best);
   return `<section class="dash" aria-label="${esc(who)} 的個人 Dashboard">
   <div class="dash-hero">
-    <div class="pc-holder tilt">${playerCardHTML(who, opt.cfg || cardOf(who), { stats: st })}</div>
+    ${opt.cfg || cardOf(who) ? `<div class="pc-holder tilt">${playerCardHTML(who, opt.cfg || cardOf(who), { stats: st })}</div>`
+      : `<button class="glass card empty pc-none" data-act="card-edit" data-who="${esc(who)}"><b>還沒有角色名片</b>${esc(who)} 還沒選角色。點這裡選一位角色，做出專屬名片。</button>`}
     <div class="dash-lv">
       <div class="dash-ring" style="--p:${Math.round(lv.cur / lv.need * 100)}"><b>Lv ${lv.L}</b><span>${lv.cur} / ${lv.need} XP</span></div>
       <div><div style="font-size:18px;font-weight:750">${esc(title[1])}</div><div class="muted" style="font-size:13px">${esc(title[2])}・距離下一級還差 ${lv.need - lv.cur} XP</div>

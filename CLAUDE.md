@@ -135,7 +135,7 @@ gh api -X POST "repos/<帳號>/english-practice/pages" -f "source[branch]=main" 
   - **寫作 AI 批改**（評分指令＝本機 `全民英檢初級寫作 評分與回饋系統.md`，官方級分描述與 band／封頂規則不可改）：
     段落寫作（ES 題，`gept: true`）交出後送 Gemini 3.1 Pro，回饋只有學生版：級分＋官方描述、字數、用時、五面向診斷（任務／組織／文法／用字／格式）、一句話診斷、離下一級還差什麼、
     觸發的封頂、題目要求逐張圖檢核、原文標註＋錯誤（錯誤代碼用白話名稱 GEPT_CODE）、換字 3 個、5 級分示範（收起）、參考範文、下一篇只練一件事、英檢錯誤日誌與級分趨勢。
-    單句寫作（改寫、合併）系統判錯時自動送 Gemini 3.5 Flash 依 0／1／2 分再判（`sentAiRun`），額度另計：每人每小時 10 句、每 5 小時 30 句（Test、Allen 不限），全站 12 小時 1500 句；重組題不送 AI（官方：增減字就 0 分）。
+    單句寫作（改寫、合併）系統判錯時自動送 Gemini 3.5 Flash 依 0／1／2 分再判（`sentAiRun`）；**字和大小寫都對、只有句尾標點少了或用錯 → 直接 1 分、不送 AI**（app.js 的 `sentPunct`，答案記 `punct: true`；官方「有小錯誤但不影響理解」＝1 分，2026-12-13 Allen 定案），額度另計：每人每小時 10 句、每 5 小時 30 句（Test、Allen 不限），全站 12 小時 1500 句；重組題不送 AI（官方：增減字就 0 分）。
     段落寫作 8 題練習已全部改成三格看圖題（官方題型）。
 - **英檢中級（2026-11-01 加入）**：規格與來源＝本機 `全民英檢中級 題型規格與出題計畫.md`（已 gitignore；官方 gept.org.tw 中級測驗介紹＋LTTC 成績統計報告＋中級學習指引）。題目全部原創，官方題只拿來對齊題型與難度。
   - 題庫 `gept-i`（grade 10.5，首頁在英檢初級下面）：`bankgepti.js` 閱讀＋題庫設定、`bankgepti2.js` 聽力、`bankgepti3.js` 寫作、`bankgepti4.js` 口說；共 422 題。
@@ -216,6 +216,7 @@ gh api -X POST "repos/<帳號>/english-practice/pages" -f "source[branch]=main" 
     題數照 ETS 官方：Reading 50（router 32＝補字母 2 段＋生活閱讀 2 題＋學術文章 2 篇；lower／upper 各 18＝補字母 1 段＋生活閱讀 3 題＋學術文章 1 篇）、
     Listening 47（router 30、lower／upper 各 17）、Writing 12、Speaking 11，完整一回 120 題。畫面上的總題數一開始就包含第二階段。
     模擬卷執行時依 tag 順序排題（`byTagOrder`），所以新增題目一律加在檔案最後；不再使用的題目用 `RE()`（stage retired）留著，不要刪，舊紀錄和選項平衡才不會亂。
+  - 正式模擬卷聽力照正式考試：錄音播完才顯示題目和選項（toefl.js 的 `toeflLHide`、播完記 `w.heard`），不能回上一題；練習模式不受影響。
   - 補字母一段 10 格照官方各算 1 題，但畫面上整段是一頁（`ctSpan`）：題號顯示 Q1–10，「下一題」直接跳過整段。
   - 隨機組卷有指定題數時用 `balancedPick`：題數平均分給選到的部分（聽說讀寫），每部分裡輪流抽各題型，題組放不下就換下一個（整份最多多 2～3 題）。
   - 正式模擬卷「考哪一部分」可以按「複選」同時考好幾個部分（`sel.gMulti`／`sel.gParts`）。
@@ -236,7 +237,8 @@ gh api -X POST "repos/<帳號>/english-practice/pages" -f "source[branch]=main" 
   - 部署：`clasp deploy -i <deploymentId>` 一定要帶對 ID（用 `clasp deployments` 查標 @數字 的那一個）；ID 空白時只會建新版本，網站不會更新。
   - 後端用部署者（Allen）帳號的授權（`ScriptApp.getOAuthToken`＋`cloud-platform` scope）呼叫 Vertex AI，費用記在 `Secrets.gs` 的 `VERTEX_PROJECT`（Google Cloud 試用額度）。
     模型 `gemini-3.1-pro-preview`，被限流就改用 `gemini-2.5-pro`；一篇約 30～90 秒。服務帳戶金鑰被 Google 預設安全政策擋住，所以不用金鑰。
-  - 防濫用：學生要名字＋個人代碼（老師可用老師代碼），每個名字每小時 3 篇、每 5 小時 10 篇（Test、Allen 和老師代碼不受每人限制），全站每 12 小時 300 篇；計數存在 Script Properties（固定時段）。aigrade 不進 doPost 的鎖（只在計數時短暫上鎖）。
+  - 送出作文前顯示「這段時間還能用幾篇」（後端 `aileft` 只讀不計數，aigrade.js 的 `aiLeftText`）。
+  - 防濫用：學生要名字＋個人代碼（老師可用老師代碼），每個名字每小時 5 篇（2026-12-13 從 3 篇調高）、每 5 小時 10 篇（Test、Allen 和老師代碼不受每人限制），全站每 12 小時 300 篇；計數存在 Script Properties（固定時段）。aigrade 不進 doPost 的鎖（只在計數時短暫上鎖）。
   - 畫面：估分卡（四面向＋封頂規則）、一句診斷、任務檢核、原文標註＋錯誤清單、語域檢查、替換字、錯誤日誌與分數趨勢、5 分鐘限時重寫、C1／C2 範文。
     隨機組卷只計時；正式模擬卷（`S.mock`）每題限時 7 分鐘、時間到自動送出。AI 分數就是這題的分數，老師在待批改改分會覆蓋。
   - Email 題 `EM(..., 收件人, 主旨, C1範文, C2範文, 解析)`。隨機組卷的題數可以選「1 題」（適合專練寫作、口說）。
@@ -367,7 +369,7 @@ gh api -X POST "repos/<帳號>/english-practice/pages" -f "source[branch]=main" 
 - **限時**：所有限時的卷子（學生專區、模擬卷）**時間到都不會自動交卷**，只把計時器改成「超時 X:XX」（紅色）並跳一次提示，學生可以寫完再自己交卷（app.js 的 `timeText`／`startTick`）。
   唯一例外是托福／英檢**正式模擬卷的寫作題**（aigrade.js），那是照正式考試規則，時間到會自動送出。
 - **改完之後**：`node tools/build_tts_jobs.mjs && .venv/bin/python tools/gen_audio.py`，再 `git add -A && git commit && git push`
-- 單選題的選項順序會在載入時自動平衡，新增題目請加在每份題庫的最後面，已存在的題目不要改 id 或移動位置（舊紀錄靠 id 對應）。
+- 單選題的選項順序會在載入時自動平衡（照順序作答的整卷＝`fixed` 模擬卷、學生專區 `balance` 卷，正解每 n 題一輪、輪內打亂，不再 A→B→C→D 輪流；`OPTV` 3，optv 2 的舊紀錄用 `q.v2` 顯示當時順序），新增題目請加在每份題庫的最後面，已存在的題目不要改 id 或移動位置（舊紀錄靠 id 對應）。
 - **不要用瀏覽器即時語音念題目**（Allen 覺得聲音很怪）：tts.js 有 MP3 的句子只播 MP3（失敗重試一次就跳過），MP3 清單還沒載入時先等；只有沒有 MP3 的字（托福 dict7／dict8 單字）才用瀏覽器語音。新增題目後一定要跑 `build_tts_jobs.mjs`＋`gen_audio.py`，而且要等語音產生完再測試。
 - 語音檔名由 `tts-text.js` 的 `ttsName(voice, text)` 決定，瀏覽器和 `build_tts_jobs.mjs` 共用同一份程式，改這支要兩邊一起測。
 - repo 是公開的：不要把 Secrets.gs、代碼或學生資料提交進去。
