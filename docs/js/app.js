@@ -894,9 +894,7 @@ function passageHTML(X, i) {
   <h3 class="ptitle" data-ctx>${wrapWords(g.title, m)}</h3>
   ${S.blind || (X.bank && /^toefl/.test(X.bank.id)) ? "" : `<div class="read-bar"><button class="btn sm" data-act="read-all">${reading ? `${I.stop}<span>停止</span>` : `${I.speaker}<span>朗讀全文</span>`}</button>
   <div class="seg sm">${[0.7, 0.9, 1.1].map(r => `<button data-act="rate" data-v="${r}" aria-pressed="${(store.settings.rate || 0.9) === r}">${r === 0.7 ? "慢" : r === 0.9 ? "中" : "快"}</button>`).join("")}</div></div>`}
-  ${g.img && g.imgMode === "page" ? (innerWidth < 600
-    ? `<details class="ofig"><summary>原卷圖（點開看，圖可以再放大）</summary>${figHTML(g.img, "題組原卷圖", 0, "full page")}</details><div class="ptext ${g.kind}">${body}</div></div>`   // F20：手機上原卷圖的字太小，先顯示文字版
-    : `${figHTML(g.img, "題組原卷圖", 0, "full page")}<details class="ofig txtv"><summary>文字版（點單字查字典）</summary><div class="ptext ${g.kind}">${body}</div></details></div>`) : ""}
+  ${g.img && g.imgMode === "page" ? `${figHTML(g.img, "題組原卷圖", 0, "full page")}<details class="ofig txtv"><summary>文字版（點單字查字典）</summary><div class="ptext ${g.kind}">${body}</div></details></div>` : ""}
   ${g.img && g.imgMode === "page" ? "" : `${g.img ? (g.imgMode === "fold" ? `<details class="ofig" open><summary>原卷版面（含圖表，點圖可放大）</summary>${figHTML(g.img, "題組圖片", 0, "full")}</details>` : figHTML(g.img, "題組圖片", 0, g.prov && g.prov.kind === "official" ? "full" : "")) : ""}
   <div class="ptext ${g.kind}">${body}</div>
   ${g.gloss && !(view === "quiz" && S && (S.mock || S.blind)) ? `<div class="gloss">${g.gloss.map(([e, z]) => `<span><b>${esc(e)}</b> ${esc(z)}</span>`).join("")}</div>` : ""}</div>`}`;
