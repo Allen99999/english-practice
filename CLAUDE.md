@@ -152,6 +152,8 @@ gh api -X POST "repos/<帳號>/english-practice/pages" -f "source[branch]=main" 
   - 題庫 `gept-i`（grade 10.5，首頁在英檢初級下面）：`bankgepti.js` 閱讀＋題庫設定、`bankgepti2.js` 聽力、`bankgepti3.js` 寫作、`bankgepti4.js` 口說；共 422 題。
     閱讀 r1 詞彙 70、r2 段落填空 10 篇×5（每篇至少一題選整句）、r3 閱讀理解 22 組×3（含多文本）；聽力 l1 看圖辨義 20、l2 問答 30、l3 簡短對話 30、l4 簡短談話 30；寫作 w1 中譯英 20、w2 英文作文 12；口說 s1 朗讀短文 12 組（每組 2 篇＝2 題）、s2 回答問題 15 秒 30、s3 回答問題 30 秒 30、s4 看圖敘述 10。
   - 官方規格：聽力 35（5／10／10／10，約 30 分鐘，**四選一**、只播一遍）、閱讀 35（10／10／15，45 分鐘）；通過＝兩科總和 160 且單科 ≥ 72（`geptLRCore(att, true)`，完整卷 35＋35）。
+  - **隨機題庫閱讀調難度（2026-12-14，網站檢查清單 I1、I2）**：閱讀理解 r3 22 組改成 200～350 字（多為公告＋電子郵件等多文本），每組有推論題和主旨／目的／態度題、答案改寫不照抄；段落填空 r2 每篇選句題的三個干擾句改成和主題相關、文法對但放進去前後文不通。題目 id、位置不變，Gemini 3.1 Pro 改寫（產線 `題庫產線/gept-i/`：`extract.mjs`→`rewrite.mjs`→`check.mjs`→`merge.mjs`），新字 42 個補進 dict9.js。
+    退回：`git checkout gept-i-read-before-20261214 -- docs/js/bankgepti.js docs/js/dict9.js docs/audio`，再把 `?v=` 加一。
     寫作 40 分鐘：中譯英 40%＋英文作文 60%（約 120 字），各 0～5 級分×20 換百分制，80 分通過；口說約 15 分鐘：朗讀短文 2 篇（看 1 分鐘、2 分鐘唸完）、回答問題 10（播兩次，1～5 題答 15 秒、6～10 題答 30 秒）、看圖敘述 1（看 30 秒、答 1 分半），整體 0～5 級分×20，80 分通過。
     官方級分描述在 scoring.js 的 `RUBRICS.it`（中譯英）、`ic`（作文）、`is`（口說），不可改；結果頁換算是 `geptIWritingHTML`（朗讀 2 篇共用一個評分）。
   - 出題工具：聽力 `LI(id, tag, part, script, opts, ans, hint, exp, x)`（bankgepti2.js；part 1 選項用念的、答案順序固定要自己分散 A～D；`x.pic` 圖代號，同一張圖 1～3 題共用 `img/listen/<題庫>-<代號>.png`，`x.draw` 畫圖描述；`x.box` 整合評量聽讀的表格，需要文字的圖表都用 box，不畫進圖裡；part 4＝簡短談話）。

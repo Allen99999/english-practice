@@ -404,4 +404,46 @@ checkout|n.|結帳櫃台
 polka|n.|圓點（polka dots 圓點花紋）
 tug|n.|用力拉（tug-of-war 拔河）
 pedal|v.|踩踏板、騎（腳踏車）
+assist|v.|協助、幫助
+auto|adj.|自動的（auto-renew 自動續約）
+compliment|n./v.|讚美、恭維
+creature|n.|生物、動物
+dump|v./n.|傾倒、丟棄；垃圾場
+fortunately|adv.|幸運地、幸好
+friendlier|adj.|比較友善的（friendly 的比較級）
+furthermore|adv.|此外、而且
+garment|n.|衣服、服裝
+honesty|n.|誠實
+husband|n.|丈夫
+immigrant|n.|移民（移入的人）
+inactivity|n.|不活動、缺乏運動
+instruct|v.|指示、教導
+intake|n.|攝取量
+juicy|adj.|多汁的
+maximum|n./adj.|最大量；最大的、最多的
+meanwhile|adv.|同時、在此期間
+mid|adj.|中間的（mid-June 六月中）
+mislead|v.|誤導
+motorcycle|n.|機車、摩托車
+nighttime|n.|夜間
+oppose|v.|反對
+playful|adj.|愛玩的、開玩笑的
+promotion|n.|促銷活動；升遷
+quickest|adj.|最快的（quick 的最高級）
+satisfy|v.|使滿意；滿足（條件）
+scent|n.|氣味、香味
+scoop|n./v.|一勺；用勺子舀
+self|n.|自己、自我
+sometime|adv.|某個時候
+spacious|adj.|寬敞的
+splash|v./n.|潑水、濺起；水花
+sweetness|n.|甜度、甜味
+undergo|v.|經歷、接受（修理、手術等）
+uninterested|adj.|不感興趣的
+unworn|adj.|沒穿過的
+usage|n.|使用量、用法
+villager|n.|村民
+wasteful|adj.|浪費的
+wettest|adj.|最潮濕的（wet 的最高級）
+workload|n.|工作量
 `;
