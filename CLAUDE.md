@@ -361,6 +361,9 @@ gh api -X POST "repos/<帳號>/english-practice/pages" -f "source[branch]=main" 
     原型 B `lab/avatar-3d.html`（three.js 從 unpkg 載入、積木風、只在播動作或拖曳時渲染，靜止 2 秒停止；可截成 2D 頭像給其他頁用）。兩個原型共用 `AV_PRESETS` 設定。**2026-12-13 Allen 定案採用 A（SVG 紙娃娃）**，B 只留作參考；和現有手繪名片的關係（取代或並存）還沒決定。
   - **物品目錄 `docs/js/catalog.js`**：角色、造型、場景、稱號（status live）＋紙娃娃零件（status lab），每項有 id（kind.key，上線後不可改）、圖檔、稀有度、`now`（現況規則）、`suggest`（建議價格／等級）。
     經濟系統只讀這份目錄；**現行規則仍以 card.js 為準**（目錄的場景 streak 要和 SCENES 的 need 一致）。目前還沒有放進 index.html（沒有程式用到），之後接上時記得加進 `build_tts_jobs.mjs` 的排除清單。
+- **正向心理學專屬測驗（2026-12-14，Allen 的正向心理學期末報告課堂演示，12/16 上台）**：`docs/js/ppdemo.js`＋`docs/css/ppdemo.css`。首頁「考試範圍」最上面一列淡粉色流動入口（`ppRowHTML`，流動動畫 4 輪約 32 秒後停），點了開全螢幕覆蓋層，不進作答紀錄、不給經驗值、不上傳（結果只存 localStorage `pp-demo`；之後可能改成上傳到另一個工作表，從 `ppSave` 改）。
+  題庫 5 級 × 8 題全原創（Lv1 國中基礎～Lv5 托福，選項第一個是正解、出題時打亂），從 Lv3 開始、連對 2 題升一級、錯 1 題降一級、共 10 題；沒有語音、沒有點字查詢（課堂上全班同時用手機，不放聲音）。
+  演示點與理論標籤：難度調整 bar（心流，手機上 sticky 在頂端）、Combo＋經驗值飄字（拓展建構）、結果頁難度軌跡（自我效能）。Allen 決定不放開場信心問題、不放自主選擇與成長心態演示點。課程結束後可以拿掉首頁那一行。
 - **功能介紹影片**：製作工具和完整風格規範在 `video-tools/README.md`（本機資料夾，不上傳 GitHub）。做新影片前先讀它。
 - **聽說讀寫進度條**（app.js 的 `skillBarsHTML`）：有正式模擬卷的題庫（托福、英檢）＋它的模擬卷算一組，依 tag 名稱開頭（Reading／閱讀、Listening／聽力…）分成聽說讀寫。
   長條＝這個學生做過的題目佔該部分總題數（同一題只算一次），顏色＝最近一次的得分率，最弱的部分標「建議加強」。

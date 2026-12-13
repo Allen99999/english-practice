@@ -716,6 +716,7 @@ function homeHTML() {
   h += `<div class="section-h"><h2>考試範圍</h2><div class="row" style="gap:10px;flex-wrap:nowrap"><span class="muted" style="font-size:13px">${shown.length} 個題庫</span>
     <button class="chip" data-act="multi" aria-pressed="${!!sel.multi}">${sel.multi ? I.check : ""}複選</button></div></div>
     <div class="muted" style="font-size:13px;margin-top:-8px">${sel.multi ? "複選中：可以同時勾選多個範圍一起練習" : "一次選一個範圍；要合併多個範圍一起練習，請先按右邊的「複選」"}</div>`;
+  if (typeof ppRowHTML === "function") h += ppRowHTML();   // 正向心理學專屬測驗（ppdemo.js，課堂演示）
   const pubOf = b => b.publisher || (/翰林/.test(b.range || "") ? "翰林版" : "");
   const groups = [["國一～國三（翰林版）", shown.filter(b => pubOf(b) === "翰林版")], ["", shown.filter(b => pubOf(b) !== "翰林版")]];
   groups.forEach(([name, list]) => {
