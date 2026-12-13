@@ -218,7 +218,7 @@ gh api -X POST "repos/<帳號>/english-practice/pages" -f "source[branch]=main" 
     模擬卷執行時依 tag 順序排題（`byTagOrder`），所以新增題目一律加在檔案最後；不再使用的題目用 `RE()`（stage retired）留著，不要刪，舊紀錄和選項平衡才不會亂。
   - 正式模擬卷聽力照正式考試：錄音播完才顯示題目和選項（toefl.js 的 `toeflLHide`、播完記 `w.heard`），不能回上一題；練習模式不受影響。
   - 補字母一段 10 格照官方各算 1 題，但畫面上整段是一頁（`ctSpan`）：題號顯示 Q1–10，「下一題」直接跳過整段。
-  - 隨機組卷有指定題數時用 `balancedPick`：題數平均分給選到的部分（聽說讀寫），每部分裡輪流抽各題型，題組放不下就換下一個（整份最多多 2～3 題）。
+  - 隨機組卷有指定題數時用 `balancedPick`：題數平均分給選到的部分（聽說讀寫），每部分裡輪流抽各題型，題組放不下就換下一個，不會超過指定題數（2026-12-13 F3）。
   - 正式模擬卷「考哪一部分」可以按「複選」同時考好幾個部分（`sel.gMulti`／`sel.gParts`）。
   - 語音只做聽力和口說（build_tts_jobs.mjs 會跳過托福的閱讀、寫作和 dict7.js、dict8.js 的單字），托福頁面也不顯示「念題目／朗讀全文」。
   - 托福題目用到的字收在 `dict7.js`、`dict8.js`（點字時用瀏覽器內建語音）；題目裡不要用 é、ā 這類字母（點字查詢會拆錯），寫成 cafe、resume、Maori。
@@ -250,6 +250,7 @@ gh api -X POST "repos/<帳號>/english-practice/pages" -f "source[branch]=main" 
     聽力稿＝Gemini 3.1 Pro 聽官方音檔轉寫（跑兩次比對，105 題中 104 題 ≥97% 相同；開頭的背景歌詞標「（背景音樂）」），解析依官方答案寫；答案照官方答案卷（逐年人工核對過圖檔）。
   - **學測混合題**（tag `m`，題組 `s<年>-g47`，原卷版面圖 `gsat<年>-mix.png`）：新題型 `gap`（填充／簡答，`ans` 可接受答案、`half` 給一半分、`pts: 2`；拼錯一兩個字母或字形不對給一半，scoring.js 的 `gapPts`）、`msel`（多選，`pts: 4`，照大考公式 (n−2k)/n 給分、錯超過一半 0 分，`mselPts`）。答案照大考中心「非選擇題參考答案與評分原則」。
   - **學測中譯英、英文作文**（tag `t`／`w`，`type: "essay"`、`gsat: true`、`part: "trans"／"comp"`）：RUBRICS `gt`（每題 4 分）、`gc`（20 分，特優／優／可／差／劣），學生寫完看參考答案（中譯英＝大考中心參考譯文、作文＝Gemini 3.1 Pro 範文）自評，老師批改覆蓋。**還沒有 AI 批改**；要加的話先寫一份評分文件、問過 Allen。
+  - 計分與顯示（2026-12-13 網站檢查清單 S1～S8）：學測篇章結構、閱讀測驗每題 2 分（scoring.js 的 `maxPts`，選擇題共 62 分），結果頁直接顯示學測配分得分；官方題題號照原卷（app.js 的 `offNo`，混合題 47、48、47A）；題組標籤用官方題型名稱（文意選填、篇章結構）；學測題型名稱都算進聽說讀寫的「讀／寫」。
   - 資料層：官方題 `prov: {kind: "official", exam, year, qno, url}`、`fixedOrder: true`（選項照原卷，不做選項平衡），題目卡自動顯示「115 年會考・官方試題」（app.js 的 `srcTagHTML`）；AI 原創題 `prov.kind = "ai"`，畫面不特別標示（Allen 決定）。
     題號 id：會考 `o<年>-<題號>`、學測 `s<年>-<題號>`，題組 `…-g<起始題號>`。圖片在 `docs/img/official/`（從原卷 PDF 裁切、48 色 PNG），單題 `q.img`（app.js 的 `figHTML`）。
     **原卷圖規則（2026-12-13 Allen 定案）**：考古題只要不是純文字（有插圖、照片、地圖、表格，或網頁、報紙、書本、聊天這類版面），一律顯示原卷裁切的完整題組圖（題組 `img`＋`imgMode: "page"`，build_site.mjs 的 `PAGEIMG`），
@@ -376,7 +377,7 @@ gh api -X POST "repos/<帳號>/english-practice/pages" -f "source[branch]=main" 
 - **不要用瀏覽器即時語音念題目**（Allen 覺得聲音很怪）：tts.js 有 MP3 的句子只播 MP3（失敗重試一次就跳過），MP3 清單還沒載入時先等；只有沒有 MP3 的字（托福 dict7／dict8 單字）才用瀏覽器語音。新增題目後一定要跑 `build_tts_jobs.mjs`＋`gen_audio.py`，而且要等語音產生完再測試。
 - 語音檔名由 `tts-text.js` 的 `ttsName(voice, text)` 決定，瀏覽器和 `build_tts_jobs.mjs` 共用同一份程式，改這支要兩邊一起測。
 - repo 是公開的：不要把 Secrets.gs、代碼或學生資料提交進去。
-- 出題會優先出「這個名字還沒做過」的題（app.js 的 seenRefs：從作答紀錄＋暫存即時計算，刪紀錄就算沒做過）。
+- 出題會優先出「這個名字還沒做過」的題（app.js 的 seenRefs：從作答紀錄＋暫存即時計算，只算有作答的題目，抽到沒答不算；刪紀錄就算沒做過）。
 - 評分（scoring.js）：依官方配分。英檢單句寫作（改寫、合併、重組）每題 0～2、段落寫作 0～5 級分（寫作成績＝(單句/30＋段落/5)×50）；
   托福 Email、討論、Listen and Repeat、Interview 每題 0～5；其他客觀題 1 分；國中翻譯比照 0～2。自評與老師評分都用同一套 RUBRICS。
 - 大小寫要對（全站）：翻譯、改寫的 norm 比對會忽略大小寫，所以另外用 `caseErr` 檢查（句首、I、專有名詞以標準答案為準，其他字不能亂用大寫），回饋顯示「大小寫有錯」；拼字題大小寫要完全一樣。

@@ -76,7 +76,7 @@ function rubricOf(q, bank) {
   if (q.type === "scramble" && !q.ctx && bank && /^gept/.test(bank.id)) return RUBRICS.gs;   // 英檢重組也是單句寫作
   return null;
 }
-function maxPts(q, bank) { const r = rubricOf(q, bank); return r ? r.max : (q.pts || 1); }   // q.pts：學測混合題（填充 2、多選 4）
+function maxPts(q, bank) { const r = rubricOf(q, bank); return r ? r.max : (q.pts || (bank && /^gsat/.test(bank.id) && (q.tag === "s" || q.tag === "r") ? 2 : 1)); }   // 學測：篇章結構、閱讀測驗每題 2 分（選擇題共 62 分，2026-12-13 S3）   // q.pts：學測混合題（填充 2、多選 4）
 function passPts(q, bank) { const r = rubricOf(q, bank); return r ? r.pass : 1; }
 /* 這題得幾分：老師／自評給的分數 > 自評等級 > 系統判對錯 */
 function ptsOf(q, bank, a) {
