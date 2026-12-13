@@ -1,0 +1,11 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>美術實驗｜3D 字標</title>
+<style>html,body{margin:0;height:100%;overflow:hidden;background:#111;font-family:-apple-system,"PingFang TC",sans-serif}
+#c{position:fixed;inset:0}#bar{position:fixed;left:12px;top:12px;display:flex;gap:6px;flex-wrap:wrap;z-index:2}
+#bar button{border:0;border-radius:999px;padding:7px 13px;font-size:13px;background:rgba(255,255,255,.85);cursor:pointer}#bar button.on{background:#000;color:#fff}
+body.shot #bar{display:none}</style>
+<script src="../js/brand.js"></script><script src="https://unpkg.com/clipper-lib@6.4.2/clipper.js"></script>
+<script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.170.0/build/three.module.min.js","three/addons/":"https://unpkg.com/three@0.170.0/examples/jsm/"}}</script>
+</head><body><div id="bar"></div><canvas id="c"></canvas>
+<script type="module" src="apx-3d.js"></script></body></html>
