@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>APX English｜字標提案</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500&family=JetBrains+Mono:wght@400&family=Manrope:wght@500&family=Sora:wght@300&family=Space+Grotesk:wght@500&family=Unbounded:wght@200&display=block" rel="stylesheet">
+<style>
+  :root{--paper:#f4f4f5;--ink:#0a0a0b;--mute:#6b6b70;--line:#dcdce0}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.6 -apple-system,BlinkMacSystemFont,"PingFang TC",sans-serif;padding:32px 18px 80px}
+  main{max-width:1100px;margin:0 auto}
+  h1{font-size:28px;margin:0 0 4px;letter-spacing:-.02em} h2{font-size:20px;margin:40px 0 6px}
+  .lead{color:var(--mute);margin:0 0 8px}
+  .ans{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 0;padding:0;list-style:none}
+  .ans li{background:#fff;border:1px solid var(--line);border-radius:99px;padding:4px 12px;font-size:13px}
+  /* 參考 */
+  .refs{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;margin-top:14px}
+  .ref{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+  .ref b{display:block;font-size:16px} .ref .t{color:var(--mute);font-size:13px;margin:2px 0 8px}
+  .ref p{margin:0;font-size:13.5px} .ref p+p{margin-top:6px} .ref .take{color:var(--ink)} .ref a{font-size:12.5px;color:var(--mute)}
+  .warn{margin-top:14px;background:#fff;border:1px solid var(--ink);border-radius:12px;padding:12px 16px;font-size:13.5px}
+  .warn ul{margin:6px 0 0;padding-left:20px}
+  /* 提案 */
+  .con{background:#fff;border:1px solid var(--line);border-radius:18px;padding:22px;margin-top:18px;min-width:0}
+  .con h3{font-size:19px;margin:0 0 2px} .con .idea{margin:0;color:#333;font-size:14px} .con .r{color:var(--mute);font-size:12.5px;margin:2px 0 14px}
+  .pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+  .tile{border-radius:12px;display:flex;align-items:center;justify-content:center;padding:28px 22px;min-height:150px;--bg:#fff;background:var(--bg);color:#0a0a0b;border:1px solid var(--line)}
+  .tile.dk{--bg:#0a0a0b;background:var(--bg);color:#fff;border-color:#0a0a0b}
+  .tile svg{width:100%;max-width:420px;height:auto;display:block}
+  .row3{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.8fr) minmax(0,1.1fr);gap:10px;margin-top:10px}
+  .lab{font-size:12px;color:var(--mute);margin:8px 0 0}
+  .short svg{max-width:150px}
+  .sym{gap:14px;flex-wrap:wrap}
+  .sym .big{width:84px} .sym .s32{width:32px} .sym .s16{width:16px}
+  .sym svg{width:100%}
+  .hd{display:flex;flex-direction:column;gap:8px;padding:12px;justify-content:center}
+  .bar{display:flex;align-items:center;gap:10px;height:48px;padding:0 14px;border-radius:10px;--bg:#fff;background:var(--bg);color:#0a0a0b;border:1px solid var(--line)}
+  .bar.dk{--bg:#0a0a0b;color:#fff;border-color:#0a0a0b}
+  .bar .s{width:24px;flex:none} .bar .w{height:17px;flex:none} .bar .w svg,.bar .s svg{height:100%;width:auto;display:block}
+  .bar .nav{margin-left:auto;display:flex;gap:12px;font-size:12px;opacity:.55}
+  .snote{font-size:12px;color:var(--mute);margin:6px 0 0}
+  @media (max-width:720px){.pair,.row3{grid-template-columns:minmax(0,1fr)}.tile{min-height:110px;padding:22px 16px}}
+</style>
+</head>
+<body>
+<main>
+<h1>APX English 字標提案</h1>
+<p class="lead">網域 apxenglish.com。先定產品名的字標，App 圖示之後再說。這頁只是比較用，正式網站的名字還沒改。</p>
+<ul class="ans"><li>念法：Apex</li><li>寫法：APX English</li><li>組件：完整字標、APX 短標、符號</li><li>顏色：純黑白</li><li>偏好：俐落、科技感、簡約</li></ul>
+
+<h2>一、設計參考</h2>
+<p class="lead">這些都是黑白、靠字形本身取勝的品牌。下面只寫我們可以借什麼，不會照抄它們的圖形。點連結可以看原本的標誌。</p>
+<div class="refs" id="refs"></div>
+<div class="warn"><b>要避開的地方</b><ul>
+  <li><b>X 單獨放大</b>：黑底白色的粗 X 很容易被認成 X（Twitter）的標誌。所以符號不要只用 X。</li>
+  <li><b>紅色尖角 A</b>：Apex Legends 遊戲的標誌就是一個尖角 A。我們是黑白而且字母都一起出現，比較不會撞到；但如果只用 Λ 當符號，造型要和它明顯不同。</li>
+  <li><b>名稱本身</b>：「APX」是常見的縮寫，正式用在商品、上架 App 之前，建議到智慧局（TIPO）商標檢索查一下第 41 類（教育）有沒有人註冊。</li>
+</ul></div>
+
+<h2>二、六個方向</h2>
+<p class="lead">每個方向都有：完整字標（白底／黑底）、APX 短標、符號（含 32px、16px 的實際大小）、放在網站頁首的樣子。English 目前用現成字型排，定案後我會把整個字標轉成向量外框，不需要載入字型。</p>
+<div id="cons"></div>
+</main>
+
+<script src="apx-brand.js"></script>
+<script>
+const REFS = [
+  ["NASA 蟲形字標", "1975，Danne & Blackburn", "四個字母粗細一致、彎成一條連續的線，A 沒有橫槓。", "借：A 不要橫槓，直接變成「頂峰」Λ（方向 1、2、6）。", "https://en.wikipedia.org/wiki/NASA_insignia"],
+  ["Vercel", "雲端開發平台", "黑白，符號就是一個實心三角形；字標是乾淨的幾何無襯線。", "借：符號越簡單越好記；三角形本身就是「頂點」。", "https://en.wikipedia.org/wiki/Vercel"],
+  ["IBM", "Paul Rand，1972", "粗字母被一條條白色橫線切開，看起來像掃描線。", "借：在粗字母上切細縫做出科技感（方向 3）。", "https://en.wikipedia.org/wiki/IBM#Logo"],
+  ["Nothing", "手機與耳機品牌", "整套品牌用圓點陣字（Ndot），只有黑、白，偶爾一點紅。", "借：點陣字母，很容易做開場動畫（方向 5）。", "https://en.wikipedia.org/wiki/Nothing_(company)"],
+  ["Tesla", "電動車", "自己畫的寬體字母，筆畫細、字距大，很安靜但有速度感。", "借：拉寬、偏細的字母（方向 6）。", "https://en.wikipedia.org/wiki/Tesla,_Inc."],
+  ["Linear", "專案管理軟體", "字距收得很緊的幾何無襯線，字重偏輕，很精密。", "借：English 的字距和字重，和 APX 做出主次。", "https://linear.app"],
+  ["Volkswagen", "汽車", "V 和 W 疊在一起變成一個記號。", "借：把兩個字母合成一個符號，A 藏進 X（方向 4）。", "https://en.wikipedia.org/wiki/Volkswagen_logo"],
+  ["Uber（2018）", "叫車平台", "整個品牌只有字標，沒有圖形符號，用自訂字體。", "借：純字標也能成立；符號可以只是字母的一部分。", "https://en.wikipedia.org/wiki/Uber"],
+];
+refs.innerHTML = REFS.map(([n, t, d, take, u]) => `<div class="ref"><b>${n}</b><div class="t">${t}</div><p>${d}</p><p class="take">${take}</p><a href="${u}" target="_blank" rel="noopener">看原本的標誌 ↗</a></div>`).join("");
+
+const bar = (c, dk) => `<div class="bar${dk ? " dk" : ""}"><span class="s">${apxSymbol(c)}</span><span class="w">${apxMark(c, true)}</span><span class="nav"><span>練習</span><span>紀錄</span></span></div>`;
+cons.innerHTML = APX_CONCEPTS.map(c => `<section class="con">
+  <h3>${c.name}</h3><p class="idea">${c.idea}</p><p class="r">參考：${c.ref}</p>
+  <div class="pair"><div class="tile">${apxMark(c, true)}</div><div class="tile dk">${apxMark(c, true)}</div></div>
+  <div class="row3">
+    <div><div class="pair"><div class="tile short">${apxMark(c)}</div><div class="tile dk short">${apxMark(c)}</div></div><p class="lab">APX 短標</p></div>
+    <div><div class="tile sym"><span class="big">${apxSymbol(c)}</span><span class="s32">${apxSymbol(c)}</span><span class="s16">${apxSymbol(c)}</span></div><p class="lab">符號：大、32px、16px</p><p class="snote">${c.symbolNote}</p></div>
+    <div class="tile hd" style="background:#f4f4f5;border-color:#f4f4f5">${bar(c)}${bar(c, 1)}</div>
+  </div></section>`).join("");
+document.fonts.ready.then(() => apxFit());
+</script>
+</body>
+</html>

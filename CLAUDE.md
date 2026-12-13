@@ -352,6 +352,7 @@ gh api -X POST "repos/<帳號>/english-practice/pages" -f "source[branch]=main" 
   - 3D 角色（Meshy image_to_3d）評估過：每個模型 30～38 點、24 套造型約 900 點，檔案也大，所以維持 2D。
 - **美術（2026-12-13 開始，由「美術」session 負責）**：原型頁在 `docs/lab/`（`index.html` 入口，noindex，不影響正式網站）。
   - App 圖示：第一版 `lab/icons.html`（A 字＋山峰）**已退件**。Allen 要求改用 Life Dashboard 的設計語彙（`~/Life Dashboard/web/icon-1024.png`、`design/icons/`：黑色吉祥物 Pip、深色底＋彩色聚光燈、貼紙白邊、彩色碎片），而且要有可愛吉祥物。**2026-12-13 定案用 Pip 本尊、深色背景**，六個樣式在 `lab/pip-icons.html`（畫法在 `pip-icons.js`，`pip()` 沿用 Life Dashboard 的 icons.js），等 Allen 選一個再輸出 PNG。只做 apple-touch-icon＋各尺寸 favicon，**Allen 決定先不做 web app manifest／service worker**。
+  - **改名 APX English（2026-12-14）**：網域 apxenglish.com，念 Apex，寫法「APX English」。字標提案在 `lab/apx-brand.html`（`apx-brand.js`：完整字標、APX 短標、符號，純黑白；Allen 偏好俐落、科技感、簡約）。**網站程式裡的名字先不改**：等字標定案、主 session 搬完新網域再改，避免兩邊改到同一批檔案。圖示要不要放 APX 字樣 Allen 還在想。
   - 角色方向整理 `lab/characters.html`（2026-12-13）：Pip 家族、Italian Brainrot（12/7 美國判決後的狀況）、自創 brainrot、奶龍／奶蛙、迷因、公共領域角色的可行性與延伸角色。
   - 角色系統可行性：原型 A `lab/avatar-svg.html`（SVG 分層紙娃娃，繪圖程式 `avatar-svg.js`＋`avatar-svg.css`：`avatarSVG(cfg, {bust})`、`avPlay(el, "correct"|"wrong"|"level"|"wave")`，表情用 data-expr 切換，動作只動 transform／opacity、待機約 40 秒就停）；
     原型 B `lab/avatar-3d.html`（three.js 從 unpkg 載入、積木風、只在播動作或拖曳時渲染，靜止 2 秒停止；可截成 2D 頭像給其他頁用）。兩個原型共用 `AV_PRESETS` 設定。**2026-12-13 Allen 定案採用 A（SVG 紙娃娃）**，B 只留作參考；和現有手繪名片的關係（取代或並存）還沒決定。
