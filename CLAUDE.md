@@ -80,7 +80,7 @@ gh repo create english-practice --public --source . --push
 gh api -X POST "repos/<帳號>/english-practice/pages" -f "source[branch]=main" -f "source[path]=/docs"
 ```
 - 等 1～3 分鐘，`gh api repos/<帳號>/english-practice/pages -q .status` 變成 `built`
-- 網址：`https://<帳號>.github.io/english-practice/`
+- 網址：`https://<帳號>.github.io/english-practice/`（2026-12-14 起改用自訂網域，見下方「網域」）
 - 驗證：首頁 200、`audio/manifest.json` 有內容、隨便一個 mp3 回 200
 
 ### 7. 完整測試（可用 Playwright 或請 Allen 用手機開）
@@ -92,6 +92,14 @@ gh api -X POST "repos/<帳號>/english-practice/pages" -f "source[branch]=main" 
 
 ### 8. 最後回報給 Allen
 網站網址、老師代碼、試算表連結、學生怎麼把網站加到 iPad 主畫面（Safari 分享 → 加入主畫面）。
+
+## 網域（2026-12-14 起）
+- 正式網址 **https://apxenglish.com/**（Cloudflare 買的網域；舊的 allen99999.github.io/english-practice/ 由 GitHub 自動轉址過來）。
+- Cloudflare DNS：`@` 4 筆 A 紀錄（185.199.108～111.153）、`www` CNAME → allen99999.github.io，**一律灰色雲朵（DNS only）**，改成橘色（Proxied）會讓 GitHub 的 HTTPS 憑證失效；另有 `_github-pages-challenge-Allen99999` TXT 紀錄是 GitHub 網域驗證（防止別人冒用），不要刪。
+- GitHub Pages 的自訂網域記在 `docs/CNAME`（內容 `apxenglish.com`），**不要刪這個檔**，刪了網站會回到 github.io 網址。
+- 網站內一律用相對路徑（沒有 `/english-practice/` 開頭的路徑）；分享預覽（index.html 的 og:url、og:image、twitter:image）用 https://apxenglish.com/。
+- 換網域時學生瀏覽器的 localStorage 不會跟過來（不同網域＝不同網站），學生要用「名字＋個人代碼」找回紀錄；換網域前的版本在 git tag `pre-apxenglish-domain`。
+- 網站名稱目前仍是 Apex English，改名 APX English 與重新設計由 A/E Design session 處理。
 
 ## 日常維護
 - **改題目／加題庫**：編輯 `docs/js/bank*.js`（出題工具在 `helpers.js`：M 單選、SP 拼字、T 翻譯、R 重組、E 挑錯、X 配對、G 題組、D 字典題；英檢另有 RW 改寫、ES 段落寫作、L 聽力）。
