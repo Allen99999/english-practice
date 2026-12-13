@@ -540,7 +540,10 @@ function comboFX(c, el) {
 }
 
 /* ================= 共用 UI ================= */
-function toast(msg) { document.querySelectorAll(".toast").forEach(t => t.remove()); const t = document.createElement("div"); t.className = "toast glass" + (view === "quiz" ? " in-quiz" : ""); t.textContent = msg; document.body.appendChild(t); setTimeout(() => t.remove(), 2500); }
+let lastRemoved = null;
+function toast(msg, btn) { document.querySelectorAll(".toast").forEach(t => t.remove()); const t = document.createElement("div"); t.className = "toast glass" + (view === "quiz" ? " in-quiz" : ""); t.setAttribute("role", "status"); t.textContent = msg;
+  if (btn) { const b = document.createElement("button"); b.className = "toast-btn"; b.dataset.act = btn.act; b.textContent = btn.label; t.appendChild(b); }
+  document.body.appendChild(t); setTimeout(() => t.remove(), btn ? 6000 : 2500); }
 function sheet(html) { closeSheet(); const s = document.createElement("div"); s.className = "scrim"; s.id = "scrim"; s.innerHTML = `<div class="sheet glass" role="dialog" aria-modal="true">${html}</div>`; document.body.appendChild(s); s.addEventListener("click", e => { if (e.target === s) closeSheet(); }); }
 function closeSheet() { const s = $("#scrim"); if (s) s.remove(); }
 function closePop() { const p = $("#wpop"); if (p) p.remove(); }
@@ -658,7 +661,7 @@ function homeHTML() {
   <div class="hero"><div><div class="eyebrow">國中段考・全民英檢・TOEFL iBT</div><div class="brand-row"><h1 class="large-title brand">Apex English</h1><span class="byline">Created and designed by Allen L.</span></div>
   <p class="subtitle">全方位英語訓練平台。選好範圍就開始，點題目裡不會的單字，交卷後自動整理成單字表。</p></div>
   <div class="row" style="gap:10px;flex-wrap:nowrap"><button class="icon-btn theme-btn" data-act="theme" aria-label="${curTheme() === "dark" ? "切換成淺色模式" : "切換成深色模式"}" title="${curTheme() === "dark" ? "淺色模式" : "深色模式"}">${curTheme() === "dark" ? I.sun : I.moon}</button>
-  <button class="icon-btn" data-act="sound" aria-label="音效開關" title="音效">${store.settings.sound ? I.sound : I.mute}</button></div></div>`;
+  <button class="icon-btn" data-act="sound" aria-label="音效" aria-pressed="${!!store.settings.sound}" title="音效${store.settings.sound ? "：開" : "：關"}">${store.settings.sound ? I.sound : I.mute}</button></div></div>`;
   const hc = typeof homeCardHTML === "function" ? homeCardHTML() : "";   // 個人名片（card.js）：寬螢幕時和作答人並排
   h += `<div class="home-top ${hc ? "has-card" : ""}">${hc}<div class="home-side"><div class="glass card who-card"><div class="opt-block"><label for="who">作答人</label>
     <div class="who-row"><input id="who" class="field" placeholder="輸入你的名字" autocomplete="off" value="${esc(store.who)}" maxlength="20"></div>
@@ -777,9 +780,9 @@ function qbarHTML() {
   const hintOK = !bare || !!((getQ(S.idx).bank || {}).hints && getQ(S.idx).q.hint);   // hints 的考卷（學生專區）正式考模式也留著提示鍵，但只在這題真的有提示時才出現
   const last = ctSpan(S.idx)[1] === S.qs.length - 1 && !(typeof adaptPending === "function" && adaptPending());
   return `<button class="nav" data-act="prev" ${S.idx === 0 || geptListenLock(S.idx - 1) || (typeof toeflNoBack === "function" && toeflNoBack()) ? "disabled" : ""} aria-label="上一題">${I.chevL}<span>上一題</span></button>
-  ${hintOK ? `<button class="tb ${showHint ? "on" : ""}" data-act="hint">${I.bulb}提示</button>` : ""}
+  ${hintOK ? `<button class="tb ${showHint ? "on" : ""}" data-act="hint" aria-pressed="${!!showHint}">${I.bulb}提示</button>` : ""}
   <button class="tb" data-act="grid">${I.grid}題號</button>
-  ${bare ? "" : `<button class="tb ${wordMode ? "on" : ""}" data-act="wordmode">${I.aa}生字</button>`}
+  ${bare ? "" : `<button class="tb ${wordMode ? "on" : ""}" data-act="wordmode" aria-pressed="${!!wordMode}" aria-label="生字模式：點選項裡的字加入生字">${I.aa}生字</button>`}
   <button class="nav next" data-act="${last ? "finish" : "next"}"><span>${last ? "交卷" : "下一題"}</span>${last ? I.flag : I.chevR}</button>`;
 }
 function quizHTML() {
@@ -962,7 +965,7 @@ function questionBody(X, i, a, review) {
       let cls = "opt"; if (locked) { cls += " locked"; if (k === q.ans) cls += " right"; else if (a.resp === k) cls += " wrong"; } else if (struck.includes(k)) cls += " struck";
       if (!review && !locked && S.blind && S.ans[i] && S.ans[i].resp === k) cls += " picked";
       const hideTxt = q.type === "listen" && (q.part === 1 || q.part === 4 || q.picOpts) && !locked;
-      return `<div class="${cls}" data-k="${k}"><button class="opt-main" data-act="opt" data-k="${k}" aria-pressed="${(a && a.resp === k) || (!review && S && S.blind && S.ans[i] && S.ans[i].resp === k) ? "true" : "false"}" ${locked ? 'aria-disabled="true"' : ""}><span class="letter">${LETTERS[k]}</span><span class="txt" data-ctx>${hideTxt ? `<span class="muted">${q.part === 1 ? "（聽選項 " + LETTERS[k] + "）" : "圖 " + LETTERS[k]}</span>` : q.type === "listen" && q.part === 4 && /[\u4e00-\u9fff]/.test(o) ? `圖 ${LETTERS[k]}<span class="muted">（${esc(o)}）</span>` : q.zhOpts ? esc(o) : wrapWords(o, m)}</span></button>${locked ? "" : `<button class="strike" data-act="strike" data-k="${k}" aria-label="劃掉 ${LETTERS[k]}" title="劃掉">${I.strike}</button>`}</div>`;
+      return `<div class="${cls}" data-k="${k}"><button class="opt-main" data-act="opt" data-k="${k}" aria-pressed="${(a && a.resp === k) || (!review && S && S.blind && S.ans[i] && S.ans[i].resp === k) ? "true" : "false"}" ${locked ? 'aria-disabled="true"' : ""}><span class="letter">${LETTERS[k]}</span><span class="txt" data-ctx>${hideTxt ? `<span class="muted">${q.part === 1 ? "（聽選項 " + LETTERS[k] + "）" : "圖 " + LETTERS[k]}</span>` : q.type === "listen" && q.part === 4 && /[\u4e00-\u9fff]/.test(o) ? `圖 ${LETTERS[k]}<span class="muted">（${esc(o)}）</span>` : q.zhOpts ? esc(o) : wrapWords(o, m)}</span></button>${locked ? "" : `<button class="strike" data-act="strike" data-k="${k}" aria-label="劃掉 ${LETTERS[k]}" aria-pressed="${struck.includes(k)}" title="劃掉">${I.strike}</button>`}</div>`;
     }).join("")}</div>`;
   }
   else if (q.type === "order") {
@@ -1556,7 +1559,10 @@ function skillBarsHTML(root, atts, who, canGo) {
     : none.length ? `${none.map(x => `${x[2]}（${x[1]}）`).join("、")}還沒練習過，建議先各做一回，才看得出哪裡弱。`
     : weak ? `${rows.find(x => x[0] === weak)[2]}（${rows.find(x => x[0] === weak)[1]}）答對率最低，建議優先加強這部分。`
     : tried.length < rows.length ? "有些部分題數還太少，多做幾題結果會更準。" : "各部分表現平均，可以用正式模擬卷檢驗整體實力。";
+  const cnt = id => { const b = bankById(id); return b ? b.items.reduce((n, it) => n + (it.stage === "retired" ? 0 : it.type === "group" ? it.qs.length : 1), 0) : 0; };
+  const nPrac = cnt(root.id), nMock = (root.mockPapers || []).reduce((n, id) => n + cnt(id), 0);   // F14：題庫寫的題數只算練習題，這裡把模擬卷也算進來，寫清楚
   return `<div class="glass card skills"><div class="section-h" style="margin:0"><h2>聽說讀寫進度${who ? `・${esc(who)}` : ""}</h2><span class="tag">${esc(root.title.replace(/（.*?）/, ""))}</span></div>
+  ${nMock ? `<div class="muted" style="font-size:12.5px">下面的題數包含正式模擬卷（共 ${rows.reduce((n, [k]) => n + st[k].total, 0)} 題）；題庫選單寫的 ${nPrac} 題只算練習題</div>` : ""}
   ${rows.map(([k, zh, en]) => {
     const s = st[k], cov = s.done / s.total, p = acc(k), col = s.done ? scoreColor(p) : "var(--ink-3)";
     return `<div class="sk-row"><div class="sk-name"><b>${zh}</b><span>${en}</span></div>
@@ -1706,7 +1712,7 @@ document.addEventListener("click", e => {
     case "resume": S = store.sessions.find(x => x.id === d.id); if (S) { if (S.who) store.who = S.who; wordMode = false; showHint = false; go("quiz"); } break;
     case "discard": sheet(`<h3>刪除這份存檔？</h3><p class="muted" style="margin:0 0 16px">還沒交卷的答案和生字都不會保存。</p><div class="row" style="justify-content:flex-end"><button class="btn" data-act="close-sheet">取消</button><button class="btn danger" data-act="discard-now" data-id="${d.id}">刪除</button></div>`); break;
     case "discard-now": store.sessions = store.sessions.filter(x => x.id !== d.id); save(true); closeSheet(); render(); break;
-    case "pick-who": store.who = d.n; store.histWho = ""; save(); rerenderKeep(); if (typeof openCardEditor === "function" && !cardOf(d.n)) openCardEditor(d.n, true); break;
+    case "pick-who": store.who = d.n; store.histWho = ""; save(); rerenderKeep(); break;   // F17：點名字只切換作答人，不自動跳名片視窗（首頁有「選一位角色」入口）
     case "save-now": autoSave(S.idx); S.saved = Date.now(); save(true); toast("已存檔，下次在首頁「繼續作答」接著做"); break;
     case "hist-who": store.histWho = d.n; save(); rerenderKeep(); break;
     case "vocab-who": store.vocabWho = d.n; save(); rerenderKeep(); break;
@@ -1808,7 +1814,8 @@ document.addEventListener("click", e => {
     }
 
     // vocab
-    case "vremove": delete (store.vocab[vocabOwner()] || {})[d.k]; save(); rerenderKeep(); toast(`「${d.k}」已移出單字本`); break;
+    case "vremove": { const own = vocabOwner(), bk = store.vocab[own] || {}; lastRemoved = { own, k: d.k, w: bk[d.k] }; delete bk[d.k]; save(); rerenderKeep(); toast(`「${d.k}」已移出單字本`, { label: "復原", act: "vundo" }); break; }   // F16：可以復原
+    case "vundo": { const r = lastRemoved; if (r && r.w) { (store.vocab[r.own] || (store.vocab[r.own] = {}))[r.k] = r.w; save(); rerenderKeep(); } lastRemoved = null; document.querySelectorAll(".toast").forEach(t => t.remove()); if (r) toast(`「${r.k}」已放回單字本`); break; }
     case "drill-all": startDrill(Object.values(store.vocab[vocabOwner()] || {}).map(v => ({ k: v.k, pos: v.pos, zh: v.zh, ph: v.ph, surf: v.surf, ctx: v.ctx[0] || "" })), "單字練習・單字本", vocabOwner()); break;
     case "drill-weak": {
       const list = Object.values(store.vocab[vocabOwner()] || {}).sort((a, b) => (b.miss - b.ok + b.n) - (a.miss - a.ok + a.n)).slice(0, 10);

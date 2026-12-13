@@ -61,7 +61,7 @@ function bugsHTML() {
     <div><label class="bug-lab" for="bug-text">${K.label}</label><p class="muted bug-help">${K.help}</p></div>
     <textarea id="bug-text" class="field" maxlength="2000" placeholder="${K.ph}">${esc(store.bugDraft || "")}</textarea>
     <div class="bug-imgs">${bugImgs.map((m, k) => `<div class="bug-thumb"><img src="${m.url}" alt="附圖 ${k + 1}"><button class="icon-btn" data-act="bug-img-del" data-k="${k}" aria-label="移除這張圖">${I.x}</button></div>`).join("")}
-      ${bugImgs.length < 3 ? `<label class="bug-add" tabindex="0"><input id="bug-file" type="file" accept="image/*" multiple hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg><span>附加截圖</span></label>` : ""}</div>
+      ${bugImgs.length < 3 ? `<label class="bug-add" tabindex="0" role="button" aria-label="附加截圖（最多 3 張）"><input id="bug-file" type="file" accept="image/*" multiple hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg><span>附加截圖</span></label>` : ""}</div>
     <div class="bug-foot"><p class="muted">最多可附 3 張截圖。送出時會一併附上裝置、瀏覽器與當下畫面的資訊，以便排查問題。</p><button class="btn primary" data-act="bug-send">${BUG_ICON}${K.send}</button></div></div>`;
   const list = store.bugs[who] || [];
   h += `<div class="section-h"><h2>我的回報與建議</h2><button class="btn ghost sm" data-act="bug-refresh">重新整理</button></div>`;
@@ -266,3 +266,9 @@ setTimeout(() => pullMyBugs(true), 3500);
 /* 老師打開總覽：自動載入回報（每次開站第一次） */
 let tBugAuto = false;
 document.addEventListener("click", e => { const t = e.target.closest('[data-act="tab"][data-v="teacher"]'); if (t && store.teacherCode && !tBugAuto) { tBugAuto = true; setTimeout(() => tBugLoad(true), 0); } });
+/* 「附加截圖」用鍵盤也能按（Enter／空白鍵），2026-12-13 網站檢查清單 */
+document.addEventListener("keydown", e => {
+  const l = e.target && e.target.closest && e.target.closest(".bug-add");
+  if (!l || (e.key !== "Enter" && e.key !== " ")) return;
+  e.preventDefault(); const f = l.querySelector("input[type=file]"); if (f) f.click();
+});

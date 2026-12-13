@@ -239,7 +239,7 @@ definite|adj.|明確的（definitely 一定）
 degree|n.|度；學位
 dehydrated|adj.|脫水的
 dehydration|n.|脫水
-dense|adj.|濃密的
+dense|adj.|密集的；濃密的
 department|n.|系所；部門
 depend|v.|依賴（depend on）
 describe|v.|描述

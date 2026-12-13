@@ -14,7 +14,7 @@ async function postSync(payload, timeout) {
     const j = await r.json(); if (!j.ok) { const e = new Error(j.error || "sync failed"); e.server = true; e.data = j; throw e; } return j;
   } finally { clearTimeout(tm); }
 }
-const CODE_ERR = { "wrong code": "代碼不對", "locked": "輸錯太多次，請 10 分鐘後再試", "no such name": "找不到這個名字，請確認和之前輸入的一模一樣", "bad code": "代碼要 4～12 個英文字母或數字" };
+const CODE_ERR = { "wrong code": "名字或代碼不對，請確認和之前輸入的一模一樣", "locked": "輸錯太多次，請 10 分鐘後再試", "no such name": "名字或代碼不對，請確認和之前輸入的一模一樣", "bad code": "代碼要 4～12 個英文字母或數字" };
 
 /* 名字不分大小寫（Ayden / ayden / AYDEN 是同一個人）：回傳這台裝置上已經有的那個寫法 */
 const nameKey = s => String(s || "").trim().replace(/\s+/g, " ").toLowerCase();

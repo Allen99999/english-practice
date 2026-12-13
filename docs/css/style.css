@@ -1216,3 +1216,9 @@ html.zoom-open,html.zoom-open body{overflow:hidden}
 /* 學測混合題：標出這一格是第幾題 */
 .gap-mk.cur{background:var(--gold-soft);color:var(--gold);border-radius:6px;padding:0 4px}
 .gap-which{font-size:14px;color:var(--ink-2)}
+
+/* F11：答完後選項裡的字還是可以點來加生字 */
+.opt.locked .opt-main .w{cursor:pointer}
+.opt.locked .opt-main .w:hover{text-decoration:underline dotted;text-underline-offset:3px}
+.toast .toast-btn{margin-left:12px;background:none;border:0;color:var(--gold);font-weight:700;font-size:inherit;cursor:pointer;padding:4px 6px;pointer-events:auto}
+.toast:has(.toast-btn){pointer-events:auto}
