@@ -147,8 +147,8 @@ function cardCtaHTML() {
 function questCardHTML(who) {
   if (!who) return "";
   const atts = attsOf(who), qs = questState(who, atts), sk = streaks(atts), done = qs.qs.filter(x => x.done).length;
-  const end = new Date(); end.setHours(24, 0, 0, 0); const hrs = Math.max(1, Math.ceil((end - Date.now()) / 36e5));
-  return `<div class="glass card quests"><div class="q-head"><h2>今日任務</h2><span class="q-streak" title="連續練習天數">${CI.flame}連續 ${sk.cur} 天</span><span class="muted q-left">${done} / 3・${hrs} 小時後換新任務</span></div>
+  const end = new Date(); end.setHours(24, 0, 0, 0); const mins = Math.max(1, Math.ceil((end - Date.now()) / 6e4)), hrs = mins >= 60 ? `還有 ${Math.floor(mins / 60)} 小時 ${mins % 60} 分` : `還有 ${mins} 分`;   // F34：寫清楚是午夜換新
+  return `<div class="glass card quests"><div class="q-head"><h2>今日任務</h2><span class="q-streak" title="連續練習天數">${CI.flame}連續 ${sk.cur} 天</span><span class="muted q-left">${done} / 3・午夜 12 點換新任務（${hrs}）</span></div>
   ${qs.qs.map(({ q, v, done }) => `<div class="q-row ${done ? "done" : ""}"><span class="q-ic" aria-hidden="true">${done ? CI.check : CI[q.icon]}</span><div class="q-main"><div class="q-text">${esc(q.text)}</div>
     <div class="q-bar" role="progressbar" aria-valuemin="0" aria-valuemax="${q.target}" aria-valuenow="${v}" aria-label="${esc(q.text)}"><i style="width:${Math.round(v / q.target * 100)}%"></i></div></div>
     <span class="q-num tnum">${done ? "完成" : `${v} / ${q.target}${q.unit || ""}`}</span><span class="q-xp">+${QUEST_XP}</span></div>`).join("")}
