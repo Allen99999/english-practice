@@ -8,8 +8,8 @@
   if (/[?&]nointro\b/.test(location.search)) { el.remove(); return; }   // 開場動畫試驗頁（intro-lab.html）內嵌網站時不播
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const W = innerWidth, H = innerHeight, t0 = performance.now();
-  const MIN = reduce ? 650 : 2950, MAX = 6500;
-  el.style.animationDelay = reduce ? "1.5s" : "4.6s";   // CSS 保險（introFailsafe）配合較長的字標動畫
+  const MIN = reduce ? 650 : 3450, MAX = 7000;
+  el.style.animationDelay = reduce ? "1.5s" : "5.1s";   // CSS 保險（introFailsafe）配合較長的字標動畫
   let ready = false, leaving = false;
   const anims = [];
   const ease = { gravity: "cubic-bezier(.45,0,.9,.55)", out: "cubic-bezier(.16,1,.3,1)" };
@@ -40,7 +40,7 @@
     el.appendChild(rain);
 
     /* 字標：登頂動畫 */
-    const end = APX_BRAND.play(mark.querySelector("svg"), 250);
+    const end = APX_BRAND.play(mark.querySelector("svg"), 750);   // 字雨先下 0.75 秒，字標再開始
     anims.push(mark.querySelector(".intro-line").animate([{ transform: "scaleX(0)" }, { transform: "scaleX(1)" }], { duration: 600, delay: end - 450, easing: ease.out, fill: "both" }));
     anims.push(mark.querySelector(".intro-by").animate([{ opacity: 0, transform: "translateY(6px)" }, { opacity: 1, transform: "none" }], { duration: 500, delay: end - 300, easing: ease.out, fill: "both" }));
   }

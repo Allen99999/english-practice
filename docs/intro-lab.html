@@ -29,6 +29,8 @@
   /* N：字雨＋登頂（定案後搬進 style.css） */
   .intro-logo{width:min(600px,84vw);color:var(--ink)}
   .intro-logo svg{display:block;width:100%;height:auto;overflow:visible}
+  /* 電腦版（橫式）字標放大兩倍；手機直式維持原本大小 */
+  @media (orientation:landscape) and (min-width:768px){.intro-logo{width:min(1200px,78vw)}}
 </style>
 <script src="js/brand.js"></script>
 </head>
