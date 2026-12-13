@@ -256,6 +256,9 @@ gh api -X POST "repos/<帳號>/english-practice/pages" -f "source[branch]=main" 
     網頁文字收在預設收起的「文字版（點單字查字典）」裡，字詞註解在圖上就不另外列。純文字的題組（例如學測選擇題、會考 111-25 對話）照舊顯示文字。原本只有圖的題組，文字版用 `題庫產線/imgtext/doc.json` 的圖文排版（kind `doc`）。
     曾試過把圖轉成網頁文字和表格，Allen 看過後決定不要：原卷的排版本身就是題目的一部分，轉成文字感覺完全不一樣。
     所有題目圖片（`.limg img`）點一下或按圖下方的「放大」會全螢幕攤開（app.js 的 `openZoom`）：照原比例盡量放大、不裁切；窄螢幕上太高的圖改成滿寬上下捲動；在放大畫面再點一下圖片會放大兩倍。
+  - **AI 原創題的原卷風格題目圖（2026-12-13）**：會考 AI 題組排成海報、網頁、電子郵件、群組聊天、論壇、菜單、雜誌頁，和考古題一樣顯示題目圖（`img/ai/<id>.png`，`imgMode: "page"`，題組加 `layout`），文字版收起（kind `doc`）。學測閱讀官方本來就是純文字，AI 學測題組維持文字。
+    產線在 `題庫產線/layout/`：`spec.mjs`（版面資料格式、`docLines` 產生文字版）→ `convert.mjs`（既有題組轉版面，內容與答案不變）／`newgen.mjs`（新出題組，id 從 c101 起）→ `illus.mjs`（Vertex 黑白線稿插圖）→ `render2.mjs`＋`layout.css`（Chrome 截圖，1200 寬、48 色 PNG）→ `check.mjs`（轉換後原文每句都在）、`accept.mjs`（字數、字彙範圍、hint 洩漏）→ `verify.mjs`（Gemini 只看圖作答，必須和標準答案一致）→ `build_site.mjs` 只收 verify 通過的。
+    頭像池 `avs/`（26 個不同的人，160px JPG），聊天、論壇依題組輪流挑；頭像是畫進題目圖裡的，網站不會另外載入小圖。
   - 圖文排版 kind `doc`（app.js 的 `docHTML`、tts-text.js 的 `docPlain`）：一行一種格式（`#`／`##` 標題、`-` 清單、`1.` 編號、`>` 方框、`@名字:` 對話、`|` 表格、`[[n]]` 空格、`__底線__`、`[圖：說明]`），目前只用在考古題的文字版。
   - 第三方權利：依 2026-12-13 的新規則，報紙插圖、人物照片、照片選項都從原卷裁切收錄（會考 114-35、115-27，學測 111-35、113-35、114-36）。
   - 產生方式（本機 `題庫產線/`，已 gitignore；`off/build_site.mjs` 用 `DOCS=<worktree>/docs/` 指定輸出位置；聽力在 `listen/`、混合題在 `gsat_mix/`；本機呼叫 Vertex 用 `listen/vx.mjs`＝gcloud 權杖＋`VERTEX_PROJECT`，用量記在 `listen/usage.log`）：官方 PDF → Gemini 結構化 → 逐字比對原卷 → 答案照官方答案 PDF → 解析由 Gemini 3.1 Pro 依公布答案撰寫（看不到圖的 5 題人工寫）→ `build_site.mjs` 產生兩個檔案。上線前每份正式卷都在瀏覽器照官方答案作答一遍，10 份全部滿分。
