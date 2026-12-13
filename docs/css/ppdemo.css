@@ -132,6 +132,3 @@ html.pp-on,html.pp-on body{overflow:hidden}
 .pp-actions .btn{flex:1}
 @media (prefers-reduced-motion:reduce){.pp-row-flow{animation:none}}
 @media (max-width:480px){.pp-bar-box{padding:10px 12px}.pp-bar-head{margin-bottom:6px}.pp-bar{height:46px}.pp-shift:not(:empty){margin-top:6px;padding:7px 10px}.pp-shift b{font-size:15px}.pp-shift span{font-size:12.5px}.pp-stem{font-size:17.5px}}
-.pp-intro{text-align:center;padding:32px 22px}
-.pp-intro h2{font-size:28px}
-.pp-lead{font-size:17px;color:var(--ink-2);margin:6px 0 22px;line-height:1.7}
