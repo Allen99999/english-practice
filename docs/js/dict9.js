@@ -389,4 +389,19 @@ bathtub|n.|浴缸
 storybook|n.|故事書
 faraway|adj.|遙遠的
 chili|n.|辣椒
+mad|adj.|生氣的；瘋狂的
+picky|adj.|挑剔的（picky eater 挑食的人）
+eater|n.|吃東西的人
+stove|n.|爐子、瓦斯爐
+pricey|adj.|昂貴的
+seventieth|adj.|第七十的
+bedtime|n.|就寢時間
+non|prefix|非（non-member 非會員）
+mat|n.|墊子（yoga mat 瑜珈墊）
+lunchbox|n.|便當盒、午餐盒
+noisier|adj.|比較吵的（noisy 的比較級）
+checkout|n.|結帳櫃台
+polka|n.|圓點（polka dots 圓點花紋）
+tug|n.|用力拉（tug-of-war 拔河）
+pedal|v.|踩踏板、騎（腳踏車）
 `;

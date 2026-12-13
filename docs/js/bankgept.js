@@ -58,140 +58,172 @@ BANKS.push({
   /* ---------- 段落填空 ---------- */
   G("c01","g2","cloze","A Note to Mom",[
     "Mom,",
-    "I'm going to the library with Amy this afternoon. We [[1]] for the math test on Friday. I already [[2]] my room, and I fed the cat. I'll be home [[3]] six o'clock. [[4]]",
+    "I'm going to the city library with Amy this afternoon right after school. We have a very important math test this Friday, and we really need a quiet place to prepare for it. The library is perfect because we won't watch television or play with our little brother there. We [[1]] together for at least two hours to make sure we understand everything. Don't worry about the chores at home. I already [[2]] my room, took out the trash, and I fed the cat this morning. He ate a whole can of fish! I also left some money on the kitchen table for my piano lesson tomorrow. I'll be home [[3]] six o'clock, so I can help you wash the vegetables and prepare dinner. [[4]] See you later!",
     "Love, Lily"
-  ],[["note","便條"],["fed (feed)","餵"]],[
-    B("c01a",1,["are going to study","studied","have studied","study"],0,"Lily 下午要去做的事（未來）。","今天下午才要去 → are going to study。"),
-    B("c01b",2,["cleaned","clean","will clean","cleaning"],0,"already + 過去的動作；後面 fed 也是過去式。","與後面的 fed 對稱 → cleaned。"),
-    B("c01c",3,["before","during","since","between"],0,"六點「以前」到家。","before six o'clock = 六點以前。"),
-    B("c01d",4,["Please don't worry about me.","I'm cooking dinner now.","Where are you going?","The cat is very hungry."],0,"便條的結尾。","要媽媽別擔心，最適合當結尾。貓已經餵過了，(D) 不合理。")
+  ],[["chore","家事"],["piano lesson","鋼琴課"]],[
+    B("c01a",1,["are going to study","studied","have studied","were studying"],0,"描述今天下午即將發生的計畫。","Lily 和朋友下午才要去圖書館，表示未來的計畫，因此使用 are going to study。"),
+    B("c01b",2,["cleaned","clean","will clean","am cleaning"],0,"already（已經）搭配過去的動作，且後文的 fed 也是過去式。","動作在早上已經完成，且與後面的 took out、fed 時態需保持一致，故選過去式 cleaned。"),
+    B("c01c",3,["before","during","since","between"],0,"表達在六點「以前」到家，以便幫忙準備晚餐。","before six o'clock 意為「六點以前」。during（在...期間）、since（自從）、between（在...之間）皆不符合句意。"),
+    B("c01d",4,["Call me if you need me to buy anything.","I am making dinner in the kitchen now.","The cat is still very hungry.","I don't want to go to the library."],0,"便條的結尾，且前一句提到會回家幫忙準備晚餐。","前文提到回家幫忙煮晚餐，(A)「如果需要我買任何東西請打給我」最符合語境。(B) 與前文「回家幫忙」矛盾；(C) 與「貓吃了一整罐魚」矛盾；(D) 與第一段要去圖書館的計畫矛盾。")
   ]),
   G("c02","g2","cloze","Sports Day",[
-    "Our school's Sports Day was last Friday. The weather was [[1]], so all the races were held outside. My class joined the relay race. I was the last runner, and I was very [[2]]. When I got the stick, we were in third place. I ran as fast as I [[3]]. In the end, we came in first! [[4]]"
-  ],[["relay race","大隊接力"],["runner","跑者"],["stick","接力棒"],["come in first","得第一"]],[
-    B("c02a",1,["sunny and cool","rainy and windy","cold and snowy","too hot to go out"],0,"所有比賽都在戶外舉行。","能在戶外比賽 → 天氣晴朗涼爽。"),
-    B("c02b",2,["nervous","bored","sleepy","angry"],0,"最後一棒的心情。","最後一棒壓力大 → nervous（緊張的）。"),
-    B("c02c",3,["could","can","will","should"],0,"as fast as + 主詞 + ___（過去）。","as fast as I could = 盡我所能地快（過去式）。"),
-    B("c02d",4,["Everyone in my class jumped and shouted happily.","Nobody came to Sports Day.","We were the slowest team.","I went home early because I was sick."],0,"得了第一之後…","得第一 → 全班開心跳起來大叫。")
+    "Our school's Sports Day was last Friday. We were worried about the rain, but luckily, the weather was [[1]] in the morning. Because of this, all the races and games were held outside on the sports field. My class joined the 800-meter relay race. I was chosen to be the last runner for our team, and I was very [[2]] before the race started. My hands were shaking. When the runner before me finally gave me the stick, our team was only in third place. I took a deep breath and ran as fast as I [[3]]. I didn't look back at all. I just kept my eyes on the finish line. In the end, I passed the other two runners, and we came in first! [[4]] It was the best day of my life."
+  ],[["relay race","大隊接力"],["stick","接力棒"],["finish line","終點線"]],[
+    B("c02a",1,["sunny and cool","rainy and dark","snowy and cold","too wet to play"],0,"後文提到比賽順利在戶外舉行。","因為天氣好才能在戶外比賽，且前文說「幸好（luckily）」，故選 sunny and cool（晴朗涼爽）。"),
+    B("c02b",2,["nervous","bored","sleepy","angry"],0,"身為最後一棒，且下一句提到「手在發抖（hands were shaking）」。","手發抖代表心情很緊張，故選 nervous。bored（無聊的）、sleepy（想睡的）、angry（生氣的）皆不符合語境。"),
+    B("c02c",3,["could","can","will","should"],0,"as fast as + 主詞 + ___，且整段文章為過去式。","as fast as I could 意為「盡我所能地快」，因為是描述上週五發生的事，助動詞必須用過去式 could。"),
+    B("c02d",4,["Everyone in my class jumped up and shouted happily.","Nobody wanted to come to Sports Day.","We were the slowest team in the school.","I went home early because I was sick."],0,"前一句提到「我們得了第一名（came in first）」。","得了第一名後，全班開心跳起來歡呼是最合理的發展。(B) 與舉辦運動會的事實矛盾；(C) 與得第一名矛盾；(D) 與最後一句「這是我人生中最棒的一天」情緒不符。")
   ]),
-  G("c03","g2","cloze","LOST DOG",[
-    "Our dog, Coco, [[1]] since Sunday evening. She is small and brown, and she has a red collar. She is very friendly, but she is afraid [[2]] loud noises. She was last seen near Green Park. [[3]], please call us at 0912-345-678. We will give a [[4]] to the person who finds her. Thank you!"
-  ],[["collar","項圈"],["friendly","友善的"],["noise","噪音"]],[
-    B("c03a",1,["has been missing","is missing","was missing","misses"],0,"since Sunday evening → 到現在。","since → 現在完成式 has been missing。"),
-    B("c03b",2,["of","at","with","about"],0,"be afraid ___。","be afraid of = 害怕。"),
-    B("c03c",3,["If you see her","Because you like dogs","Before she runs away","When you lost her"],0,"請打電話給我們的條件。","如果你看到她，請打電話 → If you see her。"),
-    B("c03d",4,["reward","report","reason","record"],0,"給找到狗的人什麼？","reward = 獎賞、酬金。")
+  G("c03","g2","cloze","Lost Backpack",[
+    "Attention, everyone! I am looking for a blue backpack that I left at the town library yesterday afternoon. I was reading on the second floor, and I think I forgot it under my chair. This bag [[1]] to me since my first year of junior high school. It holds a lot of wonderful memories.",
+    "Inside the backpack, there are some important notebooks and a pair of glasses. I am really worried [[2]] my glasses. Without them, I cannot see the words on the blackboard clearly. I have a big test next week, so I really need to find my bag soon. [[3]] I have already asked the library workers, but nobody has turned it in yet.",
+    "If anyone finds it, please call me at 0988-123-456. I will give a nice [[4]] to the person who helps me get it back. Thank you very much!"
+  ],[["belong to","屬於"],["reward","報答；獎賞"]],[
+    B("c03a",1,["has belonged","is belonging","was belonging","belongs"],0,"since + 過去時間點，表示從過去持續到現在的狀態。","since my first year... 須搭配現在完成式，且 belong 通常不用進行式，故選 has belonged。"),
+    B("c03b",2,["about","at","by","of"],0,"「擔心...」的固定搭配介系詞。","be worried about... 是固定片語，表示「擔心某事」。"),
+    B("c03c",3,["Please help me look for it if you go there.","I plan to buy a new bag this weekend.","The library is a quiet place to study.","I left my books at home yesterday."],0,"承接前文「急需找到包包」並連接後文「已經問過圖書館員」。","空格前提到下週有重要考試，急需找回包包，空格後提到已經問過圖書館員。因此 (A)「如果你去那裡，請幫我找找看」最符合上下文邏輯尋求協助的語氣。(B) 與急需找回包包矛盾，(C)、(D) 語意完全不連貫。"),
+    B("c03d",4,["reward","excuse","hobby","menu"],0,"給幫忙找回包包的人什麼回報？","reward (報答；獎賞) 符合句意。excuse (藉口)、hobby (嗜好)、menu (菜單) 皆不合理。")
   ]),
-  G("c04","g2","cloze","A Thank-You Letter",[
-    "Dear Grandma,",
-    "Thank you for the sweater you sent me. It's my favorite color, and it [[1]] me well. I wore it to school yesterday, and my friends all said it looked great. [[2]] It's getting colder here, so the sweater came at the right time.",
-    "I [[3]] you very much. Mom says we will visit you [[4]] the winter vacation. See you soon!",
-    "Love,",
-    "Kevin"
-  ],[["at the right time","來得正是時候"]],[
-    B("c04a",1,["fits","makes","takes","gives"],0,"衣服「合身」。","fit = 合身。"),
-    B("c04b",2,["Did you make it yourself?","Why did you buy it?","I don't like sweaters.","It was too small for me."],0,"稱讚之後的自然提問。","大家都說好看 → 好奇是不是奶奶自己織的。(D) 和 fits me well 矛盾。"),
-    B("c04c",3,["miss","missed","am missing","will miss"],0,"現在很想念。","I miss you = 我想念你（現在簡單式）。"),
-    B("c04d",4,["during","for","since","until"],0,"在寒假「期間」。","during the winter vacation = 寒假期間。")
+  G("c04","g2","cloze","An Email to a Friend",[
+    "Dear Sarah,",
+    "How have you been? I am writing to tell you about my new life in Taichung. We moved here two weeks ago, and I finally finished cleaning my room. The weather here is much warmer than in Taipei. It [[1]] me feel great because I really hate the cold winter.",
+    "I started going to my new school last Monday. The campus is huge, and there are many beautiful trees. [[2]] They showed me around the school and even invited me to have lunch with them. I was quite nervous on the first day, but now I feel much better.",
+    "Even though I like it here, I still [[3]] our old times together. I hope you can come visit me [[4]] the summer vacation. We can go to the famous night markets and eat delicious food. Please write back soon!",
+    "Best wishes,",
+    "Emily"
+  ],[["campus","校園"]],[
+    B("c04a",1,["makes","takes","keeps","brings"],0,"使役動詞的用法，讓某人感到...。","make + 受詞 + 原形動詞 (feel)，表示「讓...感到...」。其他選項無此用法或不合句意。"),
+    B("c04b",2,["My new classmates are very friendly to me.","The teachers give us too much homework.","I do not know anyone in my class yet.","We have to clean the classroom every day."],0,"後文提到「他們」帶我參觀學校還邀請我共進午餐。","空格後面的 They 指的是前面提到的人，且行為（帶路、邀約午餐）表現出善意，故 (A)「我的新同學對我很友善」最合理。(B)、(D) 與後文的善意行為無關，(C) 說不認識任何人，與後文矛盾。"),
+    B("c04c",3,["remember","remembered","was remembering","have remembered"],0,"描述現在的心理狀態。","雖然搬家是過去的事，但「記得、懷念」是現在持續的狀態，故使用現在簡單式 remember。"),
+    B("c04d",4,["during","at","since","until"],0,"在暑假「期間」。","during + 特定期間 (the summer vacation)，表示「在...期間」。（for the summer vacation 也說得通，所以選項換成 at）")
   ]),
   G("c05","g2","cloze","Bubble Tea",[
-    "Bubble tea is a popular drink [[1]] Taiwan. It was first made in the 1980s. Now you can [[2]] it in many countries around the world. Bubble tea is sweet and delicious, but it has a lot of sugar. [[3]], drinking too much of it is not good for your health. Doctors say you should drink it only [[4]]."
-  ],[["bubble tea","珍珠奶茶"],["popular","受歡迎的"],["health","健康"]],[
-    B("c05a",1,["from","of","at","by"],0,"來自台灣。","a drink from Taiwan = 來自台灣的飲料。"),
-    B("c05b",2,["find","found","finding","to find"],0,"can + 原形。","can find。"),
-    B("c05c",3,["So","However","For example","Because"],0,"糖很多 → 所以…","前句是原因，後句是結果 → So。"),
-    B("c05d",4,["once in a while","every day","all the time","for breakfast"],0,"醫生建議少喝。","once in a while = 偶爾。")
+    "Bubble tea is a very popular drink [[1]] Taiwan, and it is also famous in many other parts of the world. It was first made in the 1980s. Back then, people just mixed black tea, milk, sugar, and some chewy tapioca balls together. Today, there are tea shops on almost every street. Now, you can [[2]] it in many different flavors, like green tea or fruit juice. Some stores even put ice cream in it!",
+    "Bubble tea is sweet and delicious, but it usually has a lot of sugar in it. [[3]] Because of this, drinking too much of it is not good for your health. It might even make your teeth hurt. Doctors say you should enjoy this yummy drink only [[4]], maybe just one cup a week. You can also ask the store to use less sugar."
+  ],[["bubble tea","珍珠奶茶"],["chewy","有嚼勁的"],["tapioca ball","粉圓"],["flavor","口味"],["diet","節食"]],[
+    B("c05a",1,["from","for","at","by"],0,"來自台灣的飲料。","a drink from Taiwan 表示「來自台灣的飲料」。用 for, at, by 語意皆不通順。"),
+    B("c05b",2,["find","found","finding","to find"],0,"助動詞後接原形動詞。","can 為助動詞，後面必須接原形動詞 find。"),
+    B("c05c",3,["In fact, a large cup may have too much sugar.","It is the best drink to have when you are on a diet.","You need to add more sugar to make it taste better.","The tea is usually made with fresh fruit and no sugar."],0,"前一句提到含糖量很高。","前文說珍珠奶茶含有很多糖，因此接(A)「事實上，一大杯可能含有過多的糖」最合理。(B)節食時喝、(C)需要加更多糖、(D)無糖，皆與前後文矛盾。"),
+    B("c05d",4,["once in a while","every day","all the time","for breakfast"],0,"醫生建議一週喝一杯就好。","once in a while 意為「偶爾」，符合後文「也許一週一杯就好」的建議。其他選項（每天、一直、當早餐）皆不符合健康建議。")
   ]),
   G("c06","g2","cloze","The Class Trip",[
-    "Next Wednesday, our class is going on a trip to the science museum. We will meet at the school gate at 8:00 a.m. [[1]] The bus will leave at 8:15, so please don't be late.",
-    "At the museum, you can see robots and learn [[2]] the stars. Lunch is not included, so please [[3]] your own lunch and water. We will come back to school at about 3:30 p.m. If you have any questions, [[4]] Ms. Wu."
-  ],[["gate","大門"],["included","包含在內"]],[
-    B("c06a",1,["Please wear your school uniform.","The museum is closed on Wednesday.","We went there last year.","The bus is very old."],0,"集合時間之後的提醒。","出發前的注意事項 → 穿制服。(B) 和整篇矛盾。"),
-    B("c06b",2,["about","for","of","to"],0,"learn ___ + 主題。","learn about = 了解、學習關於…。"),
-    B("c06c",3,["bring","borrow","sell","forget"],0,"不含午餐，所以要自己…","bring your own lunch = 自備午餐。"),
-    B("c06d",4,["please ask","please asks","asking","to ask"],0,"祈使句。","please + 原形動詞 → please ask。")
+    "Next Wednesday, our class is going on a trip to the city science museum. We will meet at the school gate at 8:00 a.m. [[1]] The bus will leave at 8:15, so please do not be late. If you miss the bus, you will have to stay at school.",
+    "At the museum, you can see tall robots and learn [[2]] the stars in the sky. There is also a special show about dinosaurs at noon. However, lunch is not included in the trip, so please [[3]] your own food and water. We will eat together in the park outside the museum. We will come back to school at about 3:30 p.m. If you have any questions before the trip, [[4]] Ms. Wu in the office."
+  ],[["museum","博物館"],["dinosaur","恐龍"],["included","包含在內"]],[
+    B("c06a",1,["Please wear your school uniform on that day.","The museum is closed every Wednesday.","We went to the zoo last year.","The bus is very old and slow."],0,"集合時間之後的行前提醒。","此處為校外教學的注意事項，(A)「當天請穿校服」最符合語境。(B)與第一句週三要去博物館矛盾，(C)與(D)皆與上下文的提醒無關。"),
+    B("c06b",2,["about","for","of","to"],0,"學習「關於」星星的知識。","learn about... 意為「學習/了解關於...的知識」，是固定的搭配用法。"),
+    B("c06c",3,["bring","borrow","sell","forget"],0,"行程不含午餐，所以要自己準備。","前句提到午餐不包含在內，因此要求學生「帶來 (bring)」自己的食物和水。borrow (借)、sell (賣)、forget (忘記) 皆不合邏輯。"),
+    B("c06d",4,["please ask","please asks","asking","to ask"],0,"祈使句的用法。","If 條件句後接祈使句給予指示，please 後面必須接原形動詞 ask。")
   ]),
 
   /* ---------- 閱讀理解 ---------- */
   G("r01","g3","notice","Sunshine Swimming Pool",[
-    "Open: Tuesday to Sunday, 6:00 a.m. to 9:00 p.m. (Closed on Mondays)",
-    "Tickets: Adults $100 / Students $70 (Please show your student card.) / Children under 6: Free",
-    "• Wear a swimming cap in the pool.",
-    "• No food or drinks near the pool.",
-    "• Children under 10 must swim with an adult."
-  ],[["adult","成人"],["swimming cap","泳帽"]],[
-    Q("r01a","A father and his 12-year-old son, a student, go swimming. How much do they pay?",["$170","$200","$140","$100"],0,"成人 + 學生。","$100 + $70 = $170。"),
-    Q("r01b","Which of the following is TRUE?",["The pool is open on Mondays.","A five-year-old girl doesn't need to pay.","You can eat snacks near the pool.","Students don't need a student card."],1,"逐條對照。","Children under 6: Free → 五歲免費。"),
-    Q("r01c","Amy is eight years old. What does she need when she swims?",["An adult to swim with her.","A student card only.","A $100 ticket.","Nothing."],0,"Children under 10 ...","十歲以下要有大人陪同。")
+    "Sunshine Swimming Pool",
+    "Open Hours:",
+    "Tuesday to Sunday: 6:00 a.m. to 9:00 p.m. (Closed on Mondays for cleaning)",
+    "Tickets:",
+    "Adults: $120 / Students (12 to 18 years old): $80 / Children (under 12): $50",
+    "Rules:",
+    "1. Swimmers must wear a swimming cap.",
+    "2. No food or drinks inside, except plain water.",
+    "3. Children under 10 must have a parent or older sibling with them in the water.",
+    "*** To: Sunshine Pool | From: Mr. Davis | Subject: Lost items ***",
+    "I visited your pool yesterday (Wednesday) afternoon with my 8-year-old daughter and 14-year-old son. We had a great time. However, I think I left my blue towel and my daughter's yellow swimming cap in the locker room. Could you please check if anyone found them? I plan to go swimming again this Friday morning. I can pick them up then."
+  ],[["swimming cap","泳帽"],["locker room","置物間"]],[
+    Q("r01a","How much did Mr. Davis pay for the tickets for his family yesterday?",["$250","$200","$280","$120"],0,"計算爸爸、8歲女兒、14歲兒子的總票價。","成人$120 + 12歲以下兒童$50 + 學生$80 = $250。"),
+    Q("r01b","What is TRUE about the pool's rules?",["You can drink juice near the pool.","Swimmers need to cover their hair in the water.","You can swim there on Monday mornings.","Kids who are five years old can swim alone."],1,"比對規定內容與選項。","規定第一點提到必須戴泳帽，選項以「在水中需要遮住頭髮」換句話說。果汁不可帶入，週一休館，十歲以下需有家長陪同，故其他皆錯。"),
+    Q("r01c","What does Mr. Davis want the pool workers to do?",["Look for the things he forgot.","Sell him a 10-ticket pass.","Find his lost daughter.","Clean the locker room."],0,"閱讀電子郵件的請求事項。","信中提到他把毛巾和泳帽忘在置物間，希望工作人員幫忙查看是否有人撿到，也就是尋找他遺忘的物品。")
   ]),
   G("r02","g3","notice","Lucky Breakfast Shop",[
-    "Sandwiches: Ham $35 / Egg $30 / Chicken $45",
-    "Burgers: Beef $55 / Fish $50",
-    "Drinks: Black tea $20 (S), $25 (L) / Milk tea $25 (S), $30 (L) / Soy milk $20",
-    "★ Set A: Any sandwich + a small black tea — $10 off",
-    "★ Open 6:00 to 11:00 a.m. every day"
-  ],[["set","套餐"],["$10 off","折 10 元"],["soy milk","豆漿"]],[
-    Q("r02a","Ben orders Set A with a chicken sandwich. How much does he pay?",["$55","$65","$75","$45"],0,"雞肉三明治 + 小紅茶 − 10。","45 + 20 − 10 = 55。"),
-    Q("r02b","Which of these drinks is the cheapest?",["Soy milk.","A small milk tea.","A large black tea.","A large milk tea."],0,"比較價格。","豆漿 $20 最便宜。"),
-    Q("r02c","When can you NOT buy breakfast here?",["At 11:30 a.m.","At 6:30 a.m.","At 10:45 a.m.","At 7:00 a.m. on Sunday."],0,"營業時間。","只營業到 11:00，11:30 已經關門。")
+    "Lucky Breakfast Shop",
+    "Food: Ham Sandwich $40 / Chicken Burger $55 / Beef Burger $65 / Fruit Salad $45",
+    "Drinks: Black Tea (M) $20, (L) $30 / Hot Chocolate $35 / Soy Milk $25",
+    "Combos:",
+    "Combo A: Any Burger + Hot Chocolate = Save $10",
+    "Combo B: Fruit Salad + Soy Milk = Save $15",
+    "Hours: Weekdays: 6:00 a.m. to 11:30 a.m. / Weekends: 7:00 a.m. to 12:30 p.m.",
+    "*** Review by Sarah ***",
+    "I go to Lucky Breakfast Shop almost every Saturday morning with my brother. The place is always busy, but the food is worth the wait. I usually get Combo B because I don't eat meat, and the fruit is always fresh. My brother loves their beef burgers. We also like the friendly workers there. Just remember, they don't have tables inside, so you have to take your food home or eat in the park nearby. Last time, we arrived at 1:00 p.m. and they were already closed, so we had to eat somewhere else. Now we always make sure to get there before noon."
+  ],[["combo","套餐"],["soy milk","豆漿"]],[
+    Q("r02a","How much does Sarah's brother pay if he buys a beef burger and a large black tea?",["$95","$85","$105","$65"],0,"計算牛肉漢堡與大杯紅茶的價格。","牛肉漢堡$65 + 大杯紅茶$30 = $95。這兩樣沒有搭配套餐優惠，所以是原價相加。"),
+    Q("r02b","Which is TRUE about Lucky Breakfast Shop?",["It does not offer a place to sit and eat.","It opens earlier on weekends than on weekdays.","Combo B costs more than a beef burger.","You can buy food there on a Sunday afternoon."],0,"根據菜單資訊與評論內容進行推論。","評論中提到「裡面沒有桌子，必須帶回家或在公園吃」，符合選項「不提供坐下來吃的地方」。週末七點開門比平日晚；Combo B為$55比牛肉漢堡$65便宜；週日中午12:30就關門了。"),
+    Q("r02c","Why did Sarah and her brother fail to get breakfast there last time?",["They got there too late.","The shop was closed for a holiday.","There were too many people waiting.","They wanted to eat meat but it was sold out."],0,"閱讀評論的最後幾句。","Sarah提到上次他們下午一點才到，店家已經關門了，意思就是他們太晚抵達。")
   ]),
-  G("r03","g3","notice","Green Hill Summer Camp (July 8–12)",[
-    "Mon: Hiking / Tue: Swimming / Wed: Cooking class / Thu: Art and crafts / Fri: Talent show",
-    "Time: 9:00 a.m. to 4:00 p.m.",
-    "Price: $3,000 (lunch included). Sign up before June 30 and get $500 off."
-  ],[["camp","營隊"],["crafts","手工藝"],["talent show","才藝表演"]],[
-    Q("r03a","What will campers do on Wednesday?",["Learn to cook.","Go hiking.","Go swimming.","Make art."],0,"Wed 那一欄。","Wed: Cooking class。"),
-    Q("r03b","Mia signed up on June 25. How much did she pay?",["$2,500","$3,000","$3,500","$500"],0,"6/30 前報名折 500。","3,000 − 500 = 2,500。"),
-    Q("r03c","Which of the following is TRUE?",["The camp is five days long.","Campers need to bring lunch.","The talent show is on Monday.","The camp starts at 4:00 p.m."],0,"7/8 到 7/12。","週一到週五共五天；午餐已包含（B 錯）。")
+  G("r03","g3","notice","Green Hill Summer Camp & An Email",[
+    "Welcome to Green Hill Summer Camp! Are you looking for a fun way to spend your summer vacation? Join us from July 8 to July 12. We have many exciting activities for students aged 10 to 14.",
+    "Here is our schedule for the week: On Monday, we will walk in the mountains and learn about nature. On Tuesday, we will spend the day in the pool. On Wednesday, a famous chef will teach us how to make delicious pizzas and cakes. On Thursday, campers will paint pictures and make beautiful things with paper. Finally, on Friday, everyone can sing, dance, or play music on stage.",
+    "Time: 9:00 a.m. to 4:00 p.m. every day. Price: $3,000 per person. This includes a healthy meal at noon. If you sign up and pay before June 30, you only need to pay $2,500!",
+    "---",
+    "Hi Mark,",
+    "I saw this flyer today. I think it is perfect for our son, Leo. He is 11 years old now, so he can join. He loves making food, so he will definitely enjoy the activity on the third day. Today is June 25. Let's register for him tonight to save some money!",
+    "Alice"
+  ],[["schedule","行程表"],["register","報名；註冊"]],[
+    Q("r03a","What will campers do on Wednesday?",["Prepare some meals.","Walk in the mountains.","Swim in the pool.","Create art with paper."],0,"看傳單上關於星期三的活動描述。","文章提到 On Wednesday... make delicious pizzas and cakes，換句話說就是準備餐點（Prepare some meals）。"),
+    Q("r03b","Alice is going to sign Leo up tonight (June 25). How much will the camp cost them?",["$2,500","$3,000","$3,500","$500"],0,"注意報名日期與早鳥優惠的條件。","傳單寫6月30日前報名只要 $2,500。Alice 的信中提到今天是6月25日，所以他們能享有優惠價 $2,500。"),
+    Q("r03c","Which of the following is TRUE?",["The camp lasts for five days.","Campers must bring their own food.","The children will perform on Monday.","The camp finishes in the morning."],0,"核對營隊的日期、供餐情況與活動時間。","營隊從 July 8 到 July 12，共五天，故(A)正確。(B)錯在費用包含午餐；(C)錯在表演是在週五；(D)錯在下午四點才結束。")
   ]),
   G("r04","g3","article","An Email from Ivy",[
+    "Subject: Great news!",
     "Hi Nina,",
-    "How are you? I'm writing to tell you some good news. My family is moving to Taipei next month! My dad got a new job there. Our new apartment is near Daan Park, so it will only take ten minutes to walk to your house.",
-    "I'm a little sad because I have to leave my friends here in Tainan. But I'm also excited because we can see each other every weekend. Can you show me around when I get there? I want to visit the zoo and the night markets with you.",
+    "How have you been? I am writing to share some wonderful news with you. My family is finally moving to Taipei next month! As you know, my dad has been looking for a different job for a long time. Last week, he got an offer from a big computer company in Taipei, so we have to leave Tainan.",
+    "Our new apartment is right next to Daan Park. My mom checked the map, and she said it is very close to your place. It will only take me about ten minutes to reach your front door on foot.",
+    "To be honest, I feel a bit sad because I have to say goodbye to my classmates and teachers here. However, I am also very happy because you and I can hang out every weekend. Since I do not know the city well, can you be my guide when I arrive? I really want to check out the famous zoo and try some yummy snacks at the night markets.",
     "Write back soon!",
+    "Best,",
     "Ivy"
-  ],[["move","搬家"],["apartment","公寓"],["show ... around","帶…四處看看"]],[
-    Q("r04a","Why is Ivy's family moving?",["Her father got a new job.","Ivy wants to go to a new school.","They want to live near the zoo.","Nina asked them to."],0,"第一段。","My dad got a new job there." ),
-    Q("r04b","How does Ivy feel about moving?",["Sad and excited.","Only sad.","Angry.","Bored."],0,"第二段兩種心情。","a little sad ... but also excited。"),
-    Q("r04c","Where does Nina probably live?",["In Taipei, near Daan Park.","In Tainan.","Near the zoo in Tainan.","In another country."],0,"走路十分鐘就到 Nina 家。","新家在大安公園附近，走十分鐘到 Nina 家 → Nina 住台北。")
+  ],[["offer","錄取通知；提供"],["guide","嚮導"]],[
+    Q("r04a","Why is Ivy's family moving?",["Her father will start working at a new place.","Ivy needs to study at a different school.","They want to live closer to the night markets.","Nina invited them to live in her apartment."],0,"看第一段中提到離開台南的原因。","文章寫到爸爸在台北的電腦公司得到新工作（got an offer from a big computer company），所以要搬家。"),
+    Q("r04b","How does Ivy feel about moving?",["She is unhappy about leaving but glad to see Nina.","She is only sad to leave her old school.","She is mad at her dad for changing jobs.","She is worried about getting lost in Taipei."],0,"看第三段 Ivy 描述自己的心情。","Ivy 說對於要和同學老師道別感到 sad，但對於週末能和 Nina 出去玩感到 happy，故選(A)。"),
+    Q("r04c","Where does Nina probably live?",["In Taipei, not far from Daan Park.","In Tainan, near Ivy's old house.","Close to a big computer company.","In a different country."],0,"看第二段 Ivy 對新家位置的描述，推論 Nina 住在哪裡。","Ivy 的新家在台北大安公園旁邊，且走路十分鐘就能到 Nina 家，可推論 Nina 也住在台北大安公園附近。")
   ]),
   G("r05","g3","article","Taiwan's Black Bears",[
-    "The Formosan black bear is the biggest land animal in Taiwan. It has black fur and a white \"V\" on its chest. It lives in the mountains and eats fruit, nuts, and small animals.",
-    "Today, there are not many black bears left in Taiwan. People have cut down forests, and some bears are hurt by traps. To protect them, the government made laws, and people who hunt them must pay a lot of money.",
-    "If you go hiking in the mountains and see a black bear, don't run. Stay calm, move away slowly, and make some noise so the bear knows you are there."
-  ],[["Formosan","台灣的"],["fur","毛皮"],["chest","胸口"],["forest","森林"],["trap","陷阱"],["hunt","打獵"],["calm","冷靜的"]],[
-    Q("r05a","What is the reading mainly about?",["Taiwan's black bears and how to protect them.","A famous zoo in Taiwan.","How to go hiking safely.","Animals that eat fruit."],0,"整篇的重點。","介紹台灣黑熊、牠們的困境和保護方式。"),
-    Q("r05b","What does a Formosan black bear look like?",["It is black with a white V on its chest.","It is white with a black V.","It is brown and small.","It has a long tail."],0,"第一段。","black fur and a white V on its chest。"),
-    Q("r05c","What should you do if you see a black bear?",["Move away slowly.","Run away fast.","Give it some food.","Take a photo near it."],0,"最後一段。","don't run ... move away slowly。")
+    "The Formosan black bear is the largest land animal in Taiwan. You can easily know it by its black hair and the white \"V\" shape on its chest. These bears usually live high in the mountains. They are not picky eaters. They enjoy eating leaves, fruit, nuts, and sometimes small bugs or animals.",
+    "Sadly, the number of these beautiful bears is going down. In the past, people cut down too many trees, so the bears lost their homes. Also, some hunters set traps that hurt them. Now, the government has made strict rules to save them. Anyone who catches or hurts a black bear will have to pay a heavy fine.",
+    "If you go hiking and meet a black bear, remember not to run away quickly. Bears can run much faster than humans. You should stay quiet, keep your eyes on the bear, and walk back slowly. You can also make some noise by talking softly so the bear knows you are leaving."
+  ],[["picky","挑食的"],["trap","陷阱"],["strict","嚴格的"],["fine","罰款"]],[
+    Q("r05a","What is the reading mainly about?",["The life of Taiwan's black bears and ways to keep them safe.","How to find black bears in the mountains.","The history of Taiwan's national parks.","Why people like to go hiking in Taiwan."],0,"文章三個段落分別介紹了什麼？","第一段介紹黑熊特徵與飲食，第二段說明牠們的危機與保護規定，第三段教導遇到黑熊的應對方式。選項 A 最能涵蓋全文重點。"),
+    Q("r05b","What does a Formosan black bear look like?",["It has dark hair with a white mark on its front body.","It is mostly white with a black V shape.","It is a small brown animal with a long tail.","It has white hair all over its body."],0,"第一段描述了黑熊的外觀。","文章提到「black hair and the white 'V' shape on its chest」，選項 A 的 dark hair 和 white mark on its front body 是同義改寫。選項 B 顏色顛倒了。"),
+    Q("r05c","What should you do if you see a black bear?",["Leave the place without moving too fast.","Run down the mountain as fast as you can.","Give the bear some fruit or nuts.","Take a picture of the bear quietly."],0,"最後一段提到遇到黑熊該怎麼做。","文章建議「not to run away quickly」和「walk back slowly」，選項 A 的 Leave the place without moving too fast 符合這個意思。選項 B 剛好相反。")
   ]),
-  G("r06","g3","notice","Class 801: Favorite After-School Activities (30 students)",[
-    "Playing sports — 12 students",
-    "Playing video games — 8 students",
-    "Watching TV — 6 students",
-    "Reading — 4 students"
-  ],[["activity","活動"]],[
-    Q("r06a","Which activity is the most popular?",["Playing sports.","Reading.","Watching TV.","Playing video games."],0,"人數最多的。","Playing sports 12 人最多。"),
-    Q("r06b","How many students like watching TV?",["6","4","8","12"],0,"找 Watching TV。","Watching TV — 6 students。"),
-    Q("r06c","Which of the following is TRUE?",["Video games are less popular than sports.","More students like reading than watching TV.","Half of the class likes reading.","Nobody likes watching TV."],0,"比較人數。","電玩 8 人 < 運動 12 人。")
+  G("r06","g3","notice","Greenwood Junior High School: After-School Clubs",[
+    "[Notice]",
+    "Here is the number of students for each club this semester.",
+    "* Basketball Club: 25 students ($500)",
+    "* Computer Club: 18 students ($800)",
+    "* Cooking Club: 8 students ($1,000)",
+    "* Reading Club: 12 students ($300)",
+    "",
+    "[Email]",
+    "To: All students",
+    "From: Mr. Davis",
+    "Date: September 10",
+    "Thank you for choosing your after-school clubs. Please look at the list above. We have a rule for all clubs: a club needs at least 10 students to open. Because of this, the Cooking Club will not open this semester.",
+    "If you chose the Cooking Club, you can get your money back next Monday at the school office. Or, you can join the Reading Club because it still has some free spots. The Reading Club is cheaper, so we will give you $700 back. If you want to change to the Reading Club, please come to my office before this Friday. Have a great semester!"
+  ],[["semester","學期"],["spot","名額"]],[
+    Q("r06a","Which activity is the most popular?",["The club where students play sports.","The club where students make food.","The club where students read books.","The club where students use computers."],0,"看公告中哪個社團的人數最多。","Basketball Club 有 25 人，是人數最多的社團，選項 A 是 Basketball Club 的換句話說。"),
+    Q("r06b","Why is the Cooking Club closed?",["Not enough people want to join it.","It costs too much money.","Mr. Davis is too busy to teach it.","The school kitchen is not open."],0,"看 Email 第一段提到的開班規定。","信中提到「a club needs at least 10 students to open」，而 Cooking Club 只有 8 人，因此人數不足無法開班。選項 A 符合此原因。"),
+    Q("r06c","Which of the following is TRUE?",["Students who change from the Cooking Club to the Reading Club can get some money back.","The Computer Club is the most expensive club this semester.","Students can get their money back for the Cooking Club this Friday.","More students want to read books than play basketball."],0,"綜合公告的費用與 Email 的退費說明。","Cooking Club 收費 $1,000，Reading Club 收費 $300，信中提到換社團會退還 $700 的差價，因此選項 A 正確。最貴的是 Cooking Club；退費是下週一（next Monday）；想打籃球的人（25）比想看書的人（12）多。")
   ]),
-  G("r07","g3","notice","GARAGE SALE",[
-    "Saturday, Oct. 21 | 9 a.m. to 2 p.m.",
-    "12 Maple Street (next to the post office)",
-    "Books $10 each | Toys $20 to $50 | Clothes $30 each | Old bike $500",
-    "Everything must go! Cash only. If it rains, the sale will be on Sunday."
-  ],[["garage sale","車庫拍賣（舊物拍賣）"],["cash","現金"]],[
-    Q("r07a","What can you buy for $10?",["A book.","A toy.","A shirt.","A bike."],0,"價目那一行。","Books $10 each。"),
-    Q("r07b","It rains on Saturday. When can people go to the sale?",["On Sunday.","On Saturday afternoon.","Next Saturday.","Never."],0,"最後一行。","If it rains, the sale will be on Sunday." ),
-    Q("r07c","Which of the following is NOT true?",["You can pay by credit card.","The sale is near the post office.","The bike costs $500.","The sale ends at 2 p.m."],0,"Cash only。","只收現金，不能刷卡。")
+  G("r07","g3","notice","Spring Neighborhood Yard Sale",[
+    "Join us for the biggest yard sale in town this weekend! Over 20 families are selling their old things. You can find great deals and help the earth by reusing items.",
+    "Date: Saturday, April 15 (If the weather is bad, we will move it to Sunday, April 16.)",
+    "Time: 8:30 a.m. to 3:30 p.m.",
+    "Place: Green Park (just behind the city library)",
+    "What can you find? Children's books: $2 each or 3 for $5. Winter coats and jackets: $15 to $25. Board games and puzzles: $10 each. A used mountain bike: $120.",
+    "Important Notes: Please bring your own shopping bags. Sellers will not give out plastic bags. Also, remember to bring small bills and coins. We do not take credit cards or mobile payments. Come early for the best items!"
+  ],[["yard sale","庭院拍賣"],["reuse","重複使用"],["board game","桌遊"],["mobile payment","行動支付"]],[
+    Q("r07a","What can you buy for $10 at the sale?",["A board game.","A winter coat.","Three children's books.","A mountain bike."],0,"查看商品與價格的列表。","文章提到 Board games and puzzles: $10 each，因此十元可以買到桌遊（A board game）。其他選項的價格皆不是十元。"),
+    Q("r07b","If it rains heavily on April 15, when will the event happen?",["On April 16.","On the next weekend.","On Friday afternoon.","It will be canceled."],0,"查看關於日期與天氣的說明。","文章提到 If the weather is bad, we will move it to Sunday, April 16.，因此如果4月15日天氣不好（如下大雨），活動會順延到隔天4月16日。"),
+    Q("r07c","Which of the following is NOT true about the yard sale?",["Buyers can pay with their smartphones.","The sale is held near the city library.","People need to prepare their own bags.","More than twenty families are joining the sale."],0,"查看 Important Notes 中的付款規定。","文章提到 We do not take credit cards or mobile payments.（我們不收信用卡或行動支付），因此選項(A)說可以用智慧型手機付款是錯誤的。其他三個選項皆符合文章內容。")
   ]),
-  G("r08","g3","article","My First Time Cooking",[
-    "Last Sunday was Mother's Day. My sister and I wanted to give Mom a surprise, so we decided to cook dinner for her. We looked up a recipe for tomato and egg soup and fried rice online.",
-    "At first, everything went well. But when I was cutting the tomatoes, my sister forgot about the rice in the pan. The kitchen was full of smoke, and the rice turned black! We had to start again.",
-    "When Mom came home, dinner wasn't perfect, but she smiled and said it was the best present ever. Next year, I think we will practice before Mother's Day."
-  ],[["surprise","驚喜"],["recipe","食譜"],["smoke","煙"],["perfect","完美的"]],[
-    Q("r08a","Why did the writer cook dinner?",["To surprise Mom on Mother's Day.","Mom was sick.","It was a school project.","They were very hungry."],0,"第一段。","想在母親節給媽媽驚喜。"),
-    Q("r08b","What went wrong?",["The rice got burned.","The tomatoes were bad.","Mom came home early.","They had no eggs."],0,"第二段。","the rice turned black → 飯燒焦了。"),
-    Q("r08c","What will the writer probably do next year?",["Practice cooking first.","Buy dinner from a restaurant.","Never cook again.","Ask Mom to cook."],0,"最後一句。","we will practice before Mother's Day。")
+  G("r08","g3","article","A Special Dinner",[
+    "Last Friday was my parents' wedding anniversary. My brother and I wanted to do something special for them. We didn't have enough money to take them to a nice restaurant, so we decided to make a big dinner at home. We found a video online that taught us how to make beef noodles and a chocolate cake.",
+    "We started cooking at four o'clock in the afternoon. First, we made the cake. It looked beautiful, but we used salt instead of sugar! It tasted terrible. Then, we tried to cook the beef noodles. My brother left the meat on the stove for too long, and it became too hard to eat.",
+    "When our parents got home at six thirty, the kitchen was a mess, and we had no food to serve. We felt very sad. However, my dad just laughed and ordered some pizzas. We spent the rest of the evening eating pizza and playing card games. It wasn't the dinner we planned, but it was still a wonderful night."
+  ],[["anniversary","紀念日"],["instead of","代替"],["stove","爐子"],["mess","混亂"]],[
+    Q("r08a","Why did the writer and her brother prepare the meal?",["To celebrate their parents' special day.","To practice for a cooking class.","Because their parents were too tired to cook.","Because they wanted to save money for a trip."],0,"看第一段開頭的動機。","文章提到 Last Friday was my parents' wedding anniversary.（上週五是父母的結婚紀念日），他們想為父母做些特別的事，因此是為了慶祝父母的特殊日子。"),
+    Q("r08b","What was the problem with the dessert they made?",["They put the wrong thing in it.","They baked it for too long.","They dropped it on the floor.","They forgot to add chocolate."],0,"看第二段製作蛋糕（甜點）的部分。","文章提到 we used salt instead of sugar!（我們用鹽代替了糖），表示他們加錯了調味料，把鹽當成了糖。"),
+    Q("r08c","How long did the writer and her brother spend in the kitchen before their parents arrived?",["Two and a half hours.","Four hours.","Six and a half hours.","One hour."],0,"計算他們開始煮飯到父母回家的時間差。","文章提到他們下午四點（four o'clock）開始煮飯，而父母六點半（six thirty）回家，中間經過了兩個半小時（Two and a half hours）。")
   ]),
 
   /* ---------- 句子改寫 ---------- */

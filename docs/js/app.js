@@ -235,6 +235,18 @@ function sameAsMC(u, picked) {
     const fw = new Set(f.split(" ")), tw = t.split(" ");   // 翻譯答案的字 80% 以上都在這題單選裡＝同一句
     return f.includes(t) || (tw.length >= 5 && tw.filter(w => fw.has(w)).length >= tw.length * .8); }));
 }
+/* 同一份英檢隨機卷不要出現相同的答案字（例如問答答 I'm full、詞彙題又答 full）或相同標題的題組（2026-12-13） */
+const ANSW_STOP = new Set("the and that this with from they them their there what when where which have will would could should about your into some more very just only than then were been isn't it's i'm you're".split(" "));
+const ansWords = u => u._aw || (u._aw = (() => { const w = new Set();
+  u.refs.forEach(r => { const X = QX[r]; if (!X || !X.q.opts || X.q.ans == null) return;
+    String(X.q.opts[X.q.ans]).toLowerCase().match(/[a-z']+/g)?.forEach(x => { if (x.length >= 4 && !ANSW_STOP.has(x)) w.add(x); }); });
+  const g = QX[u.refs[0]] && QX[u.refs[0]].group; if (g && g.title) w.add("#" + g.title.toLowerCase());
+  return w; })());
+function ansClash(u, picked) {
+  if (!/^gept/.test(u.bank || "")) return false;
+  const w = ansWords(u); if (!w.size) return false;
+  return picked.some(p => p !== u && /^gept/.test(p.bank || "") && [...ansWords(p)].some(x => w.has(x)));
+}
 function buildRefs(sel, countOnly) {
   const seen = countOnly ? null : seenRefs(((document.getElementById("who") || {}).value || store.who || "").trim());
   const mix = countOnly ? (x => x) : (u => freshFirst(u, seen));
@@ -247,7 +259,10 @@ function buildRefs(sel, countOnly) {
     const mockOut = [];
     mockBanks.forEach(b => b.mock.forEach(([tag, k]) => {
       if (!sel.tags.includes(tag)) return;
-      mockOut.push(...mix(units.filter(u => u.bank === b.id && u.tag === tag)).slice(0, k));
+      const pool = mix(units.filter(u => u.bank === b.id && u.tag === tag)), got = [];
+      for (const u of pool) { if (got.length >= k) break; if (!countOnly && ansClash(u, mockOut.concat(got))) continue; got.push(u); }
+      for (const u of pool) { if (got.length >= k) break; if (!got.includes(u)) got.push(u); }   // 避開後不夠才補回
+      mockOut.push(...got);
     }));
     const isMock = u => mockBanks.some(b => b.id === u.bank);
     units = units.filter(u => !isMock(u));
@@ -291,7 +306,7 @@ function balancedPick(units, count) {
     for (const k of keys) {
       const left = quota[k] - got[k]; if (left <= 0) continue;
       const tags = Object.keys(secs[k]).filter(t => secs[k][t].length); if (!tags.length) continue;
-      const fits = u => u.refs.length <= left && total + u.refs.length <= count;
+      const fits = u => u.refs.length <= left && total + u.refs.length <= count && !ansClash(u, out);
       let pick = null;
       for (let j = 0; j < tags.length && !pick; j++) {
         const list = secs[k][tags[(turn[k] + j) % tags.length]], i = list.findIndex(fits);
@@ -303,7 +318,7 @@ function balancedPick(units, count) {
   }
   // 有部分的題組都太大放不下：用其他部分剩下、放得下的題目補滿
   const rest = shuffle(keys.flatMap(k => Object.values(secs[k]).flat()));
-  for (const u of rest) { if (total >= count) break; if (total + u.refs.length <= count) { out.push(u); total += u.refs.length; } }
+  for (const pass of [1, 2]) for (const u of rest) { if (total >= count) break; if (out.includes(u) || (pass === 1 && ansClash(u, out))) continue; if (total + u.refs.length <= count) { out.push(u); total += u.refs.length; } }   // 先避開相同答案字，不夠再補
   if (!out.length && rest.length) out.push(rest.reduce((m, u) => u.refs.length < m.refs.length ? u : m));   // 每個題組都比選的題數大：只放最小的一組
   return out;
 }
