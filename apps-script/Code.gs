@@ -159,7 +159,7 @@ function setcode_(body) {
 }
 
 /* ---------- 口說錄音：學生上傳到老師的雲端硬碟「Apex English 錄音」資料夾，老師用老師代碼取回 ---------- */
-const REC_FOLDER = "Apex English 錄音";
+const REC_FOLDER = "Apex English 錄音";   // 網站 2026-12-14 改名 APX English；資料夾是用名字找的，沿用舊名
 function recFolder_() {
   const props = PropertiesService.getScriptProperties(), id = props.getProperty("recFolder");
   if (id) { try { return DriveApp.getFolderById(id); } catch (e) { } }
