@@ -96,7 +96,9 @@ const APX_CONCEPTS = [
   },
 ];
 
-/* 組字：只有 APX，或 APX English */
+/* 組字：只有 APX，或 APX English。
+   c.wrap(g, W)：把 APX 部分整組再加工（例如斜切錯位）；c.maskAll()：整個字標（含 English）一起切縫；
+   c.plate：字母從一塊實心板子挖空（apxFit 時依實際寬度做板子）。 */
 function apxMark(c, withEnglish) {
   let x = 0, g = "";
   for (const k of ["A", "P", "X"]) {
@@ -105,18 +107,43 @@ function apxMark(c, withEnglish) {
     x += gl.w + c.gap;
   }
   x -= c.gap;
+  if (c.wrap) g = c.wrap(g, x);
   if (withEnglish) {
-    g += `<text x="${x + 46}" y="100" font-family="'${c.font}'" font-weight="${c.weight}" font-size="${c.fs}" letter-spacing="${c.track}" fill="currentColor">English</text>`;
+    const st = c.engStyle ? ` style="${c.engStyle}"` : "";
+    g += `<text x="${x + (c.engGap || 46)}" y="100" font-family="'${c.font}'" font-weight="${c.weight}" font-size="${c.fs}" letter-spacing="${c.track}" fill="currentColor"${st}>English</text>`;
   }
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${x} 100" fill="currentColor" data-fit="1"><g>${g}</g></svg>`;
+  let defs = "";
+  if (c.maskAll) {
+    const m = uid("mall");
+    defs += `<mask id="${m}" maskUnits="userSpaceOnUse" x="-300" y="-300" width="4000" height="700"><rect x="-300" y="-300" width="4000" height="700" fill="#fff"/>${c.maskAll(x)}</mask>`;
+    g = `<g mask="url(#${m})">${g}</g>`;
+  }
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${x} 100" fill="currentColor" data-fit="1"${c.plate ? ' data-plate="1"' : ""}><g>${g}</g><defs>${defs}</defs></svg>`;
 }
 function apxSymbol(c) {
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" fill="currentColor">${c.symbol()}</svg>`;
 }
 /* 字型載入後依實際寬度調整 viewBox */
 function apxFit(root = document) {
+  const NS = "http://www.w3.org/2000/svg";
   root.querySelectorAll("svg[data-fit]").forEach(s => {
-    const b = s.firstElementChild.getBBox(), p = 10;
+    const g = s.firstElementChild;
+    let b = g.getBBox(), p = 10;
+    if (s.dataset.plate && !s.dataset.plated) {
+      s.dataset.plated = 1;
+      const q = 26, id = uid("plate"), y0 = Math.min(b.y, 0) - q, h = Math.max(b.y + b.height, 100) + q - y0;
+      const m = document.createElementNS(NS, "mask");
+      m.setAttribute("id", id); m.setAttribute("maskUnits", "userSpaceOnUse");
+      const wr = document.createElementNS(NS, "rect");
+      Object.entries({ x: b.x - q, y: y0, width: b.width + 2 * q, height: h, fill: "#fff" }).forEach(([k, v]) => wr.setAttribute(k, v));
+      m.setAttribute("x", b.x - q); m.setAttribute("y", y0); m.setAttribute("width", b.width + 2 * q); m.setAttribute("height", h);
+      const cl = g.cloneNode(true); cl.setAttribute("style", "color:#000");
+      m.append(wr, cl); s.querySelector("defs").append(m);
+      const pr = document.createElementNS(NS, "rect");
+      Object.entries({ x: b.x - q, y: y0, width: b.width + 2 * q, height: h, rx: 10, mask: `url(#${id})` }).forEach(([k, v]) => pr.setAttribute(k, v));
+      g.setAttribute("opacity", 0); s.append(pr);
+      b = { x: b.x - q, y: y0, width: b.width + 2 * q, height: h }; p = 4;
+    } else if (s.dataset.plated) return;
     const y0 = Math.min(b.y, 0) - p, y1 = Math.max(b.y + b.height, 100) + p;
     s.setAttribute("viewBox", `${b.x - p} ${y0} ${b.width + 2 * p} ${y1 - y0}`);
   });
