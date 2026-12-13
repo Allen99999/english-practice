@@ -383,4 +383,10 @@ skirt|n.|裙子
 lightning|n.|閃電
 racket|n.|球拍
 grader|n.|……年級學生（eighth grader 八年級生）
+slice|n.|片、薄片
+bush|n.|灌木叢
+bathtub|n.|浴缸
+storybook|n.|故事書
+faraway|adj.|遙遠的
+chili|n.|辣椒
 `;
