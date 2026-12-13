@@ -186,91 +186,94 @@ L("l12","l2",2,["W: Have you ever been to Japan?"],["Yes, I went there last year
 L("l13","l2",2,["M: What's wrong with your leg?"],["I fell off my bike.","I like my bike.","It's my left leg."],0,"","問受傷原因。"),
 L("l14","l2",2,["W: Would you like to leave a message?"],["Yes. Please tell him to call me.","No, I'm not here.","I'll leave tomorrow."],0,"","電話留言。"),
 L("l15","l2",2,["M: Thanks for lending me your notebook."],["No problem.","Yes, it's my notebook.","Here you are."],0,"","被道謝。"),
-/* 聽力三・簡短對話 */
-L("l16","l3",3,["M: Jenny, are you ready? We're leaving.","W: Wait a minute. I can't find my phone.","M: Did you check your backpack?","W: Oh, here it is.","Where was Jenny's phone?"],["In her backpack.","In her pocket.","On the sofa."],0,"","手機在背包裡。"),
-L("l17","l3",3,["W: I'd like two tickets for the 5:30 show.","M: Sorry, it's sold out. There are still seats for the 7:00 show.","W: OK, two for 7:00, then.","Which show will the woman see?"],["The 7:00 show.","The 5:30 show.","The 7:30 show."],0,"","5:30 賣完了，改看 7:00。"),
-L("l18","l3",3,["M: What are you going to do this summer?","W: I'm going to take an English class. And you?","M: I'll work at my uncle's restaurant.","What will the man do this summer?"],["Work at a restaurant.","Take an English class.","Travel abroad."],0,"","在叔叔的餐廳工作。"),
-L("l19","l3",3,["W: You've been coughing all day.","M: Yes. I think I caught a cold.","W: You should see a doctor and drink more water.","What is the man's problem?"],["He has a cold.","He hurt his leg.","He is hungry."],0,"","caught a cold = 感冒了。"),
-L("l20","l3",3,["M: How much is a large milk tea?","W: It's sixty dollars. A small one is forty-five.","M: I'll have a small one, please.","How much will the man pay?"],["Forty-five dollars.","Sixty dollars.","A hundred and five dollars."],0,"","點小杯 45 元。"),
-L("l21","l3",3,["W: Why didn't you come to the meeting yesterday?","M: I'm sorry. I didn't know about it. Nobody told me.","Why did the man miss the meeting?"],["He didn't know about it.","He was sick.","He was busy."],0,"","沒人告訴他。"),
-L("l22","l3",3,["M: Let's meet in front of the museum at ten.","W: The museum is big. How about at the main gate?","M: OK. See you at the main gate.","Where will they meet?"],["At the main gate of the museum.","Inside the museum.","At the bus stop."],0,"","最後決定在正門。"),
-L("l23","l3",3,["W: Dad, can I go to Lily's house?","M: Did you clean your room?","W: Not yet.","M: Clean it first. Then you can go.","What must the girl do first?"],["Clean her room.","Call Lily.","Do her homework."],0,"","爸爸說要先打掃房間才能去。"),
-L("l24","l3",3,["M: Is this the bus to the train station?","W: No. You need to take Bus 5. This is Bus 15.","Which bus goes to the train station?"],["Bus 5.","Bus 15.","Bus 50."],0,"","Bus 5 才到火車站。"),
-L("l25","l3",3,["W: Your English is very good. Did you live abroad?","M: No, but I watch a lot of American TV shows.","How did the man learn English well?"],["By watching TV shows.","By living abroad.","By going to a cram school."],0,"","看很多美國影集。"),
-/* 聽力四・短文聽解 */
-L("l26","l4",4,["My sister loves sports. She plays volleyball at school, and on weekends she goes jogging. But her favorite sport is tennis.","What is the sister's favorite sport?"],["排球","網球","慢跑"],1,"","But 後面：最喜歡網球 → (B)。","Panel A: a girl hitting a volleyball. Panel B: a girl playing tennis with a racket. Panel C: a girl jogging in a park."),
-L("l27","l4",4,["Attention, passengers. The train to Kaohsiung will arrive ten minutes late. Please wait on Platform 2. We are sorry for the delay.","Where are the listeners?"],["機場","公車站","火車站月台"],2,"","passengers、Platform 2、train → 火車站 (C)。","Panel A: an airport with airplanes and a waiting area. Panel B: people waiting at a bus stop with a bus. Panel C: people waiting on a train platform with a train."),
-L("l28","l4",4,["Last night I had a strange dream. I was flying over my school like a bird. Then I landed on the roof of the gym and woke up.","What did the speaker dream about?"],["像鳥一樣在學校上空飛","在體育館打球","在學校屋頂吃東西"],0,"","夢見像鳥一樣飛過學校 → (A)。","Panel A: a boy flying in the sky above a school building like a bird. Panel B: a boy playing basketball in a gym. Panel C: a boy eating lunch on a school roof."),
-L("l29","l4",4,["I usually have toast for breakfast, but this morning there was no bread. So I had a bowl of rice and an egg instead.","What did the speaker have for breakfast this morning?"],["吐司","一碗飯和一顆蛋","一杯牛奶"],1,"","今天早上沒有麵包，改吃飯和蛋 → (B)。","Panel A: two slices of toast on a plate. Panel B: a bowl of rice and a fried egg. Panel C: a glass of milk."),
-L("l30","l4",4,["Welcome to our English class. Please turn off your phones, and don't eat in the classroom. You can drink water, but no other drinks, please.","What can students do in the class?"],["講電話","吃東西","喝水"],2,"","可以喝水 → (C)。","Panel A: a student talking on a phone in a classroom. Panel B: a student eating a sandwich at a desk. Panel C: a student drinking a bottle of water at a desk."),
+/* 聽力三・簡短對話（2026-12-13 調到初級難度：4～5 句、有干擾資訊） */
+L("l16","l3",3,["W: Mark, have you seen my phone? I thought I left it on the sofa.","M: I didn't see it there. Did you check your jacket pocket?","W: Yes, it isn't there either. Oh, wait. I used it to take photos of the cake in the kitchen.","M: Look! It's next to the rice cooker.","Where was the woman's phone?"],["In the kitchen.","On the sofa.","In her jacket pocket."],0,"","她在廚房拍蛋糕，手機在電鍋旁邊；沙發、外套口袋都找過了。"),
+L("l17","l3",3,["W: Two tickets for the five-thirty show, please.","M: Sorry, it's sold out. We still have seats at seven and at nine-fifteen.","W: Nine-fifteen is too late for my son. We'll take the seven o'clock show.","M: OK. That's four hundred and eighty dollars.","Which show will the woman see?"],["The seven o'clock show.","The five-thirty show.","The nine-fifteen show."],0,"","5:30 賣完、9:15 對兒子太晚 → 7 點。"),
+L("l18","l3",3,["M: Any plans for the summer vacation, Tina?","W: I wanted to go to Japan with my family, but my dad is too busy. So I'll take a swimming class instead. How about you?","M: I'll work at my uncle's restaurant in July and visit my grandparents in August.","What will the woman do this summer?"],["Take a swimming class.","Travel to Japan.","Work at a restaurant."],0,"","原本想去日本但爸爸太忙，改上游泳課；在餐廳打工的是男生。"),
+L("l19","l3",3,["W: You've been coughing all morning. Are you OK?","M: I think I caught a cold. I went jogging in the rain yesterday.","W: You should see a doctor. The clinic near the station is open until eight.","M: Thanks. I'll go after work.","When will the man see a doctor?"],["After work.","Before work.","Tomorrow morning."],0,"","I'll go after work；八點是診所關門時間。"),
+L("l20","l3",3,["M: How much is a large milk tea?","W: Sixty dollars. A small one is forty-five. And today, if you buy two large ones, you get ten dollars off.","M: Then I'll take two large ones, one for me and one for my sister.","How much will the man pay?"],["One hundred and ten dollars.","One hundred and twenty dollars.","Ninety dollars."],0,"","兩杯大杯 60×2＝120，再折 10 元 → 110。"),
+L("l21","l3",3,["W: Why weren't you at the club meeting yesterday? We waited for you.","M: Sorry. I thought it was on Thursday. Nobody told me it moved to Wednesday.","W: Oh, I sent a message to the group last week.","M: I left that group by mistake. Please add me again.","Why did the man miss the meeting?"],["He didn't know the day had changed.","He was sick that day.","He was busy at work."],0,"","他以為是星期四，不知道改到星期三（他不小心退出了群組）。"),
+L("l22","l3",3,["M: Let's meet at the museum at ten on Saturday.","W: The museum has three doors. How about the main gate?","M: The main gate is always crowded. Let's meet at the coffee shop across from it.","W: Good idea. See you there.","Where will they meet?"],["At a coffee shop.","At the main gate.","Inside the museum."],0,"","正門太擠，改在對面的咖啡店。"),
+L("l23","l3",3,["W: Dad, can I go to Lily's house to watch a movie?","M: Did you finish your homework?","W: Yes, I finished it an hour ago.","M: Good. But your room is still a mess. Clean it up first, and be home before six.","What must the girl do before she goes?"],["Clean her room.","Finish her homework.","Call Lily's parents."],0,"","功課早就寫完了，爸爸要她先整理房間。"),
+L("l24","l3",3,["M: Excuse me, does this bus go to the train station?","W: No, this is Bus 15. It goes to the airport. You need Bus 5.","M: Where can I catch it?","W: At the stop across the street. It comes every twenty minutes.","What should the man do?"],["Cross the street and take Bus 5.","Take Bus 15 to the station.","Take this bus to the airport."],0,"","要搭 5 號公車，站牌在對面。"),
+L("l25","l3",3,["W: Your English is so good. Did you live abroad?","M: No, I've never been abroad. I took classes at a cram school for a while, but I didn't like them.","W: Then how did you learn?","M: I watch American TV shows in English every night.","How did the man improve his English?"],["By watching TV shows.","By living abroad.","By going to a cram school."],0,"","沒出過國、補習班不喜歡，靠每天看美國影集。"),
+/* 聽力四・短文聽解（45～70 字；作答時只顯示圖，選項是圖的英文描述） */
+L("l26","l4",4,["My sister Jenny loves sports. At school, she is on the volleyball team, and she practices three times a week. On weekends, she goes jogging with our dad. She also likes swimming in summer. But if you ask her about her favorite sport, she will tell you it's tennis. She watches tennis on TV every night.","What is Jenny's favorite sport?"],["A girl hitting a volleyball.","A girl playing tennis with a racket.","A girl jogging in a park."],1,"排球、慢跑、游泳都有提到，注意 favorite。","她最喜歡網球 → (B)。","Panel A: a girl hitting a volleyball. Panel B: a girl playing tennis with a racket. Panel C: a girl jogging in a park."),
+L("l27","l4",4,["Attention, passengers. The ten-fifteen train to Kaohsiung will arrive twenty minutes late because of the heavy rain. It will now stop at Platform 2, not Platform 4. Passengers to Tainan, please take the next train. We are sorry for the delay. Thank you.","Where are the listeners?"],["An airport with airplanes and a waiting area.","People waiting at a bus stop.","People waiting on a train platform."],2,"","train、Platform、passengers → 火車站月台 (C)。","Panel A: an airport with airplanes and a waiting area. Panel B: people waiting at a bus stop with a bus. Panel C: people waiting on a train platform with a train."),
+L("l28","l4",4,["Last night I had a strange dream. I was sitting in the classroom, and suddenly I could fly. I flew out of the window and over my school like a bird. I saw my friends playing basketball in the gym, but I didn't stop. Then I landed on the roof and woke up.","What did the speaker dream about?"],["A boy flying above a school like a bird.","A boy playing basketball in a gym.","A boy eating lunch on a school roof."],0,"","夢見像鳥一樣飛過學校 → (A)；打籃球的是朋友，屋頂只是降落的地方。","Panel A: a boy flying in the sky above a school building like a bird. Panel B: a boy playing basketball in a gym. Panel C: a boy eating lunch on a school roof."),
+L("l29","l4",4,["I usually have toast and a glass of milk for breakfast. But this morning, my little brother ate the last piece of bread, and there was no milk left. My mom was too busy to cook, so I just had a bowl of rice and an egg. I'll buy some bread on my way home.","What did the speaker have for breakfast this morning?"],["Two slices of toast.","A bowl of rice and a fried egg.","A glass of milk."],1,"","吐司被弟弟吃完、牛奶也沒了，吃了一碗飯和一顆蛋 → (B)。","Panel A: two slices of toast on a plate. Panel B: a bowl of rice and a fried egg. Panel C: a glass of milk."),
+L("l30","l4",4,["Welcome to our English class. Before we start, here are some rules. Please turn off your phones and put them in your bags. Don't bring snacks into the classroom. You can eat them outside during the break. You may drink water, but please don't bring other drinks.","What can students do in the class?"],["A student talking on a phone.","A student eating a sandwich at a desk.","A student drinking water at a desk."],2,"","手機要關、點心要到外面吃，可以喝水 → (C)。","Panel A: a student talking on a phone in a classroom. Panel B: a student eating a sandwich at a desk. Panel C: a student drinking a bottle of water at a desk."),
 /* 閱讀一・詞彙 */
-M("r01","r1","I'm so ___. Can I have some water?",["thirsty","hungry","sleepy","angry"],0,"","想喝水 → thirsty。"),
-M("r02","r1","My father ___ the newspaper every morning.",["reads","listens","watches","speaks"],0,"","read the newspaper = 看報紙。"),
-M("r03","r1","Please be ___ when you cross the street.",["careful","careless","famous","free"],0,"","過馬路要小心。"),
-M("r04","r1","The museum is ___ from here. You can walk there in five minutes.",["not far","very far","far away","too far"],0,"","走五分鐘就到 → 不遠。"),
+M("r01","r1","I didn't drink anything all afternoon, so I was really ___.",["thirsty","hungry","sleepy","nervous"],0,"重點是 didn't drink。","一整個下午沒喝東西 → thirsty（口渴）。hungry 是餓。"),
+M("r02","r1","Excuse me. Could you ___ me how to get to the post office?",["tell","say","speak","talk"],0,"空格後面直接接人（me）。","tell + 人 + how to…；say、speak、talk 後面都不能直接接人再接 how to。"),
+M("r03","r1","Please be ___ when you cross the street. The cars here go very fast.",["careful","polite","quiet","honest"],0,"","車子開很快，過馬路要小心 → careful。"),
+M("r04","r1","The bakery is ___ the bank and the post office.",["between","among","next","across"],0,"注意後面的 ... and ...。","between A and B＝在 A 和 B 之間；among 用在三個以上；next 要加 to、across 要加 from。"),
 M("r05","r1","Ken: Who ___ this picture?\nMia: My little brother did.",["drew","draws","is drawing","will draw"],0,"","回答用 did → 過去式。"),
-M("r06","r1","Don't ___ your time. Start your homework now.",["waste","spend","take","save"],0,"","waste time = 浪費時間。"),
-M("r07","r1","There are twelve months in a ___.",["year","week","day","season"],0,"","一年有十二個月。"),
+M("r06","r1","Don't ___ your time on video games. Start your homework now.",["waste","pass","take","save"],0,"","waste time on ...＝把時間浪費在……。"),
+M("r07","r1","We ___ in this town since I was born.",["have lived","lived","live","are living"],0,"注意 since。","since + 過去的時間點 → 現在完成式 have lived。"),
 M("r08","r1","I have two pens. One is black, and ___ is red.",["the other","another","other","others"],0,"","兩個中的另一個 → the other。"),
-M("r09","r1","If it ___ tomorrow, we'll stay home.",["rains","will rain","rained","raining"],0,"","If 子句用現在式代替未來。"),
-M("r10","r1","Peter is the ___ student in our class. He is 185 cm tall.",["tallest","taller","tall","most tall"],0,"","the + 最高級。"),
-/* 閱讀二・段落填空 */
+M("r09","r1","You'll miss the bus ___ you hurry. It leaves in three minutes.",["unless","if","because","when"],0,"想想「不趕快就會錯過」。","unless＝除非；不趕快就會錯過公車。if you hurry 意思相反。"),
+M("r10","r1","Of all the students in our class, Peter runs ___.",["the fastest","faster","fast","the most fast"],0,"Of all ... 是在全部人裡比。","三者以上比較用最高級；fast 的最高級是 fastest，不是 most fast。"),
+/* 閱讀二・段落填空（100～150 字，每篇一題句子插入） */
 G("r11","r2","cloze","Learning to Ride",[
-  "When I was seven, my father taught me to ride a bike. At first, I was afraid [[1]] falling. My father held the back of the bike and ran with me. After a few days, I could ride [[2]] myself. One day, I rode too fast and fell down. My knee hurt a lot, [[3]] I didn't give up. [[4]] Now I ride my bike to school every day."
-],[["hold","扶著"],["knee","膝蓋"],["give up","放棄"]],[
-  B("r11a",1,["of","to","for","with"],0,"","be afraid of = 害怕…。"),
-  B("r11b",2,["by","with","for","in"],0,"","by myself = 靠自己。"),
-  B("r11c",3,["but","so","because","or"],0,"","受傷了「但」沒放棄 → but。"),
-  B("r11d",4,["I got back on the bike and tried again.","I never rode a bike again.","My father sold my bike.","I was seven years old."],0,"","沒放棄 → 再騎上去試，最連貫。")
+  "When I was seven, my father decided to teach me to ride a bike. At first, I was afraid [[1]] falling, so I asked him not to let go. He held the back of the seat and ran beside me every evening after dinner. After a week, I could ride a short way [[2]] myself. One day, I was going too fast down a small hill, and I fell into some bushes. My knee hurt a lot, [[3]] I didn't want to give up. [[4]] Soon I could ride around the whole park without stopping. Now I ride my bike to school every day, and I still remember those evenings with my father."
+],[["bush","灌木叢"],["knee","膝蓋"],["give up","放棄"]],[
+  B("r11a",1,["of","to","for","with"],0,"","be afraid of + V-ing＝害怕……。"),
+  B("r11b",2,["by","with","for","on"],0,"","by myself＝靠自己。"),
+  B("r11c",3,["but","so","because","or"],0,"","膝蓋很痛「但是」不想放棄 → but。"),
+  B("r11d",4,["The next day, I got back on the bike and tried again.","After that, I was too scared to ride for the rest of the year.","My father decided to sell my bike to a neighbor.","My mother told me never to ride a bike again."],0,"空格後面說很快就能繞整個公園。","不想放棄 → 第二天又騎上去練習，後面才接得上「很快就能繞公園一圈」。其他三句都和後面矛盾。")
 ]),
-G("r12","r2","cloze","A Note from the Library",[
-  "Dear Students, The school library will be closed next Monday [[1]] we are getting new bookshelves. Please return your books [[2]] Friday. If you need to study, you [[3]] use Room 205 on Monday. [[4]] Thank you for your help. — Ms. Liao, Librarian"
-],[["librarian","圖書館員"]],[
-  B("r12a",1,["because","so","but","if"],0,"","閉館原因 → because。"),
-  B("r12b",2,["by","until","since","in"],0,"","by Friday = 星期五以前（期限）。"),
-  B("r12c",3,["can","must not","didn't","won't"],0,"","可以使用 205 教室。"),
-  B("r12d",4,["The library will open again on Tuesday.","The library has no books.","Room 205 is closed, too.","Please bring your lunch to the library."],0,"","閉館一天，說明何時重新開放最合理。")
+G("r12","r2","cloze","A Message from the School Nurse",[
+  "Dear students, Next Tuesday, doctors from City Hospital will come to our school [[1]] a health check. Every student will have their height, weight, and eyes checked. Please do not eat breakfast that morning [[2]] the doctors also need to check your blood. Don't worry. It only takes a few minutes. [[3]] After the check, you can have free bread and milk in the gym. If you are absent that day, please come to the health center [[4]] Friday to make another appointment. Thank you! — Ms. Liao, School Nurse"
+],[["health check","健康檢查"],["absent","缺席的"],["appointment","預約"]],[
+  B("r12a",1,["for","on","at","of"],0,"","come ... for a health check＝來做健康檢查。"),
+  B("r12b",2,["because","so","but","if"],0,"","不要吃早餐的原因是要驗血 → because。"),
+  B("r12c",3,["You will only feel a small pain, like a mosquito bite.","The check will take about three hours.","Please eat a big breakfast before you come.","Only the teachers need to have their blood checked."],0,"前一句是 Don't worry. It only takes a few minutes.","接著安慰學生：只會有一點點痛。其他三句都和信裡說的矛盾（幾分鐘、不要吃早餐、每個學生都要檢查）。"),
+  B("r12d",4,["by","until","since","at"],0,"","by Friday＝星期五以前（期限）。")
 ]),
 /* 閱讀三・閱讀理解 */
 G("r13","r3","notice","Green Mountain Hiking Club",[
-  "Join our hike on Sunday, November 9!",
-  "Meet at: Green Mountain MRT Station, Exit 2, at 8:00 a.m.",
-  "Hike: About 3 hours. We will have lunch at the top of the mountain.",
-  "Bring: water, lunch, a hat, and a raincoat.",
-  "Cost: Members free / Non-members $100",
-  "Sign up by calling Mr. Hsu before November 6."
-],[["hike","健行"],["member","會員"],["exit","出口"]],[
-  Q("r13a","Where will the hikers meet?",["At an MRT station.","At the top of the mountain.","At Mr. Hsu's house.","At a restaurant."],0,"","Green Mountain MRT Station, Exit 2。"),
-  Q("r13b","Lisa isn't a club member. How much does she need to pay?",["$100.","Nothing.","$300.","$50."],0,"","Non-members $100。"),
-  Q("r13c","Which is TRUE about the hike?",["Hikers should bring their own lunch.","It takes about six hours.","People can sign up on November 8.","It's on a Saturday."],0,"","Bring: water, lunch ...。")
+  "Join us for a hike on Sunday, November 9!",
+  "Meeting place: Green Mountain MRT Station, Exit 2, at 7:45 a.m. The group will leave at 8:00 sharp, and we will not wait for people who are late.",
+  "Route: We will walk about six kilometers to the top of the mountain and have lunch there. It takes about three hours to get to the top, and we will be back at the station around 3:00 p.m.",
+  "Bring: water, lunch, a hat, and a raincoat. There are no stores on the mountain.",
+  "Cost: Members free / Non-members $150 each (a club T-shirt is included). Children under 12 must come with an adult.",
+  "Sign up: Call Mr. Hsu at 2345-6789 before November 6. If it rains heavily, the hike will move to Sunday, November 16."
+],[["hike","健行"],["member","會員"],["sharp","（時間）準時"],["include","包含"]],[
+  Q("r13a","When should hikers get to the station?",["By 7:45 a.m.","At about 3:00 p.m.","At noon.","By 9:00 a.m."],0,"","集合時間 7:45，8 點準時出發。"),
+  Q("r13b","Lisa and her ten-year-old brother are not members. What is TRUE?",["They will pay $300 and get two T-shirts.","Her brother can join for free.","Her brother can go without an adult.","They can buy lunch on the mountain."],0,"","非會員每人 $150（含 T 恤）→ 兩人 $300；12 歲以下要有大人陪；山上沒有商店。"),
+  Q("r13c","Why might the hike take place on November 16?",["Because of heavy rain on November 9.","Because not enough people sign up.","Because Mr. Hsu is busy.","Because the MRT station is closed."],0,"","If it rains heavily, the hike will move to Sunday, November 16。")
 ]),
 G("r14","r3","article","The Smallest Restaurant",[
-  "In a small town in Taiwan, there is a very special restaurant. It has only one table and four chairs. The owner, Mrs. Kao, cooks everything by herself.",
-  "There is no menu. Mrs. Kao cooks what she buys at the market that morning. You must call her a week before you go. Because the restaurant is so small, people often have to wait for two or three months.",
-  "Why do people wait so long? \"Her food tastes like my grandmother's cooking,\" one visitor said. \"It makes me feel at home.\""
-],[["owner","老闆"],["menu","菜單"],["feel at home","覺得像在家一樣自在"]],[
-  Q("r14a","What is special about the restaurant?",["It is very small.","It is very expensive.","It has a long menu.","It is open all night."],0,"","只有一張桌子、四張椅子。"),
-  Q("r14b","How does Mrs. Kao decide what to cook?",["She cooks what she buys that day.","Visitors choose from a menu.","She cooks the same food every day.","Her grandmother tells her."],0,"","cooks what she buys at the market that morning。"),
-  Q("r14c","Why do people like the restaurant?",["The food reminds them of home.","It is near the MRT station.","It has many tables.","The food is free."],0,"","像祖母做的菜，讓人覺得像在家。")
+  "In a small town in southern Taiwan, there is a very special restaurant. It has only one table and four chairs, and it is open just three days a week. The owner, Mrs. Kao, is seventy years old, and she cooks everything by herself.",
+  "There is no menu. Every morning, Mrs. Kao goes to the market and decides what to cook by looking at what is fresh that day. Guests cannot choose their food, but nobody complains. You must call at least a week before you go, and because there is only one table, people often wait two or three months.",
+  "Why do people wait so long for a meal? \"Her food tastes like my grandmother's cooking,\" one visitor said. \"Eating here makes me feel at home.\" Mrs. Kao has no plans to open a bigger restaurant. \"If I had ten tables, I couldn't talk to my guests,\" she said with a smile."
+],[["owner","老闆"],["menu","菜單"],["complain","抱怨"],["feel at home","覺得像在家一樣自在"]],[
+  Q("r14a","Why do people often wait months to eat at the restaurant?",["It can serve only a few guests at a time.","It is open only at night.","Mrs. Kao is often sick.","The food is very cheap."],0,"","只有一張桌子、一週只開三天 → 一次只能招待很少客人。"),
+  Q("r14b","How does Mrs. Kao decide what to cook?",["She looks at what is fresh at the market.","Guests choose from a menu.","She cooks the same dishes every day.","Guests tell her a week before they come."],0,"","每天早上去市場，看什麼新鮮就煮什麼；客人不能點菜。"),
+  Q("r14c","Why doesn't Mrs. Kao want a bigger restaurant?",["She enjoys talking with her guests.","She is too old to cook.","She doesn't have enough money.","Her guests don't like big restaurants."],0,"","If I had ten tables, I couldn't talk to my guests。")
 ]),
 G("r15","r3","article","An Ad and an Email",[
-  "【Ad】 Room for Rent — One bedroom, near Taichung Station. $8,000 a month. No pets. Call Mr. Chen: 0933-111-222.",
-  "【Email】 Hi Mom, I found a room near the station. It's only $8,000 a month, and it's a five-minute walk to my new office. But I can't bring Mimi there. Can she stay with you for a while? Love, Annie"
-],[["rent","出租；租金"],["office","辦公室"],["for a while","一陣子"]],[
-  Q("r15a","Why is Annie looking for a room?",["She has a new job in Taichung.","She wants to study in Taipei.","Her old room is too expensive.","She wants to live with her mom."],0,"","離新辦公室很近 → 在台中有新工作。"),
-  Q("r15b","Who is Mimi most likely?",["Annie's pet.","Annie's mother.","Mr. Chen's daughter.","Annie's roommate."],0,"","房子 No pets，Mimi 不能帶去 → 寵物。"),
-  Q("r15c","What does Annie ask her mom to do?",["Take care of Mimi.","Pay the rent.","Call Mr. Chen.","Find her a new room."],0,"","Can she stay with you for a while?")
+  "【Ad】 Room for Rent — One bedroom with its own bathroom, a five-minute walk from Taichung Station. $8,000 a month (water and electricity are not included). The room has a bed, a desk, and a closet. No pets. No smoking. Available from March 1. Call Mr. Chen at 0933-111-222 after 6 p.m.",
+  "【Email】 Hi Mom, Good news! I found a room near the station. It's $8,000 a month, and it's only a ten-minute walk to my new office, so I won't need to take the bus. I'll move in on March 1, the same day I start my new job. The only problem is Mimi. I can't take her to the new place. Could she stay with you until I find a place that allows pets? She eats only once a day, and she's very quiet. Love, Annie"
+],[["rent","出租；租金"],["electricity","電"],["allow","允許"]],[
+  Q("r15a","Why is Annie moving to Taichung?",["She is starting a new job.","She wants to live near her mother.","Her old room was too expensive.","She wants to study at a school there."],0,"","新工作 3 月 1 日開始，同一天搬進去。"),
+  Q("r15b","Who is Mimi most likely?",["Annie's pet.","Annie's roommate.","Mr. Chen's daughter.","Annie's younger sister."],0,"對照廣告的 No pets。","房子不能養寵物、Mimi 不能帶去 → 寵物。"),
+  Q("r15c","According to the ad, what is NOT included in the $8,000 rent?",["Water and electricity.","A bed.","A desk.","A bathroom."],0,"","water and electricity are not included。")
 ]),
 G("r16","r3","dialogue","After the Test",[
-  "Leo: How did you do on the history test?",
-  "Ivy: Not very well. I got a 65. I studied the wrong chapters!",
-  "Leo: Oh no. I got an 80. Ms. Lin said we can take the test again next Tuesday if we get under 70.",
-  "Ivy: Really? Then I'll study hard this weekend. Can you help me?",
-  "Leo: Sure. Let's study at the library on Saturday."
-],[["chapter","章節"],["under","低於"]],[
-  Q("r16a","Why didn't Ivy do well on the test?",["She studied the wrong chapters.","She was sick.","She didn't study at all.","She was late for the test."],0,"","I studied the wrong chapters!"),
-  Q("r16b","Who can take the test again?",["Ivy.","Leo.","Both of them.","Neither of them."],0,"","低於 70 分才能重考：Ivy 65 可以，Leo 80 不行。"),
-  Q("r16c","What will they do on Saturday?",["Study together at the library.","Take the test again.","Visit Ms. Lin.","Go to a history museum."],0,"","Let's study at the library on Saturday.")
+  "Leo: How did you do on the history test, Ivy?",
+  "Ivy: Not very well. I got a 65. I studied Chapters 3 and 4, but the test was on Chapters 5 and 6!",
+  "Leo: Oh no. Didn't you hear Ms. Lin say that last Friday?",
+  "Ivy: I was absent on Friday because I had a fever. Nobody told me.",
+  "Leo: Well, there's some good news. Ms. Lin said anyone who got under 70 can take the test again next Tuesday.",
+  "Ivy: Really? Then I'll study hard this weekend. Can you help me? You got a good grade, right?",
+  "Leo: I got an 82. Sure, I'll help. But I have a piano lesson on Saturday morning. Let's meet at the library on Saturday afternoon.",
+  "Ivy: Great. I'll bring some snacks."
+],[["chapter","章節"],["absent","缺席的"],["under","低於"]],[
+  Q("r16a","Why didn't Ivy do well on the test?",["She studied the wrong chapters.","She had a fever on the test day.","She didn't study at all.","She was late for the test."],0,"","讀了第 3、4 章，考的是第 5、6 章；發燒是上週五，不是考試那天。"),
+  Q("r16b","Who can take the test again?",["Only Ivy.","Only Leo.","Both of them.","Neither of them."],0,"","低於 70 分才能重考：Ivy 65 可以，Leo 82 不行。"),
+  Q("r16c","When will they study together?",["On Saturday afternoon.","On Saturday morning.","Next Tuesday.","On Friday."],0,"","星期六早上 Leo 有鋼琴課 → 下午在圖書館。")
 ]),
 /* 寫作一・句子改寫 */
 RW("w01","w1","Your sister likes ice cream.","改成疑問句","Does your sister",["Does your sister like ice cream?"],"","Does + 主詞 + 原形動詞？"),
@@ -317,92 +320,95 @@ L("l12","l2",2,["M: Would you mind closing the door?"],["Not at all.","Yes, the 
 L("l13","l2",2,["W: How long will you stay in Tokyo?"],["For about a week.","I'll go there by plane.","Next month."],0,"","How long 問多久。"),
 L("l14","l2",2,["M: Do you want some cookies?"],["Yes, please. They look delicious.","I baked them.","No, they're cookies."],0,"","有人請你吃東西。"),
 L("l15","l2",2,["W: What happened to your bike?"],["Someone took the bell.","I ride it to school.","It's a new bike."],0,"","What happened 問發生什麼事。"),
-/* 聽力三・簡短對話 */
-L("l16","l3",3,["W: Where are you going, Dad?","M: To the post office. I need to send a package to your uncle.","W: Can you buy some stamps for me?","M: Sure.","What will the man do at the post office?"],["Send a package and buy stamps.","Buy a gift for the uncle.","Pick up a letter."],0,"","寄包裹，順便幫女兒買郵票。"),
-L("l17","l3",3,["M: Mom, can I have a dog?","W: A dog needs a lot of care. Who will walk it every day?","M: I will. I promise.","W: Let me talk to your dad first.","What will the woman do first?"],["Talk to the boy's father.","Buy a dog.","Walk the dog."],0,"","先和爸爸商量。"),
-L("l18","l3",3,["W: How was your science project?","M: My partner was sick, so I did everything myself. But the teacher liked it.","How did the man do the project?"],["He did it alone.","He did it with his partner.","He didn't finish it."],0,"","夥伴生病，全部自己做。"),
-L("l19","l3",3,["M: Do you want to go to the beach on Saturday?","W: The weather report says there will be a typhoon this weekend.","M: Then let's go next week.","Why won't they go to the beach on Saturday?"],["A typhoon is coming.","The beach is closed.","The woman is busy."],0,"","颱風要來。"),
-L("l20","l3",3,["W: Excuse me. How much is it to send this letter to the U.S.?","M: By airmail, it's thirty-five dollars. It will take about seven days.","How long will it take for the letter to arrive?"],["About seven days.","About three days.","About thirty-five days."],0,"","about seven days。"),
-L("l21","l3",3,["M: I'm going to the supermarket. Do we need anything?","W: We need eggs and some bananas. Oh, and don't forget the milk.","What does the woman NOT ask for?"],["Bread.","Eggs.","Milk."],0,"","她要蛋、香蕉、牛奶，沒有提到麵包。"),
-L("l22","l3",3,["W: Hi, Ray. You're wearing a cast on your arm!","M: Yes, I broke it playing basketball last week.","What happened to Ray?"],["He broke his arm.","He lost a basketball game.","He bought a new watch."],0,"","打籃球時手臂骨折。"),
-L("l23","l3",3,["M: Can I help you find something?","W: Yes. I'm looking for a book about cooking for my mom.","M: Cookbooks are on the third floor.","Where is the woman?"],["In a bookstore.","In a kitchen.","In a restaurant."],0,"","找食譜、在三樓 → 書店。"),
-L("l24","l3",3,["W: Let's take a photo together.","M: OK, but my phone has no battery.","W: No problem. We can use mine.","Whose phone will they use?"],["The woman's.","The man's.","A stranger's."],0,"","男生手機沒電，用女生的。"),
-L("l25","l3",3,["M: What time does the English class start?","W: It usually starts at nine, but today it starts at ten because the teacher has a meeting.","When does the English class start today?"],["At ten.","At nine.","At eleven."],0,"","今天十點開始。"),
-/* 聽力四・短文聽解 */
-L("l26","l4",4,["My grandmother is seventy years old, but she is very healthy. Every morning, she does tai chi in the park with her friends.","What does the grandmother do every morning?"],["慢跑","騎腳踏車","在公園打太極拳"],2,"","在公園打太極拳 → (C)。","Panel A: an old woman jogging. Panel B: an old woman riding a bicycle. Panel C: a group of old people doing tai chi in a park."),
-L("l27","l4",4,["Hi, Kelly. This is Amy. I left my math book at your house yesterday. Can you bring it to school tomorrow? Thanks.","What did Amy leave at Kelly's house?"],["一本書","一支手機","一件外套"],0,"","把數學課本留在 Kelly 家 → (A)。","Panel A: a textbook. Panel B: a mobile phone. Panel C: a jacket."),
-L("l28","l4",4,["I'm Mr. Jones, your new P.E. teacher. In my class, you must wear sports shoes. Today, we will play badminton in the gym.","What will the students do today?"],["跑步","打羽毛球","踢足球"],1,"","今天在體育館打羽毛球 → (B)。","Panel A: students running on a running track. Panel B: students playing badminton in a gym. Panel C: students playing soccer on a field."),
-L("l29","l4",4,["Our town has a new park. It has a big playground for kids, and there is a small lake with ducks. But there aren't any trees yet.","Which picture shows the new park?"],["有遊樂場和有鴨子的小湖，沒有樹","有很多大樹的公園","有游泳池的公園"],0,"","有遊樂場和鴨子湖，但還沒有樹 → (A)。","Panel A: a park with a playground and a small pond with ducks, and no trees at all. Panel B: a park with many tall trees and a bench. Panel C: a park with a swimming pool."),
-L("l30","l4",4,["Hello, this is Happy Taxi. Your taxi will arrive in ten minutes. It's a white car, and the number is 5678.","What will the speaker's taxi look like?"],["車頂有計程車燈的車","白色的轎車（車頂沒有燈）","黑色公車"],1,"","白色的車 → (B)。","Panel A: a taxi with a taxi sign light on its roof and a checkered stripe along its side. Panel B: a plain white car with nothing on the roof. Panel C: a dark black bus."),
+/* 聽力三・簡短對話（2026-12-13 調到初級難度：4～5 句、有干擾資訊） */
+L("l16","l3",3,["W: Where are you going, Dad?","M: To the post office. I need to send a birthday present to your uncle in Japan.","W: Can you buy some stamps for me? I want to send postcards to my friends.","M: Sure. How many do you need?","W: Five, please.","What will the man buy for the girl?"],["Some stamps.","A birthday present.","Some postcards."],0,"","女兒請爸爸幫買郵票；禮物是要寄給叔叔的。"),
+L("l17","l3",3,["M: Mom, can we get a dog? Peter's family has three, and they're so cute.","W: A dog needs a lot of care. Who will walk it every day?","M: I will. I'll get up early and walk it before school.","W: Hmm. Let me talk to your dad tonight. Then we'll decide.","What will the woman do tonight?"],["Talk to the boy's father.","Buy a dog for the boy.","Visit Peter's family."],0,"","Let me talk to your dad tonight。"),
+L("l18","l3",3,["W: How was your science project? Did you and Sam finish it?","M: Sam was sick all last week, so I did everything by myself.","W: That must have been hard.","M: It was, but the teacher gave me an A. Sam is going to help me show it to the class on Monday.","Who did the science project?"],["The man did it alone.","The man and Sam did it together.","Sam did it alone."],0,"","Sam 生病，全部自己做；Sam 只是星期一幫忙上台報告。"),
+L("l19","l3",3,["M: Do you want to go to the beach on Saturday?","W: I'd love to, but the weather report says a typhoon is coming this weekend.","M: Really? Then how about going to the aquarium instead? It's indoors.","W: Good idea. Let's go to the beach next month.","Where will they probably go on Saturday?"],["To the aquarium.","To the beach.","To the mountains."],0,"","颱風要來，改去室內的水族館；海邊下個月再去。"),
+L("l20","l3",3,["W: Excuse me. How much is it to send this letter to the U.S.?","M: By airmail, it's thirty-five dollars, and it takes about seven days. By express mail, it's two hundred dollars, but it only takes three days.","W: I'm not in a hurry. I'll send it by airmail.","How long will it take for the letter to arrive?"],["About seven days.","About three days.","About thirty-five days."],0,"","不急，選航空信 → 大約七天；三天是快捷。"),
+L("l21","l3",3,["M: I'm going to the supermarket. Do we need anything?","W: We need eggs and some bananas. Oh, and we're out of milk.","M: What about bread?","W: No, I bought some yesterday. But could you get some apples for your lunch box?","What does the woman NOT ask the man to buy?"],["Bread.","Milk.","Apples."],0,"","麵包昨天買了；她要蛋、香蕉、牛奶和蘋果。"),
+L("l22","l3",3,["W: Hi, Ray. Why is your arm in a cast?","M: I broke it last week.","W: Playing basketball again?","M: No, this time I fell down the stairs at the MRT station. I was running to catch a train.","How did Ray break his arm?"],["He fell down the stairs.","He was playing basketball.","He fell off his bike."],0,"","這次不是打籃球，是趕車時在捷運站樓梯跌倒。"),
+L("l23","l3",3,["M: Can I help you find something?","W: Yes. I'm looking for a cookbook for my mom. She wants to learn to make Japanese food.","M: Cookbooks are on the third floor, next to the travel books. Cooking magazines are on the second floor.","W: Thanks. I'll go upstairs.","Where is the conversation most likely taking place?"],["In a bookstore.","In a restaurant.","In a kitchen."],0,"","找食譜、旅遊書、雜誌在不同樓層 → 書店。"),
+L("l24","l3",3,["W: Let's take a photo in front of the fountain.","M: OK, but my phone has no battery. I forgot to charge it last night.","W: No problem. Mine is old, but the camera still works fine. Let's use it.","Whose phone will they use?"],["The woman's.","The man's.","A stranger's."],0,"","男生手機沒電，用女生的舊手機。"),
+L("l25","l3",3,["M: What time does the English class start today?","W: It usually starts at nine, but today it starts an hour later because Mr. Hill has a meeting.","M: So we have time for breakfast. It's only eight thirty now.","When does the English class start today?"],["At ten.","At nine.","At eight thirty."],0,"","平常九點，今天晚一小時 → 十點。"),
+/* 聽力四・短文聽解（45～70 字；作答時只顯示圖，選項是圖的英文描述） */
+L("l26","l4",4,["My grandmother is seventy-five years old, but she is healthier than many young people. She used to go jogging every morning, but now her knees hurt, so she stopped. She doesn't like riding a bike, either. Instead, every morning at six, she does tai chi in the park with her friends. After that, they have breakfast together.","What does the grandmother do every morning now?"],["An old woman jogging.","An old woman riding a bike.","Old people doing tai chi in a park."],2,"注意 used to 是以前、now 是現在。","以前慢跑、不喜歡騎車，現在每天早上打太極拳 → (C)。","Panel A: an old woman jogging. Panel B: an old woman riding a bicycle. Panel C: a group of old people doing tai chi in a park."),
+L("l27","l4",4,["Hi, Kelly. This is Amy. I think I left something at your house yesterday. It's not my jacket. I found that in my bag. It's my math textbook. I need it for the test on Friday. Can you bring it to school tomorrow? And don't worry about my phone. My mom has it. Thanks!","What did Amy leave at Kelly's house?"],["A textbook.","A mobile phone.","A jacket."],0,"","外套在自己包包裡、手機在媽媽那裡，留在 Kelly 家的是數學課本 → (A)。","Panel A: a textbook. Panel B: a mobile phone. Panel C: a jacket."),
+L("l28","l4",4,["Good morning, class. I'm Mr. Jones, your new P.E. teacher. In my class, you must wear sports shoes and bring a water bottle. We usually run on the track first, but it's raining today, so we can't go outside. Instead, we'll play badminton in the gym. Next week, if the weather is good, we'll play soccer.","What will the students do today?"],["Students running on a track.","Students playing badminton in a gym.","Students playing soccer on a field."],1,"","下雨不能跑步，今天在體育館打羽毛球；足球是下週 → (B)。","Panel A: students running on a running track. Panel B: students playing badminton in a gym. Panel C: students playing soccer on a field."),
+L("l29","l4",4,["Our town has a new park near the train station. It has a big playground for kids and a small lake with ducks. Many people want to swim there, but there is no swimming pool. The city planted some trees, but they died last summer, so there aren't any trees now. New ones will be planted next spring.","Which picture shows the new park?"],["A park with a playground and a duck pond, but no trees.","A park with many tall trees.","A park with a swimming pool."],0,"","有遊樂場和鴨子湖，沒有游泳池，現在也沒有樹 → (A)。","Panel A: a park with a playground and a small pond with ducks, and no trees at all. Panel B: a park with many tall trees and a bench. Panel C: a park with a swimming pool."),
+L("l30","l4",4,["Hello, this is Happy Taxi. Thank you for calling. Your taxi will arrive at your hotel in about ten minutes. Please note that it isn't a yellow taxi. It's a white car without a taxi sign on the roof, and the car number is 5678. The driver's name is Mr. Lin.","What will the speaker's taxi look like?"],["A taxi with a sign on its roof.","A plain white car.","A black bus."],1,"","白色、車頂沒有計程車燈 → (B)。","Panel A: a taxi with a taxi sign light on its roof and a checkered stripe along its side. Panel B: a plain white car with nothing on the roof. Panel C: a dark black bus."),
 /* 閱讀一・詞彙 */
-M("r01","r1","Let's ___ a taxi. It's too far to walk.",["take","make","have","give"],0,"","take a taxi = 搭計程車。"),
-M("r02","r1","My sister is a ___. She sings in a band.",["singer","dancer","writer","driver"],0,"","在樂團唱歌 → singer。"),
-M("r03","r1","We should ___ water. Don't leave it running.",["save","waste","drink","spill"],0,"","save water = 節約用水。"),
+M("r01","r1","It's too far to walk. Let's ___ a taxi.",["take","make","ride","drive"],0,"","take a taxi＝搭計程車；ride 是騎、drive 是自己開。"),
+M("r02","r1","The weather report says it will be ___ tomorrow, so remember to bring your umbrella.",["rainy","sunny","windy","cloudy"],0,"注意 umbrella。","要帶傘 → rainy。cloudy 只是多雲，不一定下雨。"),
+M("r03","r1","We should ___ water. Don't leave the tap running.",["save","waste","spend","keep"],0,"","save water＝節約用水。"),
 M("r04","r1","My dad ___ smokes. He stopped ten years ago.",["never","always","often","sometimes"],0,"","十年前戒菸 → 現在從不抽。"),
-M("r05","r1","The movie was so ___ that I fell asleep.",["boring","exciting","funny","scary"],0,"","看到睡著 → 無聊。"),
+M("r05","r1","The movie was so ___ that I fell asleep halfway through.",["boring","bored","exciting","tired"],0,"形容電影本身用 -ing。","電影本身「令人無聊」→ boring；bored 是人覺得無聊。"),
 M("r06","r1","I'm looking forward to ___ you again.",["seeing","see","saw","seen"],0,"","look forward to + V-ing。"),
-M("r07","r1","Mr. Wu ___ to Canada three times.",["has been","has gone","goes","was"],0,"","去過三次 → has been to。"),
+M("r07","r1","Mr. Wu ___ to Canada three times.",["has been","has gone","goes","was"],0,"","去過三次（人已經回來）→ has been to。"),
 M("r08","r1","Ann: Can I borrow your bike?\nBen: Sure. ___",["Here's the key.","No, you can't.","It's mine.","I'm sorry."],0,"","答應借車 → 給鑰匙。"),
 M("r09","r1","The children are playing ___ in the yard.",["happily","happy","happiness","happier"],0,"","修飾動詞 → 副詞 happily。"),
-M("r10","r1","We had a party to ___ my grandpa's 80th birthday.",["celebrate","invite","forget","finish"],0,"","celebrate = 慶祝。"),
-/* 閱讀二・段落填空 */
-G("r11","r2","cloze","My First Job",[
-  "Last summer, I worked at a bubble tea shop for two months. It was my first job. Every day, I [[1]] drinks and cleaned the tables. At first, I often made mistakes. I [[2]] sugar in a drink for a customer who wanted no sugar. My boss was patient and taught me [[3]] to do things right. [[4]] I learned a lot, and I also saved some money for my new phone."
-],[["customer","顧客"],["mistake","錯誤"],["boss","老闆"]],[
-  B("r11a",1,["made","make","making","makes"],0,"","與 cleaned 對稱，過去式 made。"),
-  B("r11b",2,["once put","never put","always puts","will put"],0,"","舉一個犯錯的例子 → once put（有一次放了糖）。"),
-  B("r11c",3,["how","what","who","where"],0,"","how to do things right = 怎麼把事情做好。"),
-  B("r11d",4,["After a few weeks, I didn't make mistakes anymore.","I quit the job on the second day.","My boss was angry every day.","Bubble tea is not popular."],0,"","老闆耐心教 → 幾週後不再犯錯，與後句學到很多相連。")
+M("r10","r1","We had a party to ___ my grandpa's 80th birthday.",["celebrate","invite","forget","finish"],0,"","celebrate＝慶祝。"),
+/* 閱讀二・段落填空（100～150 字，每篇一題句子插入） */
+G("r11","r2","cloze","Our School Garden",[
+  "Last spring, our class started a small garden behind the school. Each student was responsible [[1]] one kind of vegetable. I chose tomatoes because they are my favorite. Every morning before class, I watered my plants and pulled out the weeds. In April, there was no rain for three weeks, and some of the plants almost died. [[2]] Thanks to our hard work, the garden was full of vegetables by June. We picked them and gave them to the school kitchen. The cook used them to make soup [[3]] the whole school. It was the [[4]] soup I have ever had."
+],[["responsible","負責的"],["weed","雜草"]],[
+  B("r11a",1,["for","of","to","with"],0,"","be responsible for＝負責……。"),
+  B("r11b",2,["So we carried water from the classroom to the garden every day.","So we decided to stop taking care of the garden.","Luckily, the heavy rain helped the tomatoes grow fast.","So our teacher bought vegetables at the market instead."],0,"前一句說三週沒下雨、植物快死了，後一句說靠大家努力。","沒下雨 → 每天提水去澆，後面才接「多虧大家努力，六月滿園蔬菜」。其他三句都和前後矛盾。"),
+  B("r11c",3,["for","to","at","with"],0,"","make soup for the whole school＝替全校煮湯。"),
+  B("r11d",4,["best","better","good","well"],0,"注意後面的 I have ever had。","the + 最高級 + I have ever had＝我喝過最好喝的。")
 ]),
 G("r12","r2","cloze","Saving Water",[
-  "Taiwan gets a lot of rain, but sometimes we still don't have [[1]] water. That's why we should save water. There are many easy ways to do it. For example, turn off the tap [[2]] you brush your teeth. Take shorter showers. You can also use the water from washing vegetables [[3]] water the plants. [[4]]"
-],[["tap","水龍頭"],["shower","淋浴"]],[
-  B("r12a",1,["enough","many","a few","none"],0,"","enough water = 足夠的水。"),
-  B("r12b",2,["while","until","because","before then"],0,"","刷牙的「同時」關水 → while。"),
-  B("r12c",3,["to","for","and","of"],0,"","表示目的：to water。"),
-  B("r12d",4,["If everyone does a little, we can save a lot.","Water is not important.","Plants don't need water.","It never rains in Taiwan."],0,"","總結 → 每個人做一點就能省很多。")
+  "Taiwan gets a lot of rain every year, but sometimes we still don't have [[1]] water. Most of the rain falls in summer, and much of it runs quickly into the sea. That's why everyone should save water. Luckily, there are many easy ways to do it. For example, turn off the tap [[2]] you brush your teeth. Take a short shower instead of a bath. [[3]] You can also use the water from washing vegetables [[4]] water the plants. If every family does these small things, we will save a lot of water."
+],[["tap","水龍頭"],["shower","淋浴"],["bath","泡澡"]],[
+  B("r12a",1,["enough","many","a few","none"],0,"","enough water＝足夠的水；water 不可數，不能用 many、a few。"),
+  B("r12b",2,["while","until","because","unless"],0,"","刷牙的「同時」關水龍頭 → while。"),
+  B("r12c",3,["A five-minute shower uses much less water than a full bathtub.","Taking a bath is a good way to save water.","It never rains in Taiwan in summer.","Plants grow better without any water."],0,"前一句是 Take a short shower instead of a bath.","說明為什麼淋浴比泡澡省水。其他三句都和文章矛盾。"),
+  B("r12d",4,["to","for","and","of"],0,"","表示目的：to water the plants。")
 ]),
 /* 閱讀三・閱讀理解 */
 G("r13","r3","notice","Bright Star English Speech Contest",[
-  "Who: Junior high school students in Taichung",
+  "Who can join: Junior high school students who live or study in Taichung. Students who won first prize last year cannot join again.",
   "When: Saturday, December 6, 1:00–5:00 p.m.",
-  "Where: City Hall, Room 301",
-  "Topic: \"My Hero\" (3–4 minutes)",
-  "Prizes: 1st $3,000 / 2nd $2,000 / 3rd $1,000",
-  "Sign up online by November 20."
-],[["speech contest","演講比賽"],["topic","題目"],["prize","獎金、獎品"]],[
-  Q("r13a","Who can join the contest?",["Junior high students in Taichung.","All students in Taiwan.","High school students only.","Teachers in Taichung."],0,"","Who: Junior high school students in Taichung。"),
-  Q("r13b","What will students talk about?",["A person they look up to.","Their favorite book.","Their hometown.","Their best friend's family."],0,"","My Hero = 心中的英雄（崇拜的人）。"),
-  Q("r13c","Which is TRUE about the contest?",["The speech should be about three to four minutes.","It is on a Sunday.","The first prize is $1,000.","Students must sign up by December 6."],0,"","Topic: ... (3–4 minutes)。")
+  "Where: City Hall, Room 301 (Please arrive 30 minutes early.)",
+  "Topic: \"My Hero\" — Talk about a person you look up to. Each speech should be 3 to 4 minutes long. Speakers who go over 4 minutes will lose points.",
+  "Prizes: 1st place $3,000 / 2nd place $2,000 / 3rd place $1,000. Every speaker gets a free English storybook.",
+  "How to sign up: Fill out the form on our website by November 20. Each school can send up to three students."
+],[["speech contest","演講比賽"],["look up to","尊敬、崇拜"],["prize","獎金、獎品"]],[
+  Q("r13a","Which student CANNOT join the contest?",["A student who won first prize last year.","A student who lives in Changhua but studies in Taichung.","A Taichung student who won third prize last year.","A ninth grader at a school in Taichung."],0,"","去年第一名不能再參加；住彰化但在台中讀書可以。"),
+  Q("r13b","What time should speakers arrive at City Hall?",["By 12:30 p.m.","At 1:00 p.m.","At 5:00 p.m.","By 11:30 a.m."],0,"","1 點開始，要提早 30 分鐘到 → 12:30。"),
+  Q("r13c","What will happen if a speech is five minutes long?",["The speaker will lose points.","The speaker cannot get a storybook.","The speaker must give the speech again.","The speaker's school cannot send other students."],0,"","超過 4 分鐘會扣分。")
 ]),
 G("r14","r3","article","A Special Birthday",[
-  "Most people get presents on their birthdays, but Owen gives presents. Every year on his birthday, he and his parents buy books and take them to a children's hospital.",
-  "Owen started doing this when he was eight. That year, he was sick and stayed in the hospital for a month. He felt bored and lonely. A nurse gave him some books to read, and they made him feel better.",
-  "\"Now I'm healthy, and I want to help other kids,\" says Owen, who is now fourteen. This year, his classmates also gave him books to take to the hospital."
-],[["present","禮物"],["lonely","寂寞的"]],[
-  Q("r14a","What does Owen do on his birthday?",["He gives books to sick children.","He has a big party.","He visits his grandparents.","He buys toys for himself."],0,"","買書送到兒童醫院。"),
-  Q("r14b","Why did Owen start doing this?",["Books helped him when he was in the hospital.","His teacher asked him to.","He works at a hospital.","He doesn't like presents."],0,"","住院時護士給的書讓他好過一些。"),
-  Q("r14c","How old was Owen when he stayed in the hospital?",["Eight.","Fourteen.","Six.","Ten."],0,"","he was eight。")
+  "Most people get presents on their birthdays, but fourteen-year-old Owen gives them away. Every year on his birthday, he and his parents buy books and take them to a children's hospital in their city.",
+  "Owen started doing this six years ago. That year, he was very sick and stayed in the hospital for a whole month. He couldn't go to school or play with his friends, and he felt bored and lonely. One day, a nurse brought him a pile of storybooks. \"Those books took me to faraway places,\" Owen says. \"They made the days go faster.\"",
+  "Now Owen is healthy, and he wants other sick kids to feel the same way. This year, his classmates heard about his idea. Instead of buying him presents, they each brought a book to his party. Owen took more than sixty books to the hospital."
+],[["present","禮物"],["lonely","寂寞的"],["pile","一疊"]],[
+  Q("r14a","What does Owen do on his birthday?",["He gives books to sick children.","He visits the nurse who helped him.","He has a party at the hospital.","He buys books for himself."],0,"","買書送到兒童醫院。"),
+  Q("r14b","How old was Owen when he stayed in the hospital?",["Eight.","Six.","Fourteen.","Ten."],0,"他現在 14 歲，六年前開始。","14 − 6 ＝ 8 歲。"),
+  Q("r14c","What did Owen's classmates do this year?",["They brought books instead of presents.","They visited the hospital with Owen.","They bought him many presents.","They wrote storybooks for sick kids."],0,"","Instead of buying him presents, they each brought a book。")
 ]),
 G("r15","r3","article","Two Messages",[
-  "【Message 1】 To all members: The badminton club will practice on Wednesday this week, not Thursday, because the gym will be used for a school meeting on Thursday. — Coach Lee",
-  "【Message 2】 Coach Lee, I'm sorry, but I have a dentist appointment on Wednesday afternoon. Can I come to practice on Friday instead? — Wendy"
-],[["appointment","預約"],["practice","練習"]],[
-  Q("r15a","Why did the practice day change?",["The gym is needed for a meeting.","The coach is sick.","There's a typhoon.","Wendy can't come."],0,"","星期四體育館要開會。"),
-  Q("r15b","When will the club practice this week?",["On Wednesday.","On Thursday.","On Friday.","On Saturday."],0,"","改到星期三。"),
-  Q("r15c","Why can't Wendy go to practice?",["She will see a dentist.","She has a test.","She doesn't like badminton.","She will go to a meeting."],0,"","dentist appointment。")
+  "【Message 1 — Coach Lee to all club members】 This week, badminton practice will be on Wednesday from 4:00 to 6:00 p.m., not on Thursday, because the gym will be used for a parents' meeting on Thursday. Please remember: the tournament is on Saturday, so everyone on the team must come to this practice. If you can't come, please tell me as soon as possible.",
+  "【Message 2 — Wendy to Coach Lee】 Hi Coach Lee, I'm sorry, but I have a dentist appointment at 4:30 on Wednesday. My tooth has hurt for a week, and I couldn't change the time. Could I practice with the high school team on Friday instead? I really want to play on Saturday. — Wendy"
+],[["appointment","預約"],["tournament","錦標賽、比賽"],["as soon as possible","盡快"]],[
+  Q("r15a","Why did the practice day change?",["The gym is needed for a parents' meeting.","The coach is busy on Thursday.","The tournament was moved.","Wendy can't come on Thursday."],0,"","星期四體育館要開家長會。"),
+  Q("r15b","What does Wendy want to do?",["Practice on Friday instead.","Miss the tournament.","Change her dentist appointment.","Practice on Thursday."],0,"","Could I practice with the high school team on Friday instead?"),
+  Q("r15c","What do we know about Saturday?",["There is a badminton tournament.","There is a parents' meeting.","Wendy will see the dentist.","The gym will be closed."],0,"","the tournament is on Saturday。")
 ]),
 G("r16","r3","dialogue","At the Restaurant",[
-  "Waiter: Are you ready to order?",
-  "Mia: Yes. I'd like the beef noodle soup, please. Is it spicy?",
-  "Waiter: A little. I can ask the cook to make it not spicy.",
-  "Mia: Yes, please. And a glass of iced lemon tea.",
-  "Waiter: Sorry, we don't have lemon tea today. How about green tea?",
-  "Mia: OK, green tea is fine."
-],[["spicy","辣的"],["iced","冰的"]],[
-  Q("r16a","What will Mia drink?",["Green tea.","Lemon tea.","Milk tea.","Water."],0,"","今天沒有檸檬紅茶，改綠茶。"),
-  Q("r16b","What does Mia ask about the soup?",["If it is spicy.","How much it is.","If it is hot.","How big it is."],0,"","Is it spicy?"),
-  Q("r16c","Which is TRUE?",["The cook will make the soup not spicy.","Mia orders chicken soup.","The restaurant has no green tea.","Mia doesn't order any drinks."],0,"","服務生說可以請廚師做不辣的。")
+  "Waiter: Good evening. Are you ready to order?",
+  "Mia: Yes. I'd like the beef noodle soup, please. Is it very spicy?",
+  "Waiter: It's a little spicy, but I can ask the cook to make it without chili.",
+  "Mia: Yes, please. I can't eat spicy food. And a glass of iced lemon tea.",
+  "Waiter: I'm sorry, we've run out of lemon tea today. We have green tea and black tea.",
+  "Mia: Then green tea, please. No sugar.",
+  "Waiter: Sure. Would you like any dessert? Our mango pudding is very popular.",
+  "Mia: Maybe later. Oh, and could I have a small bowl for my son? He'll share my noodles.",
+  "Waiter: No problem."
+],[["spicy","辣的"],["run out of","用完"],["chili","辣椒"]],[
+  Q("r16a","What will Mia drink?",["Green tea.","Lemon tea.","Black tea.","Milk tea."],0,"","檸檬紅茶賣完了，改綠茶。"),
+  Q("r16b","Why does Mia ask about the soup?",["She can't eat spicy food.","She wants it very spicy.","She wants a bigger bowl.","She doesn't like beef."],0,"","I can't eat spicy food。"),
+  Q("r16c","Which is TRUE?",["Mia's son will eat some of her noodles.","Mia orders mango pudding now.","The restaurant has no green tea.","Mia wants sugar in her drink."],0,"","小碗是給兒子分著吃的；甜點 maybe later、綠茶不加糖。")
 ]),
 /* 寫作一・句子改寫 */
 RW("w01","w1","They have finished the project.","改成疑問句","Have they",["Have they finished the project?"],"","Have 移到句首。"),
@@ -541,7 +547,7 @@ G("r11","r2","cloze","A Note from the Library",[
 ],[["late fee","逾期罰款"]],[
   B("r11a",1,["because","so","but","although"],0,"前面說關閉，後面說原因。","關閉的原因是要換新書架和電腦 → because。"),
   B("r11b",2,["borrow","lend","sell","copy"],0,"學生向圖書館拿書回去看。","向別人借進來是 borrow；lend 是借出去給別人。"),
-  B("r11c",3,["Please don't worry about returning your books late.","The new computers are very expensive.","Many students like to read comic books.","The library is on the third floor."],0,"空格後面那句講的是還書。","下一句說這幾天到期的書可以 5 月 11 日再還、不罰錢 → 先說「別擔心晚還書」最連貫。"),
+  B("r11c",3,["Please don't worry about returning your books late.","Please return all your books before May 3.","Each student can borrow up to five books at a time.","You can also borrow books from the city library."],0,"空格後面那句講的是「這幾天到期的書可以晚一點還」。","下一句說這幾天到期的書可以 5 月 11 日再還、不罰錢 → 先說「別擔心晚還書」最連貫。(B) 要大家 5 月 3 日前還書，和下一句矛盾；(C)(D) 講借書，和下一句的還書接不起來。"),
   B("r11d",4,["again","before","ago","already"],0,"圖書館是重新開放。","when it opens again＝再次開放的時候。")
 ]),
 G("r12","r2","cloze","My First Job",[

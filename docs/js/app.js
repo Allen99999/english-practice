@@ -776,7 +776,7 @@ function qbarHTML() {
   const bare = S.blind || (S.mock && getQ(S.idx).q.type === "speak");   // 正式考模式、英檢口說模擬卷：不顯示提示、生字
   const hintOK = !bare || !!((getQ(S.idx).bank || {}).hints && getQ(S.idx).q.hint);   // hints 的考卷（學生專區）正式考模式也留著提示鍵，但只在這題真的有提示時才出現
   const last = ctSpan(S.idx)[1] === S.qs.length - 1 && !(typeof adaptPending === "function" && adaptPending());
-  return `<button class="nav" data-act="prev" ${S.idx === 0 || (typeof toeflNoBack === "function" && toeflNoBack()) ? "disabled" : ""} aria-label="上一題">${I.chevL}<span>上一題</span></button>
+  return `<button class="nav" data-act="prev" ${S.idx === 0 || geptListenLock(S.idx - 1) || (typeof toeflNoBack === "function" && toeflNoBack()) ? "disabled" : ""} aria-label="上一題">${I.chevL}<span>上一題</span></button>
   ${hintOK ? `<button class="tb ${showHint ? "on" : ""}" data-act="hint">${I.bulb}提示</button>` : ""}
   <button class="tb" data-act="grid">${I.grid}題號</button>
   ${bare ? "" : `<button class="tb ${wordMode ? "on" : ""}" data-act="wordmode">${I.aa}生字</button>`}
@@ -1174,7 +1174,14 @@ function autoSave(i) {
   a.sys = a.correct; a.pts = ptsOf(q, X.bank, a); S.ans[i] = a; save();
   if (!a.correct && !punct && typeof isGeptSent === "function" && isGeptSent(X, S)) sentAiRun(S, i);
 }
+/* 英檢正式模擬卷的聽力照正式考試：題目只播一遍、一路往下，不能回到前面改答案（2026-12-13） */
+function geptListenLock(n) {
+  if (!S || !S.mock || n >= S.idx) return false;
+  const isL = k => { const g = getQ(k); return !!g && /^gept/.test(g.bank && g.bank.id || "") && g.q.type === "listen"; };
+  return isL(S.idx) || isL(n);
+}
 function gotoQ(n) {
+  if (geptListenLock(n)) { toast("聽力照正式考試規定，不能回到前面的題目"); return; }
   autoSave(S.idx);
   if (n === S.idx + 1) n = ctSpan(S.idx)[1] + 1;        // 補字母整段算一頁：下一題跳過這一段
   else if (n === S.idx - 1 && n >= 0) n = ctSpan(n)[0]; // 上一題回到那一段的開頭
