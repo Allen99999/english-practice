@@ -377,4 +377,10 @@ wherever|conj.|無論在哪裡
 code|n.|密碼、代碼
 crispy|adj.|酥脆的
 nursing|adj.|護理的、看護的（nursing home 老人院）
+snowman|n.|雪人
+rail|n.|鐵軌、鐵路（high-speed rail 高鐵）
+skirt|n.|裙子
+lightning|n.|閃電
+racket|n.|球拍
+grader|n.|……年級學生（eighth grader 八年級生）
 `;

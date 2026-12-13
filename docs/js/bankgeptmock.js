@@ -8,7 +8,7 @@ const GEPT_MOCK_TAGS = {
   w1: "寫作一・句子改寫", w2: "寫作一・句子合併", w3: "寫作一・重組", w4: "寫作二・段落寫作",
   s1: "口說一・複誦", s2: "口說二・朗讀句子與短文", s3: "口說三・回答問題"
 };
-function geptMock(n, items) {
+function geptMock(n, items, o = {}) {
   const LR = ["l1", "l2", "l3", "l4", "r1", "r2", "r3"], W = ["w1", "w2", "w3", "w4"], SP = ["s1", "s2", "s3"];
   const b = {
     id: "gept-m" + n, grade: 11, fixed: true, blind: LR.concat(W),   // 寫作單句題也交卷後才公布（2026-12-13）
@@ -23,13 +23,18 @@ function geptMock(n, items) {
     tags: GEPT_MOCK_TAGS,
     items
   };
+  if (o.lrOnly) {   // 只有初試（聽力＋閱讀）的卷子（卷 4，2026-12-13）
+    b.exams = b.exams.slice(0, 1); b.timeLimits = b.timeLimits.slice(0, 2); b.partNotes = b.partNotes.slice(0, 1); b.blind = LR; b.range = "初試 聽力 30＋閱讀 30";
+  }
+  Object.assign(b, o.extra || {});
   BANKS.push(b);
   listenImages(b);
   b.items.forEach(it => { if (it.type === "essay" && it.scenes) it.img = `img/${b.id}-${it.id}.png`; });
 }
 
 /* 「全民英檢 初級」選模擬段考時，可以選這三份正式考卷 */
-bank("gept-e").mockPapers = ["gept-m1", "gept-m2", "gept-m3"];
+bank("gept-e").mockPapers = ["gept-m1", "gept-m2", "gept-m3", "gept-m4"];
+bank("gept-e").mockNames = ["正式模擬卷 1", "正式模擬卷 2", "正式模擬卷 3", "正式模擬卷 4（A2 進階・初試）"];
 bank("gept-e").officialLinks = [["GEPT i學網（官方題庫，免費註冊）", "https://www.lttc.ntu.edu.tw/tw/gept_iprep"], ["官網初級練習題", "https://www.gept.org.tw/2022/geptpracticee.htm"]];
 
 /* ================================ 模擬卷 1 ================================ */
@@ -477,3 +482,122 @@ GS3("sq05","s3","What do you usually do on your birthday?","On my birthday, my f
 GS3("sq06","s3","Where would you like to travel in the future? Why?","I would like to travel to Korea because I love Korean food and Korean dramas."),
 GS3("sq07","s3","Your friend is sad because he did badly on a test. What would you say to him?","Don't be sad. It's just one test. Let's study together next time, and I'm sure you'll do better.")
 );
+
+/* ================================ 模擬卷 4（2026-12-13，A2 難度、只有初試） ================================
+   網站檢查報告指出卷 1～3 偏 A1（聽力一兩句就給答案、閱讀文章 40～110 字），卷 1～3 不改（舊成績要能對照），另出這份：
+   聽力對話 4～5 句、有干擾資訊；短文聽解 50～70 字、三格圖選項用英文描述；閱讀文章 110～190 字；
+   段落填空每篇有一題「句子插入」（選整句），閱讀理解有兩組多篇文本（海報＋電子郵件、公告＋訊息）。全部原創。 */
+geptMock(4, [
+/* 聽力一・看圖辨義（答案順序固定，自己分散） */
+L("l01","l1",1,["What is the man doing?"],["He is riding a bike with a girl.","He is fixing a bike for a girl.","He is selling a bike to a girl."],1,"","男子蹲在腳踏車旁拿工具修鏈條，女孩拿著安全帽在旁邊等。","A man kneeling beside a bicycle, repairing its chain with a small tool. A girl stands next to him holding a bike helmet and watching."),
+L("l02","l1",1,["Where is the cat?"],["It's sleeping under the table.","It's sitting on the sofa next to the lamp.","It's lying on the bed by the window."],2,"","貓躺在窗邊的床上；桌子底下和沙發上都沒有貓。","A bedroom with a bed next to a window. A cat is lying on the bed. In the same room there is a small table and a sofa with a floor lamp beside it, and nothing is under the table or on the sofa."),
+L("l03","l1",1,["What is the weather like?"],["It's snowing, and some children are making a snowman.","It's windy, and a boy is flying a kite.","It's raining, and people are holding umbrellas."],0,"","下雪，孩子們在堆雪人。","A snowy park. Snow is falling. Three children in coats, hats and scarves are building a snowman together."),
+L("l04","l1",1,["What are the students doing?"],["They are taking a test quietly.","They are watching a video about animals.","They are cleaning the classroom together."],2,"","學生在掃地、擦窗戶、搬椅子 → 一起打掃教室。","A classroom after school. One student is sweeping the floor, one is wiping a window with a cloth, and two students are carrying chairs to put on the desks."),
+L("l05","l1",1,["What is the girl doing?"],["She is brushing her teeth.","She is washing her face.","She is combing her hair."],1,"","女孩在洗手台前用水洗臉；牙刷放在杯子裡。","A girl in pajamas bending over a bathroom sink, washing her face with water. A toothbrush stands in a cup and a comb lies on the shelf next to the sink."),
+/* 聽力二・問答 */
+L("l06","l2",2,["W: Do you know when the next bus to the train station leaves?"],["It should be here in ten minutes.","I took the train yesterday.","The station is very crowded."],0,"","問下一班公車什麼時候開 → 回答多久會到。"),
+L("l07","l2",2,["M: I'm sorry I'm late. The traffic was terrible."],["That's OK. The meeting hasn't started yet.","I'm sorry. I don't drive.","Yes, it was a wonderful trip."],0,"","對方為遲到道歉 → 告訴他沒關係。"),
+L("l08","l2",2,["W: Would you mind turning down the music? I'm trying to study."],["Oh, sorry. I didn't know you were studying.","Yes, I'd love to study with you.","Sure, I'll turn it up for you."],0,"","請對方把音樂關小聲 → 道歉。turn it up 是開大聲。"),
+L("l09","l2",2,["M: How long have you lived in Kaohsiung?"],["Since I was five years old.","It's about two hours by high-speed rail.","I'll move there next year."],0,"","How long have you lived 問住了多久 → since 加時間點。"),
+L("l10","l2",2,["W: What do you think of the new science teacher?"],["She explains things very clearly.","I think about science every day.","He'll be here next Monday."],0,"","問對新老師的看法。"),
+L("l11","l2",2,["M: Can I borrow your dictionary for a minute?"],["Sorry, Jenny is using it right now.","Yes, it's a very thick book.","I bought it a minute ago."],0,"","借東西 → 間接拒絕：別人正在用。"),
+L("l12","l2",2,["W: Which do you prefer, the mountains or the beach?"],["The beach. I love swimming in the sea.","Yes, I prefer them very much.","We went there by car."],0,"","二選一的問題要選一個，不能回答 Yes。"),
+L("l13","l2",2,["M: This soup tastes a little strange."],["Maybe the milk in it has gone bad.","Thank you. I made it myself.","I'd like some soup, too."],0,"","湯味道怪 → 推測原因。"),
+L("l14","l2",2,["W: Have you ever been to Japan?"],["Not yet, but I'm going there this winter.","I'll stay there for a week.","Japanese food is very popular."],0,"","Have you ever been 問有沒有去過。"),
+L("l15","l2",2,["M: I'm going to the convenience store. Do you need anything?"],["Could you get me a bottle of water?","Yes, I need to go to school.","It's next to the bank."],0,"","對方要去便利商店，問要不要帶東西 → 請他幫買。"),
+/* 聽力三・簡短對話 */
+L("l16","l3",3,["W: Hi, Mark. Are you coming to the basketball game after school?","M: I wanted to, but my mom just called. My grandma is coming to visit, so I have to go home early.","W: That's too bad. The game might be really exciting.","M: I know. Could you send me the score tonight?","Why can't Mark go to the basketball game?"],["His grandmother is visiting.","He has to study for a test.","He doesn't like basketball."],0,"","My grandma is coming to visit, so I have to go home early."),
+L("l17","l3",3,["M: Good morning. I'd like two tickets for the ten o'clock movie, please.","W: I'm sorry, the ten o'clock show is sold out. There are still seats for the eleven thirty show.","M: Hmm. My son has a piano lesson at two. How long is the movie?","W: It's about an hour and a half.","M: OK, that's fine. Two tickets for eleven thirty, then.","What time will the man watch the movie?"],["At eleven thirty.","At ten o'clock.","At two o'clock."],0,"","十點場賣完了，改買十一點半；兩點是兒子的鋼琴課。"),
+L("l18","l3",3,["W: Excuse me. I bought this sweater here yesterday, but it's too small.","M: Would you like a larger size or your money back?","W: I really like the color, so I'd like to change it for a larger one.","M: No problem. Let me get one for you.","What does the woman want to do?"],["Get the same sweater in a bigger size.","Get her money back.","Buy a sweater in a different color."],0,"","喜歡這個顏色，要換大一號。"),
+L("l19","l3",3,["M: Lisa, are you free on Saturday? Let's go to the night market.","W: I'm busy on Saturday. I have to help my parents at their restaurant. How about Sunday?","M: I'm playing baseball on Sunday morning, but I'm free in the evening.","W: Great. Let's meet at the MRT station at six.","When will they go to the night market?"],["On Sunday evening.","On Saturday evening.","On Sunday morning."],0,"","星期六她要幫忙、星期天早上他要打棒球 → 星期天晚上。"),
+L("l20","l3",3,["W: Dad, can you drive me to school today? It's raining hard.","M: Sorry, honey. My car is at the repair shop.","W: Then I'll take the bus. But the bus stop is far, and I can't find my umbrella.","M: Take mine. It's next to the door. I'll take a taxi to work.","How will the girl go to school?"],["By bus.","By car.","By taxi."],0,"","爸爸的車在修，她說 I'll take the bus；搭計程車的是爸爸。"),
+L("l21","l3",3,["M: Mrs. Chen, I'm sorry, but I didn't finish my report.","W: It was due today, Kevin. What happened?","M: My computer broke last night, and I lost everything I wrote.","W: I see. You can give it to me on Friday, but please save your work more carefully next time.","What does the teacher tell Kevin to do?"],["Hand in the report on Friday.","Buy a new computer.","Write the report again today."],0,"","You can give it to me on Friday（星期五再交）。"),
+L("l22","l3",3,["W: These apples look fresh. How much are they?","M: They're thirty dollars each, or one hundred dollars for four.","W: I'll take four, then. And do you have any bananas?","M: Sorry, we sold the last ones an hour ago.","How much will the woman pay?"],["One hundred dollars.","One hundred and twenty dollars.","Thirty dollars."],0,"","四顆一百元，香蕉賣完了沒買到。"),
+L("l23","l3",3,["M: Did you hear that Amy is moving to Canada?","W: Really? When?","M: Next month. Her father got a new job in Vancouver.","W: We should have a goodbye party for her. Let's ask the others in our class.","What will the speakers probably do next?"],["Talk to their classmates about a party.","Help Amy's father find a job.","Buy plane tickets to Canada."],0,"","Let's ask the others in our class → 去問同學辦歡送會。"),
+L("l24","l3",3,["W: Welcome to Green Hotel. How can I help you?","M: Hi. I have a room for two nights under the name David Wu.","W: Yes, Mr. Wu. Your room is on the eighth floor. Breakfast is served on the second floor from seven to ten.","M: Thank you. Is there a place to swim?","W: Yes, the pool is on the top floor.","Where can the man eat breakfast?"],["On the second floor.","On the eighth floor.","On the top floor."],0,"","房間在八樓、游泳池在頂樓，早餐在二樓。"),
+L("l25","l3",3,["M: Excuse me. Is this the right bus to the City Museum?","W: No, this bus goes to the train station. You need bus number twelve.","M: Where can I take it?","W: Cross the street. The bus stop is in front of the bank.","What should the man do?"],["Take another bus across the street.","Stay on this bus to the museum.","Walk to the train station."],0,"","要搭 12 號公車，過馬路在銀行前面搭。"),
+/* 聽力四・短文聽解（三格圖選項；答案順序固定，自己分散；選項是圖的英文描述，作答時只顯示圖 A/B/C） */
+L("l26","l4",4,["Attention, please. Because of the heavy rain, today's sports day will not be held on the playground. All students should go to the gym at nine o'clock. The running races are canceled, but the other games will still take place. Please bring your water bottles, and don't forget to wear your sports shoes.","Where will the students go at nine o'clock?"],["A playground with a running track.","A classroom with desks and a blackboard.","An indoor gym with students in sports clothes."],2,"注意 Because of the heavy rain 後面說活動改到哪裡。","運動會不在操場辦，九點到體育館 → (C)。","Panel A: an empty outdoor school playground with a running track. Panel B: a classroom with desks and a blackboard. Panel C: a large indoor gym with students in sports clothes standing in lines."),
+L("l27","l4",4,["Hi, I'm Jenny. Last weekend, I went shopping with my mother. I wanted to buy a pink dress, but it was too expensive. My mother found a nice white skirt for me, but I didn't like the color. In the end, I bought a blue T-shirt with a cat on it. I'm going to wear it to school on Friday.","What did Jenny buy?"],["A T-shirt with a cat on it.","A long dress.","A skirt."],0,"In the end 後面才是答案。","洋裝太貴、裙子顏色不喜歡，最後買了印著貓的 T 恤 → (A)。","Panel A: a T-shirt with a cute cat printed on the front. Panel B: a long dress on a hanger. Panel C: a skirt on a hanger."),
+L("l28","l4",4,["Good evening. Here is the weather for tomorrow. In the morning, it will be cloudy and cool in the north. In the afternoon, there will be thunderstorms, so please stay inside if you can. On Sunday, the sun will come out again, and it will be a great day for a picnic.","What will the weather be like tomorrow afternoon?"],["Clouds over the city.","A storm with lightning and heavy rain.","A sunny day with people having a picnic."],1,"分清楚 morning、afternoon、Sunday 各是什麼天氣。","明天下午有雷雨 → (B)；早上多雲、星期天才出太陽。","Panel A: a city under a cloudy gray sky. Panel B: a thunderstorm with lightning and heavy rain over houses. Panel C: a sunny park with a family having a picnic on a blanket."),
+L("l29","l4",4,["Welcome to Happy Farm. Please listen carefully before we start our tour. You can feed the goats, but please use only the food we give you. Don't give them bread or candy. You can take photos of the cows, but don't touch them. They may get scared. And please wash your hands after you visit the animals.","What are visitors NOT allowed to do?"],["Feeding a goat with food from a cup.","Taking a photo of cows.","Touching a cow."],2,"注意每一個 can 和 don't。","可以餵羊（用農場的飼料）、可以拍牛，但不能摸牛 → (C)。","Panel A: a girl feeding a goat with food from a small paper cup. Panel B: a boy taking a photo of cows with a camera from behind a fence. Panel C: a man touching a cow's head with his hand."),
+L("l30","l4",4,["My brother Tom is crazy about sports. He plays basketball every Monday and Wednesday after school. On Tuesdays and Thursdays, he plays badminton at the sports center. On weekends, he usually plays tennis with our dad in the park. Today is Thursday, and he just left home with his racket.","What is Tom doing today?"],["A boy playing badminton in a sports center.","A boy playing basketball on a court.","A boy playing tennis with a man in a park."],0,"先找出今天星期幾，再對照那一天的運動。","今天星期四，星期二、四打羽球 → (A)。網球也用球拍，但那是週末。","Panel A: a boy playing badminton indoors in a sports center. Panel B: a boy shooting a basketball on an outdoor court. Panel C: a boy and a man playing tennis in a park."),
+/* 閱讀一・詞彙 */
+M("r01","r1","The museum is ___ on Mondays, so we'll have to visit it another day.",["closed","crowded","famous","free"],0,"注意後半句 we'll have to visit it another day。","星期一沒開，只好改天去 → closed（沒開放）。crowded 擁擠、famous 有名、free 免費，都不會讓人改天再去。"),
+M("r02","r1","Jack was so ___ after the long hike that he fell asleep on the bus.",["tired","bored","nervous","careful"],0,"so ... that 前後是因果。","走了很久的山路，在公車上睡著 → tired（累）。"),
+M("r03","r1","If it ___ tomorrow, we will have the barbecue indoors.",["rains","rained","will rain","is raining"],0,"If 子句講未來。","表示條件的 if 子句用現在式代替未來式 → rains。"),
+M("r04","r1","Mia has played the violin ___ she was six years old.",["since","for","when","until"],0,"主要子句是現在完成式。","has played ... since + 過去的時間點（從六歲到現在）。for 後面接一段時間。"),
+M("r05","r1","Please remember ___ the lights when you leave the classroom.",["to turn off","turning off","turn off","turned off"],0,"remember + to V 和 remember + V-ing 意思不同。","remember to V＝記得（還沒做的事）去做；remember V-ing＝記得做過。這裡是提醒離開時要關燈 → to turn off。"),
+M("r06","r1","The old bridge ___ by a strong typhoon last year, so people can't use it now.",["was damaged","damaged","has damaged","is damaging"],0,"橋是「被」颱風破壞。","by a strong typhoon、last year → 過去式被動 was damaged。"),
+M("r07","r1","My sister is good at ___. She can speak English, Japanese, and Korean.",["languages","sports","numbers","machines"],0,"看第二句她會什麼。","會說三種語言 → 擅長語言 languages。"),
+M("r08","r1","This is the restaurant ___ my parents had their first date.",["where","which","who","what"],0,"空格後面的句子是完整的（主詞＋動詞＋受詞）。","後面子句完整、先行詞是地點 → 關係副詞 where。which 後面要缺主詞或受詞。"),
+M("r09","r1","I don't have ___ money left, so I can't buy that comic book.",["any","some","many","few"],0,"否定句，而且 money 不可數。","否定句用 any；many、few 接可數名詞。"),
+M("r10","r1","Kevin: I'm thinking of joining the school band.\nAmy: ___ You play the drums really well.",["Go for it!","Never mind.","Same to you.","Take care."],0,"Amy 後面稱讚 Kevin 鼓打得好。","鼓勵對方去做 → Go for it!（去做吧！）Never mind 是「沒關係」、Same to you 是「你也一樣」、Take care 是「保重」。"),
+/* 閱讀二・段落填空（每篇有一題句子插入） */
+G("r11","r2","cloze","A Note from the Library",[
+  "Dear students,",
+  "Our school library will be closed from May 3 to May 10 [[1]] we are getting new bookshelves and computers. During this time, you can still [[2]] books by email. Just write the name of the book and your class number, and we will bring the book to your classroom. [[3]] Books that are due during these days can be returned on May 11 without any late fee. We are sorry for the trouble, and we hope you will enjoy the new library when it opens [[4]].",
+  "Ms. Huang, School Librarian"
+],[["late fee","逾期罰款"]],[
+  B("r11a",1,["because","so","but","although"],0,"前面說關閉，後面說原因。","關閉的原因是要換新書架和電腦 → because。"),
+  B("r11b",2,["borrow","lend","sell","copy"],0,"學生向圖書館拿書回去看。","向別人借進來是 borrow；lend 是借出去給別人。"),
+  B("r11c",3,["Please don't worry about returning your books late.","The new computers are very expensive.","Many students like to read comic books.","The library is on the third floor."],0,"空格後面那句講的是還書。","下一句說這幾天到期的書可以 5 月 11 日再還、不罰錢 → 先說「別擔心晚還書」最連貫。"),
+  B("r11d",4,["again","before","ago","already"],0,"圖書館是重新開放。","when it opens again＝再次開放的時候。")
+]),
+G("r12","r2","cloze","My First Job",[
+  "Last summer, I worked at my uncle's breakfast shop for two months. I had to get up at five every morning, which was really hard for me [[1]] first. My job was to take orders and serve food to the customers. On my first day, I made a lot of mistakes. I gave a customer milk tea when he [[2]] for black coffee. [[3]] He just smiled and said, \"Everyone makes mistakes.\" After a few weeks, I [[4]] remember what our regular customers liked to order. This job taught me that hard work and a friendly smile are both important."
+],[["regular customer","常客"]],[
+  B("r12a",1,["at","in","on","for"],0,"「一開始」的片語。","at first＝起初、一開始。"),
+  B("r12b",2,["asked","asks","will ask","asking"],0,"整段都在講去年夏天的事。","過去的事 → asked for（點了、要了）。"),
+  B("r12c",3,["Luckily, he wasn't angry at all.","He ordered a sandwich, too.","My uncle opened the shop ten years ago.","Black coffee is very popular in Taiwan."],0,"空格後面說客人只是笑一笑。","送錯飲料後客人笑著說人都會犯錯 → 前面接「幸好他一點也沒生氣」。"),
+  B("r12d",4,["began to","forgot to","refused to","pretended to"],0,"幾週後越來越熟練。","幾個星期後開始記得常客愛點什麼 → began to。")
+]),
+/* 閱讀三・閱讀理解（r13、r15 是多篇文本） */
+G("r13","r3","notice","Summer Classes",[
+  "【Text 1: Poster】 Riverside Community Center — Summer Classes (July 7 – August 15)",
+  "• Cooking for Kids (ages 10–14): Tuesdays & Thursdays, 2:00–4:00 p.m., $2,400",
+  "• Beginner Guitar (ages 12 and up): Mondays & Wednesdays, 6:30–8:00 p.m., $3,000",
+  "• Art and Drawing (ages 8–15): Saturdays, 10:00 a.m.–12:00 p.m., $1,600",
+  "Sign up before June 30 and get $200 off any class. Students who take two classes get another $300 off.",
+  "【Text 2: Email】 To: Grace / From: Kelly / Subject: Summer classes",
+  "Hi Grace, I saw the poster for the summer classes at the community center. I really want to learn to play the guitar, but my mom says the evening class is too late for me to go alone. Could you take it with me? We could ride our bikes there together. I'm also thinking about the cooking class, but I already have English lessons on Tuesday afternoons. Let me know what you think! — Kelly"
+],[["community center","社區活動中心"]],[
+  Q("r13a","Why does Kelly want Grace to take the guitar class with her?",["Her mother doesn't want her to go alone in the evening.","She can't pay for the class by herself.","Grace is very good at playing the guitar.","The class is only for groups of two people."],0,"看 Kelly 信裡的 but my mom says ...。","媽媽說晚上的課太晚、不能一個人去 → 找 Grace 一起。"),
+  Q("r13b","Why can't Kelly take the cooking class?",["She has English lessons at the same time.","She is too old for the class.","The cooking class is too expensive.","The class is only on weekends."],0,"對照海報上烹飪課的時間和 Kelly 的行程。","烹飪課在星期二、四下午，Kelly 星期二下午有英文課。"),
+  Object.assign(Q("r13c","If Kelly signs up for only the guitar class on June 20, how much will she pay?",["$2,500.","$2,600.","$2,800.","$3,000."],2,"注意報名日期和優惠條件。","吉他課 $3,000，6 月 30 日前報名折 $200 → $2,800；只上一門課，沒有再折 $300。"), { fixedOrder: true })   // 金額照大小排
+]),
+G("r14","r3","article","The Boy Who Planted Trees",[
+  "When Lin Jun-hao was in the fifth grade, he saw a TV program about how hot cities are getting. \"Trees can make a street cooler,\" the reporter said. Jun-hao looked at the busy road outside his apartment. There was not a single tree on it.",
+  "The next week, he asked his neighbors to help him plant trees along the road. Many of them laughed. \"Trees grow too slowly,\" one man said. \"It's a waste of time.\" But Jun-hao did not give up. He wrote a letter to the city government and asked for help. To his surprise, the city sent workers and twenty young trees a month later.",
+  "Every weekend after that, Jun-hao watered the trees with his little sister. Some of the neighbors who had laughed at him started to help, too. Today, five years later, the trees are taller than the street lights, and people like to walk under them on summer afternoons. \"I learned that one person can start a big change,\" says Jun-hao."
+],[["government","政府"]],[
+  Q("r14a","Why did Jun-hao want to plant trees?",["He learned that trees can make a street cooler.","His teacher asked him to do a school project.","His neighbors wanted a more beautiful road.","The city government gave him some money."],0,"看第一段他看了什麼節目。","電視節目說樹可以讓街道變涼。"),
+  Q("r14b","What does \"give up\" mean in the second paragraph?",["stop trying","get angry","feel tired","go away"],0,"看 But 後面他接著做了什麼。","鄰居笑他，但他沒有 give up，還寫信給市政府 → 沒有放棄（stop trying）。"),
+  Q("r14c","Which is true about the neighbors?",["Some of them later helped take care of the trees.","All of them liked Jun-hao's idea at first.","They wrote a letter to the city government.","They planted twenty trees by themselves."],0,"看第三段 Some of the neighbors ...。","有些笑過他的鄰居後來也來幫忙澆水。一開始很多人笑他；寫信的是 Jun-hao；樹是市政府派人種的。")
+]),
+G("r15","r3","notice","Lost and Found",[
+  "【Text 1: Sign】 Lost and Found — Central Train Station",
+  "Open 8:00 a.m. – 9:00 p.m. every day. Lost items are kept for 30 days.",
+  "To get your item back, you must show a photo ID (ID card, health card, or student card) and tell us what the item looks like.",
+  "【Text 2: Messages】",
+  "Leo (7:45 p.m.): Mom, I think I left my backpack on the train! My wallet and my math notebook are in it.",
+  "Mom (7:48 p.m.): Don't worry. Go to the Lost and Found at the station and ask. Do you have your student card with you?",
+  "Leo (7:50 p.m.): It's in my wallet... in the backpack.",
+  "Mom (7:52 p.m.): Then wait for me there. I'll bring your health card and meet you at 8:30. Remember, your backpack is blue with a small bear on it."
+],[["photo ID","附照片的證件"]],[
+  Q("r15a","Where did Leo leave his backpack?",["On the train.","At school.","At home.","At the Lost and Found."],0,"看 Leo 的第一則訊息。","I left my backpack on the train。"),
+  Q("r15b","Why can't Leo get his backpack back by himself right now?",["His student card is inside the backpack.","The Lost and Found is already closed.","He doesn't know what his backpack looks like.","He has to wait for thirty days."],0,"對照告示上要帶什麼，和 Leo 的第二則訊息。","領回要出示附照片的證件，但他的學生證在背包裡的皮夾。服務處開到九點，還沒關。"),
+  Q("r15c","What will most likely happen at 8:30?",["Leo's mother will meet him at the station.","The Lost and Found will close.","Leo will take the train home.","Leo will buy a new backpack."],0,"看媽媽最後一則訊息。","媽媽帶健保卡 8:30 到車站和他會合；服務處 9 點才關。")
+]),
+G("r16","r3","article","No Phone Day",[
+  "Last Friday, Sunshine Junior High held its first \"No Phone Day.\" From 7:30 a.m. to 4:30 p.m., all students put their phones in a box in the teachers' office.",
+  "At first, many students were unhappy. \"I felt like something was missing,\" said Tina, an eighth grader. \"I kept reaching into my pocket.\" But by lunchtime, things started to change. Students talked to each other more, and some of them played chess or basketball during the break instead of looking at their screens.",
+  "Not everyone liked the idea, though. Some parents worried because they could not reach their children during the day. The school says it will give parents the office phone number next time.",
+  "In a survey after the event, 65% of the students said they enjoyed the day. The school plans to hold No Phone Day once a month."
+],[["survey","問卷調查"],["chess","西洋棋"]],[
+  Q("r16a","What is the article mainly about?",["A school day when students did not use their phones.","A new phone that students can use at school.","A chess and basketball contest at a school.","A survey about how students use phones at home."],0,"看第一段和整篇在談什麼活動。","整篇都在說學校的「無手機日」。"),
+  Q("r16b","Why were some parents worried?",["They could not contact their children.","Their children played too much basketball.","The school did not give the phones back.","Their children didn't want to go to school."],0,"看第三段。","they could not reach their children（聯絡不到孩子）。"),
+  Q("r16c","What will the school do next time?",["Give parents the office phone number.","Stop holding No Phone Day.","Let students keep their phones in their pockets.","Hold the event every Friday."],0,"看第三段最後一句和最後一段。","下次會給家長辦公室電話；活動是每個月一次，不是每週五。")
+])
+], { lrOnly: true, extra: { added: "2026-12-13", title: "全民英檢初級・模擬卷 4（A2 進階）" } });
+

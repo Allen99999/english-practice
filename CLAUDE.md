@@ -95,10 +95,10 @@ gh api -X POST "repos/<帳號>/english-practice/pages" -f "source[branch]=main" 
 
 ## 日常維護
 - **改題目／加題庫**：編輯 `docs/js/bank*.js`（出題工具在 `helpers.js`：M 單選、SP 拼字、T 翻譯、R 重組、E 挑錯、X 配對、G 題組、D 字典題；英檢另有 RW 改寫、ES 段落寫作、L 聽力）。
-- **英檢初級**：練習題在 `bankgept.js`＋`bankgept2.js`（題庫 gept-e）；正式考模擬卷在 `bankgeptmock.js`（gept-m1～m3，`hidden` 不列在首頁，而是在「全民英檢 初級」選「模擬段考」時挑卷 1～3；整卷固定順序，初試聽讀不顯示對錯、聽力只播一遍）。
+- **英檢初級**：練習題在 `bankgept.js`＋`bankgept2.js`（題庫 gept-e）；正式考模擬卷在 `bankgeptmock.js`（gept-m1～m4，`hidden` 不列在首頁，而是在「全民英檢 初級」選「模擬段考」時挑卷 1～4；卷 4（2026-12-13）是 A2 進階、只有初試（`geptMock(4, items, { lrOnly: true })`），聽力對話較長、有干擾資訊，段落填空有句子插入、閱讀理解有兩組多篇文本，卷 1～3 偏 A1、不改；整卷固定順序，初試聽讀不顯示對錯、聽力只播一遍）。
   - 聽力 `L(id, tag, part, script, opts, ans, hint, exp, pic)`：part 1 看圖辨義（選項用念的）、2 問答、3 簡短對話、4 短文聽解（三圖選一）；script 每行一句，`W: ` 女聲、`M: ` 男聲、沒標記是旁白。
     part 1、4 的答案順序固定（不會自動平衡），新增時自己把 A/B/C 分散。
-  - part 1、4 的圖：`docs/img/listen/<題庫>-<題號>.png`，依 `pic` 欄位的英文描述用 Higgsfield 畫（Seedream 5.0 Flash，0.5 點／張，黑白線稿、圖中不能有字；
+  - part 1、4 的圖：`docs/img/listen/<題庫>-<題號>.png`，依 `pic` 欄位的英文描述畫，**優先用 Vertex Gemini**（`題庫產線/layout/genimg.mjs`，約 US$0.034／張；2026-12-13 Allen：Higgsfield 是不得已才用，舊圖是用 Seedream 5.0 Flash 0.5 點／張畫的）（黑白線稿、圖中不能有字；
     part 4 是三格橫排，網站會自動標 A/B/C）。避免畫小孩游泳、泳衣（會被判成不當內容）。畫好後壓縮（寬 1200、48 色 PNG）。
   - 正式考模擬卷的題目不可以抄官方或出版社的真題（網站是公開的）；官方真題請學生到 GEPT i學網。**官方學習指引、評分範例裡的例題也一樣不能照抄或只換幾個字**（2026-11 已清掉中級寫作 2 題、口說 7 題這種情況）。
     - **這條只管英檢（GEPT）和托福。** GEPT 由 LTTC 辦、TOEFL 由 ETS 辦，都是民間測驗，真題有著作權，一律全原創。
