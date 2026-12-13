@@ -269,3 +269,14 @@ document.addEventListener("keydown", e => {
   if (e.key === "Escape") ppClose();
   if (PP && PP.cur && !PP.answered && /^[1-4a-dA-D]$/.test(e.key)) { const j = /\d/.test(e.key) ? +e.key - 1 : "abcd".indexOf(e.key.toLowerCase()); if (j >= 0 && j < 4) ppAnswer(j); }
 });
+/* 網址帶 ?pp（課堂 QR code）：網站準備好、開場動畫收起後直接打開測驗 */
+if (/[?&]pp(=|&|$)/.test(location.search)) addEventListener("apex-ready", () => {
+  const t0 = Date.now();
+  const tryOpen = () => {
+    const intro = document.getElementById("intro");
+    const busy = intro && intro.isConnected && getComputedStyle(intro).display !== "none" && getComputedStyle(intro).visibility !== "hidden" && +getComputedStyle(intro).opacity > 0.05;
+    if (busy && Date.now() - t0 < 7000) return setTimeout(tryOpen, 200);
+    if (!document.getElementById("pp")) ppOpen();
+  };
+  tryOpen();
+}, { once: true });
