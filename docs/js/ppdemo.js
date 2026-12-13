@@ -109,14 +109,8 @@ function ppShell(body) {
 
 function ppIntro() {
   ppShell(`<div class="pp-card pp-intro">
-    <h2>英文小測驗・10 題</h2>
-    <p>這份測驗用來演示 APX English 怎麼把正向心理學放進學習設計。作答時請留意畫面上標示的三個設計：</p>
-    <ul class="pp-list">
-      <li>${ppTag("flow")}<span>上方的「難度調整」bar：連對 2 題升一級、答錯 1 題降一級。</span></li>
-      <li>${ppTag("broaden")}<span>連續答對時的 Combo 與經驗值。</span></li>
-      <li>${ppTag("efficacy")}<span>結束後的難度軌跡，看你爬到多高。</span></li>
-    </ul>
-    <p class="pp-muted">從 ${PP_LV[PP_START].name}（${PP_LV[PP_START].lab}）開始，最高 ${PP_LV[5].name}（${PP_LV[5].lab}）。結果只存在這台裝置，不會上傳。</p>
+    <h2>英文小測驗</h2>
+    <p class="pp-lead">10 題・約 3 分鐘<br>難度會跟著你的表現即時調整</p>
     <button class="btn primary big pp-go" data-pp="start">開始作答</button></div>`);
 }
 
