@@ -47,6 +47,7 @@ function emailHTML(X, i, a, st, m) {
   if (!sub) h += `<div class="etimer ${mock && left < 60 ? "low" : !mock && secs > K.limit ? "over" : ""}" id="etime">${emailTimerText(secs, mock, K)}</div>`;
   h += `<textarea class="field essay" id="essayin" spellcheck="false" autocorrect="off" autocapitalize="sentences" placeholder="${q.gi ? (q.part === "trans" ? "Write your translation…" : "Write your essay…") : isGeptQ(q) ? "Write your paragraph…" : isDiscQ(q) ? "Write your post…" : "Dear …,"}" ${sub ? "readonly" : ""}>${esc(txt)}</textarea>
   <div class="muted tnum" id="wc" style="font-size:13.5px">${wcText(q, txt)}</div>`;
+  if (!sub && q.gi && mock) return h + `<div class="muted" style="font-size:13px">正式考：寫完直接做下一題，<b>交卷時兩題會一起交給 AI 批改</b>（依全民英檢官方 0～5 級分，約需 1～2 分鐘）。</div>`;   // 2026-12-14 I4
   if (!sub) return h + `<div class="row"><button class="btn primary" data-act="ai-submit">${I.check}寫好了，交給 AI 批改</button><span class="muted ai-left" style="font-size:13px">${aiLeftText()}</span></div>
     <div class="muted" style="font-size:12.5px">${isGeptQ(q) ? "AI 依全民英檢官方 0～5 級分標準批改" : "AI 依 ETS 官方 0～5 分標準批改"}，約需 30～90 秒；老師之後也會再看。練習時建議關掉自動校正。</div>`;
   if (st.aiBusy && !a && !AI_LIVE.has(S.id + ":" + i + ":first")) { st.aiBusy = false; st.aiErr = "interrupted"; }   // 暫存裡的「批改中」，但這次開網頁沒有送出過＝請求已經斷了
@@ -356,10 +357,21 @@ function sentAiHTML(X, a, w) {
 function aiWritePending(sess) {
   return Object.keys(sess.work || {}).filter(i => { const w = sess.work[i]; return w && ((w.sentBusy) || (w.aiBusy && AI_LIVE.has(sess.id + ":" + i + ":first"))); }).length;
 }
+/* 英檢中級寫作正式卷：作答時不能各題送 AI，交卷時把寫了字的題目一起送出（2026-12-14 I4） */
+function giMockSubmitAll(sess) {
+  if (view === "quiz" && S === sess) { const inp = $("#essayin"), w = sess.work[sess.idx]; if (inp && w && !inp.readOnly) w.val = inp.value; }
+  sess.qs.forEach((_, i) => {
+    const X = getQ(i, sess); if (!X || !X.q.gi || X.q.type !== "essay" || sess.ans[i]) return;
+    const w = sess.work[i]; if (!w || w.submitted || wcount(w.val || "") < 1) return;
+    w.submitted = true; aiRun(sess, i, "first");
+  });
+  save(true);
+}
 let aiAsk0 = null;
 { const ask0 = aiAsk0 = askFinish;
   askFinish = function () {
-    const sess = S; if (!sess || !aiWritePending(sess)) return ask0();
+    const sess = S; if (sess && sess.mock) giMockSubmitAll(sess);
+    if (!sess || !aiWritePending(sess)) return ask0();
     const t0 = Date.now();
     sheet(`<div id="aiw-wait"><h3>✍️ AI 正在批改寫作</h3><p class="muted" style="margin:0 0 12px">還有 <b id="aiw-left">${aiWritePending(sess)}</b> 題在批改，完成後會接著交卷。</p><div class="ai-busy" style="margin-bottom:12px"><span class="ai-spin"></span><div class="muted" style="font-size:13px">通常 30～90 秒</div></div>
     <div class="row" style="justify-content:flex-end"><button class="btn" data-act="aiw-skip">不等了，直接交卷</button></div></div>`);

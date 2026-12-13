@@ -100,6 +100,6 @@ b.items.push(
     Q("eg2c","How will the tourist probably go to the hotel?",["By taxi.","On foot.","By bus.","By MRT."],1,"Ming 說不遠。","It takes about ten minutes on foot → 走路去。")
   ]),
   X("ex1","e5","把動作配對到「交通方式」的說法。",["walk","ride a bike","take the bus","take a plane","take a ship","take the MRT"],["on foot","by bike","by bus","by plane","by ship","by MRT"],"by + 交通工具；走路是例外。","走路 on foot；其他都用 by + 交通工具（不加冠詞）。"),
-  D("eq1","e6","Ella","fit",["These jeans don't fit me.","They're too tight."],["Healthy and strong.","The right size and shape for someone.","To put something into a place.","A sudden feeling."],1,"牛仔褲太緊。","don't fit = 不合身。fit 也有「健康的」(A) 的意思。")
+  D("eq1","e6","Ella","fit",["These jeans don't fit me.","They're too tight."],["Healthy and strong.","The right size and shape for someone.","To put something into a place.","A sudden feeling."],1,"牛仔褲太緊。","牛仔褲太緊、不合身，用的是第 3 個解釋（大小、形狀剛好）。第 1 個是「健康的」，第 2 個是「放得進去」，第 4 個是「一陣（大笑、怒氣）」。",{"ans": 2, "senses": [["adj.", "healthy and strong.", "Grandpa walks every day to stay fit."], ["v.", "to put something into a place that is big enough.", "Can you fit all these books into the box?"], ["v.", "to be the right size and shape for someone.", "These shoes fit me well."], ["n.", "a sudden, short time of a strong feeling.", "He had a fit of laughter."]]})
 );
 })();

@@ -97,6 +97,6 @@ b.items.push(
     B("ng2d",4,["That way, they won't make others angry by mistake.","That way, they can go home earlier.","So they never meet local people.","Then they stop traveling."],0,"先了解當地習俗的好處。","先學當地習俗，就不會不小心冒犯別人。")
   ]),
   X("nx1","n3","把原形動詞配對到過去分詞（被動語態常用）。",["build","write","speak","break","steal","give"],["built","written","spoken","broken","stolen","given"],"被動語態 = be + 過去分詞。","build-built、write-written、speak-spoken、break-broken、steal-stolen、give-given。"),
-  D("nq1","n4","Jay","save",["Don't forget to save the file","before you turn off the computer."],["To help someone get out of danger.","To keep data on a computer.","To keep money for later.","To stop someone from scoring a goal."],1,"關電腦之前要對檔案做什麼？","save the file = 存檔。save 也有「拯救」(A)、「存錢」(C) 的意思。")
+  D("nq1","n4","Jay","save",["Don't forget to save the file","before you turn off the computer."],["To help someone get out of danger.","To keep data on a computer.","To keep money for later.","To stop someone from scoring a goal."],1,"關電腦之前要對檔案做什麼？","關電腦前要把檔案存起來，用的是第 3 個解釋「把資料存在電腦裡」。第 1 個是「拯救」、第 2 個是「存錢」、第 4 個是守門員「擋下射門」。",{"ans": 2, "senses": [["v.", "to help someone get out of danger.", "The firefighter saved the boy from the burning house."], ["v.", "to keep money so that you can use it later.", "I save NT$100 every week for a new bike."], ["v.", "to keep data on a computer so that you can use it again.", "Remember to save your work before you close the program."], ["v.", "to stop the ball from going into the goal.", "The goalkeeper saved two shots in the game."]]})
 );
 })();

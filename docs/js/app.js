@@ -595,12 +595,25 @@ function go(v, arg) {
   clearInterval(tick); tick = null;
   render(); scrollTo(0, 0);
 }
+/* 「總覽」只給老師：這台裝置存過老師代碼，或用 apxenglish.com/?teacher 開過一次，底部選單才顯示（2026-12-14 網站檢查清單建議 12） */
+if (/[?&]teacher\b/.test(location.search)) { store.showTeacher = true; save(true); try { history.replaceState(history.state, "", location.pathname + location.search.replace(/[?&]teacher\b(=[^&]*)?/, "").replace(/^&/, "?") + location.hash); } catch (e) { } }
+function teacherTabSync() { const b = document.querySelector('#tabbar [data-v="teacher"]'); if (b) b.hidden = !(store.teacherCode || store.showTeacher); }
+teacherTabSync();
+/* 首頁很長：開始作答鈕不在畫面上時，底部浮出一顆「開始作答」，按了捲到設定區（2026-12-14 建議 11） */
+let startIO = null;
+function startFloatSync() {
+  if (startIO) { startIO.disconnect(); startIO = null; }
+  const f = document.querySelector(".start-float"), bar = document.querySelector(".start-bar");
+  if (!f || !bar || !("IntersectionObserver" in window)) return;
+  startIO = new IntersectionObserver(es => { f.hidden = es[0].isIntersecting || es[0].boundingClientRect.top < 0; });
+  startIO.observe(bar);
+}
 function render() {
-  const app = $("#app");
+  const app = $("#app"); teacherTabSync();
   /* 2026-12-13：某一題畫面出錯（例如 AI 批改結果的格式不對）時，以前整頁停在舊畫面、上一題／下一題／繼續作答全部沒反應。
      現在出錯只影響那一頁：顯示錯誤卡，題號列照常能用，錯誤記進 bugErrs（回報問題會一起送出） */
   try {
-    if (view === "home") app.innerHTML = homeHTML();
+    if (view === "home") { app.innerHTML = homeHTML(); startFloatSync(); }
     else if (view === "quiz") { app.innerHTML = quizHTML(); startTick(); }
     else if (view === "result") app.innerHTML = resultHTML(viewArg);
     else if (view === "hist") app.innerHTML = histHTML();
@@ -717,8 +730,8 @@ function homeHTML() {
     <div class="opt-block">${paperBank(sel) ? `<label>${gm ? "正式模擬卷" : "隨機組卷"}</label>` : `<label>模式</label><div class="seg">
       <button data-act="mode" data-v="exam" aria-pressed="${sel.mode === "exam"}">模擬段考</button>
       <button data-act="mode" data-v="custom" aria-pressed="${sel.mode === "custom"}">自訂練習</button></div>`}
-      <div class="muted" style="font-size:13.5px">${gm ? `${esc(gm.bank.title)}・${esc(gm.name)}：${gm.pis.map(k => esc((gm.bank.partNotes || [])[k] || "")).join(" ")}${gm.blind ? `作答時不顯示對錯、沒有提示，${gm.tags.some(t => skillOf(gm.bank, t) === "l") ? (/^cap/.test(gm.bank.id) ? "聽力每題只能按一次播放（官方音檔裡每題念兩次），" : "聽力每題只播一遍，") : ""}交卷後才看成績和解析。` : ""}`
-      : sel.mode === "exam" ? (sel.banks.some(id => (bankById(id) || {}).mock) ? "依英檢各部分的題數，從練習題隨機抽題組卷" : "照段考配分抽題：單選 15・字典題 1・題組 3 組・文意字彙 10・翻譯 4；範圍小、某種題目不夠時，用重組、配對、挑錯補上（至少約 30 題）") : sel.banks.length && sel.banks.every(id => (bankById(id) || {}).tagIsType) ? "依上方勾選的題型，隨機抽題" : "依下方題型與題數隨機抽題"}</div></div>
+      <div class="muted" style="font-size:13.5px">${gm ? `${esc(gm.bank.title)}・${esc(gm.name)}：${gm.pis.map(k => esc((gm.bank.partNotes || [])[k] || "")).join(" ")}${gm.blind ? `作答時不顯示對錯、沒有提示，${gm.tags.some(t => skillOf(gm.bank, t) === "l") ? (/^cap/.test(gm.bank.id) ? "聽力每題只能按一次播放（官方音檔裡每題念兩次），" : /^gept/.test(gm.bank.id) ? "聽力自動連播、每題只播一遍，播完有作答倒數，時間到自動下一題，" : "聽力每題只播一遍，") : ""}交卷後才看成績和解析。` : ""}`
+      : sel.mode === "exam" ? (sel.banks.some(id => (bankById(id) || {}).mock) ? "依英檢各部分的題數，從練習題隨機抽題組卷" : "照段考配分抽題：單選 15・字典題 1・題組 3 組・文意字彙 10・翻譯 4；範圍小、某種題目不夠時，用重組、配對、挑錯補上（至少約 30 題）") + "。作答時不顯示對錯、沒有提示，交卷後才看成績和解析" : sel.banks.length && sel.banks.every(id => (bankById(id) || {}).tagIsType) ? "依上方勾選的題型，隨機抽題" : "依下方題型與題數隨機抽題"}</div></div>
     ${gm || (sel.banks.length && sel.banks.every(id => (bankById(id) || {}).tagIsType)) ? "" : `<div class="opt-block"><label>題型</label><div class="chips">${TYPE_ORDER.map(t => {
       const c = countBy(sel, t); const dis = false; if (!c) return "";
       return `<button class="chip" data-act="type" data-t="${t}" aria-pressed="${sel.types.includes(t) && !dis}" ${dis ? "disabled style=\"opacity:.4\"" : ""}>${TYPE_LABEL[t]}<span class="n">${c}</span></button>`;
@@ -727,7 +740,7 @@ function homeHTML() {
     <div class="opt-block"><label>順序</label><div class="seg"><button data-act="order" data-v="type" aria-pressed="${sel.order === "type"}">依題型排列</button><button data-act="order" data-v="random" aria-pressed="${sel.order === "random"}">完全隨機</button></div></div>` : ""}
     <div class="start-bar"><div class="muted tnum">這次共 <b style="color:var(--ink);font-size:18px">${examN}</b> 題${store.who && !gm ? (() => { const seen = seenRefs(store.who), all = unitsFor(sel).flatMap(u => u.refs), left = all.filter(r => !seen.has(r)).length; return `<div style="font-size:12.5px">${esc(store.who)} 在這個範圍還有 ${left} / ${all.length} 題沒做過，會優先出</div>`; })() : ""}</div>
     <button class="btn primary big" data-act="start" ${examN ? "" : "disabled"}>${I.play}開始作答</button></div>
-  </div>`;
+  </div>${examN ? `<button class="btn primary start-float" data-act="start-jump" hidden>${I.play}開始作答・${examN} 題</button>` : ""}`;
   if (last) {
     h += `<div class="section-h"><h2>最近一次</h2><button class="btn ghost" data-act="tab" data-v="hist">全部紀錄</button></div>${histItem(last)}`;
   }
@@ -746,7 +759,7 @@ function bankCardHTML(b, sel, gm) {
         <span class="check ${on ? "on" : ""}">${on ? I.check : ""}</span>
         <span style="min-width:0"><span class="bank-title" style="display:block">${esc(b.title)}</span><span class="muted" style="font-size:14px">${esc(b.range)}・${n} 題</span></span></button>
 </div>
-      ${b.note ? `<div class="muted" style="font-size:13.5px">${esc(b.note)}</div>` : ""}
+      ${b.note ? `<details class="bnote"><summary>題庫說明</summary><div class="muted" style="font-size:13.5px">${esc(b.note)}</div></details>` : ""}
       ${papers ? `<div class="opt-block"><label>選擇考卷</label><div class="seg">${b.mockPapers.map((id, i) => `<button data-act="gmock" data-v="${i + 1}" aria-pressed="${!!gm && gm.n === i + 1}">${esc((b.mockNames || [])[i] || "正式模擬卷 " + (i + 1))}</button>`).join("")}<button data-act="gmock" data-v="0" aria-pressed="${!gm}">隨機組卷</button></div>
       <div class="muted" style="font-size:13px">${gm ? "正式模擬卷＝照官方題型、題數、時間出的完整考卷" : "隨機組卷＝從練習題庫依題型、細項自由抽題"}</div></div>
       ${gm ? `<div class="opt-block"><div class="row" style="justify-content:space-between;gap:10px"><label>考哪一部分</label><button class="chip" data-act="gmulti" aria-pressed="${!!sel.gMulti}">${sel.gMulti ? I.check : ""}複選</button></div><div class="seg">${gm.bank.exams.map((ex, i) => `<button data-act="gpart" data-v="${i}" aria-pressed="${gm.pis.includes(i)}">${esc(ex.name)}</button>`).join("")}</div>
@@ -977,12 +990,17 @@ function questionBody(X, i, a, review) {
     if (q.doc) h += `<div class="boxed doc-q">${docHTML(q.doc, m)}</div>`;
     if (q.box) h += `<div class="boxed${q.type === "listen" ? " ltab" : ""}" data-ctx>${q.box.map(l => `<div>${lineHTML(l, m, null, [q.uline])}</div>`).join("")}</div>`;
     if (q.post) h += `<div class="stem" style="font-size:17px" data-ctx>${wrapWords(q.post, m)}</div>`;
+    if (q.entry) h += `<div class="boxed dict-entry" data-ctx><div class="de-word">${esc(q.uline)}</div>${q.entry.map(([pos, def, ex], k) => `<div class="de-sense"><b>${k + 1}</b> <i>${esc(pos)}</i> ${wrapWords(def, m)}${ex ? `<div class="de-ex">${wrapWords(ex, m)}</div>` : ""}</div>`).join("")}</div>`;   // 字典題：一段字典條目（2026-12-14 H7）
     const struck = st.struck || [];
+    /* 文意選填（同一組共用 8 個以上選項）：別格已經選過的選項標「第 n 格已用」（2026-12-14 S7） */
+    const usedBy = {};
+    if (!review && X.group && q.opts.length >= 8) S.qs.forEach((_, j) => { if (j === i || !S.ans[j]) return; const y = getQ(j); if (!y || y.group !== X.group) return; const t = y.q.opts[S.ans[j].resp]; if (t !== undefined) usedBy[t] = y.q.blank || (offNo(j) || j + 1); });
     h += `<div class="opts ${locked ? "locked" : ""}">${q.opts.map((o, k) => {
       let cls = "opt"; if (locked) { cls += " locked"; if (k === q.ans) cls += " right"; else if (a.resp === k) cls += " wrong"; } else if (struck.includes(k)) cls += " struck";
       if (!review && !locked && S.blind && S.ans[i] && S.ans[i].resp === k) cls += " picked";
       const hideTxt = q.type === "listen" && (q.part === 1 || q.part === 4 || q.picOpts) && !locked;
-      return `<div class="${cls}" data-k="${k}"><button class="opt-main" data-act="opt" data-k="${k}" aria-pressed="${(a && a.resp === k) || (!review && S && S.blind && S.ans[i] && S.ans[i].resp === k) ? "true" : "false"}" ${locked ? 'aria-disabled="true"' : ""}><span class="letter">${LETTERS[k]}</span><span class="txt" data-ctx>${hideTxt ? `<span class="muted">${q.part === 1 ? "（聽選項 " + LETTERS[k] + "）" : "圖 " + LETTERS[k]}</span>` : q.type === "listen" && q.part === 4 && /[\u4e00-\u9fff]/.test(o) ? `圖 ${LETTERS[k]}<span class="muted">（${esc(o)}）</span>` : q.zhOpts ? esc(o) : wrapWords(o, m)}</span></button>${locked ? "" : `<button class="strike" data-act="strike" data-k="${k}" aria-label="劃掉 ${LETTERS[k]}" aria-pressed="${struck.includes(k)}" title="劃掉">${I.strike}</button>`}</div>`;
+      if (usedBy[o] !== undefined && !(a && a.resp === k) && !(S.blind && S.ans[i] && S.ans[i].resp === k)) cls += " used";
+      return `<div class="${cls}" data-k="${k}"><button class="opt-main" data-act="opt" data-k="${k}" aria-pressed="${(a && a.resp === k) || (!review && S && S.blind && S.ans[i] && S.ans[i].resp === k) ? "true" : "false"}" ${locked ? 'aria-disabled="true"' : ""}><span class="letter">${LETTERS[k]}</span><span class="txt" data-ctx>${hideTxt ? `<span class="muted">${q.part === 1 ? "（聽選項 " + LETTERS[k] + "）" : "圖 " + LETTERS[k]}</span>` : q.type === "listen" && q.part === 4 && /[\u4e00-\u9fff]/.test(o) ? `圖 ${LETTERS[k]}<span class="muted">（${esc(o)}）</span>` : q.zhOpts ? esc(o) : wrapWords(o, m)}</span>${cls.includes(" used") ? `<span class="used-tag">第 ${esc(String(usedBy[o]))} 格已用</span>` : ""}</button>${locked ? "" : `<button class="strike" data-act="strike" data-k="${k}" aria-label="劃掉 ${LETTERS[k]}" aria-pressed="${struck.includes(k)}" title="劃掉">${I.strike}</button>`}</div>`;
     }).join("")}</div>`;
   }
   else if (q.type === "order") {
@@ -1120,7 +1138,7 @@ function commit(resp, el) {
   if (S.blind) { S.ans[i] = { resp, correct, hint: false, t: Math.round(S.elapsed), sys: correct, punct }; S.ans[i].max = maxPts(q, X.bank); S.ans[i].pts = ptsOf(q, X.bank, S.ans[i]); S.tipSeen = true; save(); rerenderKeep();
     if (!correct && !punct && typeof isGeptSent === "function" && isGeptSent(X, S)) sentAiRun(S, i);   // 英檢單句寫作：背景請 AI 再判，畫面不顯示
     // 選擇題選完自動跳下一題（最後一題留著讓學生自己按交卷；補字母整段一頁的不跳）
-    if (isMC(q) && ctSpan(i)[1] + 1 < S.qs.length) setTimeout(() => { if (S && view === "quiz" && S.idx === i) gotoQ(i + 1); }, 420);
+    if (isMC(q) && !X.group && !(typeof lAutoOn === "function" && lAutoOn(X)) && ctSpan(i)[1] + 1 < S.qs.length) setTimeout(() => { if (S && view === "quiz" && S.idx === i) gotoQ(i + 1); }, 420);
     return; }
   S.ans[i] = { resp, correct, hint: !!(S.work[i] && S.work[i].hint), t: Math.round(S.elapsed), punct };
   S.ans[i].max = maxPts(q, X.bank); S.ans[i].pts = ptsOf(q, X.bank, S.ans[i]); S.ans[i].sys = correct;
@@ -1717,7 +1735,7 @@ document.addEventListener("click", e => {
     case "mode": sel.mode = d.v; if (d.v === "exam") TYPE_ORDER.slice(0, 5).forEach(t => { if (!sel.types.includes(t)) sel.types.push(t); }); save(); rerenderKeep(); break;
     case "count": sel.count = +d.v; save(); rerenderKeep(); break;
     case "order": sel.order = d.v; save(); rerenderKeep(); break;
-    case "start": {
+    case "start-jump": case "start": {
       if (!sel.banks.length) { toast("先勾選一個考試範圍"); break; }
       const refs = buildRefs(sel); if (!refs.length) { toast("這個範圍沒有題目"); break; }
       const nm = (($("#who") || {}).value || store.who || "").trim();
@@ -1729,7 +1747,7 @@ document.addEventListener("click", e => {
       const gm = geptMock(sel);
       if (gm) (gm.bank.timeLimits || []).forEach(([tags, min]) => { if (tags.some(t => gm.tags.includes(t))) limit += min * 60; });
       else if (sel.mode === "exam") sel.banks.map(bankById).forEach(b => (b.timeLimits || []).forEach(([tags, min]) => { if (tags.some(t => sel.tags.includes(t))) limit += min * 60; }));
-      const blind = !!gm && gm.blind;
+      const blind = gm ? !!gm.blind : sel.mode === "exam";   // 模擬段考也照正式考：交卷前不顯示對錯、沒有提示（2026-12-14 H1）
       const opts = { kind: "exam", limit, blind, mock: !!gm, adaptive: gm && gm.adaptive ? adaptivePlan(gm) : null, title: gm ? `${titles}・${(gm.root && (gm.root.mockNames || [])[gm.n - 1]) || "正式模擬卷 " + gm.n}・${gm.name.replace(/（.*?）/g, "")}` : `${titles}・${sel.mode === "exam" ? (limit ? "模擬測驗" : "模擬段考") : "自訂練習"}`, banks: gm ? [gm.bank.id] : sel.banks.slice() };
       // 這個名字在這台裝置還沒有個人代碼 → 先登記（名字被別人用了就請他輸入代碼）
       if (typeof ensureCode === "function" && !store.codes[nm]) { act.disabled = true; ensureCode(nm).then(ok => { act.disabled = false; if (ok) newSession(refs, opts); }); }

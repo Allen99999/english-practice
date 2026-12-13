@@ -100,3 +100,27 @@ function playListen() {
   LPLAYING = true; playItems(items, () => { LPLAYING = false; w.heard = true; save(true); if (view === "quiz") rerenderKeep(); });
 }
 document.addEventListener("click", e => { const b = e.target.closest('[data-act="listen-play"]'); if (b && !b.disabled) playListen(); });
+
+/* 英檢正式模擬卷聽力：照正式考試自動連播（2026-12-14 I7）。
+   進到題目 1 秒後自動播放 → 播完開始作答倒數（題目旁的小圖示）→ 時間到自動跳下一題。學生也可以自己先按「下一題」。 */
+const LAUTO = { key: "", end: 0, wait: 0 };
+const LAUTO_SECS = { 1: 10, 2: 8, 3: 12, 4: 12 };
+function lAutoOn(X) { return !!(S && S.mock && S.blind && X && X.q.type === "listen" && !X.q.audio && /^gept/.test((X.bank && X.bank.id) || "")); }
+function lAutoTick() {
+  if (!S || view !== "quiz") { LAUTO.key = ""; return; }
+  const i = S.idx, X = getQ(i); if (!lAutoOn(X)) { LAUTO.key = ""; return; }
+  const w = work(i), key = S.id + ":" + i, now = Date.now();
+  if (LAUTO.key !== key) { LAUTO.key = key; LAUTO.end = 0; LAUTO.wait = now + 1000; }
+  let el = document.querySelector(".qhead .lcount");
+  if (!el) { const hd = document.querySelector(".qhead"); if (!hd) return; el = document.createElement("span"); el.className = "lcount"; el.setAttribute("aria-live", "off"); hd.appendChild(el); }
+  if (!w.played && !LPLAYING) { if (now >= LAUTO.wait) playListen(); el.innerHTML = `${I.speaker}<b>準備播放</b>`; return; }
+  if (!w.heard) { el.innerHTML = `${I.speaker}<b>播放中</b>`; return; }
+  const secs = LAUTO_SECS[X.q.part] + (/^gept-i/.test(X.bank.id) ? 2 : 0);
+  if (!LAUTO.end) LAUTO.end = now + secs * 1000;
+  const left = Math.max(0, Math.ceil((LAUTO.end - now) / 1000));
+  el.classList.toggle("low", left <= 3);
+  el.innerHTML = `<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><circle cx="12" cy="13" r="8" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 9v4l2.5 2M9 2h6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><b class="tnum">${left}</b>秒`;
+  el.title = "作答時間，倒數完自動到下一題";
+  if (left <= 0 && ctSpan(i)[1] + 1 < S.qs.length) { LAUTO.key = ""; gotoQ(i + 1, true); }
+}
+setInterval(lAutoTick, 250);

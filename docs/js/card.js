@@ -7,8 +7,8 @@
    - 經驗值：每份作答 20 XP＋每得 1 分 10 XP＋每日任務。
    - 設定存在 store.cards[名字]＝{char, outfit, scene}；交卷時跟著成績上傳，老師總覽看得到。 ===== */
 const CHARS = [
-  { id: "kai", name: "Kai", from: "東亞", g: "m" }, { id: "jaylen", name: "Jaylen", from: "非裔", g: "m" }, { id: "mateo", name: "Mateo", from: "拉丁裔", g: "m" },
-  { id: "yuna", name: "Yuna", from: "日系", g: "f" }, { id: "priya", name: "Priya", from: "南亞", g: "f" }, { id: "freya", name: "Freya", from: "北歐", g: "f" }
+  { id: "kai", name: "Kai", g: "m" }, { id: "jaylen", name: "Jaylen", g: "m" }, { id: "mateo", name: "Mateo", g: "m" },
+  { id: "yuna", name: "Yuna", g: "f" }, { id: "priya", name: "Priya", g: "f" }, { id: "freya", name: "Freya", g: "f" }
 ];
 const OUTFITS = [
   { id: "court", name: "球場", desc: "球衣・球鞋・籃球" }, { id: "street", name: "街頭", desc: "粉色外套・隨身聽" },
@@ -210,7 +210,7 @@ function cmPanelHTML() {
   const c = CE.cfg;
   return `<div class="cm-head"><h3>${CE.welcome ? `Welcome, ${esc(CE.who)}！選一位角色當你的分身` : "換角色・造型・場景"}</h3><span class="muted">等級和數據會隨練習自動更新；連續練習可以解鎖更多場景</span></div>
   <div class="cm-label">角色</div>
-  <div class="cm-chars">${CHARS.map(ch => `<button class="cm-ch ${c.char === ch.id ? "on" : ""}" data-act="cm-char" data-v="${ch.id}" aria-pressed="${c.char === ch.id}"><img src="img/avatar/${ch.id}-face.webp" alt=""><b>${esc(ch.name)}</b><small>${esc(ch.from)}</small></button>`).join("")}</div>
+  <div class="cm-chars">${CHARS.map(ch => `<button class="cm-ch ${c.char === ch.id ? "on" : ""}" data-act="cm-char" data-v="${ch.id}" aria-pressed="${c.char === ch.id}"><img src="img/avatar/${ch.id}-face.webp" alt=""><b>${esc(ch.name)}</b></button>`).join("")}</div>
   <div class="cm-label">造型</div>
   <div class="cm-outfits">${OUTFITS.map(o => `<button class="cm-of ${c.outfit === o.id ? "on" : ""}" data-act="cm-outfit" data-v="${o.id}" aria-pressed="${c.outfit === o.id}"><span class="cm-ofimg"><img src="${avatarSrc(c.char, o.id, true)}" alt=""></span><b>${esc(o.name)}</b><small>${esc(o.desc)}</small></button>`).join("")}</div>
   <div class="cm-label">場景 <span class="muted">最長連續練習 ${CE.best} 天</span></div>

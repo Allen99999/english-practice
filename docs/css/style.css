@@ -1260,3 +1260,25 @@ html:has(.cm-scrim),body:has(.cm-scrim){overflow-x:hidden}
 /* F35：寫作輸入框跟著內容長高；範文和輸入框用同一種字型 */
 textarea.essay{min-height:240px;field-sizing:content;resize:vertical;font-family:var(--font)}
 .model,.model .ptext,.mail-model,.model-fold .ptext{font-family:var(--font)}
+/* 字典題的字典條目（2026-12-14 H7） */
+.dict-entry{font-weight:400;font-size:16px;line-height:1.55;margin-top:8px}
+.dict-entry .de-word{font-weight:700;font-size:19px;margin-bottom:6px}
+.dict-entry .de-sense{margin:6px 0}
+.dict-entry .de-sense i{color:var(--ink-2);margin-right:2px}
+.dict-entry .de-ex{color:var(--ink-2);font-style:italic;margin-left:1.2em}
+/* 英檢正式卷聽力自動連播的倒數（2026-12-14 I7） */
+.qhead .lcount{margin-left:auto;display:inline-flex;align-items:center;gap:4px;font-size:14px;color:var(--ink-2);padding:3px 10px;border-radius:999px;box-shadow:inset 0 0 0 1px var(--edge)}
+.qhead .lcount svg{width:16px;height:16px}
+.qhead .lcount.low{color:var(--bad);box-shadow:inset 0 0 0 1px var(--bad)}
+/* 文意選填：別格選過的選項（2026-12-14 S7） */
+.opt.used .opt-main{opacity:.55}
+.opt .used-tag{margin-left:auto;font-size:12.5px;color:var(--ink-2);white-space:nowrap;padding-left:8px}
+.tabbar button[hidden]{display:none}
+/* 首頁：題庫說明收起來、開始作答鈕浮在底部（2026-12-14 建議 11） */
+.bnote summary{cursor:pointer;font-size:13.5px;color:var(--ink-2);list-style:none}
+.bnote summary::-webkit-details-marker{display:none}
+.bnote summary::before{content:"▸ ";}
+.bnote[open] summary::before{content:"▾ ";}
+.bnote[open] summary{margin-bottom:4px}
+.start-float{position:fixed;z-index:29;left:50%;transform:translateX(-50%);bottom:calc(86px + env(safe-area-inset-bottom,0px));box-shadow:0 8px 24px rgba(0,0,0,.25)}
+.start-float[hidden]{display:none}

@@ -1,8 +1,11 @@
 /* ===== 出題小工具（讓題庫寫得精簡） ===== */
 const M = (id, tag, stem, opts, ans, hint, exp) => ({ id, type: "mc", tag, stem: stem.includes("\n") ? stem.split("\n") : stem, opts, ans, hint, exp });
-const D = (id, tag, name, word, box, opts, ans, hint, exp) => ({ id, type: "dict", tag,
+/* 字典題。最後一個參數 dict＝{ ans, senses: [[詞性, 英文解釋, 例句], …] } 時，畫面是一段字典條目（像課本、會考），
+   選項是「第 n 個解釋」、照順序不打亂（2026-12-14 H7）；沒有 dict 的舊寫法照舊。 */
+const D = (id, tag, name, word, box, opts, ans, hint, exp, dict) => ({ id, type: "dict", tag,
   stem: `${name} didn't understand what "${word}" meant in the ${box.length > 1 ? "sentences" : "sentence"} below.`,
-  box, uline: word, post: `${name} looked it up in the dictionary. What does "${word}" mean here?`, opts, ans, hint, exp });
+  box, uline: word, post: dict ? `${name} looked it up in the dictionary. Which meaning of "${word}" is used here?` : `${name} looked it up in the dictionary. What does "${word}" mean here?`,
+  ...(dict ? { entry: dict.senses, opts: dict.senses.map((_, k) => `第 ${k + 1} 個解釋`), ans: dict.ans, fixedOrder: true, zhOpts: true } : { opts, ans }), hint, exp });
 const SP = (id, tag, stem, ans, hint, exp) => ({ id, type: "spell", tag, stem, ans, hint, exp });
 const T = (id, tag, zh, ans, hint, exp) => ({ id, type: "trans", tag, zh, ans: [].concat(ans), hint, exp });
 const R = (id, tag, zh, tiles, hint, exp, alt) => ({ id, type: "scramble", tag, zh, tiles, ans: tiles.join(" "), alt, hint, exp });

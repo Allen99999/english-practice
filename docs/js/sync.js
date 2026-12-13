@@ -162,7 +162,7 @@ function syncHistHTML() {
   const who = store.histWho || store.who;
   const code = who && store.codes[who];
   return `<div class="glass card" style="display:flex;flex-direction:column;gap:10px"><div style="font-weight:700">我的個人代碼</div>
-  ${code ? `<div class="row" style="align-items:center;gap:12px"><span>${esc(who)}</span><b style="font-size:22px;letter-spacing:.12em;font-family:ui-monospace,Menlo,monospace">${esc(code)}</b><button class="btn ghost" data-act="code-edit" data-n="${esc(who)}">修改</button></div>
+  ${code ? `<div class="row" style="align-items:center;gap:12px"><span>${esc(who)}</span><b class="mycode" data-code="${esc(code)}" style="font-size:22px;letter-spacing:.12em;font-family:ui-monospace,Menlo,monospace">${"●".repeat(code.length)}</b><button class="btn ghost" data-act="code-show" aria-pressed="false">顯示</button><button class="btn ghost" data-act="code-edit" data-n="${esc(who)}">修改</button></div>
   <div class="muted" style="font-size:14px">像密碼一樣，請記下來、不要給別人。換裝置時輸入名字和這個代碼，就能找回紀錄。</div>`
     : `<div class="muted" style="font-size:14px">${who ? `「${esc(who)}」在這台裝置還沒有代碼，開始作答時會自動產生。` : "輸入名字開始作答後，會自動產生個人代碼。"}</div>`}
   <div class="row"><button class="btn" data-act="login">在這台裝置找回其他紀錄</button></div>
@@ -258,3 +258,12 @@ setTimeout(() => pullMyReviews(true), 2500);
 addEventListener("online", flushOutbox);
 setTimeout(flushOutbox, 1500);
 if (typeof render === "function" && view === "home") render();
+
+/* 個人代碼預設遮住，按「顯示」才看得到（2026-12-14 建議 13） */
+document.addEventListener("click", e => {
+  const b = e.target.closest('[data-act="code-show"]'); if (!b) return;
+  const el = b.parentElement.querySelector(".mycode"); if (!el) return;
+  const on = b.getAttribute("aria-pressed") !== "true";
+  el.textContent = on ? el.dataset.code : "●".repeat(el.dataset.code.length);
+  b.setAttribute("aria-pressed", on); b.textContent = on ? "隱藏" : "顯示";
+});
