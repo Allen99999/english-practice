@@ -124,7 +124,7 @@ function welcomeSheet(info) {
 }
 function codeHelpSheet() {
   sheet(`<h3>怎麼找我的個人代碼？</h3>
-  <ol class="wl-steps"><li>拿出你<b>之前練習用的那台裝置</b>（手機、平板或電腦），打開 Apex English。</li>
+  <ol class="wl-steps"><li>拿出你<b>之前練習用的那台裝置</b>（手機、平板或電腦），打開 APX English。</li>
   <li>點畫面最下面的<b>「紀錄」</b>。</li>
   <li>最上面那張卡片<b>「我的個人代碼」</b>，裡面 6 個英文字母和數字就是你的代碼。</li>
   <li>在那裡也可以按<b>「修改」</b>把代碼換成你記得住的。</li></ol>

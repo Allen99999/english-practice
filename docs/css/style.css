@@ -513,8 +513,8 @@ details.script summary{cursor:pointer;font-weight:650;color:var(--ink-2)}
 @media (hover:hover){.card.glass.bank:hover,.bank-group>summary:hover{transform:translateY(-2px)}}
 
 /* 品牌大標 */
-.large-title.brand{font-size:clamp(40px,8.5vw,64px);font-weight:800;letter-spacing:-.045em;
-  background:linear-gradient(180deg,var(--ink) 35%,color-mix(in srgb,var(--ink) 55%,transparent));-webkit-background-clip:text;background-clip:text;color:transparent;padding-bottom:4px}
+.large-title.brand{color:var(--ink);line-height:0;margin-top:14px;padding-bottom:4px}
+.large-title.brand .apx-logo{display:block;height:clamp(50px,10.5vw,80px);width:auto;max-width:100%}
 
 /* 頁面進場：卡片依序浮上來 */
 .view.enter{animation:none}
@@ -789,9 +789,9 @@ details.script summary{cursor:pointer;font-weight:650;color:var(--ink-2)}
 .ai-review{display:flex;flex-direction:column;gap:12px;margin-top:10px}
 .ai-tsum{padding:8px 12px;border-radius:var(--r-md);background:var(--accent-soft);font-size:14px}
 
-/* ===== 開場動畫（intro.js）：玻璃字母方塊落下堆疊＋品牌字落定；z-index 最上層，3.5 秒保險自動消失 ===== */
+/* ===== 開場動畫（intro.js）：景深字雨＋APX English 字標登頂（brand.js）；z-index 最上層，5.1 秒保險自動消失（intro.js 也會設定） ===== */
 html.intro-on body{overflow:hidden}
-.intro{position:fixed;inset:0;z-index:95;background:var(--bg);overflow:hidden;cursor:pointer;animation:introFailsafe .4s ease 3.6s forwards}
+.intro{position:fixed;inset:0;z-index:95;background:var(--bg);overflow:hidden;cursor:pointer;animation:introFailsafe .4s ease 5.1s forwards}
 .intro::before{content:"";position:absolute;inset:0;background:radial-gradient(70% 55% at 50% 38%,color-mix(in srgb,var(--rimA) 22%,transparent),transparent 70%)}
 @keyframes introFailsafe{to{opacity:0;visibility:hidden;pointer-events:none}}
 .it{position:absolute;top:0;display:grid;place-items:center;border-radius:22%;font-family:var(--round);font-weight:850;line-height:1;color:color-mix(in srgb,var(--ink) 72%,transparent);
@@ -799,9 +799,9 @@ html.intro-on body{overflow:hidden}
 .it.solid{background:var(--ink);color:var(--bg);box-shadow:0 8px 16px -10px var(--shadow)}
 .it.ghost{background:none;box-shadow:none;color:var(--ink)}
 .intro-mark{position:absolute;z-index:2;left:50%;top:41%;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;pointer-events:none;white-space:nowrap}
-.iw1{font:800 clamp(58px,15vw,96px)/1 var(--font);letter-spacing:-.04em;color:var(--ink)}
-.iw2{font:300 clamp(18px,4.6vw,32px)/1 var(--font);letter-spacing:.42em;margin:.35em -.42em 0 0;color:var(--ink-2);text-transform:uppercase}
-.il{display:inline-block;will-change:transform}
+.intro-logo{width:min(600px,84vw);color:var(--ink)}
+.intro-logo svg{display:block;width:100%;height:auto;overflow:visible}
+@media (orientation:landscape) and (min-width:768px){.intro-logo{width:min(1200px,78vw)}}   /* 電腦橫式字標放大兩倍（2026-12-14 Allen） */
 .intro-line{display:block;width:min(220px,46vw);height:1px;background:var(--ink-3);margin-top:18px;transform-origin:center}
 .intro-by{font-size:12px;letter-spacing:.06em;color:var(--ink-3);margin-top:8px}
 @media (prefers-reduced-motion:reduce){.intro{animation-delay:1.5s}}

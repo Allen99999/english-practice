@@ -688,7 +688,7 @@ function homeHTML() {
   const examN = sel.mode === "exam" ? buildRefsCount(sel) + (gm0 && gm0.adaptive ? (adaptivePlan(gm0) || []).reduce((t, p) => t + Math.max(p.lower.length, p.upper.length), 0) : 0) : Math.min(avail, sel.count || avail);
   const last = store.attempts[0];
   let h = `<section class="view">
-  <div class="hero"><div><div class="eyebrow">國中段考・全民英檢・TOEFL iBT</div><div class="brand-row"><h1 class="large-title brand">Apex English</h1><span class="byline">Created and designed by Allen L.</span></div>
+  <div class="hero"><div><div class="eyebrow">國中段考・全民英檢・TOEFL iBT</div><div class="brand-row"><h1 class="large-title brand" aria-label="APX English">${APX_BRAND.logo({ dot: true })}</h1><span class="byline">Created and designed by Allen L.</span></div>
   <p class="subtitle">全方位英語訓練平台。選好範圍就開始，點題目裡不會的單字，交卷後自動整理成單字表。</p></div>
   <div class="row" style="gap:10px;flex-wrap:nowrap"><button class="icon-btn theme-btn" data-act="theme" aria-label="${curTheme() === "dark" ? "切換成淺色模式" : "切換成深色模式"}" title="${curTheme() === "dark" ? "淺色模式" : "深色模式"}">${curTheme() === "dark" ? I.sun : I.moon}</button>
   <button class="icon-btn" data-act="sound" aria-label="音效" aria-pressed="${!!store.settings.sound}" title="音效${store.settings.sound ? "：開" : "：關"}">${store.settings.sound ? I.sound : I.mute}</button></div></div>`;

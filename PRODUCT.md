@@ -8,7 +8,7 @@ product
 Taiwanese students from junior high (翰林版 grades 7–9) through GEPT Elementary and TOEFL iBT preparation, plus their teacher Allen. Students mostly practice on iPads and phones, often in short sessions after class or at home; Allen reviews results, grades writing/speaking and tracks progress on a laptop. The job: practice exam-style English questions, get immediate feedback, review mistakes and vocabulary, and see progress over time.
 
 ## Product Purpose
-Apex English is a self-paced English practice platform built and run by one teacher. It turns textbook and exam content (school tests, GEPT, TOEFL 2026) into adaptive practice, mock exams, AI-graded writing and a personal vocabulary list, while syncing every attempt to the teacher. Success means students come back on their own, practice more, and know exactly which skill (listening, speaking, reading, writing) to work on next.
+APX English (pronounced "Apex") is a self-paced English practice platform built and run by one teacher. It turns textbook and exam content (school tests, GEPT, TOEFL 2026) into adaptive practice, mock exams, AI-graded writing and a personal vocabulary list, while syncing every attempt to the teacher. Success means students come back on their own, practice more, and know exactly which skill (listening, speaking, reading, writing) to work on next.
 
 ## Brand Personality
 Premium, calm, encouraging. The interface should feel like a well-made Apple app (Liquid Glass, restrained monochrome, generous spacing), with small moments of game-like delight (combo, levels, a personal player card) that reward effort without distracting from the questions. Voice in Traditional Chinese: friendly, direct, never childish.
