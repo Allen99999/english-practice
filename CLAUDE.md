@@ -96,6 +96,7 @@ gh api -X POST "repos/<帳號>/english-practice/pages" -f "source[branch]=main" 
 ## 網域（2026-12-14 起）
 - 正式網址 **https://apxenglish.com/**（Cloudflare 買的網域；舊的 allen99999.github.io/english-practice/ 由 GitHub 自動轉址過來）。
 - Cloudflare DNS：`@` 4 筆 A 紀錄（185.199.108～111.153）、`www` CNAME → allen99999.github.io，**一律灰色雲朵（DNS only）**，改成橘色（Proxied）會讓 GitHub 的 HTTPS 憑證失效；另有 `_github-pages-challenge-Allen99999` TXT 紀錄是 GitHub 網域驗證（防止別人冒用），不要刪。
+- **部署（2026-12-14 起）**：GitHub 內建的 Pages 部署只等 10 分鐘，網站約 330 MB／9,400 檔，GitHub 忙時常逾時或回「try again later」，所以改用自己的 `.github/workflows/pages.yml`（Pages 設定 build_type＝workflow，一樣發布 `docs/`；部署最多等 30 分鐘、失敗等 2 分鐘自動重試一次）。push 到 main 就會自動部署；手動重跑 `gh workflow run pages.yml`。改這個檔需要 gh 有 workflow 權限（Allen 已授權）。要退回內建方式：`gh api -X PUT repos/allen99999/english-practice/pages -f build_type=legacy -f "source[branch]=main" -f "source[path]=/docs"`。
 - GitHub Pages 的自訂網域記在 `docs/CNAME`（內容 `apxenglish.com`），**不要刪這個檔**，刪了網站會回到 github.io 網址。
 - 網站內一律用相對路徑（沒有 `/english-practice/` 開頭的路徑）；分享預覽（index.html 的 og:url、og:image、twitter:image）用 https://apxenglish.com/。
 - 換網域時學生瀏覽器的 localStorage 不會跟過來（不同網域＝不同網站），學生要用「名字＋個人代碼」找回紀錄；換網域前的版本在 git tag `pre-apxenglish-domain`。

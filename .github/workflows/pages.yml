@@ -1,0 +1,40 @@
+# 網站部署（2026-12-14 起）：GitHub 內建的 Pages 部署等待上限只有 10 分鐘，
+# 網站（含 9000 多個語音檔、約 330 MB）在 GitHub 忙的時候會逾時失敗。
+# 改用自己的流程：一樣發布 docs/，但部署最多等 30 分鐘；GitHub 回「稍後再試」時等 2 分鐘自動再部署一次。
+# 手動重跑：GitHub 網頁 Actions → Deploy site → Run workflow，或 gh workflow run pages.yml
+name: Deploy site
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: false
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: docs
+      - id: deployment
+        uses: actions/deploy-pages@v4
+        continue-on-error: true
+        with:
+          timeout: 1800000
+      - if: steps.deployment.outcome == 'failure'
+        run: sleep 120
+      - id: retry
+        if: steps.deployment.outcome == 'failure'
+        uses: actions/deploy-pages@v4
+        with:
+          timeout: 1800000
