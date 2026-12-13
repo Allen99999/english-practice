@@ -3,7 +3,7 @@
 (() => {
 const b = bank("gept-e");
 b.range = "GEPT Elementary 聽力＋閱讀＋寫作（不含口說）";
-b.note = "依 2021 年起的新題型自編練習題：聽力＝看圖辨義、問答、簡短對話、短文聽解；閱讀＝詞彙、段落填空、閱讀理解；寫作＝句子改寫、句子合併、重組、段落寫作。選「正式模擬卷」可以考三份照正式考試題數和時間出的完整考卷。";
+b.note = "依 2021 年起的新題型自編練習題：聽力＝看圖辨義、問答、簡短對話、短文聽解；閱讀＝詞彙、段落填空、閱讀理解；寫作＝句子改寫、句子合併、重組、段落寫作。選「正式模擬卷」可以考四份照正式考試題數和時間出的完整考卷。";
 b.tags = Object.assign({ l1: "聽力一・看圖辨義", l2: "聽力二・問答", l3: "聽力三・簡短對話", l4: "聽力四・短文聽解" }, b.tags);
 b.exams.unshift({ name: "聽力測驗", tags: ["l1", "l2", "l3", "l4"] });
 b.timeLimits.unshift([["l1", "l2", "l3", "l4"], 20]);
@@ -382,7 +382,7 @@ ES("e08","g7","請根據下面三格提示，寫一篇約 50 字的短文，描�
 
 /* ---------- 2026-10-24 新增：聽力一・看圖辨義（依官方題型：一張圖，題目與三個選項都用聽的；加入時鐘、標誌、數量、位置比較等生活應用題） ---------- */
 L("l113","l1",1,["Where is the clock?"],["It is above the sofa.","It is above the TV.","It is next to the lamp."],1,"注意聽 above、next to。","時鐘掛在電視上方 → (B)；沙發上方掛的是一幅畫，檯燈旁邊沒有時鐘。","A living room wall. A round clock hangs on the wall above a TV. A framed picture of mountains hangs on the wall above a sofa. A tall floor lamp stands next to the sofa. Only one clock in the picture."),
-L("l114","l1",1,["How many boxes of milk are in the cart?"],["There are three.","There is only one.","There are four."],0,"數一數推車「裡面」牛奶的數量。","推車裡剛好有三盒牛奶，所以選項 A 正確。選項 B 錯誤，女人手上拿的一袋麵包才是一個；選項 C 數量不符。","A supermarket aisle. A woman is pushing a shopping cart. Inside the shopping cart, there are exactly three boxes of milk. The woman is holding one bag of bread in her hand."),
+L("l114","l1",1,["How many boxes of milk are in the cart?"],["There are three.","There is only one.","There are four."],0,"數一數推車「裡面」牛奶的數量。","推車裡剛好有三盒牛奶，所以選項 A 正確。選項 B 錯誤，推車裡只有一個的是那袋麵包，不是牛奶；選項 C 數量不符。","A supermarket aisle. A woman is pushing a shopping cart with both hands. Inside the shopping cart, there are exactly three boxes of milk standing in a row and one bag of sliced bread."),
 L("l115","l1",1,["What are the two boys doing?"],["They are building something with sand.","They are buying ice cream.","They are reading on a towel."],0,"先找到兩個男孩。","兩個男孩在堆沙堡 → (A)。在看書的是躺在毛巾上的女孩，買冰淇淋的攤子旁邊沒有男孩。","A sunny beach. Two boys in T-shirts and shorts are kneeling on the sand building a sand castle together. Nearby, a girl in a T-shirt is lying on a beach towel reading a book. Farther away, a man is selling ice cream from a small cart. Nobody is in the water."),
 L("l116","l1",1,["What is TRUE about the picture?"],["The cat is sleeping on the sofa.","The dog is resting on the sofa.","The boy is playing with the animals."],1,"仔細聽每隻動物和人的位置。","圖中狗在沙發上休息，故 (B) 正確。貓在桌子底下睡覺，故 (A) 錯誤；男孩在看電視，沒有和動物玩，故 (C) 錯誤。","A living room. A boy is sitting on a chair watching TV. A dog is sleeping on a sofa. A cat is hiding under a small table."),
 L("l117","l1",1,["What is the man doing?"],["He is cooking dinner.","He is drying the plates.","He is cleaning the dishes."],2,"觀察男人和女孩分別在做什麼動作。","男人在水槽洗碗（cleaning the dishes），故 (C) 正確。女人在煮飯，故 (A) 錯誤；女孩在擦乾盤子，故 (B) 錯誤。","A kitchen. A man is standing at the sink washing dishes. A young girl next to him is drying a plate with a towel. A woman is cooking at the stove behind them."),
@@ -422,7 +422,7 @@ b.items.forEach(it => { if (GEPT_IMAGES[it.id]) it.img = GEPT_IMAGES[it.id]; });
 (() => {
 const b = bank("gept-e");
 b.range = "GEPT Elementary 聽力＋閱讀＋寫作＋口說";
-b.note = "依 2021 年起的新題型自編練習題：聽力＝看圖辨義、問答、簡短對話、短文聽解；閱讀＝詞彙、段落填空、閱讀理解；寫作＝句子改寫、句子合併、重組、段落寫作；口說＝複誦、朗讀句子與短文、回答問題。選「正式模擬卷」可以考三份照正式考試題數和時間出的完整考卷。";
+b.note = "依 2021 年起的新題型自編練習題：聽力＝看圖辨義、問答、簡短對話、短文聽解；閱讀＝詞彙、段落填空、閱讀理解；寫作＝句子改寫、句子合併、重組、段落寫作；口說＝複誦、朗讀句子與短文、回答問題。選「正式模擬卷」可以考四份照正式考試題數和時間出的完整考卷。";
 Object.assign(b.tags, { s1: "口說一・複誦", s2: "口說二・朗讀句子與短文", s3: "口說三・回答問題" });
 b.exams.push({ name: "口說測驗", tags: ["s1", "s2", "s3"] });
 b.mock.push(["s1", 5], ["s2", 1], ["s3", 7]);

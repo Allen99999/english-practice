@@ -241,7 +241,7 @@ function toeflIsListen(i) { const X = getQ(i); return !!(S && S.mock && X && X.b
 function toeflNoBack() { return !!S && (toeflIsListen(S.idx) || (S.idx > 0 && S.idx - 1 < toeflLockIdx())); }
 { const go1 = gotoQ;
   gotoQ = function (n, force) {
-    if (!S || !S.mock || !S.adaptive || n === S.idx) return go1(n);
+    if (!S || !S.mock || !S.adaptive || n === S.idx) return go1(n, force);
     if (n < S.idx && toeflIsListen(S.idx)) { toast("Listening 照正式考試規定，不能回到前面的題目"); return; }
     if (n < toeflLockIdx()) { toast("已進入第二階段，不能回到第一階段的題目"); return; }
     if (!force && n > S.idx) {
@@ -256,7 +256,7 @@ function toeflNoBack() { return !!S && (toeflIsListen(S.idx) || (S.idx > 0 && S.
         }
       }
     }
-    return go1(n);
+    return go1(n, force);
   };
 }
 document.addEventListener("click", e => { const el = e.target.closest('[data-act="adapt-go"]'); if (!el || !S) return; closeSheet(); gotoQ(+el.dataset.i, true); });

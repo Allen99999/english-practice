@@ -1200,8 +1200,24 @@ function geptListenLock(n) {
   const isL = k => { const g = getQ(k); return !!g && /^gept/.test(g.bank && g.bank.id || "") && g.q.type === "listen"; };
   return isL(S.idx) || isL(n);
 }
-function gotoQ(n) {
+/* 英檢正式模擬卷：聽力進行中用題號往後跳，跳過的聽力題就回不來了，先提醒（2026-12-13 複測） */
+function geptListenSkip(n) {
+  if (!S || !S.mock || n <= ctSpan(S.idx)[1] + 1) return [];
+  const isL = k => { const g = getQ(k); return !!g && /^gept/.test(g.bank && g.bank.id || "") && g.q.type === "listen"; };
+  if (!isL(S.idx)) return [];
+  const out = [];
+  for (let k = S.idx; k < n; k++) if (isL(k) && !S.ans[k]) out.push(k);
+  return out;
+}
+function gotoQ(n, force) {
   if (geptListenLock(n)) { toast("聽力照正式考試規定，不能回到前面的題目"); return; }
+  const skip = force ? [] : geptListenSkip(n);
+  if (skip.length) {
+    const toL = (() => { const g = getQ(n); return g && g.q.type === "listen"; })();
+    sheet(`<h3>確定要跳到第 ${n + 1} 題嗎？</h3><p class="muted" style="margin:0 0 16px">聽力照正式考試規定不能回到前面的題目。跳過去之後，還沒作答的 <b>${skip.length} 題聽力</b>（第 ${skip.length > 2 && skip.at(-1) - skip[0] === skip.length - 1 ? `${skip[0] + 1}～${skip.at(-1) + 1}` : skip.map(k => k + 1).join("、")} 題）就不能再作答，會算錯${toL ? "" : "，而且之後就回不到聽力"}。</p>
+    <div class="row" style="justify-content:flex-end"><button class="btn primary" data-act="close-sheet">繼續作答聽力</button><button class="btn danger" data-act="goto-force" data-i="${n}">還是跳過去</button></div>`);
+    return;
+  }
   autoSave(S.idx);
   if (n === S.idx + 1) n = ctSpan(S.idx)[1] + 1;        // 補字母整段算一頁：下一題跳過這一段
   else if (n === S.idx - 1 && n >= 0) n = ctSpan(n)[0]; // 上一題回到那一段的開頭
@@ -1522,7 +1538,7 @@ function reviewItem(att, i) {
 }
 function questionReview(q) {
   const opts = q.opts ? `<ol type="A" style="margin:6px 0 0;padding-left:26px">${q.opts.map((o, k) => `<li style="${k === q.ans ? "color:var(--good);font-weight:700" : ""}">${esc(o)}</li>`).join("")}</ol>` : "";
-  if (q.type === "listen") return `${q.box ? `<div class="boxed ltab" style="max-width:420px">${q.box.map(l => `<div>${esc(l)}</div>`).join("")}</div>` : ""}${q.img ? `<div class="limg ${q.part === 4 ? "tri" : ""}" style="max-width:420px"><img src="${esc(q.img)}" alt="" onerror="this.parentNode.remove()">${q.part === 4 ? "<span>A</span><span>B</span><span>C</span>" : ""}</div>` : ""}${q.plabel ? `<div class="muted" style="font-size:13.5px;margin-bottom:6px">${esc(q.plabel)}</div>` : ""}<div class="script">${listenScript(q).map(l => `<div>${esc(l)}</div>`).join("")}</div>${q.part === 1 ? "" : opts}`;
+  if (q.type === "listen") return `${q.box ? `<div class="boxed ltab" style="max-width:420px">${q.box.map(l => `<div>${esc(l)}</div>`).join("")}</div>` : ""}${q.img ? `<div class="limg ${q.part === 4 ? "tri" : ""}" style="max-width:420px"><img src="${esc(q.img)}" alt="${q.part === 4 ? "選項圖片 A、B、C" : "題目圖片"}" onerror="this.parentNode.remove()">${q.part === 4 ? "<span>A</span><span>B</span><span>C</span>" : ""}</div>` : ""}${q.plabel ? `<div class="muted" style="font-size:13.5px;margin-bottom:6px">${esc(q.plabel)}</div>` : ""}<div class="script">${listenScript(q).map(l => `<div>${esc(l)}</div>`).join("")}</div>${q.part === 1 ? "" : opts}`;
   if (isMC(q)) return `${q.blank ? `<b>第 ${q.blank} 格</b>` : [].concat(q.stem).map(l => `<div>${esc(l)}</div>`).join("")}${q.img ? figHTML(q.img, "題目附圖", 420) : ""}${q.box ? `<div class="boxed ltab">${q.box.map(l => `<div>${esc(l)}</div>`).join("")}</div>` : ""}${q.doc ? `<div class="boxed doc-q">${docHTML(q.doc, {})}</div>` : ""}${q.box ? `<div class="boxed" style="font-size:15px;margin-top:6px">${q.box.map(esc).join("<br>")}</div>` : ""}${q.post ? `<div>${esc(q.post)}</div>` : ""}${opts}`;
   if (q.type === "order") return `<div>${esc(q.stem)}</div><div style="margin-top:6px">${q.items.map((t, k) => `<div><b>${"abcd"[k]}.</b> ${esc(t)}</div>`).join("")}</div>`;
   if (q.type === "spell") return `${q.dictation ? `<div class="muted" style="font-size:13.5px">${esc(q.plabel || "聽單字，把它拼出來")}${q.dictSent ? `（例句：${esc(q.dictSent)}）` : ""}</div>` : ""}${q.zhPrompt ? `<div>${esc(q.zhPrompt)}</div>` : ""}<div>${esc(q.stem).replace("___", `<b>${esc(spellParts(q.ans, q.full).first)}____${esc(spellParts(q.ans, q.full).last)}</b>`)}</div>`;
@@ -1754,6 +1770,7 @@ document.addEventListener("click", e => {
       break;
     }
     case "goto": closeSheet(); gotoQ(+d.i); break;
+    case "goto-force": closeSheet(); gotoQ(+d.i, true); break;
     case "exit": sheet(`<h3>要離開嗎？</h3><p class="muted" style="margin:0 0 16px">選「暫存離開」之後可以從首頁繼續。</p><div class="row" style="justify-content:flex-end"><button class="btn" data-act="close-sheet">繼續作答</button><button class="btn" data-act="save-exit">暫存離開</button><button class="btn danger" data-act="quit-nosave">不存檔離開</button><button class="btn primary" data-act="finish">交卷</button></div><div class="row" style="justify-content:flex-start;margin-top:10px"><button class="btn ghost sm" data-act="bug-here">${typeof BUG_ICON === "string" ? BUG_ICON : ""}本題有誤？回報問題</button></div>`); break;
     case "quit-nosave": sheet(`<h3>不存檔離開？</h3><p class="muted" style="margin:0 0 16px">這份的答案和生字都不會保存，也不會留在「繼續作答」。</p><div class="row" style="justify-content:flex-end"><button class="btn" data-act="close-sheet">取消</button><button class="btn danger" data-act="quit-now">確定離開</button></div>`); break;
     case "quit-now": closeSheet(); store.sessions = store.sessions.filter(x => x.id !== S.id); S = null; save(true); go("home"); toast("已離開，沒有存檔"); break;

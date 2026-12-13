@@ -32,7 +32,7 @@ function geptMock(n, items, o = {}) {
   b.items.forEach(it => { if (it.type === "essay" && it.scenes) it.img = `img/${b.id}-${it.id}.png`; });
 }
 
-/* 「全民英檢 初級」選模擬段考時，可以選這三份正式考卷 */
+/* 「全民英檢 初級」選模擬段考時，可以選這四份正式考卷 */
 bank("gept-e").mockPapers = ["gept-m1", "gept-m2", "gept-m3", "gept-m4"];
 bank("gept-e").mockNames = ["正式模擬卷 1", "正式模擬卷 2", "正式模擬卷 3", "正式模擬卷 4（A2 進階・初試）"];
 bank("gept-e").officialLinks = [["GEPT i學網（官方題庫，免費註冊）", "https://www.lttc.ntu.edu.tw/tw/gept_iprep"], ["官網初級練習題", "https://www.gept.org.tw/2022/geptpracticee.htm"]];
