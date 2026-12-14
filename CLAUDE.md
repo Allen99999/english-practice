@@ -413,6 +413,8 @@ gh api -X POST "repos/<帳號>/english-practice/pages" -f "source[branch]=main" 
   唯一例外是托福／英檢**正式模擬卷的寫作題**（aigrade.js），那是照正式考試規則，時間到會自動送出。
 - **改完之後**：`node tools/build_tts_jobs.mjs && .venv/bin/python tools/gen_audio.py`，再 `git add -A && git commit && git push`
 - 單選題的選項順序會在載入時自動平衡（照順序作答的整卷＝`fixed` 模擬卷、學生專區 `balance` 卷，正解每 n 題一輪、輪內打亂，不再 A→B→C→D 輪流；`OPTV` 3，optv 2 的舊紀錄用 `q.v2` 顯示當時順序），新增題目請加在每份題庫的最後面，已存在的題目不要改 id 或移動位置（舊紀錄靠 id 對應）。
+- **不打斷其他 App 的音樂（2026-12-14）**：`navigator.audioSession.type = "ambient"`（app.js 音效區），網站的 MP3、音效和音樂 App 混音、不會讓音樂暫停；代價是 iPhone 靜音開關打開時網站也靜音。
+  以前是 `playback`＋每次點畫面播一段無聲音效「解鎖」，開站一點就搶走音樂、出現「正在播放」。現在 AudioContext 只在真的要響時建立，響完 1.5 秒就 `suspend()`（`acSleepSoon`）；口說錄音（麥克風）期間 iOS 一定會切換音訊，錄完 `gsRelease` 會讓出。**不要改回 playback、不要加回點畫面解鎖。**
 - **不要用瀏覽器即時語音念題目**（Allen 覺得聲音很怪）：tts.js 有 MP3 的句子只播 MP3（失敗重試一次就跳過），MP3 清單還沒載入時先等；只有沒有 MP3 的字（托福 dict7／dict8 單字）才用瀏覽器語音。新增題目後一定要跑 `build_tts_jobs.mjs`＋`gen_audio.py`，而且要等語音產生完再測試。
 - 語音檔名由 `tts-text.js` 的 `ttsName(voice, text)` 決定，瀏覽器和 `build_tts_jobs.mjs` 共用同一份程式，改這支要兩邊一起測。
 - repo 是公開的：不要把 Secrets.gs、代碼或學生資料提交進去。

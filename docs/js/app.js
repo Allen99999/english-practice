@@ -478,17 +478,16 @@ function respText(q, a) {
 
 /* ================= 音效 / 發音 ================= */
 let AC = null;
-/* iPhone／iPad：第一次點畫面時解鎖音效；audioSession 設成 playback，靜音開關打開也能聽到（iOS 17+） */
-try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch (e) { }
-function unlockAudio() {
-  try {
-    AC = AC || new (window.AudioContext || window.webkitAudioContext)();
-    if (AC.state !== "running") AC.resume();
-    const b = AC.createBuffer(1, 1, 22050), src = AC.createBufferSource(); src.buffer = b; src.connect(AC.destination); src.start(0);
-  } catch (e) { }
+/* 音訊工作階段設成 ambient：和其他 App 的音樂混音、不打斷（iOS 的靜音開關打開時網站會靜音）。
+   以前是 playback＋每次點畫面就播一段無聲音效「解鎖」，開站點一下就會搶走音樂、出現「正在播放」。
+   音效只在真的要響時才建立／喚醒 AudioContext，響完 1.5 秒就暫停，不會一直佔著音訊。 */
+try { if (navigator.audioSession) navigator.audioSession.type = "ambient"; } catch (e) { }
+let acIdle = 0;
+function acSleepSoon(ac, ms) {
+  clearTimeout(acIdle);
+  acIdle = setTimeout(() => { try { if (ac.state === "running") ac.suspend(); } catch (e) { } }, ms);
 }
-["touchend", "pointerdown", "keydown"].forEach(ev => addEventListener(ev, unlockAudio, { passive: true }));
-function audio() { if (!store.settings.sound) return null; try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === "suspended") AC.resume(); return AC; } catch (e) { return null; } }
+function audio() { if (!store.settings.sound) return null; try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === "suspended") AC.resume(); acSleepSoon(AC, 1500); return AC; } catch (e) { return null; } }
 function tone(freq, t0, dur, type = "sine", vol = .16) {
   const ac = audio(); if (!ac) return;
   const o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.value = freq;

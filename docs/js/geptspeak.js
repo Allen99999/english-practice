@@ -82,7 +82,7 @@ async function gsStream() {
   if (GSTREAM && GSTREAM.getTracks().some(t => t.readyState === "live")) return GSTREAM;
   return GSTREAM = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true } });
 }
-function gsRelease() { if (GSTREAM) GSTREAM.getTracks().forEach(t => t.stop()); GSTREAM = null; }
+function gsRelease() { if (GSTREAM) GSTREAM.getTracks().forEach(t => t.stop()); GSTREAM = null; try { if (GACTX && GACTX.state === "running") GACTX.suspend(); } catch (e) { } }   // 口說結束就讓出音訊
 function gsBeep() {
   try { GACTX = GACTX || new (window.AudioContext || window.webkitAudioContext)(); const o = GACTX.createOscillator(), g = GACTX.createGain();
     o.frequency.value = 880; g.gain.value = .12; o.connect(g); g.connect(GACTX.destination); o.start(); o.stop(GACTX.currentTime + .25); } catch (e) { }
