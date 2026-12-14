@@ -109,8 +109,8 @@ gh api -X POST "repos/<帳號>/english-practice/pages" -f "source[branch]=main" 
     part 1、4 的答案順序固定（不會自動平衡），新增時自己把 A/B/C 分散。
   - part 1、4 的圖：`docs/img/listen/<題庫>-<題號>.png`，依 `pic` 欄位的英文描述畫，**優先用 Vertex Gemini**（`題庫產線/layout/genimg.mjs`，約 US$0.034／張；2026-12-13 Allen：Higgsfield 是不得已才用，舊圖是用 Seedream 5.0 Flash 0.5 點／張畫的）（黑白線稿、圖中不能有字；
     part 4 是三格橫排，網站會自動標 A/B/C）。避免畫小孩游泳、泳衣（會被判成不當內容）。畫好後壓縮（寬 1200、48 色 PNG）。
-  - 正式考模擬卷的題目不可以抄官方或出版社的真題（網站是公開的）；官方真題請學生到 GEPT i學網。**官方學習指引、評分範例裡的例題也一樣不能照抄或只換幾個字**（2026-11 已清掉中級寫作 2 題、口說 7 題這種情況）。
-    - **這條只管英檢（GEPT）和托福。** GEPT 由 LTTC 辦、TOEFL 由 ETS 辦，都是民間測驗，真題有著作權，一律全原創。
+  - **2026-12-14 Allen 決定暫時取消托福、英檢「題目一律原創、不可照搬」的規定**（要使用學校教授提供的模擬題）。原本的規定：GEPT（LTTC）、TOEFL（ETS）是民間測驗，真題、官方學習指引與評分範例的例題、預測題本、模擬小題本都只能當格式與難度參考、不可照搬到網站；要恢復時參考這段。
+    - 國中會考、高中學測的官方試題收錄規則照舊（見下）。
     - **國中會考、高中學測例外，可以直接收錄官方試題**（2026-12-12 加入）：這兩者是依法令舉行的考試，依著作權法第 9 條第 1 項第 5 款「依法令舉行之各類考試試題及其備用試題」不得為著作權之標的，所以試題本身可以合法重製。收錄時一律遵守：
       1. 只從官方網站取得（會考 cap.rcpet.edu.tw、學測 ceec.edu.tw），不用補習班或題庫網站的版本。
       2. 資料層要有欄位區分「官方試題」與「AI 原創題」，網站上要標示年份與出處（例如「114 年國中教育會考・官方試題」）。
@@ -149,7 +149,7 @@ gh api -X POST "repos/<帳號>/english-practice/pages" -f "source[branch]=main" 
   - **隨機組卷題庫難度調整（2026-12-13）**：聽力三對話約 40 字、答案改寫不照抄；聽力四短文 41～50 字、加一個干擾資訊（圖、選項、答案不變）；段落填空 120～150 字；閱讀理解改寫並新增多文本 r20～r23；看圖辨義 25 題重出（每張圖 2～3 個人或物，用 Vertex 重畫）；詞彙題 9 組近似題換掉。
     改寫產線在 `題庫產線/gept-e/`（`rewrite.mjs`、`multi.mjs`、`fix.mjs`）。退回：`git checkout gept-random-before-20261213 -- docs/js/bankgept.js docs/js/bankgept2.js docs/img/listen docs/audio`，再把 `?v=` 加一；本機備份在 `backup/gept-random-20261213/`。
     同一份英檢隨機卷會避開相同的答案字和相同標題的題組（app.js 的 `ansClash`，模擬段考與指定題數都適用，避開後不夠才補回）。
-- **英檢中級（2026-11-01 加入）**：規格與來源＝本機 `全民英檢中級 題型規格與出題計畫.md`（已 gitignore；官方 gept.org.tw 中級測驗介紹＋LTTC 成績統計報告＋中級學習指引）。題目全部原創，官方題只拿來對齊題型與難度。
+- **英檢中級（2026-11-01 加入）**：規格與來源＝本機 `全民英檢中級 題型規格與出題計畫.md`（已 gitignore；官方 gept.org.tw 中級測驗介紹＋LTTC 成績統計報告＋中級學習指引）。
   - 題庫 `gept-i`（grade 10.5，首頁在英檢初級下面）：`bankgepti.js` 閱讀＋題庫設定、`bankgepti2.js` 聽力、`bankgepti3.js` 寫作、`bankgepti4.js` 口說；共 422 題。
     閱讀 r1 詞彙 70、r2 段落填空 10 篇×5（每篇至少一題選整句）、r3 閱讀理解 22 組×3（含多文本）；聽力 l1 看圖辨義 20、l2 問答 30、l3 簡短對話 30、l4 簡短談話 30；寫作 w1 中譯英 20、w2 英文作文 12；口說 s1 朗讀短文 12 組（每組 2 篇＝2 題）、s2 回答問題 15 秒 30、s3 回答問題 30 秒 30、s4 看圖敘述 10。
   - 官方規格：聽力 35（5／10／10／10，約 30 分鐘，**四選一**、只播一遍）、閱讀 35（10／10／15，45 分鐘）；通過＝兩科總和 160 且單科 ≥ 72（`geptLRCore(att, true)`，完整卷 35＋35）。
@@ -217,7 +217,7 @@ gh api -X POST "repos/<帳號>/english-practice/pages" -f "source[branch]=main" 
   模擬卷題庫設 `hidden`、`fixed`、`exams`（可考的部分）、`partNotes`、`timeLimits`、`blind`（不顯示對錯的部分）。
 - **托福（2026 新制）**：練習題在 `banktoefl.js`（題庫設定＋閱讀）、`banktoefl2.js`（聽力、寫作、口說），共約 236 題；正式模擬卷在 `banktoeflmock.js`、`banktoeflmock2.js`（各 128 題）。
   - 2026-10 依「多次元托福 10/25 全科預測」的難度全部重寫（B2～C1）：學術文章約 230～290 字、5 題（推論、字義、EXCEPT、作者目的、句子插入）；Choose a Response 以間接回應為主。
-    預測題本放在 `多次元托福*/`（已 gitignore），只能當難度與格式參考，內容不可照搬到網站。
+    預測題本放在 `多次元托福*/`（已 gitignore）。
   - 出題工具（helpers.js）：
     - `CTW(id, tag, title, 原文, alts)` Complete the Words：自動挖空（第一句完整，之後每隔一字挖掉後半，共 10 格；遇到大寫、單一字母、連字號就順延）。
       `alts` 是同樣長度、前後文也通的其他答案，例如 `{ their: ["these"] }`。改原文會改變挖空位置，改完用 node 印出來檢查。
@@ -237,7 +237,6 @@ gh api -X POST "repos/<帳號>/english-practice/pages" -f "source[branch]=main" 
   - 語音只做聽力和口說（build_tts_jobs.mjs 會跳過托福的閱讀、寫作和 dict7.js、dict8.js 的單字），托福頁面也不顯示「念題目／朗讀全文」。
   - 托福題目用到的字收在 `dict7.js`、`dict8.js`（點字時用瀏覽器內建語音）；題目裡不要用 é、ā 這類字母（點字查詢會拆錯），寫成 cafe、resume、Maori。
   - 寫作、口說都有 AI 批改（見下方），AI 不能用時才自評；口說錄音錄完就上傳給老師（見下方「口說錄音」）。結果頁會顯示依答對率估算的 1～6 級分。
-  - Allen 提供的「新托福模擬小題本」只當格式參考，內容含 ETS 官方題，不可照搬到網站。
 - **托福口說 AI 批改（2026-11-01 加入）**：評分基準＝本機 `新制托福 Speaking 評分與回饋系統.md`（ETS 官方量表 © 2025，不可改；第十節是 A／B／C 三方案比較測試結果，改提示詞或模型後要重跑）。
   後端 `apps-script/AiToeflSpeak.gs`（`aigrade` 的 kind `toefl-speak`，sub＝lr／iv／report；共用 AiSpeak.gs 的模型清單、gsGemini_ 和 speak 額度），前端畫面 `docs/js/tspeakai.js`，送出與批改中沿用 gspeakai.js 的 gsaRun。
   - Listen and Repeat：2.5-flash **不給原句**逐字轉寫＋判斷清晰度 → 程式比對（`tsLrScore_`：功能字／內容字、字尾標記、只說前半句）依官方量表給分，再用清晰度封頂（約 2～5 秒、NT$0.01）。給原句的話 AI 會照原句「聽」（實測重口音 light 被聽成 right 給 5 分）。
