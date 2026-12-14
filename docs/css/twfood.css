@@ -1,0 +1,15 @@
+/* 台灣小吃系列的專屬動作（2026-12-14 上線，原型在 lab/snack.css）：只動 transform／opacity，播一次就停 */
+.av .tw-pearl,.av .tw-salt,.av .tw-ring{opacity:0}
+/* 珍奶：杯子壓扁一下 → 吸管口一圈白光、珍珠往上拋再落下 */
+.av.act-sig .c-tea .br-body{animation:twSquash 1.9s ease}
+.av.act-sig .c-tea .tw-ring{animation:twRing .5s ease-out .4s both}
+.av.act-sig .c-tea .tw-pearl{animation:twShoot 1.1s cubic-bezier(.3,.7,.5,1) calc(.42s + var(--d)) both}
+@keyframes twSquash{0%,100%{transform:none}16%{transform:scale(1.1,.84)}28%{transform:scale(.94,1.1)}40%{transform:none}}
+@keyframes twRing{0%{opacity:1;transform:scale(.3)}100%{opacity:0;transform:scale(1.8)}}
+@keyframes twShoot{0%{opacity:1;transform:none}45%{opacity:1;transform:translate(calc(var(--tx) * .55),calc(var(--ty) - 30px))}85%{opacity:1}100%{opacity:0;transform:translate(var(--tx),calc(var(--ty) + 10px))}}
+/* 雞排：手搖胡椒鹽罐，胡椒鹽撒下來 */
+.av.act-sig .c-chk .tw-shake{animation:twSalt .16s ease-in-out 10 alternate}
+.av.act-sig .c-chk .br-head{animation:brTilt 2s ease}
+.av.act-sig .c-chk .tw-salt{animation:twFall .7s ease-in calc(.1s + var(--d)) 2 both}
+@keyframes twSalt{from{transform:rotate(-8deg)}to{transform:rotate(14deg)}}
+@keyframes twFall{0%{opacity:0;transform:none}20%{opacity:1}100%{opacity:0;transform:translate(-34px,46px)}}

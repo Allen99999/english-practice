@@ -15,7 +15,8 @@ const AE_SKIN_NAME = { light: "白皙", warm: "暖色", tan: "小麥", brown: "�
    doll＝APX 原創（紙娃娃，可以換膚色、髮型、衣服）；其他系列是整隻角色（cfg.br＝角色 id），不能換裝，但每隻有專屬動作。 */
 const AE_SERIES = [
   { id: "apx", name: "APX 原創角色", note: "可以自己換膚色、髮型、衣服", doll: true },
-  { id: "brainrot", name: "Italian Brainrot", note: "義大利迷因角色，每隻都有自己的專屬動作", ids: () => typeof BR_ORDER !== "undefined" ? BR_ORDER : [] }
+  { id: "brainrot", name: "Italian Brainrot", note: "義大利迷因角色，每隻都有自己的專屬動作", ids: () => typeof BR_ORDER !== "undefined" ? BR_ORDER : [] },
+  { id: "twfood", name: "台灣小吃", note: "珍奶、雞排…會動的台灣小吃，每隻都有自己的專屬動作", ids: () => typeof TW_ORDER !== "undefined" ? TW_ORDER : [] }
 ];
 const aeIsBr = () => !!(AE && AE.cfg.br && typeof BR_CHARS !== "undefined" && BR_CHARS.some(c => c.id === AE.cfg.br));
 const aeBr = () => aeIsBr() ? BR_CHARS.find(c => c.id === AE.cfg.br) : null;
