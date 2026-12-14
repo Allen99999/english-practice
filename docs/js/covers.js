@@ -17,7 +17,9 @@ const COVERS = [
   { id: "toefl", en: "TOEFL", zh: "托福", sub: "iBT · 2026", foot: "Reading · Listening · Writing · Speaking", no: "06", match: b => b.id === "toefl",
     art: "starry", ink: "#f6e6b0", vert: "left", credit: "Vincent van Gogh, The Starry Night, 1889" },
   { id: "toeic", en: "TOEIC", zh: "多益", sub: "Listening & Reading", foot: "Listening · Reading", no: "07", match: b => /toeic/i.test(b.id),
-    art: "ruysch", cut: true, ink: "#f3ead8", vert: "left", credit: "Rachel Ruysch, Summer Flowers in a Vase, c. 1685" }
+    art: "ruysch", cut: true, ink: "#f3ead8", vert: "left", credit: "Rachel Ruysch, Summer Flowers in a Vase, c. 1685" },
+  /* 統測（2026-12-15）：封面圖 Allen 之後處理，先用透明一塊（clear） */
+  { id: "tcte", zhMain: true, clear: true, ink: "var(--text)", en: "TVE Joint Exam", zh: "統測", zh2: "四技二專", sub: "Technological & Vocational Colleges", foot: "官方試題・111～115 學年度", no: "08", match: b => b.id === "tcte" }
 ];
 /* 這個題庫屬於哪一張封面（沒有對應的自己一張） */
 function coverOf(b) { return COVERS.find(c => c.match(b)) || null; }
@@ -28,10 +30,10 @@ function coverFams(shown) {
   return fams;
 }
 function coverHTML(f, opt = {}) {
-  const art = f.art ? `<img class="cv-bg" src="img/cover/${f.art}.webp" alt="" decoding="async" ${opt.lazy ? 'loading="lazy"' : ""}>` : `<i class="cv-bg cv-plain"></i>`;
+  const art = f.art ? `<img class="cv-bg" src="img/cover/${f.art}.webp" alt="" decoding="async" ${opt.lazy ? 'loading="lazy"' : ""}>` : `<i class="cv-bg ${f.clear ? "cv-clear" : "cv-plain"}"></i>`;
   const cut = f.cut ? `<img class="cv-cut" src="img/cover/${f.art}-cut.webp" alt="" decoding="async" ${opt.lazy ? 'loading="lazy"' : ""}>` : "";
   const en = f.en2 ? `${esc(f.en)}<br>${esc(f.en2)}` : esc(f.en);
-  if (f.zhMain) return `<div class="cv cv-${esc(f.id)} zh-main${f.dark ? " dark" : ""}${f.art ? "" : " no-art"}" style="--ink:${f.ink || "#ece4d2"}" role="img" aria-label="${esc(f.zh)}${f.zh2 ? " " + esc(f.zh2) : ""}・${esc(f.en)}">
+  if (f.zhMain) return `<div class="cv cv-${esc(f.id)} zh-main${f.dark ? " dark" : ""}${f.art ? "" : " no-art"}${f.clear ? " clear" : ""}" style="--ink:${f.ink || "#ece4d2"}" role="img" aria-label="${esc(f.zh)}${f.zh2 ? " " + esc(f.zh2) : ""}・${esc(f.en)}">
     ${art}
     <div class="cv-front">
       <span class="cv-no">No.${esc(f.no)}</span>

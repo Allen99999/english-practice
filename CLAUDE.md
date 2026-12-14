@@ -295,6 +295,15 @@ gh api -X POST "repos/<帳號>/english-practice/pages" -f "source[branch]=main" 
   - 第三方權利：依 2026-12-13 的新規則，報紙插圖、人物照片、照片選項都從原卷裁切收錄（會考 114-35、115-27，學測 111-35、113-35、114-36）。
   - 產生方式（本機 `題庫產線/`，已 gitignore；`off/build_site.mjs` 用 `DOCS=<worktree>/docs/` 指定輸出位置；聽力在 `listen/`、混合題在 `gsat_mix/`；本機呼叫 Vertex 用 `listen/vx.mjs`＝gcloud 權杖＋`VERTEX_PROJECT`，用量記在 `listen/usage.log`）：官方 PDF → Gemini 結構化 → 逐字比對原卷 → 答案照官方答案 PDF → 解析由 Gemini 3.1 Pro 依公布答案撰寫（看不到圖的 5 題人工寫）→ `build_site.mjs` 產生兩個檔案。上線前每份正式卷都在瀏覽器照官方答案作答一遍，10 份全部滿分。
     AI 原創題（會考 89、學測 59）是 2026-12-12 第一波量產（三層審題，長度、生字比例對照 115 年官方題的 P25～P75）。新增題目一律加在 items 最後。
+- **四技二專統測 英文（2026-12-15 上線，`?v=162`）**：`docs/js/banktcte.js`（題庫 `tcte`＝隨機組卷，從 111～115 官方試題抽；正式卷 `tcte-111`～`tcte-115`，`hidden`、`fixed`、`blind`，整卷 100 分鐘），字典 `dict12.js`（統測用到、前面字典沒有的字，Gemini 3.1 Pro 寫中文）。
+  - 依著作權法第 9 條第 1 項第 5 款收錄（和會考、學測同一原則），只從技專校院入學測驗中心網站取得（https://web1.tcte.edu.tw/EXAM/<年>_4y/，下載連結是該資料夾下的 `downloader.php?obj=<檔名 base64>`）。題目卡顯示「115 年統測・官方試題」（`srcTagHTML` 的 exam `tcte`），題號照原卷（`offNo`：`u<年>-<題號>`；非選擇題顯示「非選 Ⅰ①」「非選 Ⅱ」「非選 Ⅲ」）。
+  - 題型（111～115 都一樣，100 分）：選擇題 42 題各 2 分（tag v 字彙題 1～10、d 對話題 11～20、c 綜合測驗、r 閱讀測驗；字彙題 9～10 的畫底線字用 `q.uline`，單選題題幹現在也支援 uline）；**非選擇題 16 分**：f 填充（兩格各 2 分，`gap`＋`strict`＝拼對才給分，`pre`＝題目已印的字首，只寫後面的字母也算對）、o 句子重組（`scramble`＋`pts: 6`，scoring.js 的 `scrPts` 依字卡順序的最長正確序列給 0～4 級分×1.5）、t 中譯英（essay `tcte: true`，RUBRICS `vt`＝測驗中心評閱等級 0～4 級分換成 6 分，寫完看參考答案自評，**還沒有 AI 批改**）。
+  - 答案：選擇題照「公告答案」（`-e-standard.pdf`）；非選擇題參考答案照 113～115「試題學習指引」與 111、112「試題研討會」簡報（評閱等級也在簡報裡）。
+  - 有版面、圖表、表格的閱讀題組（每年 3 組）顯示原卷裁切圖 `img/official/tcte<年>-<起始題號>.png`（`imgMode: "page"`，文字版收起）；114 第 35 題選項是四張長條圖（`tcte114-q35.png`）。
+  - 成績（scoring.js 的 `TCTE_CUT`、`tcteCalc`、`tcteHTML`）：統測沒有級分，結果頁大圓圈顯示 /100 分和「贏過約 X% 考生」，依當年「各單科原始成績組距」（英文，不含缺考）內插，並列出三標（前標・平均・後標）。新的一年在 `TCTE_CUT` 加一行。
+  - 封面：covers.js 的 `tcte`（`clear: true`＝透明一塊、虛線框，只有字），**封面畫 Allen 之後自己處理**；換畫時把 `clear` 拿掉、加 `art`。
+  - 產線（本機 `題庫產線/tcte/`）：`src/` 官方檔 → `docx2txt.py`（docx 轉文字，畫底線的字標 `__x__`）→ `extract.mjs`（Gemini 3.1 Pro 切題）→ `check.mjs`（每個字串逐字對回原卷＋反向覆蓋檢查，五年都 0 漏）→ `answers.json`／`grade.json` → `crop.py`（裁題組圖）→ `explain.mjs`（Gemini 3.1 Pro 依公告答案寫提示與解析，有圖的題組附圖）→ `build.mjs`（`DOCS=<worktree>/docs/` 產生 banktcte.js）。上線前五份正式卷都照公告答案作答一遍，選擇題＋填充＋重組 94/94。
+  - 退回：`git checkout tcte-before-20261215 -- docs/index.html docs/js docs/css` 再把 `?v=` 加一。
 - **AI 出題／生圖端點 `aigen`（2026-12-12 加入）**：後端 `apps-script/AiGen.gs`，`Code.gs` 只多一行路由。**網站前端不呼叫這支**，是給本機出題工具（`tools/`）用的，所以前端一樣沒有任何金鑰。
   - 用途：量產題庫（國中會考、高中學測）時呼叫 Vertex 出題與生插圖。`body.sub` = `text`（出題）或 `image`（生圖）。
   - 授權與計費：和 `Ai.gs` 同一個模式，用部署者帳號的 `ScriptApp.getOAuthToken()` 呼叫 Vertex，費用記在 `Secrets.gs` 的 `VERTEX_PROJECT`。沒有任何金鑰寫在程式裡。
@@ -479,7 +488,7 @@ gh api -X POST "repos/<帳號>/english-practice/pages" -f "source[branch]=main" 
   老師評分後，學生裝置會用 myreviews 取回並更新成績（紀錄顯示「老師已批改」）。
 - 老師批改：寫作、句子改寫、翻譯、口說（teacher.js 的 GRADE_TYPES）可以用官方級分重新評分，標記批改完成；存在試算表 reviews 工作表。批改頁的分數標示有 AI 批改時顯示「AI 評分 X 分」（`aiScoreOf`），沒有才顯示學生自評。
   老師可刪除紀錄（連同批改紀錄、錄音、申訴）；載入成績時以雲端為準，刪掉的紀錄會從總覽消失。
-- **還沒有 AI 批改的**：學測中譯英、英文作文（`gsat: true` 的 essay 題）。官方標準已經查好、記在本機 `高中學測英文 題型規格與出題計畫.md` 第四節（中譯英每題 4 分、每錯扣 0.5；作文 20 分整體分數＋表一四項描述、字數不足與未分段各扣 1 分），但還沒寫評分與回饋文件、也還沒校準。目前沒有學生做過這兩種題；做之前先問 Allen。
+- **還沒有 AI 批改的**：學測中譯英、英文作文（`gsat: true` 的 essay 題）、統測中譯英（`tcte: true`）。官方標準已經查好、記在本機 `高中學測英文 題型規格與出題計畫.md` 第四節（中譯英每題 4 分、每錯扣 0.5；作文 20 分整體分數＋表一四項描述、字數不足與未分段各扣 1 分），但還沒寫評分與回饋文件、也還沒校準。目前沒有學生做過這兩種題；做之前先問 Allen。
 - 學生重聽自己的錄音（所有口說題）：錄音會存在這台裝置（IndexedDB `apex-rec`，保留最近 80 段，toefl.js 的 `recKeep`／`playMyRec`），沒有再用名字＋個人代碼向後端 `myaudio` 拿（只給檔案說明是這個名字的錄音）。解析頁與練習作答頁有「聽自己的錄音」；正式模擬卷考試中不能聽，交卷後在解析看。
 - 英檢口說示範音只用預先產生的 MP3（原句、示範朗讀、參考回答），有暫停／繼續／從頭播放；AI 產生的句子（可以這樣說、跟讀字詞）不念（瀏覽器語音太怪）。
 - 口說錄音：學生自評後上傳到 Allen 雲端硬碟「Apex English 錄音」資料夾（檔名 rec_<attemptId>_<題號>.m4a），老師在解析裡用老師代碼播放。

@@ -810,8 +810,9 @@ function qTotal() { return S.qs.length + (S.adaptive || []).filter(p => !p.done)
 /* 補字母（Complete the Words）一段 10 格、英檢口說朗讀 5 句＋短文，照官方各算 1 題，但畫面上整段是一頁：回傳這一段的題號範圍 */
 /* 學測、會考官方試題：題號照原卷（例如混合題 47、48、47A），不用這份作答裡的順序（2026-12-13 S8） */
 function offNo(i, sess = S) {
-  const X = getQ(i, sess); if (!X || !X.bank || !/^(gsat|cap)/.test(X.bank.id)) return null;
-  const m = /^[so]\d{3}-0*(\d+[A-Z]?)$/.exec(X.q.id || ""); if (m) return m[1];
+  const X = getQ(i, sess); if (!X || !X.bank || !/^(gsat|cap|tcte)/.test(X.bank.id)) return null;
+  const m = /^[sou]\d{3}-0*(\d+[A-Z]?)$/.exec(X.q.id || ""); if (m) return m[1];
+  const u = /^u\d{3}-(f[12]|o|t)$/.exec(X.q.id || ""); if (u) return { f1: "非選 Ⅰ①", f2: "非選 Ⅰ②", o: "非選 Ⅱ", t: "非選 Ⅲ" }[u[1]];   // 統測非選擇題
   const t = /^s\d{3}-(t)(\d)$/.exec(X.q.id || ""); if (t) return "中譯英 " + t[2];
   if (/^s\d{3}-w$/.test(X.q.id || "")) return "作文";
   return null;
@@ -984,7 +985,7 @@ document.addEventListener("keydown", e => {
   if ($("#wpop")) { closePop(); e.preventDefault(); return; }
   if ($("#scrim") && !document.querySelector(".cm-scrim")) { const s = $("#scrim"); if (s.onDismiss) s.onDismiss(); else closeSheet(); e.preventDefault(); }
 });
-function srcTagHTML(X) { const p = (X.group && X.group.prov) || X.q.prov; if (!p || p.kind !== "official") return ""; return `<span class="tag src-tag">${p.exam === "cap" ? `${p.year} 年會考` : `${p.year} 學測`}・官方試題</span>`; }
+function srcTagHTML(X) { const p = (X.group && X.group.prov) || X.q.prov; if (!p || p.kind !== "official") return ""; return `<span class="tag src-tag">${p.exam === "cap" ? `${p.year} 年會考` : p.exam === "tcte" ? `${p.year} 年統測` : `${p.year} 學測`}・官方試題</span>`; }
 /* ---------- 聽力 ---------- */
 function listenScript(q) { return q.script.map(l => l.replace(/^([WM]\d?): /, (m, w) => (w[0] === "W" ? "女：" : "男："))); }
 function listenHTML(q, i, a, review) {
@@ -1105,7 +1106,7 @@ function questionBody(X, i, a, review) {
     const fills = fillsFor(q, a);
     if (q.type === "listen") h += listenHTML(q, i, a, review);
     else if (q.blank) h += `<div class="stem">第 <b>${q.blank}</b> 格應填入${q.opts.some(o => o.split(" ").length > 4) ? "哪一句" : "哪一個"}？</div>`;
-    else h += `<div class="stem" data-ctx>${[].concat(q.stem).map(l => `<span class="line" data-ctx>${lineHTML(l, m, fills)}</span>`).join("")}</div>`;
+    else h += `<div class="stem" data-ctx>${[].concat(q.stem).map(l => `<span class="line" data-ctx>${lineHTML(l, m, fills, Array.isArray(q.uline) ? q.uline : null)}</span>`).join("")}</div>`;   // uline：統測字彙題畫底線的字
     if (q.img && q.type !== "listen") h += figHTML(q.img, "題目附圖", 640);
     if (q.doc) h += `<div class="boxed doc-q">${docHTML(q.doc, m)}</div>`;
     const gt = q.box ? gfxTable(q, X.bank, c => wrapWords(c, m)) : "";
@@ -1146,7 +1147,7 @@ function questionBody(X, i, a, review) {
     ${locked ? "" : `<div class="row"><button class="btn primary" data-act="submit">確認</button></div>`}`;
   }
   else if (q.type === "gap") {
-    const others = q.no && /（\d+[A-Z]?）/.test(q.stem);   // 題目裡同時出現別的空格（例如 47、48 同一句）：標清楚這格是哪一題（2026-12-13 S1）
+    const others = q.no && /（(\d+[A-Z]?|[①②])）/.test(q.stem);   // 題目裡同時出現別的空格（例如 47、48 同一句）：標清楚這格是哪一題（2026-12-13 S1）
     h += `${q.instr ? `<div class="instr">${esc(q.instr)}</div>` : ""}<div class="stem" data-ctx>${esc(q.stem).replace(/_{3,}/g, `<b class="gap-mk${others ? " cur" : ""}">（${esc(q.no || "")}）</b>`)}</div>
     ${q.no && !q.short ? `<div class="gap-which">本題填 <b>（${esc(q.no)}）</b>${others ? "，其他空格是另一題" : ""}</div>` : ""}
     <input class="field" id="gapin" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="${q.no ? `第 ${esc(q.no)} 題答案` : "答案"}" placeholder="${q.short ? "寫出文章裡的詞組…" : q.no ? `填入（${esc(q.no)}）的單詞…` : "填入一個單詞…"}" value="${esc(locked ? a.resp : (st.val || ""))}" ${locked ? "readonly" : ""}>
@@ -1633,7 +1634,7 @@ function resultHTML(id) {
   if (typeof geptIWritingHTML === "function") h += geptIWritingHTML(att);   // 英檢中級寫作、口說
   if (typeof gsaReportHTML === "function") h += gsaReportHTML(att);   // 英檢口說（AI 估算）
   if (typeof toeflBandHTML === "function") h += toeflBandHTML(att);
-  if (typeof capHTML === "function") h += capHTML(att) + gsatHTML(att);   // 會考等級、學測級分（官方對照表）
+  if (typeof capHTML === "function") h += capHTML(att) + gsatHTML(att) + tcteHTML(att);   // 會考等級、學測級分（官方對照表）
   // 細項分析
   if (att.kind !== "vocab") {
     const by = {}, ord = {}, paper = (att.banks || []).some(id => (bankById(id) || {}).fixed) || att.qs.some((r, i) => { const X = getQ(i, att); return X && X.bank && X.bank.tagIsType; });   // 正式模擬卷、英檢托福這類「細項就是題型」的題庫：照題型順序（聽力一、二…，2026-12-13 I6）

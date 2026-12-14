@@ -60,6 +60,11 @@ const RUBRICS = {
     [5, "差（5～9 分）：主題不明，敘述發展不全或與主題無關；連貫性差；文法、拼字錯誤多，明顯影響文意表達"],
     [1, "劣（1～4 分）：幾乎沒有內容或文意難辨；毫無重點、前後不連貫；文法、拼字幾乎全錯"],
     [0, "0 分：空白、完全文不對題或離題、完全抄襲選文、文句完全錯誤或文字不足成句"]] },
+  /* 統測（技專校院入學測驗中心 111、112 年試題研討會「評閱等級」：中譯英 0～4 級分，得分＝級分 ÷ 4 × 6） */
+  vt: { name: "統測中譯英評分（測驗中心：0～4 級分，換算成 6 分）", max: 6, pass: 4.5, levels: [
+    [6, "4 級分：能充分表達原文題意，文法、標點正確，用字遣詞沒有不當之處。"], [4.5, "3 級分：能適切表達原文題意，文法、標點、用字遣詞僅有少數不當之處。"],
+    [3, "2 級分：僅能部分表達原文題意，文法、標點、用字遣詞有多處失當之處。"], [1.5, "1 級分：無法表達原文題意，文法、標點、用字遣詞僅有少數正確之處。"],
+    [0, "0 級分：空白、文字瑣碎形同未答、只抄題目或其他試題、內容完全離題或錯誤。"]] },
   ti: { name: "Take an Interview 評分（ETS 0～5 分）", max: 5, pass: 3, levels: [
     [5, "完全成功：完整回答、充分展開；語速自然、很容易聽懂；文法字彙多樣正確"], [4, "大致成功：有回答也有展開，可能缺少連接；偶有停頓或要稍微用力聽的字"],
     [3, "部分成功：有回答但展開有限；停頓多、斷斷續續；文法字彙明顯限制表達"], [2, "大多不成功：只沾到問題的邊、幾乎沒有展開或照念題目；常常聽不出意思"],
@@ -67,6 +72,7 @@ const RUBRICS = {
 };
 function rubricOf(q, bank) {
   if (!q) return null;
+  if (q.type === "essay" && q.tcte) return RUBRICS.vt;   // 統測中譯英：0～4 級分 × 1.5
   if (q.type === "essay" && q.gsat) return RUBRICS[q.part === "trans" ? "gt" : "gc"];   // 高中學測：中譯英 4 分、作文 20 分
   if (q.type === "essay") return RUBRICS[q.gi ? (q.part === "trans" ? "it" : "ic") : q.label ? "tw" : "ge"];   // gi：英檢中級
   if (q.type === "speak" && q.gi) return RUBRICS.is;   // 英檢中級口說：整體 0～5 級分
@@ -76,7 +82,7 @@ function rubricOf(q, bank) {
   if (q.type === "scramble" && !q.ctx && bank && /^gept/.test(bank.id)) return RUBRICS.gs;   // 英檢重組也是單句寫作
   return null;
 }
-function maxPts(q, bank) { const r = rubricOf(q, bank); return r ? r.max : (q.pts || (bank && /^gsat/.test(bank.id) && (q.tag === "s" || q.tag === "r") ? 2 : 1)); }   // 學測：篇章結構、閱讀測驗每題 2 分（選擇題共 62 分，2026-12-13 S3）   // q.pts：學測混合題（填充 2、多選 4）
+function maxPts(q, bank) { const r = rubricOf(q, bank); return r ? r.max : (q.pts || (bank && (/^tcte/.test(bank.id) || /^gsat/.test(bank.id) && (q.tag === "s" || q.tag === "r")) ? 2 : 1)); }   // 統測選擇題每題 2 分   // 學測：篇章結構、閱讀測驗每題 2 分（選擇題共 62 分，2026-12-13 S3）   // q.pts：學測混合題（填充 2、多選 4）
 function passPts(q, bank) { const r = rubricOf(q, bank); return r ? r.pass : 1; }
 /* 這題得幾分：老師／自評給的分數 > 自評等級 > 系統判對錯 */
 function ptsOf(q, bank, a) {
@@ -85,7 +91,8 @@ function ptsOf(q, bank, a) {
   if (typeof a.pts === "number") return Math.max(0, Math.min(m, a.pts));
   if (a.punct && !a.correct) return Math.min(m, 1);   // 英檢單句寫作只錯句尾標點：1 分
   if (a.resp && typeof a.resp.level === "number") return Math.max(0, Math.min(m, a.resp.level));
-  if (q.type === "gap") return gapPts(q, a.resp);     // 學測混合題：部分給分
+  if (q.type === "gap") return gapPts(q, a.resp);
+  if (q.type === "scramble" && q.pts && !a.correct) return scrPts(q, a.resp);   // 統測句子重組：部分給分     // 學測混合題：部分給分
   if (q.type === "msel") return mselPts(q, a.resp);
   return a.correct ? m : 0;
 }
@@ -95,12 +102,23 @@ function editDist(a, b) { const d = [...Array(b.length + 1).keys()]; for (let i 
 function gapPts(q, resp) {
   const r = gapNorm(resp), full = q.pts || 2; if (!r) return 0;
   if (q.ans.some(x => gapNorm(x) === r)) return full;
+  if (q.pre && q.ans.some(x => gapNorm(x) === gapNorm(q.pre + r))) return full;   // 統測填充：題目已印字首，只寫後面的字母也算對
+  if (q.strict) return 0;   // 統測填充：拼對才給分（每格 2 分）
   if ((q.half || []).some(x => gapNorm(x) === r)) return full / 2;
   // 字形變化錯（同字根）或拼錯（差 1～2 個字母）：一半分數
   const near = x => { const a = gapNorm(x); if (r.split(" ").length !== a.split(" ").length) return false;
     const n = Math.min(a.length, r.length), stem = a.slice(0, Math.max(4, Math.min(n, a.length - 3)));
     return editDist(a, r) <= (a.length >= 6 ? 2 : 1) || (r.startsWith(stem) && Math.abs(r.length - a.length) <= 4); };
   return q.ans.some(near) ? full / 2 : 0;
+}
+/* 統測句子重組（測驗中心評閱等級）：字詞組合全對 4 級分；多數 3、半數 2、少數 1、全錯 0，得分＝級分 ÷ 4 × 6。
+   網站用字卡作答（沒有拼字、增減字的錯），「組合正確」的數量＝和標準順序相同的最長子序列 */
+function scrPts(q, resp) {
+  const r = resp || [], n = q.tiles.length; if (r.length !== n || r.includes(null)) return 0;
+  const want = q.tiles.map((_, k) => k), pos = r.map(i => want.indexOf(i)); const L = [];
+  pos.forEach(p => { const k = L.findIndex(v => v >= p); if (k < 0) L.push(p); else L[k] = p; });
+  const ok = L.length, lv = ok >= n ? 4 : ok >= n - 1 ? 3 : ok >= Math.ceil(n / 2) ? 2 : ok >= 2 ? 1 : 0;
+  return lv / 4 * (q.pts || 6);
 }
 /* 學測多選題（大考中心）：n 個選項各自判定，答錯 k 個選項得 (n－2k)/n × 配分；全未作答或答錯多於 n/2 個得 0 分 */
 function mselPts(q, resp) {
@@ -306,6 +324,39 @@ function examYear(att, kind) {
   const T = kind === "cap" ? CAP_CUT : GSAT_CUT, y = ys.size === 1 && !ai ? [...ys][0] : 115;
   return { y: T[y] ? y : 115, exact: ys.size === 1 && !ai && !!T[y] };
 }
+/* 統測英文（技專校院入學測驗中心「各單科原始成績組距」，111～115 學年度）：原始分數 100 分；hi＝前標（第 75 百分位）、lo＝後標、mean＝平均（都不含缺考），
+   ge[s]＝分數 s 分以上（含）的到考考生比例（%），用來估「贏過多少考生」 */
+const TCTE_CUT = {
+  111: { hi: 65, mean: 46.2, lo: 26, n: 74537, ge: [100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 99.9, 99.9, 99.7, 99.7, 99.1, 99.0, 98.1, 97.9, 96.4, 95.8, 93.8, 93.0, 89.0, 87.9, 84.1, 82.2, 78.7, 76.9, 73.5, 71.6, 68.9, 67.2, 64.9, 63.3, 61.2, 59.8, 58.0, 56.8, 55.2, 54.3, 52.9, 51.8, 50.4, 49.5, 48.2, 47.2, 46.1, 45.2, 44.0, 43.1, 42.0, 41.1, 39.9, 38.9, 37.9, 36.8, 35.7, 34.8, 33.7, 32.7, 31.6, 30.5, 29.6, 28.5, 27.7, 26.5, 25.7, 24.5, 23.8, 22.6, 21.9, 20.7, 20.1, 18.7, 18.2, 16.8, 16.3, 15.0, 14.5, 13.3, 12.9, 11.7, 11.3, 10.0, 9.6, 8.5, 8.2, 7.0, 6.7, 5.6, 5.3, 4.4, 3.9, 3.1, 2.8, 1.9, 1.6, 1.1, 0.9, 0.5, 0.2, 0.1] },
+  112: { hi: 59, mean: 43.5, lo: 25.5, n: 70010, ge: [100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 99.9, 99.9, 99.5, 99.5, 99.0, 99.0, 98.1, 97.9, 96.3, 96.1, 92.9, 92.4, 88.1, 87.3, 83.0, 81.8, 77.5, 76.3, 72.3, 71.1, 67.4, 66.2, 62.9, 61.7, 59.0, 57.9, 55.3, 54.4, 52.0, 51.1, 48.9, 48.1, 46.1, 45.3, 43.3, 42.6, 40.8, 40.0, 38.3, 37.6, 35.9, 35.3, 33.7, 33.1, 31.6, 31.0, 29.6, 28.8, 27.6, 26.8, 25.7, 24.9, 23.8, 22.8, 21.9, 21.0, 20.3, 19.3, 18.6, 17.6, 17.0, 16.1, 15.5, 14.5, 13.8, 12.9, 12.5, 11.3, 10.9, 9.8, 9.4, 8.5, 8.0, 7.2, 6.9, 6.0, 5.7, 4.9, 4.5, 3.9, 3.5, 3.0, 2.5, 2.0, 1.6, 1.3, 1.0, 0.7, 0.4, 0.2, 0.1, 0.1] },
+  113: { hi: 67, mean: 46.8, lo: 26, n: 65379, ge: [100.0, 99.9, 99.9, 99.9, 99.9, 99.9, 99.9, 99.9, 99.9, 99.8, 99.8, 99.6, 99.6, 99.1, 99.0, 98.0, 97.8, 96.1, 95.9, 93.4, 92.9, 88.9, 88.3, 83.3, 82.2, 77.9, 76.7, 73.0, 71.9, 68.4, 67.5, 64.7, 63.7, 61.2, 60.4, 58.2, 57.3, 55.4, 54.6, 52.8, 52.0, 50.5, 49.8, 48.3, 47.5, 46.1, 45.4, 44.0, 43.3, 42.0, 41.3, 40.1, 39.1, 38.0, 37.1, 36.2, 35.2, 34.3, 33.3, 32.5, 31.5, 30.8, 29.7, 29.0, 27.9, 27.2, 26.0, 25.4, 24.2, 23.7, 22.4, 22.0, 20.7, 20.3, 18.9, 18.5, 17.2, 16.8, 15.4, 15.0, 13.6, 13.2, 11.9, 11.5, 10.2, 9.9, 8.6, 8.3, 7.0, 6.7, 5.5, 5.2, 4.0, 3.7, 2.8, 2.3, 1.5, 1.2, 0.6, 0.3, 0.1] },
+  114: { hi: 64, mean: 45.9, lo: 26, n: 62655, ge: [100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 99.9, 99.9, 99.8, 99.8, 99.6, 99.6, 99.2, 99.1, 98.1, 98.0, 96.3, 96.1, 93.7, 93.2, 89.1, 88.4, 83.5, 82.3, 78.3, 76.8, 73.2, 71.9, 68.7, 67.4, 64.8, 63.5, 61.2, 60.1, 58.1, 57.0, 55.2, 54.3, 52.7, 51.8, 50.3, 49.3, 47.8, 46.9, 45.4, 44.6, 43.3, 42.4, 41.2, 40.3, 39.1, 38.2, 37.0, 36.3, 34.9, 34.2, 32.8, 32.1, 30.7, 30.1, 28.8, 28.0, 26.8, 26.1, 24.9, 24.2, 23.0, 22.4, 21.2, 20.5, 19.3, 18.6, 17.5, 16.7, 15.7, 15.0, 14.0, 13.2, 12.2, 11.5, 10.5, 9.8, 8.9, 8.1, 7.3, 6.6, 5.8, 5.1, 4.4, 3.7, 3.3, 2.4, 2.0, 1.5, 1.2, 0.7, 0.5, 0.3, 0.1, 0.1] },
+  115: { hi: 61, mean: 43.1, lo: 23, n: 62105, ge: [100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 99.9, 99.9, 99.7, 99.7, 99.3, 99.3, 98.3, 98.2, 96.5, 96.3, 93.9, 93.4, 89.6, 89.0, 82.9, 81.9, 76.4, 74.8, 70.4, 69.0, 65.1, 63.8, 60.5, 59.1, 56.6, 55.3, 53.2, 52.0, 50.3, 49.2, 47.7, 46.7, 45.3, 44.4, 43.1, 42.3, 41.1, 40.3, 39.2, 38.4, 37.2, 36.4, 35.3, 34.6, 33.5, 32.8, 31.8, 31.2, 30.1, 29.5, 28.5, 27.9, 26.9, 26.4, 25.4, 24.9, 23.9, 23.4, 22.6, 22.0, 21.1, 20.6, 19.7, 19.2, 18.3, 17.8, 17.0, 16.4, 15.7, 15.2, 14.4, 13.8, 13.1, 12.5, 11.9, 11.2, 10.6, 9.9, 9.2, 8.4, 7.9, 7.1, 6.6, 5.7, 5.2, 4.2, 3.8, 2.9, 2.5, 1.5, 1.3, 0.6, 0.4, 0.1] }
+};
+function tcteCalc(att) {
+  let got = 0, max = 0, n = 0;
+  (att.qs || []).forEach((_, i) => {
+    const X = getQ(i, att); if (!X || !X.bank || !/^tcte/.test(X.bank.id)) return;
+    n++; max += maxPts(X.q, X.bank); got += ptsOf(X.q, X.bank, (att.ans || {})[i]);
+  });
+  if (n < 10 || !max) return null;
+  const ys = new Set(); let ai = false;
+  (att.qs || []).forEach((_, i) => { const X = getQ(i, att); if (!X || !X.bank) return; const m = /^tcte-(\d+)$/.exec(X.bank.id), pv = X.q.prov || (X.group && X.group.prov); const y = m ? +m[1] : pv && pv.kind === "official" ? +pv.year : 0; if (y) ys.add(y); else ai = true; });
+  const y0 = ys.size === 1 && !ai ? [...ys][0] : 115, y = TCTE_CUT[y0] ? y0 : 115, exact = ys.size === 1 && !ai && !!TCTE_CUT[y0];
+  const full = Math.abs(max - 100) < 0.01, raw = Math.round((full ? got : got / max * 100) * 100) / 100, C = TCTE_CUT[y];
+  const above = C.ge[Math.min(100, Math.max(0, Math.ceil(raw)))] || 0, beat = Math.max(0, Math.min(99.9, Math.round((100 - above) * 10) / 10));
+  return { y, exact, full, got: Math.round(got * 100) / 100, max, raw, C, beat };
+}
+function tcteHTML(att) {
+  const g = tcteCalc(att); if (!g) return "";
+  const C = g.C, pos = g.raw >= C.hi ? "前標以上" : g.raw >= C.mean ? "均標～前標" : g.raw >= C.lo ? "後標～均標" : "後標以下";
+  const est = !g.full || !g.exact;
+  return `<div class="glass card" style="display:flex;flex-direction:column;gap:14px"><div class="section-h" style="margin:0"><h2>統測英文成績${est ? "（估算）" : ""}</h2><span class="tag">${g.y} 學年度成績組距</span></div>
+  <div class="stats"><div class="stat"><div class="k">分數</div><div class="v">${g.full ? g.got : g.raw}<span class="muted" style="font-size:15px"> / 100</span></div><div class="muted" style="font-size:12.5px">${g.full ? "" : `原始得分 ${g.got} / ${g.max}・`}當年落在${pos}</div></div>
+  <div class="stat"><div class="k">贏過的考生</div><div class="v">約 ${g.beat}%</div><div class="muted" style="font-size:12.5px">${g.y} 年到考 ${C.n.toLocaleString()} 人</div></div>
+  <div class="stat"><div class="k">${g.y} 年三標</div><div class="v" style="font-size:16px;white-space:nowrap">${C.hi}・${C.mean}・${C.lo}</div><div class="muted" style="font-size:12.5px">前標・平均・後標</div></div></div>
+  <div class="muted" style="font-size:12.5px">統測英文滿分 100 分（選擇題 42 題 84 分、非選擇題 16 分），沒有級分；這裡照技專校院入學測驗中心 ${g.y} 學年度公布的「各單科原始成績組距」估算你贏過多少到考考生，前標、後標是第 75、25 百分位的考生成績。${g.full ? "" : "這次不是完整的一份（滿分不是 100），所以照得分率換算成 100 分，只能當參考。"}${g.exact ? "" : "這次的題目不是同一年的考卷，所以用最新一年的組距估算。"}句子重組依字卡順序部分給分，中譯英的分數是自評或老師批改的分數。</div></div>`;
+}
 function capCalc(att) {
   const P = { l: [0, 0], r: [0, 0] };
   (att.qs || []).forEach((_, i) => {
@@ -385,6 +436,7 @@ function officialRing(att) {
     return { big: avg.toFixed(1), small: `TOEFL 級分 1～6<br>（估算${rows.length < 4 ? `・${rows.length} 部分` : ""}）` };
   }
   if (b === "cap") { const c = capCalc(att); if (!c || !c.mark && !c.lLv) return null; return c.mark ? { big: c.mark, small: `會考英語 ${capLv(c.mark)}<br>${c.y} 年標準${!c.full || !c.exact ? "（估算）" : ""}` } : { big: c.lLv, small: `會考聽力等級<br>${c.y} 年標準` }; }
+  if (b === "tcte") { const g = tcteCalc(att); if (!g) return null; return { big: g.full ? g.got : g.raw, small: `統測英文 / 100${!g.full || !g.exact ? "（估算）" : ""}<br>贏過約 ${g.beat}% 考生` }; }
   if (b === "gsat") { const g = gsatCalc(att); if (!g) return null; return { big: g.lv, small: `學測英文級分${!g.full || !g.exact ? "（估算）" : ""}<br>原始 ${g.got} / ${g.max}` }; }
   return null;
 }
