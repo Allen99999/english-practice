@@ -224,3 +224,16 @@
 
 html.low-perf .br.idle .br-body,html.low-perf .br.idle .br-eyes{animation:none}
 @media (prefers-reduced-motion:reduce){.br *{animation:none!important}}
+
+/* Tung 三個新版本（球棒垂地）：舉過頭頂往下敲兩下，敲到地面冒塵土 */
+.br.act-sig.c-tung2 .br-armr{animation:tung2Swing 2s cubic-bezier(.5,0,.3,1)}
+.br.act-sig.c-tung2 .br-body{animation:tung2Lean 2s ease}
+.br.act-sig.c-tung2 .br-fig{animation:tung2Step 2s ease}
+.br.act-sig.c-tung2 .br-whoosh{animation:tung2Whoosh 2s linear both}
+.br.act-sig.c-tung2 .br-dust{animation:patDust .7s ease-out both;animation-delay:calc(.66s + var(--d))}
+.br.act-sig.c-tung2 .br-pop{animation-delay:.6s}
+.br.act-sig.c-tung2 .br-pop2{animation-delay:1.36s}
+@keyframes tung2Swing{0%{transform:none}16%,24%{transform:rotate(-136deg)}34%{transform:rotate(26deg)}42%{transform:rotate(16deg)}54%,62%{transform:rotate(-136deg)}72%{transform:rotate(26deg)}80%{transform:rotate(16deg)}100%{transform:none}}
+@keyframes tung2Lean{0%,100%{transform:none}16%,24%,54%,62%{transform:rotate(4deg)}34%,42%,72%,80%{transform:rotate(-5deg) translateY(2px)}}
+@keyframes tung2Step{0%,100%{transform:none}34%,72%{transform:translateY(2px) scale(1.02,.97)}}
+@keyframes tung2Whoosh{0%,26%{opacity:0;transform:rotate(-40deg)}33%{opacity:.95;transform:rotate(0)}42%{opacity:0;transform:rotate(10deg)}64%{opacity:0;transform:rotate(-40deg)}71%{opacity:.95;transform:rotate(0)}80%,100%{opacity:0;transform:rotate(10deg)}}

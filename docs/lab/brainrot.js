@@ -20,8 +20,12 @@ function brFace(o) {
   const mx = o.mx ?? (lx + rx) / 2, my = o.my ?? y + r + 14, mw = o.mw ?? 10;
   const brow = o.brow || "#2a1a12", ring = o.ring || "#2a1a12", mouth = o.mouth || "#5a2420", by = y - r - (o.bg ?? 5);
   const pc = o.pupil || "#1b120c";
-  const eye = (x, py = 0, rr = r, pr = p) => `<circle cx="${x}" cy="${y}" r="${rr}" fill="${o.sclera || "#fff"}" stroke="${ring}" stroke-width="1.5"/>
-    <circle cx="${x + (o.look ?? .2) * rr}" cy="${y + py}" r="${pr}" fill="${pc}"/><circle cx="${x + (o.look ?? .2) * rr + pr * .35}" cy="${y + py - pr * .4}" r="${pr * .36}" fill="#fff"/>`;
+  /* iris：有虹膜顏色時畫虹膜＋小瞳孔；lid：上眼皮蓋住眼睛上緣（深眼窩） */
+  const eye = (x, py = 0, rr = r, pr = p) => { const cx = x + (o.look ?? .2) * rr;
+    return `<circle cx="${x}" cy="${y}" r="${rr}" fill="${o.sclera || "#fff"}" stroke="${ring}" stroke-width="1.5"/>
+    ${o.iris ? `<circle cx="${cx}" cy="${y + py}" r="${pr}" fill="${o.iris}"/><circle cx="${cx}" cy="${y + py}" r="${pr * .48}" fill="${pc}"/>` : `<circle cx="${cx}" cy="${y + py}" r="${pr}" fill="${pc}"/>`}
+    <circle cx="${cx + pr * .35}" cy="${y + py - pr * .4}" r="${pr * .3}" fill="#fff"/>
+    ${o.lid ? `<path d="M${x - rr - .5} ${y - rr * .5} Q${x} ${y - rr * 1.4} ${x + rr + .5} ${y - rr * .5} Q${x} ${y - rr * .86} ${x - rr - .5} ${y - rr * .5}Z" fill="${o.lid}"/>` : ""}`; };
   const brows = (l, rr) => o.noBrow ? "" : `<path d="${l} ${rr}" stroke="${brow}" stroke-width="${o.bw || 2.8}" fill="none" stroke-linecap="round"/>`;
   const star = x => `<path transform="translate(${x} ${y}) scale(${r / 8})" d="m0-8 2.3 5 5.5.6-4 3.8 1 5.4-4.8-2.6-4.8 2.6 1-5.4-4-3.8 5.5-.6z" fill="#f2b632" stroke="#9a6a08" stroke-width=".8"/>`;
   const open = `<path d="M${mx - mw} ${my} Q${mx} ${my + mw * 1.3} ${mx + mw} ${my} Z" fill="${mouth}"/><path d="M${mx - mw * .5} ${my + mw * .62} Q${mx} ${my + mw * .3} ${mx + mw * .5} ${my + mw * .62} Q${mx} ${my + mw * 1} ${mx - mw * .5} ${my + mw * .62}Z" fill="#ff7b8a"/>`;
@@ -497,4 +501,4 @@ function brPlay(el, act) {
   el.classList.add("act-" + act); el.dataset.expr = expr;
   el._brT = setTimeout(() => { el.classList.remove("act-" + act); el.dataset.expr = "idle"; }, ms);
 }
-function brHTML(c, opt = {}) { return `<div class="br c-${c.id} idle" data-br="${c.id}" data-expr="idle">${brSVG(c, opt)}</div>`; }
+function brHTML(c, opt = {}) { return `<div class="br c-${c.id}${c.cls ? " " + c.cls : ""} idle" data-br="${c.id}" data-expr="idle">${brSVG(c, opt)}</div>`; }
