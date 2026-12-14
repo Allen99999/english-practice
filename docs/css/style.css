@@ -1545,3 +1545,10 @@ html.ae-open{overflow:hidden}
 .cv-nav:hover{transform:scale(1.08);background:var(--bg)}
 .cv-navl{left:12px}.cv-navr{right:16px}
 @media (max-width:899px),(orientation:portrait) and (max-width:1100px){.cv-nav{display:none}}
+/* Safari：大封面寬度直接算出來（用高度推寬度時，Safari 的格線欄位會算太窄，封面置中後往左蓋住左欄） */
+@media (min-width:900px) and (orientation:landscape),(min-width:1101px){
+  .cv-sec{--cvh:calc((100svh - 142px) * .88 - 30px)}
+  .cv-view{grid-template-columns:calc(var(--cvh) * .75) minmax(0,1fr)}
+  .cv-main{width:calc(var(--cvh) * .75)}
+  .cv-hero{height:var(--cvh);width:calc(var(--cvh) * .75)}
+}
