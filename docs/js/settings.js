@@ -3,7 +3,7 @@
    最下面收起來的「老師專用」輸入老師代碼，對了才出現「老師總覽」（原本的總覽，view "teacher"）。 */
 function settingsHTML() {
   const users = typeof deviceUsers === "function" ? deviceUsers() : [];
-  const unlimited = !!store.teacherCode, full = !unlimited && users.length >= MAX_USERS;
+  const unlimited = !!store.teacherCode, cool = unlimited ? [] : userCooling(), full = !unlimited && userSlotsUsed() >= MAX_USERS;
   const dark = curTheme() === "dark", n = (store.outbox || []).length;
   const fsz = store.settings.fontSize || "m", rate = store.settings.rate || 0.9, an = store.settings.autoNext || "exam";
   const ver = ((document.querySelector('script[src*="app.js"]') || {}).src || "").split("v=")[1] || "";
@@ -11,7 +11,7 @@ function settingsHTML() {
   if (store.teacherCode) h += `<button class="glass card set-teacher" data-act="tab" data-v="teacher"><span><b>老師總覽</b><span class="muted" style="display:block;font-size:13.5px">全班成績、待批改、學生回報</span></span>${I.chevR || "›"}</button>`;
 
   /* 使用者 */
-  h += `<div class="glass card set-card"><div class="set-h">使用者<span class="muted">${unlimited ? "這台裝置不限人數（老師）" : `這台裝置最多 ${MAX_USERS} 位・已用 ${users.length} 位`}</span></div>`;
+  h += `<div class="glass card set-card"><div class="set-h">使用者<span class="muted">${unlimited ? "這台裝置不限人數（老師）" : `這台裝置最多 ${MAX_USERS} 位・已用 ${users.length} 位${cool.length ? `・冷卻中 ${cool.length} 位` : ""}`}</span></div>`;
   if (!users.length) h += `<div class="muted" style="font-size:14px">還沒有使用者。在下面輸入名字，或用以前的名字＋個人代碼找回紀錄。</div>`;
   users.forEach(u => {
     const code = store.codes[u] || "", cur = u === store.who;
@@ -19,7 +19,8 @@ function settingsHTML() {
       <span class="set-code">代碼 <b class="mycode" data-code="${esc(code)}">${"●".repeat(code.length)}</b><button class="chip" data-act="code-show" aria-pressed="false">顯示</button></span></div>
       <div class="row" style="gap:8px">${cur ? "" : `<button class="btn sm primary" data-act="set-use" data-n="${esc(u)}">切換成 ${esc(u)}</button>`}<button class="btn sm" data-act="code-edit" data-n="${esc(u)}">修改代碼</button><button class="btn sm ghost" data-act="set-remove" data-n="${esc(u)}">從這台裝置移除</button></div></div>`;
   });
-  h += full ? `<div class="muted" style="font-size:13.5px">已經 ${MAX_USERS} 位了。要讓別人用這台裝置，請先移除一位（紀錄都在雲端，之後可以用名字＋代碼找回）。</div>`
+  if (cool.length) h += `<div class="muted" style="font-size:13.5px">剛移除的 ${cool.map(x => `${esc(x.n)}（${coolUntil(x)} 後空出位子）`).join("、")}：移除後 1 天內這個位子不能給新名字用；本人用名字＋代碼找回不受影響。</div>`;
+  h += full ? (cool.length ? "" : `<div class="muted" style="font-size:13.5px">已經 ${MAX_USERS} 位了。要讓別人用這台裝置，請先移除一位（紀錄都在雲端，之後可以用名字＋代碼找回）。移除後要等 1 天才能加新名字。</div>`)
     : `<div class="row set-add"><input id="set-newname" class="field" placeholder="新使用者的名字" maxlength="20" autocomplete="off"><button class="btn" data-act="set-add">新增</button></div>`;
   h += `<div class="row"><button class="btn ghost" data-act="login">用名字＋個人代碼找回紀錄</button></div>
     <div class="muted" style="font-size:13px">個人代碼像密碼，請記下來、不要給別人；換裝置時輸入名字和代碼就能找回紀錄。</div></div>`;
@@ -76,11 +77,13 @@ document.addEventListener("click", e => {
     const n = b.dataset.n, code = store.codes[n] || "";
     if ((store.outbox || []).some(x => nameKey(x.who) === nameKey(n))) { toast(`${n} 還有成績沒上傳，等上傳完再移除`); return; }
     sheet(`<h3>把 ${esc(n)} 從這台裝置移除？</h3><p class="muted" style="margin:0 0 10px">紀錄都存在雲端，不會刪掉。之後要在這台（或別台）裝置使用，輸入名字和個人代碼就能找回。</p>
+      ${store.teacherCode ? "" : `<p style="margin:0 0 10px"><b>移除後要等 1 天</b>，這個位子才能給新名字用（${esc(n)} 本人隨時可以用名字＋代碼找回）。</p>`}
       <p style="margin:0 0 14px">請先記下代碼：<b style="font-size:20px;letter-spacing:.12em;font-family:ui-monospace,Menlo,monospace">${esc(code)}</b></p>
       <div class="row" style="justify-content:flex-end"><button class="btn" data-act="close-sheet">取消</button><button class="btn primary" data-act="set-remove-ok" data-n="${esc(n)}">我記下了，移除</button></div>`);
   }
   else if (a === "set-remove-ok") {
     const n = b.dataset.n; delete store.codes[n];
+    if (!store.teacherCode) store.userGone = [...(store.userGone || []).filter(x => Date.now() - x.t < USER_COOLDOWN && nameKey(x.n) !== nameKey(n)), { n, t: Date.now() }];
     store.names = store.names.filter(x => nameKey(x) !== nameKey(n));
     if (nameKey(store.who) === nameKey(n)) store.who = deviceUsers()[0] || "";
     store.histWho = ""; save(true); closeSheet(); render(); toast(`已從這台裝置移除 ${n}`);

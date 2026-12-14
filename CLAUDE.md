@@ -288,6 +288,8 @@ gh api -X POST "repos/<帳號>/english-practice/pages" -f "source[branch]=main" 
   - 頂層只放字面常數，不要引用別的 .gs 檔的常數（檔案載入順序不一定），和 `AiGeptISpeak.gs` 同一條規則。
   - **`.claspignore` 是白名單**：新增 .gs 檔一定要加一行 `!檔名.gs`，否則 `clasp push` 不會推上去，部署出來的版本會少檔案（2026-12-12 的 @28 就是這樣漏掉 AiGen.gs，補白名單後重新部署成 @29）。
   - 部署後請逐一確認既有端點沒壞：ping、list、drive、audio、unknown（GET／POST）、submit、whois、myaudio、audio 上傳、aigrade（email／bad kind）、gept-speak、toefl-speak、gepti-speak、myreviews，共 16 項，部署前後各跑一次比對回應是否逐字相同（這些請求都不寫入資料）。
+- **AI 用量警報（2026-12-14，`apps-script/AiUsage.gs`，部署 @38）**：作文、單句、口說的全站 12 小時上限用到 80% 和用完時推 LINE（每時段每等級一次，Script Properties `aiWarn`）；每天 10:00 的回報摘要最後附上 AI 用量。
+  Allen 在 LINE 回「用量」看三種 AI 這個時段的用量和近 5 小時用最多的名字；「暫停AI」＝學生的 AI 批改全部回 busy（老師代碼照常，Script Properties `aiPaused`），「恢復AI」恢復（`aiUsageLine_`，在 `bugLineHandle_` 最前面處理）。
 - **回報問題（2026-12-13 加入）**：底部選單第 3 欄「回報問題」。由「Bug 回報與修復」session 負責，之後的回報處理也在那裡做。
   - **工作流與分工**（2026-12-13 Allen 定案）：
     1. 學生送出 → Apps Script 存進試算表 `bugs` 工作表 → Gemini 分流 → 狀態變成「待確認」、「不是問題」或「功能建議」。嚴重的程式錯誤會立刻推 LINE。
@@ -409,6 +411,7 @@ gh api -X POST "repos/<帳號>/english-practice/pages" -f "source[branch]=main" 
   - 首頁題庫說明預設收起（`.bnote`）；開始作答鈕不在畫面上時底部浮出「開始作答・N 題」（`.start-float`，`startFloatSync`）。開場動畫維持每次都播。
   - **底部「總覽」改成「設定」**（2026-12-14，`docs/js/settings.js` 的 `settingsHTML`，view `settings`）：使用者（切換、新增、個人代碼遮住／顯示、修改、從這台裝置移除、用代碼找回）、主題、字體大小（`fontSize` s／m／l＝#app zoom）、音效、朗讀速度（`store.settings.rate`，旁邊「試聽」播一句有 MP3 的課文）、選完自動跳題（`autoNext`：off／exam（預設，只有正式考）／all（練習答對 1 秒後也跳））、名片、成績同步、關於；首頁的「換裝置找回紀錄」也收進設定；最下面收起來的「老師專用」輸入老師代碼才解鎖「老師總覽」（原本的總覽，view `teacher`）。首頁不再有深淺模式、音效鈕；紀錄頁不再顯示代碼。
   - **每台裝置最多 2 位使用者**（sync.js 的 `MAX_USERS`、`userLimitHit`）：使用者＝這台裝置存了個人代碼的名字；新名字登記（`ensureCode`）、用代碼找回（`doLogin`）、設定頁新增都會檢查。存過老師代碼的裝置不限。已經超過 2 位的舊裝置照舊能用，只是不能再加。只靠 localStorage，清掉瀏覽器資料或換瀏覽器就能繞過。
+    從設定移除使用者後，那個位子 **1 天內不能給新名字用**（`store.userGone`、`USER_COOLDOWN`、`userCooling`；被移除的本人用名字＋代碼找回不受影響；老師裝置不冷卻），滿 2 位時的提示會說明這條規則（2026-12-14 Allen）。
     這台裝置有使用者時，首頁作答人只顯示名字＋「切換／新增使用者」（到設定）；沒有使用者或老師裝置才顯示輸入框。
   - 紀錄頁個人代碼預設 ●●●●●●，按「顯示」才看得到；名片角色拿掉族裔標籤（CHARS 不再有 `from`；catalog.js 的說明是美術 session 的，還沒改）。
 - **國中翰林版例外**（2026-12-13 網站檢查清單 H2）：文意字彙、挑錯改正、翻譯不看大小寫（app.js 的 `caseFree`＝題庫 range 含「翰林」）。模擬段考組卷時翻譯不和已抽到的單選同一句（`sameAsMC`），範圍小、某種題目不夠時用重組、配對、挑錯補上不足的題數；選段考範圍時標題寫「七上 第一次段考」（`scopeTitle`）。

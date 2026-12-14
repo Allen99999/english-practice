@@ -264,10 +264,12 @@ function aiQuota_(name, exempt, bucket) {
   try {
     const P = PropertiesService.getScriptProperties(), now = Date.now(), H = 3600000;
     const slot = h => Math.floor(now / (h * H));
+    if (!exempt && P.getProperty("aiPaused") === "1") return "busy";   // Allen 在 LINE 回「暫停AI」（AiUsage.gs）
     const keys = [[pre + "all:" + total[1] + "h:" + slot(total[1]), total[0], "busy"]];
     if (!exempt) userLimits.forEach(([n, h]) => keys.push([pre + "n:" + name.toLowerCase() + ":" + h + "h:" + slot(h), n, (sent ? "slimit-" : speak ? "klimit-" : "limit-") + h + "h"]));
     for (const [k, max, err] of keys) if (Number(P.getProperty(k) || 0) >= max) return err;
     keys.forEach(([k]) => P.setProperty(k, String(Number(P.getProperty(k) || 0) + 1)));
+    try { aiUsageWarn_(P, bucket === "sent" || bucket === "speak" ? bucket : "essay", Number(P.getProperty(keys[0][0]) || 0), total[0]); } catch (x) { }   // 全站用量到 80%／100% 推 LINE
     if (Math.random() < .05) {   // 偶爾清掉已經過期時段的計數
       const cur = new Set(keys.map(x => x[0])), all = P.getProperties();
       Object.keys(all).forEach(k => { if (k.startsWith("ai:") && !cur.has(k)) { const m = k.match(/:(\d+)h:(\d+)$/); if (m && Number(m[2]) < Math.floor(now / (Number(m[1]) * H))) P.deleteProperty(k); } });

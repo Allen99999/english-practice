@@ -31,13 +31,23 @@ function knownHere(name) { const k = nameKey(name); return Object.keys(store.cod
 /* 每台裝置最多 2 位使用者（＝這台裝置存了代碼的名字）；存過老師代碼的裝置不限（2026-12-14 Allen） */
 const MAX_USERS = 2;
 const deviceUsers = () => Object.keys(store.codes || {});
+/* 移除使用者後 1 天內，那個位子不能給新名字用（2026-12-14 Allen：防止一直刪了再建新名字刷 AI 額度）；
+   被移除的本人用名字＋代碼找回不受影響。只存在這台裝置（store.userGone）。 */
+const USER_COOLDOWN = 86400000;
+function userCooling() { const now = Date.now(), cur = deviceUsers().map(nameKey); return (store.userGone || []).filter(x => now - x.t < USER_COOLDOWN && !cur.includes(nameKey(x.n))); }
+const userSlotsUsed = () => deviceUsers().length + userCooling().length;
+const coolUntil = x => { const d = new Date(x.t + USER_COOLDOWN); return `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`; };
 function userLimitHit(name) {
   if (store.teacherCode) return false;
   const k = nameKey(name); if (deviceUsers().some(n => nameKey(n) === k)) return false;
-  return deviceUsers().length >= MAX_USERS;
+  if (userCooling().some(x => nameKey(x.n) === k)) return false;   // 剛移除的本人回來
+  return userSlotsUsed() >= MAX_USERS;
 }
 function userLimitSheet() {
-  sheet(`<h3>這台裝置已經有 ${MAX_USERS} 位使用者</h3><p class="muted" style="margin:0 0 12px">每台裝置最多 ${MAX_USERS} 位：${deviceUsers().map(esc).join("、")}。要換別人用，請先到「設定」把其中一位從這台裝置移除（紀錄都存在雲端，之後用名字＋個人代碼就能找回）。</p>
+  const cool = userCooling(), users = deviceUsers();
+  sheet(`<h3>這台裝置已經有 ${MAX_USERS} 位使用者</h3><p class="muted" style="margin:0 0 10px">每台裝置最多 ${MAX_USERS} 位${users.length ? "：" + users.map(esc).join("、") : ""}。</p>
+  ${cool.length ? `<p style="margin:0 0 12px">剛從這台裝置移除的 ${cool.map(x => esc(x.n)).join("、")}，位子要等到 <b>${cool.map(coolUntil).sort()[0]}</b> 才能給新名字用（移除後要等 1 天）。${cool.map(x => esc(x.n)).join("、")} 本人用名字＋個人代碼找回不受影響。</p>`
+    : `<p style="margin:0 0 12px">要換別人用，請先到「設定」把其中一位從這台裝置移除（紀錄都存在雲端，之後用名字＋個人代碼就能找回）。<br><b>注意：移除後要等 1 天，才能在這台裝置加新名字。</b></p>`}
   <div class="row" style="justify-content:flex-end"><button class="btn" data-act="close-sheet">知道了</button><button class="btn primary" data-act="tab" data-v="settings">到設定</button></div>`);
 }
 async function ensureCode(name) {

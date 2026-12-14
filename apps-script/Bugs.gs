@@ -287,11 +287,12 @@ function bugSummaryText_(all, since) {
   L.push("", `【還沒處理 ${open.length} 則】`);
   if (!open.length) L.push("（沒有）");
   open.slice(0, MAXO).forEach(o => L.push(num(o) + bugLine1_(o, dupN(o.id)) + (o.status === "待確認" ? "" : "")));
-  if (open.length > MAXO) L.push(`…還有 ${open.length - MAXO} 則，完整清單：網站「總覽」輸入老師代碼`);
+  if (open.length > MAXO) L.push(`…還有 ${open.length - MAXO} 則，完整清單：網站「設定」→ 老師總覽`);
   L.push("", `【上次摘要後修好的 ${fixed.length} 則】`);
   if (!fixed.length) L.push("（沒有）");
   fixed.slice(0, MAXO).forEach(o => L.push("✅ " + bugClip_(o.summary || o.text, 60) + (o.change ? "｜" + bugClip_(o.change, 60) : "")));
   if (pending.length) L.push("", "回覆例：「核准 1 2」「3 不要改」「全部核准」。回「摘要」可以再看一次。");
+  try { L.push("", aiUsageText_()); } catch (x) { }   // 每天摘要附上 AI 用量
   return { text: L.join("\n"), map, empty: !fresh.length && !open.length && !fixed.length };
 }
 /* 每天 10:00 的排程（bugSetupTriggers 建立）：先補分流，再推摘要 */
@@ -323,6 +324,7 @@ function lineWebhook_(e, body) {
   return json_({ ok: true });
 }
 function bugLineHandle_(text) {
+  const usage = aiUsageLine_(text); if (usage) return usage;   // 「用量」「暫停AI」「恢復AI」（AiUsage.gs）
   const P = PropertiesService.getScriptProperties(), all = bugRows_();
   if (/^(摘要|清單|列表|list)$/i.test(text)) {
     const s = bugSummaryText_(all, Number(P.getProperty("bugLastSummary")) || Date.now() - 86400000);
