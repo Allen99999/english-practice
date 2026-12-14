@@ -77,6 +77,26 @@ function twCutlet(o) {
 /* 紙袋上緣鋸齒 */
 const twZig = (x0, x1, y, n, h) => { let d = `M${x0} ${y}`; const w = (x1 - x0) / n; for (let i = 0; i < n; i++) d += ` l${(w / 2).toFixed(2)} ${-h} l${(w / 2).toFixed(2)} ${h}`; return d; };
 
+/* 一顆小籠包：白胖底＋頂端收口的褶子 */
+function twDump(x, y, s = 1, d = 0) {
+  const w = 15 * s, h = 12 * s, top = y - h - 7 * s;
+  const pleats = [-.8, -.4, 0, .4, .8].map(k => `<path d="M${(x + k * w * .9).toFixed(1)} ${(y - h * .3).toFixed(1)} Q${(x + k * w * .5).toFixed(1)} ${(y - h * .9).toFixed(1)} ${x} ${(top + 2 * s).toFixed(1)}" stroke="#d9c7a8" stroke-width="${(1.4 * s).toFixed(1)}" fill="none" stroke-linecap="round"/>`).join("");
+  return `<g class="tw-dp" style="${brO(x, y)};--d:${d}s">
+    <path d="M${x - w} ${y} Q${x - w - 1} ${y - h * 1.1} ${x - w * .3} ${y - h * 1.35} Q${x} ${top} ${x + w * .3} ${y - h * 1.35} Q${x + w + 1} ${y - h * 1.1} ${x + w} ${y} Q${x} ${y + h * .45} ${x - w} ${y}Z" fill="${brBall("#fdf6ea", .6)}"/>
+    ${pleats}<circle cx="${x}" cy="${(top + 2 * s).toFixed(1)}" r="${(2.6 * s).toFixed(1)}" fill="${brBall("#f4e6cc", .6)}"/></g>`;
+}
+/* 熱氣（待機時淡淡的，專屬動作時會噴出來） */
+const twSteam = (x, y, cls = "tw-steam", d = 0) => `<path class="${cls}" style="${brO(x, y)};--d:${d}s" d="M${x} ${y} q-7 -9 0 -18 q7 -9 0 -18" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round" opacity=".75"/>`;
+/* 竹蒸籠的身體（正面）：上下兩圈竹框、中間編織紋，臉畫在這裡；ry 越大＝上面的開口越往前傾 */
+function twBasket(top, bot, c, ry = 14, band = 14) {
+  const L = 38, R = 162;
+  const weave = [...Array(14).keys()].map(i => { const x = L + 8 + i * 8.6, t = Math.sqrt(Math.max(0, 1 - ((x - 100) / 62) ** 2)) * ry; return `<path d="M${x.toFixed(1)} ${(top + t + band).toFixed(1)} V${(bot + t - band).toFixed(1)}" stroke="${brShade(c, -.18)}" stroke-width="1.6" opacity=".7"/>`; }).join("");
+  const ring = (y0) => `<path d="M${L} ${y0} A62 ${ry} 0 0 0 ${R} ${y0} L${R} ${y0 + band} A62 ${ry} 0 0 1 ${L} ${y0 + band}Z" fill="${brCyl(brShade(c, .12), .6)}"/>`;
+  return `<path d="M${L} ${top} A62 ${ry} 0 0 0 ${R} ${top} L${R} ${bot} A62 ${ry} 0 0 1 ${L} ${bot}Z" fill="${brCyl(c, .7)}"/>
+    ${weave}${ring(top)}${ring(bot - band)}
+    <path d="M${L} ${top + band} A62 ${ry} 0 0 0 ${R} ${top + band} M${L} ${bot - band} A62 ${ry} 0 0 0 ${R} ${bot - band}" stroke="${brShade(c, -.35)}" stroke-width="1.6" fill="none"/>`;
+}
+
 BR_CHARS.push(
 { id: "tea", name: "珍奶", zh: "Bubble Tea", what: "透明圓蓋杯、淡紫色吸管、杯底一堆珍珠", sig: "噴珍珠", sigMs: 1900, sigExpr: "happy", shadow: 42,
   draw: () => twTea({ lid: "dome", straw: "#c9b8f0", stripe: false, tea: "#e2b27e", shoe: "#8fd3a8" }),
@@ -88,5 +108,24 @@ BR_CHARS.push(
       <path d="M53 158 H147 M55 180 H145 M57 202 H143 M58 224 H142" stroke="#ff4d4d" stroke-width="7" opacity=".9"/>
       <path d="${twZig(50, 150, 140, 12, 5)} L150 146 L50 146Z" fill="#fbf6ec"/><path d="${twZig(50, 150, 140, 12, 5)}" stroke="#e2d6c0" stroke-width="2" fill="none"/>` }),
   fx: twSaltFx
+},
+{ id: "xlb", name: "小籠包", zh: "Xiaolongbao", what: "竹蒸籠就是身體，眼睛和嘴巴在籠子正面，一籠擠了七顆小籠包，冒著熱氣", sig: "小籠包跳跳", sigMs: 2000, sigExpr: "star", shadow: 56,
+  draw: () => {
+    const c = "#dcae62", sk = "#f6cda4", top = 140, ry = 22;
+    return `${twLegs([86, 114], 214, sk, "#ff7a59")}
+    <g class="br-arml br-up" style="${brO(40, 188)};--up:140deg">${twArm(40, 188, 22, 212, sk)}</g>
+    <g class="br-body" style="${brO(100, 236)}">
+      ${twSteam(72, 104, "tw-steam", 0)}${twSteam(128, 100, "tw-steam", .6)}
+      <ellipse cx="100" cy="${top}" rx="62" ry="${ry}" fill="${brShade(c, -.5)}"/>
+      ${twDump(72, 132, .88, .3)}${twDump(100, 128, .9, .15)}${twDump(128, 132, .88, .45)}
+      ${twDump(56, 148, 1, .6)}${twDump(85, 152, 1.04, 0)}${twDump(115, 152, 1.04, .22)}${twDump(144, 148, 1, .38)}
+      <g class="br-head" style="${brO(100, 230)}">
+        ${twBasket(top, 200, c, ry, 10)}
+        ${brFace({ lx: 80, rx: 120, y: 190, r: 12, p: 6.8, iris: "#5a3a1a", cheek: true, noBrow: true, mx: 100, my: 208, mw: 8, ring: "#5a3a16", mouth: "#7a2a1a", sweatX: 150 })}
+      </g>
+    </g>
+    <g class="br-armr br-wave" style="${brO(160, 188)};--wv:-130deg">${twArm(160, 188, 178, 212, sk)}</g>`;
+  },
+  fx: () => twSteam(62, 116, "tw-puff", .5) + twSteam(100, 108, "tw-puff", .65) + twSteam(138, 116, "tw-puff", .8) + brTxt(100, 64, 22, "BOING!", -4)
 });
-const TW_ORDER = ["tea", "chk"];
+const TW_ORDER = ["tea", "chk", "xlb"];

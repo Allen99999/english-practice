@@ -46,7 +46,7 @@ function aeDraw(all, act) {
   av.innerHTML = avatarSVG(cfg);
   /* 預覽下面：名字＋試動作（系列角色多一顆專屬動作） */
   sc.querySelector(".ae-who").innerHTML = `<div class="ae-name"><b>${esc(br ? br.name : "我的角色")}</b><span>${esc(br ? br.zh + "・" + br.what : "APX 原創・可以換裝")}</span></div>
-    <div class="ae-try">${br ? `<button class="btn sm primary" data-act="ae-play" data-v="sig">★ ${esc(br.sig)}</button>` : ""}<button class="btn sm ghost" data-act="ae-play" data-v="correct">答對</button><button class="btn sm ghost" data-act="ae-play" data-v="level">升級</button><button class="btn sm ghost" data-act="ae-play" data-v="wave">揮手</button></div>`;
+    ${br ? `<div class="ae-try"><button class="btn sm primary" data-act="ae-play" data-v="sig">★ ${esc(br.sig)}</button></div>` : ""}`;
   const panel = sc.querySelector(".ae-panel"), y = panel.scrollTop;
   if (br && AE.tab !== "role") AE.tab = "role";
   const tabs = [["role", "角色"]].concat(br ? [] : AE_TABS.map(t => [t[0], t[1]]));

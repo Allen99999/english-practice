@@ -13,3 +13,14 @@
 .av.act-sig .c-chk .tw-salt{animation:twFall .7s ease-in calc(.1s + var(--d)) 2 both}
 @keyframes twSalt{from{transform:rotate(-8deg)}to{transform:rotate(14deg)}}
 @keyframes twFall{0%{opacity:0;transform:none}20%{opacity:1}100%{opacity:0;transform:translate(-34px,46px)}}
+/* 小籠包：熱氣待機飄 4 次就停；專屬動作七顆輪流跳起來、噴熱氣 */
+.av .tw-steam{animation:twWisp 3.2s ease-in-out var(--d) 4 both}
+@keyframes twWisp{0%,100%{opacity:0;transform:none}40%{opacity:.7}100%{transform:translateY(-14px)}}
+.av .tw-puff{opacity:0}
+.av.act-sig .c-xlb .tw-puff{animation:twPuff 1.1s ease-out var(--d) both}
+@keyframes twPuff{0%{opacity:0;transform:translateY(10px) scale(.6)}30%{opacity:1}100%{opacity:0;transform:translateY(-28px) scale(1.3)}}
+.av.act-sig .c-xlb .tw-dp{animation:twHop .55s cubic-bezier(.3,1.6,.5,1) calc(.2s + var(--d) * 1.4) 2 both}
+@keyframes twHop{0%,100%{transform:none}45%{transform:translateY(-22px) scale(.92,1.1)}75%{transform:scale(1.1,.88)}}
+.av.act-sig .c-xlb .br-body{animation:twXSquash 2s ease}
+@keyframes twXSquash{0%,100%{transform:none}8%{transform:scale(1.05,.94)}18%{transform:none}}
+html.low-perf .av .tw-steam{animation:none;opacity:.5}
