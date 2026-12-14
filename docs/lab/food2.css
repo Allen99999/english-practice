@@ -1,0 +1,29 @@
+/* 台灣小吃第三批（原型）的專屬動作：只動 transform／opacity，播一次就停 */
+.av .f2-pop{opacity:0}
+/* 地瓜球 1：壓扁 → 膨脹變大 → 彈回 */
+.av.act-sig .c-dg-1 .f2-puff{animation:f2Puff 2s cubic-bezier(.3,1.5,.5,1)}
+@keyframes f2Puff{0%,100%{transform:none}14%{transform:scale(1.18,.72)}34%,66%{transform:scale(1.22)}80%{transform:scale(.96,1.04)}}
+/* 地瓜球 2：一顆顆從袋子裡彈出來 */
+.av.act-sig .c-dg-2 .f2-ball{animation:f2Out .7s cubic-bezier(.3,1.6,.5,1) calc(.15s + var(--d) * 1.6) both}
+@keyframes f2Out{0%,100%{transform:none}40%{transform:translateY(-34px) rotate(-14deg)}70%{transform:translateY(-6px)}}
+/* 烤玉米 1：抖一下 → 爆米花往外噴 */
+.av.act-sig .c-cn-1 .br-head{animation:f2Rattle .12s ease-in-out 6 alternate}
+.av.act-sig .c-cn-1 .f2-pop{animation:f2PopFly .9s cubic-bezier(.2,.8,.4,1) calc(.5s + var(--d)) both}
+@keyframes f2Rattle{from{transform:rotate(-4deg)}to{transform:rotate(4deg)}}
+@keyframes f2PopFly{0%{opacity:0;transform:scale(.3)}15%{opacity:1}100%{opacity:0;transform:translate(var(--tx),var(--ty)) scale(1.1) rotate(40deg)}}
+/* 烤玉米 2：右手拿刷子來回刷，下面冒火 */
+.av.act-sig .c-cn-2 .f2-brush{animation:f2Brush .25s ease-in-out 8 alternate}
+.av.act-sig .c-cn-2 .f2-flame{animation:f2Flame 1.6s ease .2s both}
+@keyframes f2Brush{from{transform:rotate(0)}to{transform:rotate(-34deg)}}
+@keyframes f2Flame{0%{opacity:0;transform:scaleY(.2)}20%,70%{opacity:1;transform:scaleY(1)}45%{transform:scaleY(1.15)}100%{opacity:0;transform:scaleY(.6)}}
+/* 滷肉飯 1：滷蛋跳起來翻一圈 */
+.av.act-sig .c-lr-1 .f2-egg{animation:f2Egg 1.2s cubic-bezier(.3,.9,.4,1) .3s both}
+@keyframes f2Egg{0%,100%{transform:none}45%{transform:translateY(-52px) rotate(200deg)}80%{transform:translateY(3px) rotate(360deg)}}
+.av.act-sig .c-lr-1 .br-body{animation:f2Hop 1.9s ease}
+@keyframes f2Hop{0%,100%{transform:none}12%{transform:scale(1.06,.92)}22%{transform:translateY(-8px)}34%{transform:none}}
+/* 滷肉飯 2：筷子夾一口送到嘴邊 */
+.av.act-sig .c-lr-2 .f2-chop{animation:f2Chop 2s ease}
+@keyframes f2Chop{0%,100%{transform:none}30%,60%{transform:translate(-24px,22px) rotate(-18deg)}}
+.av .f2-bite{opacity:0}
+.av.act-sig .c-lr-2 .f2-bite{animation:f2Bite 2s steps(1)}
+@keyframes f2Bite{0%,15%{opacity:0}16%,55%{opacity:1}56%,100%{opacity:0}}
