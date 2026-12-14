@@ -66,30 +66,32 @@ const ftHead = (inner, y = 110) => `<g class="br-head" style="${brO(100, y)}">${
 const ftSparkle = () => [[44, 80, 6], [156, 70, 5], [36, 170, 4.5], [166, 180, 6], [100, 40, 4]].map(([x, y, s], i) => `<g class="ft-spk" style="${brO(x, y)};--d:${(i * .08).toFixed(2)}s">${ftStar(x, y, s, i % 2 ? "#fff3b0" : "#ffe27a", "A")}</g>`).join("");
 
 BR_CHARS.push(
-{ id: "prince", name: "小王子", zh: "The Little Prince", what: "站在自己的小星球上，旁邊是玫瑰和小火山，黃圍巾被風吹起來", shadow: 34, fx: () => ftSparkle(), sig: "閃閃發亮", sigMs: 1500, sigExpr: "happy",
+{ id: "prince", name: "小王子", zh: "The Little Prince", what: "站在自己的小星球上，旁邊是玫瑰和小火山，黃圍巾被風吹起來", shadow: 34, sig: "看流星許願", sigMs: 2600, sigExpr: "star",
+  fx: () => `<g class="ft-meteor"><path d="M-30 -14 L0 0" stroke="#fff6c8" stroke-width="3" stroke-linecap="round" opacity=".8" transform="translate(40 46)"/>${ftStar(40, 46, 6, "#ffe27a", "A")}</g>` + ftSparkle(),
   draw: () => { const g = "#6c9c4e", sk = FT_SK, gold = "#f0c44c";
     return `${ftStar(36, 70, 6, "#f7e08a", "A")}${ftStar(166, 150, 4.5, "#f7e08a", "A")}${ftStar(30, 168, 3.5, "#f7e08a", "A")}${ftStar(170, 56, 3.5, "#f7e08a", "A")}
     ${ftAe(100, 252, 34, 30, "#d9b37a")}${ftAe(84, 262, 6, 3.4, "#bb9058", 1)}${ftAe(112, 272, 4.5, 2.4, "#bb9058", 1)}${ftAe(121, 252, 3.4, 2, "#bb9058", 1)}${ftAe(72, 246, 2.6, 1.6, "#bb9058", 1)}
     ${ftA("M125 239 L130 229 L139 230 L143 245Z", "#8f6a4a", 1.2)}${ftL("M134 227 q-3 -4 1 -8 q4 -4 0 -8", 1.1, "#9a8a80", .8)}
-    ${ftL("M76 233 Q72 224 75 214", 1.4, "#4a7a34")}${ftA("M73 224 Q66 222 66 216 Q72 216 74 222Z", "#6fa24e", 1)}${ftA("M69 213 Q70 203 75 206 Q80 202 81 212 Q76 219 69 213Z", "#d8343f", 1.2)}${ftL("M73 209 Q75 212 78 208", .9, FT_INK, .7)}
+    <g class="ft-rose" style="${brO(76, 233)}">${ftL("M76 233 Q72 224 75 214", 1.4, "#4a7a34")}${ftA("M73 224 Q66 222 66 216 Q72 216 74 222Z", "#6fa24e", 1)}${ftA("M69 213 Q70 203 75 206 Q80 202 81 212 Q76 219 69 213Z", "#d8343f", 1.2)}${ftL("M73 209 Q75 212 78 208", .9, FT_INK, .7)}</g>
     ${ftBody(`
       ${ftLegs("A", 202, g, "#6a4a30", [95, 105]).replace(/268/g, "222").replace(/cy="270"/g, 'cy="223"')}
       ${ftA("M88 118 L112 118 L116 150 L123 204 Q100 211 77 204 L84 150Z", g)}
       ${ftL("M100 122 L100 207", 1, FT_INK, .55)}${ftA("M84.6 147 L115.4 147 L116 153 L84 153Z", "#c98f3a", 1.1)}
       ${ftA("M78 204 Q100 211 122 204 L122.6 199 Q100 206 77.4 199Z", "#4f7f3a", 1)}
       ${ftArm("A", 86, 124, 78, 170, g, sk, 7.5, "l")}${ftArm("A", 114, 124, 124, 168, g, sk, 7.5, "r")}
-      ${ftA("M108 117 C124 116 142 100 166 102 C156 108 151 112 160 117 C144 121 128 126 110 126Z", gold)}
+      <g class="ft-scarf" style="${brO(110, 121)}">${ftA("M108 117 C124 116 142 100 166 102 C156 108 151 112 160 117 C144 121 128 126 110 126Z", gold)}</g>
       ${ftA("M88 113 Q100 121 112 113 L113 120 Q100 128 87 120Z", gold)}
       ${ftHead(`${ftAe(100, 96, 19, 20, sk)}
         ${ftA("M80 96 C77 85 80 77 85 72 L87 80 C89 70 94 66 99 61 L100 71 C104 64 110 63 117 65 L113 73 C119 74 123 81 122 89 L118 85 C119 90 121 93 120 98 C114 88 106 84 100 86 C92 84 85 89 80 96Z", gold)}
         ${ftFace("A", 100, 97, { my: 10 })}`)}`)}`; } },
-{ id: "rrh", name: "小紅帽", zh: "Little Red Riding Hood", what: "紅斗篷戴兜帽、提著格子布籃子；腳邊的大野狼偷偷探頭", shadow: 54, fx: () => ftSparkle(), sig: "閃閃發亮", sigMs: 1500, sigExpr: "happy",
+{ id: "rrh", name: "小紅帽", zh: "Little Red Riding Hood", what: "紅斗篷戴兜帽、提著格子布籃子；腳邊的大野狼偷偷探頭", shadow: 54, sig: "大野狼出現！", sigMs: 2200, sigExpr: "wow",
+  fx: () => brTxt(166, 208, 15, "GRR!", 8) + brTxt(128, 56, 22, "!", 10, "br-pop br-pop2"),
   draw: () => { const red = "#c23b30", sk = FT_SK, hair = "#7a4a2c";
-    return `${ftA("M131 252 L133 232 L143 245Z", "#7d8a9c", 1.2)}${ftA("M149 243 L158 226 L162 249Z", "#7d8a9c", 1.2)}${ftA("M134 247 L134.6 238 L140 245Z", "#e2a0a6", .8)}
+    return `<g class="ft-wolf" style="${brO(150, 266)}">${ftA("M131 252 L133 232 L143 245Z", "#7d8a9c", 1.2)}${ftA("M149 243 L158 226 L162 249Z", "#7d8a9c", 1.2)}${ftA("M134 247 L134.6 238 L140 245Z", "#e2a0a6", .8)}
     ${ftAe(146, 254, 17, 13, "#8a97aa")}${ftA("M148 255 Q166 250 172 259 Q162 267 148 264Z", "#b5c0cf", 1.2)}${ftAe(171, 258, 2.8, 2.3, "#2a2533", 1)}
     ${ftAe(140, 250, 3.2, 2.6, "#f2c94a", .9)}${ftAe(151, 249, 3.2, 2.6, "#f2c94a", .9)}<rect x="139.4" y="247.8" width="1.3" height="4.4" fill="#2a2533"/><rect x="150.4" y="246.8" width="1.3" height="4.4" fill="#2a2533"/>
     ${ftL("M136 245 L144 247.4 M147 246.6 L155 244", 1.5)}${ftL("M154 263 Q161 266 168 262", 1.2)}<path d="M157 264 l1.4 2.8 l1.4 -2.4Z M163 264 l1.4 2.6 l1.4 -2.6Z" fill="#fff" stroke="${FT_INK}" stroke-width=".5"/>
-    ${ftLegs("A", 226, "#f3ede2", "#5b3a2a")}
+    </g>${ftLegs("A", 226, "#f3ede2", "#5b3a2a")}
     ${ftBody(`
       ${ftA("M100 56 C74 56 64 78 66 100 C62 140 52 188 46 228 Q100 242 154 228 C148 188 138 140 134 100 C136 78 126 56 100 56Z", red)}
       ${ftA("M88 114 L112 114 L116 150 L130 226 Q100 234 70 226 L84 150Z", "#4d6b9c")}
@@ -157,7 +159,8 @@ BR_CHARS.push(
         ${ftA("M88 72 L91 63 L95 69 L100 59 L105 69 L109 63 L112 72 Q100 68 88 72Z", "#e6edf3", 1.1)}${ftAe(100, 66, 1.8, 1.8, "#7ab3e0", .8)}
         ${ftFace("A", 100, 91)}`)}`)}</g>`; },
   fx: () => `<circle class="ft-flash" style="${brO(100, 170)}" cx="100" cy="170" r="80" fill="${brDef("ftfl", id => `<radialGradient id="${id}"><stop offset="0" stop-color="#fffdf2"/><stop offset=".45" stop-color="#fff6d0" stop-opacity=".85"/><stop offset="1" stop-color="#fff6d0" stop-opacity="0"/></radialGradient>`)}"/>` + [[100, 60, 7], [150, 100, 5], [160, 170, 6], [140, 236, 5], [60, 236, 5], [40, 170, 6], [50, 100, 5], [100, 270, 4], [128, 72, 4], [72, 72, 4]].map(([x, y, s], i) => `<g class="ft-spk" style="${brO(x, y)};--d:${(i * .05).toFixed(2)}s">${ftStar(x, y, s, i % 2 ? "#fff3b0" : "#ffffff", "A")}</g>`).join("") },
-{ id: "snow", name: "白雪公主", zh: "Snow White", what: "雪白的皮膚、烏黑長髮、紅唇，紅絲絨斗篷配白毛領，拿著紅蘋果", shadow: 52, fx: () => ftSparkle(), sig: "閃閃發亮", sigMs: 1500, sigExpr: "happy",
+{ id: "snow", name: "白雪公主", zh: "Snow White", what: "雪白的皮膚、烏黑長髮、紅唇，紅絲絨斗篷配白毛領，拿著紅蘋果", shadow: 52, sig: "咬一口蘋果就睡著", sigMs: 3200, sigExpr: "happy",
+  fx: () => [[126, 86, 12, 0], [137, 72, 15, .35], [149, 58, 18, .7]].map(([x, y, z, d]) => `<text class="ft-z" style="${brO(x, y)};--d:${d}s" x="${x}" y="${y}" font-family="Georgia,serif" font-style="italic" font-weight="700" font-size="${z}" fill="#6a7fb8" stroke="#fff" stroke-width="2.4" paint-order="stroke">Z</text>`).join(""),
   draw: () => { const sk = "#fcefe8", hair = "#1f1b24", red = "#9c2532", rd = "#b8303e";
     return `${ftLegs("A", 246, "#f3ede2", rd)}
     ${ftBody(`
@@ -171,22 +174,23 @@ BR_CHARS.push(
       ${ftA("M84 116 C78 160 70 210 66 252 Q72 256 78 255 C80 210 84 160 90 120Z", red)}${ftA("M116 116 C122 160 130 210 134 252 Q128 256 122 255 C120 210 116 160 110 120Z", red)}
       ${ftArm("A", 84, 124, 74, 170, "#f8f4ec", sk, 7, "l")}
       <g class="br-armr br-wave" style="${brO(116, 124)};--wv:-130deg">${ftArm("A", 116, 124, 131, 160, "#f8f4ec", sk, 7)}
-        ${ftAe(137, 157, 9, 8.6, "#d32f3a")}${ftL("M137 149 Q138 145 140 143", 1.3, "#5a3a22")}${ftA("M139 146 Q146 141 148 146 Q143 149 139 146Z", "#5f9a40", 1)}${ftL("M132 153 Q133 151 135 151", 1.6, "#fff", .8)}</g>
+        ${ftAe(137, 157, 9, 8.6, "#d32f3a")}${ftL("M137 149 Q138 145 140 143", 1.3, "#5a3a22")}${ftA("M139 146 Q146 141 148 146 Q143 149 139 146Z", "#5f9a40", 1)}${ftL("M132 153 Q133 151 135 151", 1.6, "#fff", .8)}<g clip-path="${brDef("ftap", id => `<clipPath id="${id}"><circle cx="137" cy="157" r="9.6"/></clipPath>`)}"><circle class="ft-bite" cx="129" cy="152" r="4.6" fill="#fbf1d8" stroke="${FT_INK}" stroke-width="1.1"/></g></g>
       ${ftA("M80 112 Q100 126 120 112 Q123 122 112 127 Q100 131 88 127 Q77 122 80 112Z", "#fbf8f3")}
       ${[[86, 120], [96, 125], [106, 125], [115, 120]].map(([x, y]) => `<path d="M${x} ${y} l.8 3" stroke="${FT_INK}" stroke-width="1.6" stroke-linecap="round"/>`).join("")}
       ${ftHead(`${ftAe(100, 90, 19, 20, sk)}
         ${ftA("M80 98 C77 74 89 66 100 66 C111 66 123 74 120 98 C117 83 109 75 100 74 C91 75 83 83 80 98Z", hair)}${ftL("M100 66 L100 74", 1, "#4a4456")}
         ${ftL("M83 80 Q100 70 117 80", 1.6, "#d9a83a")}${ftAe(100, 73.6, 2.2, 2.2, "#d32f3a", .9)}
         ${ftFace("A", 100, 91, { lip: "#c22c3a" })}`)}`)}`; } },
-{ id: "mermaid", name: "小美人魚", zh: "The Little Mermaid", what: "安徒生原著：淡金色長髮戴白百合花環，藍綠到紫的魚尾", shadow: 54, fx: () => ftSparkle(), sig: "閃閃發亮", sigMs: 1500, sigExpr: "happy",
+{ id: "mermaid", name: "小美人魚", zh: "The Little Mermaid", what: "安徒生原著：淡金色長髮戴白百合花環，藍綠到紫的魚尾", shadow: 54, sig: "甩尾巴噴水花", sigMs: 2200, sigExpr: "happy",
+  fx: () => [[-30, -60, 0], [-6, -78, .05], [18, -70, .1], [36, -50, .15], [-46, -36, .2], [8, -92, .25], [-20, -86, .3], [44, -76, .35]].map(([tx, ty, d], i) => `<ellipse class="ft-drop" style="${brO(168, 240)};--tx:${tx}px;--ty:${ty}px;--d:${d}s" cx="168" cy="240" rx="${i % 3 ? 3 : 4}" ry="${i % 3 ? 4 : 5.2}" fill="#bfe6f5" stroke="#4f8fb8" stroke-width="1"/>`).join("") + [[58, 0], [146, .3], [68, .6]].map(([x, d]) => `<circle class="ft-bub" style="${brO(x, 210)};--d:${d}s" cx="${x}" cy="210" r="4" fill="#e8f6fb" fill-opacity=".6" stroke="#5a8aa8" stroke-width="1"/>`).join("") + brTxt(60, 230, 16, "SPLASH!", -8),
   draw: () => { const sk = FT_SK, hair = "#efd486";
     const tail = brDef("ftmt1", id => `<linearGradient id="${id}" x1="0" y1="0" x2=".3" y2="1"><stop offset="0" stop-color="#6cc4cf"/><stop offset=".55" stop-color="#5a9fd0"/><stop offset="1" stop-color="#8a76cc"/></linearGradient>`);
     const td = "M86 150 C80 190 84 228 102 252 C114 266 136 268 150 258 C156 254 154 246 146 246 C134 248 124 244 120 232 C114 214 118 186 114 150Z";
     return `${[[42, 92, 6], [34, 120, 4], [160, 74, 5], [168, 100, 3.2], [48, 150, 3]].map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#e8f6fb" fill-opacity=".5" stroke="#5a8aa8" stroke-width="1"/><path d="M${x - r * .5} ${y - r * .2} q${r * .2} ${-r * .4} ${r * .55} ${-r * .45}" stroke="#fff" stroke-width="1" fill="none"/>`).join("")}
     ${ftBody(`
       ${ftA("M80 84 C68 110 64 150 70 176 Q76 186 66 194 Q84 194 88 176 L86 120 L114 120 L112 176 Q116 194 134 194 Q124 186 130 176 C136 150 132 110 120 84Z", hair)}
-      ${ftA("M146 250 C154 230 170 222 182 226 C174 234 168 242 166 251 C174 253 184 262 184 274 C172 270 158 264 148 258Z", "#a596e2")}
-      ${ftL("M150 252 L176 230 M151 255 L170 246 M152 257 L178 268", .9, FT_INK, .35)}
+      <g class="ft-fin" style="${brO(148, 256)}">${ftA("M146 250 C154 230 170 222 182 226 C174 234 168 242 166 251 C174 253 184 262 184 274 C172 270 158 264 148 258Z", "#a596e2")}
+      ${ftL("M150 252 L176 230 M151 255 L170 246 M152 257 L178 268", .9, FT_INK, .35)}</g>
       <path d="${td}" fill="${tail}"/><path d="${td}" fill="none" stroke="#3c5a8a" stroke-width="3.6" opacity=".22"/>
       ${[[92, 166], [104, 166], [98, 176], [90, 186], [104, 186], [97, 196], [91, 206], [106, 206], [99, 216], [106, 226], [114, 236], [118, 248], [130, 252]].map(([x, y]) => `<path d="M${x - 4} ${y} q4 4 8 0" stroke="#fff" stroke-width="1.1" fill="none" opacity=".55"/>`).join("")}
       <path d="${td}" fill="none" stroke="${FT_INK}" stroke-width="1.4" stroke-linejoin="round"/>

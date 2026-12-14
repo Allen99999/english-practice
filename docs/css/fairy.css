@@ -3,7 +3,7 @@
 /* 通用：閃亮星星＋小跳 */
 .av.act-sig .ft-spk{animation:ftSpk 1.2s ease-out var(--d) both}
 @keyframes ftSpk{0%{opacity:0;transform:scale(.2) rotate(0)}35%{opacity:1;transform:scale(1.25) rotate(45deg)}100%{opacity:0;transform:scale(.6) rotate(120deg)}}
-.av.act-sig .br-svg:not(.c-cin) .br-body{animation:ftHop 1.4s ease}
+
 @keyframes ftHop{0%,100%{transform:none}15%{transform:scale(1.04,.95)}35%{transform:translateY(-12px)}55%{transform:none}}
 /* 灰姑娘變身：女僕 → 閃光＋星星 → 舞會禮服（停一下）→ 變回女僕 */
 .av.act-sig .c-cin .ft-form1{animation:ftOut 3.6s ease both}
@@ -15,3 +15,37 @@
 @keyframes ftIn{0%,20%{opacity:0;transform:scale(1.08,.94)}32%{opacity:1;transform:none}80%{opacity:1;transform:none}90%,100%{opacity:0;transform:scale(1.04,.96)}}
 @keyframes ftFlash{0%,14%{opacity:0;transform:scale(.3)}22%{opacity:.85;transform:scale(1)}34%{opacity:0;transform:scale(1.3)}100%{opacity:0}}
 @media (prefers-reduced-motion:reduce){.av.act-sig .c-cin .ft-flash,.av.act-sig .ft-spk{animation:none}}
+/* 小王子：流星劃過、玫瑰長大、圍巾飄 */
+.av .ft-meteor,.av .ft-z,.av .ft-drop,.av .ft-bub{opacity:0}
+.av.act-sig .c-prince .ft-meteor{animation:ftMeteor 1.3s ease-in .15s both}
+@keyframes ftMeteor{0%{opacity:0;transform:none}15%{opacity:1}85%{opacity:1}100%{opacity:0;transform:translate(118px,48px)}}
+.av.act-sig .c-prince .ft-scarf{animation:ftScarf .32s ease-in-out 6 alternate}
+@keyframes ftScarf{from{transform:none}to{transform:rotate(-9deg) scaleX(1.06)}}
+.av.act-sig .c-prince .ft-rose{animation:ftRose 2.4s ease}
+@keyframes ftRose{0%,100%{transform:none}30%{transform:scale(1.35)}45%{transform:scale(1.25) rotate(-8deg)}60%{transform:scale(1.3) rotate(6deg)}80%{transform:scale(1.25)}}
+.av.act-sig .c-prince .br-head{animation:ftLook 2.4s ease}
+@keyframes ftLook{0%,100%{transform:none}20%,70%{transform:rotate(-8deg) translateY(-2px)}}
+/* 小紅帽：大野狼跳出來、小紅帽嚇一跳 */
+.av.act-sig .c-rrh .ft-wolf{animation:ftWolf 2.2s cubic-bezier(.3,1.4,.5,1)}
+@keyframes ftWolf{0%,100%{transform:none}25%{transform:translate(-4px,-30px) scale(1.18)}55%{transform:translate(-4px,-26px) scale(1.18) rotate(-6deg)}80%{transform:none}}
+.av.act-sig .c-rrh .br-body{animation:ftJump 2.2s ease}
+@keyframes ftJump{0%,18%,100%{transform:none}28%{transform:translateY(-16px) rotate(-3deg)}38%{transform:translateY(-4px)}48%{transform:translateX(-5px)}56%{transform:translateX(3px)}64%{transform:none}}
+/* 白雪公主：蘋果拿到嘴邊咬一口 → 睡著冒 Z → 醒來 */
+.av.act-sig .c-snow .br-armr{animation:ftApple 3.2s ease}
+@keyframes ftApple{0%,100%{transform:none}18%,34%{transform:rotate(-137deg) scale(.72)}26%{transform:rotate(-131deg) scale(.72)}46%,88%{transform:none}}
+.av .ft-bite{opacity:0}
+.av.act-sig .c-snow .ft-bite{animation:ftBite 3.2s step-end}
+@keyframes ftBite{0%{opacity:0}26%{opacity:1}92%{opacity:0}}
+.av.act-sig .c-snow .br-body{animation:ftSleep 3.2s ease}
+@keyframes ftSleep{0%,40%,100%{transform:none}52%,84%{transform:rotate(5deg) translateY(2px)}90%{transform:translateY(-6px)}}
+.av.act-sig .c-snow .ft-z{animation:ftZ 1.3s ease-out calc(1.5s + var(--d)) both}
+@keyframes ftZ{0%{opacity:0;transform:translateY(8px) scale(.6)}30%{opacity:1}100%{opacity:0;transform:translate(10px,-16px) scale(1.1)}}
+/* 小美人魚：甩尾巴、噴水花、冒泡泡 */
+.av.act-sig .c-mermaid .ft-fin{animation:ftFin .28s ease-in-out 6 alternate}
+@keyframes ftFin{from{transform:none}to{transform:rotate(-22deg)}}
+.av.act-sig .c-mermaid .br-body{animation:ftSway 2.2s ease}
+@keyframes ftSway{0%,100%{transform:none}25%{transform:rotate(-3deg)}50%{transform:rotate(3deg)}75%{transform:rotate(-2deg)}}
+.av.act-sig .c-mermaid .ft-drop{animation:ftDrop 1.1s cubic-bezier(.2,.6,.4,1) calc(.5s + var(--d)) both}
+@keyframes ftDrop{0%{opacity:0;transform:none}15%{opacity:1}60%{opacity:1;transform:translate(calc(var(--tx) * .7),var(--ty))}100%{opacity:0;transform:translate(var(--tx),calc(var(--ty) + 30px))}}
+.av.act-sig .c-mermaid .ft-bub{animation:ftBub 1.6s ease-out var(--d) both}
+@keyframes ftBub{0%{opacity:0;transform:none}20%{opacity:1}100%{opacity:0;transform:translateY(-90px)}}
