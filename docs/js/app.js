@@ -611,7 +611,7 @@ function render() {
   try {
     app.classList.toggle("is-home", view === "home");
     if (view !== "home") app.style.maxWidth = "";
-    if (view === "home") { app.innerHTML = homeHTML(); startFloatSync(); if (typeof homeHeroIn === "function") homeHeroIn(); }
+    if (view === "home") { app.innerHTML = homeHTML(); startFloatSync(); if (typeof homeHeroIn === "function") homeHeroIn(); if (typeof coverSync === "function") coverSync(); }
     else if (view === "quiz") { app.innerHTML = quizHTML(); startTick(); }
     else if (view === "result") app.innerHTML = resultHTML(viewArg);
     else if (view === "hist") app.innerHTML = histHTML();
@@ -700,6 +700,26 @@ function homeHTML() {
   }
   const shown = BANKS.filter(b => !b.hidden).sort((x, y) => (x.grade || 0) - (y.grade || 0));
   const gm = geptMock(sel);
+  /* 2026-12-14：考試範圍改成橫向油畫封面（covers.js）；沒載入 covers.js 時用舊的清單 */
+  if (typeof coverStageHTML === "function") {
+    if (typeof ppRowHTML === "function") h += ppRowHTML();
+  const opts = `<div class="glass card" style="display:flex;flex-direction:column;gap:18px">
+    <div class="opt-block">${paperBank(sel) ? `<label>${gm ? "正式模擬卷" : "隨機組卷"}</label>` : `<label>模式</label><div class="seg">
+      <button data-act="mode" data-v="exam" aria-pressed="${sel.mode === "exam"}">模擬段考</button>
+      <button data-act="mode" data-v="custom" aria-pressed="${sel.mode === "custom"}">自訂練習</button></div>`}
+      <div class="muted" style="font-size:13.5px">${gm ? `${esc(gm.bank.title)}・${esc(gm.name)}：${gm.pis.map(k => esc((gm.bank.partNotes || [])[k] || "")).join(" ")}${gm.blind ? `作答時不顯示對錯、沒有提示，${gm.tags.some(t => skillOf(gm.bank, t) === "l") ? (/^cap/.test(gm.bank.id) ? "聽力每題只能按一次播放（官方音檔裡每題念兩次），" : /^gept/.test(gm.bank.id) ? "聽力自動連播、每題只播一遍，播完有作答倒數，時間到自動下一題，" : "聽力每題只播一遍，") : ""}交卷後才看成績和解析。` : ""}`
+      : sel.mode === "exam" ? (sel.banks.some(id => (bankById(id) || {}).mock) ? "依英檢各部分的題數，從練習題隨機抽題組卷" : "照段考配分抽題：單選 15・字典題 1・題組 3 組・文意字彙 10・翻譯 4；範圍小、某種題目不夠時，用重組、配對、挑錯補上（至少約 30 題）") + "。作答時不顯示對錯、沒有提示，交卷後才看成績和解析" : sel.banks.length && sel.banks.every(id => (bankById(id) || {}).tagIsType) ? "依上方勾選的題型，隨機抽題" : "依下方題型與題數隨機抽題"}</div></div>
+    ${gm || (sel.banks.length && sel.banks.every(id => (bankById(id) || {}).tagIsType)) ? "" : `<div class="opt-block"><label>題型</label><div class="chips">${TYPE_ORDER.map(t => {
+      const c = countBy(sel, t); const dis = false; if (!c) return "";
+      return `<button class="chip" data-act="type" data-t="${t}" aria-pressed="${sel.types.includes(t) && !dis}" ${dis ? "disabled style=\"opacity:.4\"" : ""}>${TYPE_LABEL[t]}<span class="n">${c}</span></button>`;
+    }).join("")}</div></div>`}
+    ${sel.mode === "custom" ? `<div class="opt-block"><label>題數</label><div class="seg">${[1, 10, 20, 30, 0].map(c => `<button data-act="count" data-v="${c}" aria-pressed="${sel.count === c}">${c === 1 ? "1 題" : c || "全部"}</button>`).join("")}</div></div>
+    <div class="opt-block"><label>順序</label><div class="seg"><button data-act="order" data-v="type" aria-pressed="${sel.order === "type"}">依題型排列</button><button data-act="order" data-v="random" aria-pressed="${sel.order === "random"}">完全隨機</button></div></div>` : ""}
+    <div class="start-bar"><div class="muted tnum">這次共 <b style="color:var(--ink);font-size:18px">${examN}</b> 題${store.who && !gm ? (() => { const seen = seenRefs(store.who), all = unitsFor(sel).flatMap(u => u.refs), left = all.filter(r => !seen.has(r)).length; return `<div style="font-size:12.5px">${esc(store.who)} 在這個範圍還有 ${left} / ${all.length} 題沒做過，會優先出</div>`; })() : ""}</div>
+    <button class="btn primary big" data-act="start" ${examN ? "" : "disabled"}>${I.play}開始作答</button></div>
+  </div>${examN ? `<button class="btn primary start-float" data-act="start-jump" hidden>${I.play}開始作答・${examN} 題</button>` : ""}`;
+    h += coverStageHTML({ shown, sel, gm, opts, bankCard: b => bankCardHTML(b, sel, gm) });
+  } else {
   h += `<div class="section-h"><h2>考試範圍</h2><div class="row" style="gap:10px;flex-wrap:nowrap"><span class="muted" style="font-size:13px">${shown.length} 個題庫</span>
     <button class="chip" data-act="multi" aria-pressed="${!!sel.multi}">${sel.multi ? I.check : ""}複選</button></div></div>
     <div class="muted" style="font-size:13px;margin-top:-8px">${sel.multi ? "複選中：可以同時勾選多個範圍一起練習" : "一次選一個範圍；要合併多個範圍一起練習，請先按右邊的「複選」"}</div>`;
@@ -729,6 +749,7 @@ function homeHTML() {
     <div class="start-bar"><div class="muted tnum">這次共 <b style="color:var(--ink);font-size:18px">${examN}</b> 題${store.who && !gm ? (() => { const seen = seenRefs(store.who), all = unitsFor(sel).flatMap(u => u.refs), left = all.filter(r => !seen.has(r)).length; return `<div style="font-size:12.5px">${esc(store.who)} 在這個範圍還有 ${left} / ${all.length} 題沒做過，會優先出</div>`; })() : ""}</div>
     <button class="btn primary big" data-act="start" ${examN ? "" : "disabled"}>${I.play}開始作答</button></div>
   </div>${examN ? `<button class="btn primary start-float" data-act="start-jump" hidden>${I.play}開始作答・${examN} 題</button>` : ""}`;
+  }
   if (last) {
     h += `<div class="section-h"><h2>最近一次</h2><button class="btn ghost" data-act="tab" data-v="hist">全部紀錄</button></div>${histItem(last)}`;
   }

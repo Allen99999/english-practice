@@ -1440,3 +1440,76 @@ html.ae-open{overflow:hidden}
   .ae-actions{position:sticky;bottom:0;background:var(--bg);padding:10px 0 2px}
 }
 .set-av{gap:12px;justify-content:flex-start}.set-av>span:nth-child(2){flex:1}.set-avface{width:44px;height:44px;border-radius:50%;overflow:hidden;background:var(--glass-hi);flex:none}.set-avface .av{width:44px}
+
+/* ===== 首頁「選考試」：橫向油畫封面（covers.js，2026-12-14） ===== */
+.cv{position:relative;aspect-ratio:3/4;container-type:inline-size;overflow:hidden;isolation:isolate;border-radius:14px;background:#16130f;color:var(--ink);
+  box-shadow:0 30px 60px -28px rgba(0,0,0,.6),0 2px 6px rgba(0,0,0,.25);text-align:left;line-height:1}
+.cv-bg,.cv-cut{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 18%;display:block;max-width:none}
+.cv-plain{background:radial-gradient(120% 80% at 60% 30%,#4a3a28,#1d1712 60%,#0e0b08)}
+.cv-back,.cv-front{position:absolute;inset:0;pointer-events:none}
+.cv-cut{z-index:1}.cv-front{z-index:2}
+.cv-en{position:absolute;left:0;right:0;top:11cqw;text-align:center;font-family:"Bodoni Moda",Didot,"Bodoni 72",serif;font-weight:900;font-optical-sizing:auto;
+  font-size:23.5cqw;line-height:.84;letter-spacing:-.01em;color:var(--ink);text-shadow:0 .4cqw 1.6cqw rgba(0,0,0,.35)}
+.cv-en.long{font-size:17cqw;letter-spacing:.01em}
+.cv-zh{position:absolute;bottom:17cqw;writing-mode:vertical-rl;font:900 9.5cqw/1.05 "Noto Serif TC","Songti TC",serif;letter-spacing:.12em;color:var(--ink);
+  text-shadow:0 .3cqw 1.4cqw rgba(0,0,0,.45)}
+.cv-zh.l{left:6cqw}.cv-zh.r{right:6cqw}
+.cv-zh small{display:block;font-size:.5em;font-weight:600;letter-spacing:.3em;margin-top:.8em;opacity:.9}
+.cv-no{position:absolute;top:4.4cqw;left:6cqw;right:6cqw;display:flex;justify-content:space-between;font:italic 500 3.2cqw/1 "Bodoni Moda",serif;letter-spacing:.08em;opacity:.85;
+  border-bottom:1px solid color-mix(in srgb,var(--ink) 45%,transparent);padding-bottom:1.6cqw}
+.cv-no::after{content:"APX English";font-style:normal;font-family:var(--font);font-weight:650;font-size:.78em;letter-spacing:.3em;text-transform:uppercase}
+.cv-sub{position:absolute;left:6cqw;right:6cqw;bottom:9.4cqw;text-align:center;font:italic 500 4.6cqw/1.1 "Bodoni Moda",serif;letter-spacing:.04em;text-shadow:0 .3cqw 1.2cqw rgba(0,0,0,.6)}
+.cv-foot{position:absolute;left:6cqw;right:6cqw;bottom:3.6cqw;text-align:center;white-space:nowrap;font:600 2.2cqw/1 var(--font);letter-spacing:.2em;text-transform:uppercase;opacity:.78;
+  border-top:1px solid color-mix(in srgb,var(--ink) 45%,transparent);padding-top:1.8cqw}
+.cv-grain{position:absolute;inset:0;z-index:3;pointer-events:none;opacity:.32;mix-blend-mode:overlay;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .9 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E"),
+  radial-gradient(130% 100% at 50% 40%,transparent 55%,rgba(0,0,0,.45))}
+.cv-sec{margin-top:18px}
+.cv-stage{display:grid;grid-template-columns:96px minmax(0,1fr) minmax(300px,420px) minmax(0,1fr) 96px;grid-template-rows:auto 1fr;column-gap:22px;align-items:start}
+.cv-main{grid-column:3;grid-row:1;min-width:0}
+.cv-l{grid-column:2;grid-row:1 / 3}.cv-r{grid-column:4;grid-row:1}
+.cv-side{display:flex;flex-direction:column;gap:12px;min-width:0}
+.cv-side .bank{padding:14px 16px}
+.cv-head{padding:4px 2px 6px}
+.cv-kick{font:italic 500 13px/1 "Bodoni Moda",serif;letter-spacing:.08em;color:var(--ink-3)}
+.cv-title{font:900 clamp(26px,2.6vw,36px)/1.15 "Noto Serif TC","Songti TC",serif;margin:8px 0 4px;letter-spacing:.04em}
+.cv-title span{font-weight:600;font-size:.62em;letter-spacing:.2em;color:var(--ink-2)}
+.cv-entitle{font:italic 500 15px/1.3 "Bodoni Moda",serif;color:var(--ink-2);letter-spacing:.02em}
+.cv-multi{align-self:flex-start}
+.cv-rail{display:flex;overflow:hidden;border-radius:4px}
+.cv-slide{flex:0 0 100%;min-width:0}
+.cv-credit{margin-top:10px;text-align:center;font:italic 12.5px/1.3 "Bodoni Moda",serif;color:var(--ink-3)}
+.cv-peek{position:relative;align-self:center;width:96px;opacity:.5;transform:scale(.94);transition:opacity .25s,transform .25s;cursor:pointer}
+.cv-peek:hover{opacity:.85;transform:none}
+.cv-prev{grid-column:1;grid-row:1}.cv-next{grid-column:5;grid-row:1}
+.cv-arrow{position:absolute;left:50%;bottom:-34px;translate:-50% 0;font:300 28px/1 var(--font);color:var(--ink-2)}
+.cv-strip{display:flex;justify-content:center;gap:10px;margin-top:22px;flex-wrap:wrap}
+.cv-mini{width:46px;opacity:.45;transition:opacity .2s,transform .2s;border-radius:5px}
+.cv-mini .cv{border-radius:5px;box-shadow:0 4px 10px -4px rgba(0,0,0,.5)}
+.cv-mini.on{opacity:1;transform:translateY(-4px)}
+.cv-mini:hover{opacity:.85}
+@media (max-width:899px),(orientation:portrait) and (max-width:1100px){
+  .cv-stage{grid-template-columns:minmax(0,1fr);grid-template-rows:none;gap:16px}
+  .cv-peek{display:none}
+  .cv-main,.cv-l,.cv-r{grid-column:1!important;grid-row:auto!important}
+  .cv-main{margin:0 calc(-1 * var(--pad,16px));order:-1}
+  .cv-rail{overflow-x:auto;scroll-snap-type:x mandatory;gap:14px;padding:6px 19vw 14px;scrollbar-width:none;border-radius:0}
+  .cv-rail::-webkit-scrollbar{display:none}
+  .cv-slide{flex:0 0 62vw;scroll-snap-align:center;transition:transform .3s,opacity .3s;opacity:.5;transform:scale(.92)}
+  .cv-slide.on{opacity:1;transform:none}
+  .cv-strip{order:-1;margin-top:0}
+  .cv-sec{display:flex;flex-direction:column;gap:14px}
+}
+.cv.zh-main .cv-zhb{position:absolute;left:5cqw;right:5cqw;top:14cqw;display:flex;flex-direction:column;align-items:center;gap:2.6cqw;text-align:center}
+.cv-zhm{font:900 17.5cqw/1 "Noto Serif TC","Songti TC",serif;letter-spacing:.06em;color:var(--ink);text-shadow:0 .4cqw 1.6cqw rgba(0,0,0,.35)}
+.cv-zhm2{font:600 6cqw/1 "Noto Serif TC","Songti TC",serif;letter-spacing:.6em;margin-right:-.6em;color:var(--ink)}
+.cv-enm{margin-top:1.4cqw;padding-top:2.6cqw;border-top:1px solid color-mix(in srgb,var(--ink) 50%,transparent);font:italic 600 5.4cqw/1.15 "Bodoni Moda",serif;letter-spacing:.03em;color:var(--ink)}
+.cv-enm small{display:block;font-size:.62em;font-weight:500;margin-top:1cqw;letter-spacing:.06em;opacity:.85}
+.cv.dark .cv-zhm,.cv.dark .cv-en,.cv.dark .cv-zh,.cv.dark .cv-sub{text-shadow:0 0 2.4cqw rgba(255,255,255,.55),0 0 .6cqw rgba(255,255,255,.4)}
+.cv.dark .cv-zhm2,.cv.dark .cv-enm,.cv.dark .cv-no,.cv.dark .cv-foot{text-shadow:0 0 1.6cqw rgba(255,255,255,.7)}
+.cv.dark .cv-grain{opacity:.22;background-blend-mode:normal}
+.cv.dark .cv-grain{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .9 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E"),radial-gradient(130% 100% at 50% 40%,transparent 60%,rgba(0,0,0,.22))}
+.cv-r{align-self:center}
+.cv-mini .cv-front,.cv-peek .cv-front{display:block}.cv-mini .cv-front>*:not(.cv-zhb),.cv-peek .cv-front>*:not(.cv-zhb),.cv-mini .cv-zhb>*:not(.cv-zhm),.cv-peek .cv-zhb>*:not(.cv-zhm){display:none}
+.cv-mini .cv-zh,.cv-peek .cv-zh{display:none}
+.cv-peek .cv{border-radius:8px}
