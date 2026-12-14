@@ -1,0 +1,81 @@
+/* ===== 設定頁（2026-12-14 Allen：底部「總覽」改成「設定」） =====
+   一般人看到：使用者（切換、新增、個人代碼、移除）、外觀與聲音、名片、成績同步、關於。
+   最下面收起來的「老師專用」輸入老師代碼，對了才出現「老師總覽」（原本的總覽，view "teacher"）。 */
+function settingsHTML() {
+  const users = typeof deviceUsers === "function" ? deviceUsers() : [];
+  const unlimited = !!store.teacherCode, full = !unlimited && users.length >= MAX_USERS;
+  const dark = curTheme() === "dark", n = (store.outbox || []).length;
+  const ver = ((document.querySelector('script[src*="app.js"]') || {}).src || "").split("v=")[1] || "";
+  let h = `<section class="view"><div class="hero"><div><div class="eyebrow">Settings</div><h1 class="large-title">設定</h1></div></div>`;
+  if (store.teacherCode) h += `<button class="glass card set-teacher" data-act="tab" data-v="teacher"><span><b>老師總覽</b><span class="muted" style="display:block;font-size:13.5px">全班成績、待批改、學生回報</span></span>${I.chevR || "›"}</button>`;
+
+  /* 使用者 */
+  h += `<div class="glass card set-card"><div class="set-h">使用者<span class="muted">${unlimited ? "這台裝置不限人數（老師）" : `這台裝置最多 ${MAX_USERS} 位・已用 ${users.length} 位`}</span></div>`;
+  if (!users.length) h += `<div class="muted" style="font-size:14px">還沒有使用者。在下面輸入名字，或用以前的名字＋個人代碼找回紀錄。</div>`;
+  users.forEach(u => {
+    const code = store.codes[u] || "", cur = u === store.who;
+    h += `<div class="set-user ${cur ? "cur" : ""}"><div class="set-user-main"><b>${esc(u)}</b>${cur ? `<span class="tag">目前作答人</span>` : ""}
+      <span class="set-code">代碼 <b class="mycode" data-code="${esc(code)}">${"●".repeat(code.length)}</b><button class="chip" data-act="code-show" aria-pressed="false">顯示</button></span></div>
+      <div class="row" style="gap:8px">${cur ? "" : `<button class="btn sm primary" data-act="set-use" data-n="${esc(u)}">切換成 ${esc(u)}</button>`}<button class="btn sm" data-act="code-edit" data-n="${esc(u)}">修改代碼</button><button class="btn sm ghost" data-act="set-remove" data-n="${esc(u)}">從這台裝置移除</button></div></div>`;
+  });
+  h += full ? `<div class="muted" style="font-size:13.5px">已經 ${MAX_USERS} 位了。要讓別人用這台裝置，請先移除一位（紀錄都在雲端，之後可以用名字＋代碼找回）。</div>`
+    : `<div class="row set-add"><input id="set-newname" class="field" placeholder="新使用者的名字" maxlength="20" autocomplete="off"><button class="btn" data-act="set-add">新增</button></div>`;
+  h += `<div class="row"><button class="btn ghost" data-act="login">用名字＋個人代碼找回紀錄</button></div>
+    <div class="muted" style="font-size:13px">個人代碼像密碼，請記下來、不要給別人；換裝置時輸入名字和代碼就能找回紀錄。</div></div>`;
+
+  /* 外觀與聲音 */
+  h += `<div class="glass card set-card"><div class="set-h">外觀與聲音</div>
+    <div class="set-row"><span>主題</span><div class="seg"><button data-act="set-theme" data-v="light" aria-pressed="${!dark}">淺色</button><button data-act="set-theme" data-v="dark" aria-pressed="${dark}">深色</button></div></div>
+    <div class="set-row"><span>音效（答對、答錯、Combo）</span><div class="seg"><button data-act="set-sound" data-v="1" aria-pressed="${!!store.settings.sound}">開</button><button data-act="set-sound" data-v="0" aria-pressed="${!store.settings.sound}">關</button></div></div></div>`;
+
+  /* 名片 */
+  if (store.who && typeof CHARS !== "undefined") h += `<div class="glass card set-card"><div class="set-h">我的名片</div>
+    <div class="set-row"><span>${esc(store.who)} 的角色、造型、場景</span><button class="btn sm" data-act="card-edit" data-who="${esc(store.who)}">編輯名片</button></div></div>`;
+
+  /* 成績同步 */
+  if (typeof SYNC_ON !== "undefined" && SYNC_ON) h += `<div class="glass card set-card"><div class="set-h">成績同步</div>
+    <div class="muted" style="font-size:14px">${n ? `還有 ${n} 筆成績等待上傳（網路恢復後會自動重試） <button class="chip" data-act="sync-now">重新上傳</button>` : "交卷後成績會自動同步給老師，不用另外傳。"}</div></div>`;
+
+  /* 關於 */
+  h += `<div class="glass card set-card"><div class="set-h">關於</div><div class="muted" style="font-size:14px">APX English${ver ? `・版本 ${esc(ver)}` : ""}・apxenglish.com<br>發現問題或有建議，可以到底部的「回報問題」告訴我們。</div></div>`;
+
+  /* 老師專用：收起來、放最下面 */
+  h += `<details class="set-teach"${store.teacherCode ? " open" : ""}><summary>老師專用</summary><div class="glass card set-card">
+    ${store.teacherCode ? `<div class="muted" style="font-size:14px">這台裝置已經輸入老師代碼。</div><div class="row"><button class="btn primary" data-act="tab" data-v="teacher">打開老師總覽</button><button class="btn ghost" data-act="set-tlogout">在這台裝置登出老師</button></div>`
+      : `<div class="row"><input id="tcodein" class="field" type="password" placeholder="老師代碼" autocomplete="off" style="max-width:220px"><button class="btn" data-act="sync-pull">解鎖</button></div>`}</div></details></section>`;
+  return h;
+}
+
+document.addEventListener("click", e => {
+  const b = e.target.closest("[data-act]"); if (!b) return;
+  const a = b.dataset.act;
+  if (a === "set-theme") { store.settings.theme = b.dataset.v; save(true); applyTheme(); render(); }
+  else if (a === "set-sound") { store.settings.sound = b.dataset.v === "1"; save(); render(); if (store.settings.sound && typeof tone === "function") tone(880, 0, .15); }
+  else if (a === "set-use") { store.who = b.dataset.n; store.histWho = ""; save(true); render(); toast(`現在的作答人是 ${b.dataset.n}`); }
+  else if (a === "set-add") {
+    const nm = canonName(($("#set-newname") || {}).value || ""); if (!nm) { toast("請輸入名字"); return; }
+    if (userLimitHit(nm)) { userLimitSheet(); return; }
+    b.disabled = true;
+    ensureCode(nm).then(ok => { b.disabled = false; if (!ok) return; store.who = nm; store.names = [nm, ...store.names.filter(x => nameKey(x) !== nameKey(nm))].slice(0, 8); save(true); render(); });
+  }
+  else if (a === "set-remove") {
+    const n = b.dataset.n, code = store.codes[n] || "";
+    if ((store.outbox || []).some(x => nameKey(x.who) === nameKey(n))) { toast(`${n} 還有成績沒上傳，等上傳完再移除`); return; }
+    sheet(`<h3>把 ${esc(n)} 從這台裝置移除？</h3><p class="muted" style="margin:0 0 10px">紀錄都存在雲端，不會刪掉。之後要在這台（或別台）裝置使用，輸入名字和個人代碼就能找回。</p>
+      <p style="margin:0 0 14px">請先記下代碼：<b style="font-size:20px;letter-spacing:.12em;font-family:ui-monospace,Menlo,monospace">${esc(code)}</b></p>
+      <div class="row" style="justify-content:flex-end"><button class="btn" data-act="close-sheet">取消</button><button class="btn primary" data-act="set-remove-ok" data-n="${esc(n)}">我記下了，移除</button></div>`);
+  }
+  else if (a === "set-remove-ok") {
+    const n = b.dataset.n; delete store.codes[n];
+    store.names = store.names.filter(x => nameKey(x) !== nameKey(n));
+    if (nameKey(store.who) === nameKey(n)) store.who = deviceUsers()[0] || "";
+    store.histWho = ""; save(true); closeSheet(); render(); toast(`已從這台裝置移除 ${n}`);
+  }
+  else if (a === "set-tlogout") {
+    delete store.teacherCode; delete store.imported; delete store.remoteStudents; delete store.reviews; delete store.tBugs; store.remoteAt = 0;
+    save(true); render(); toast("已在這台裝置登出老師");
+  }
+});
+
+/* 這台裝置已經有使用者（不是老師裝置）時，作答人一定是其中一位 */
+if (typeof deviceUsers === "function" && !store.teacherCode && deviceUsers().length && !deviceUsers().includes(store.who)) { store.who = deviceUsers()[0]; save(true); }

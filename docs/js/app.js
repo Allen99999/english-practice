@@ -595,10 +595,6 @@ function go(v, arg) {
   clearInterval(tick); tick = null;
   render(); scrollTo(0, 0);
 }
-/* 「總覽」只給老師：這台裝置存過老師代碼，或用 apxenglish.com/?teacher 開過一次，底部選單才顯示（2026-12-14 網站檢查清單建議 12） */
-if (/[?&]teacher\b/.test(location.search)) { store.showTeacher = true; save(true); try { history.replaceState(history.state, "", location.pathname + location.search.replace(/[?&]teacher\b(=[^&]*)?/, "").replace(/^&/, "?") + location.hash); } catch (e) { } }
-function teacherTabSync() { const b = document.querySelector('#tabbar [data-v="teacher"]'); if (b) b.hidden = !(store.teacherCode || store.showTeacher); }
-teacherTabSync();
 /* 首頁很長：開始作答鈕不在畫面上時，底部浮出一顆「開始作答」，按了捲到設定區（2026-12-14 建議 11） */
 let startIO = null;
 function startFloatSync() {
@@ -609,7 +605,7 @@ function startFloatSync() {
   startIO.observe(bar);
 }
 function render() {
-  const app = $("#app"); teacherTabSync();
+  const app = $("#app");
   /* 2026-12-13：某一題畫面出錯（例如 AI 批改結果的格式不對）時，以前整頁停在舊畫面、上一題／下一題／繼續作答全部沒反應。
      現在出錯只影響那一頁：顯示錯誤卡，題號列照常能用，錯誤記進 bugErrs（回報問題會一起送出） */
   try {
@@ -620,6 +616,7 @@ function render() {
     else if (view === "vocab") app.innerHTML = vocabHTML();
     else if (view === "bugs") app.innerHTML = bugsHTML();
     else if (view === "teacher") app.innerHTML = teacherHTML();
+    else if (view === "settings") app.innerHTML = settingsHTML();
     else if (view === "grade") app.innerHTML = gradeHTML(viewArg);
   } catch (e) {
     console.error(e);
@@ -634,7 +631,7 @@ function render() {
   $("#tabbar").hidden = view === "quiz";
   $("#qbar").hidden = view !== "quiz";
   if (view === "quiz") { try { $("#qbar").innerHTML = qbarHTML(); } catch (e) { console.error(e); } }
-  document.querySelectorAll("#tabbar button").forEach(b => b.setAttribute("aria-current", b.dataset.v === (view === "result" ? resultBack : view === "grade" ? "teacher" : view) ? "page" : "false"));
+  document.querySelectorAll("#tabbar button").forEach(b => b.setAttribute("aria-current", b.dataset.v === (view === "result" ? resultBack : view === "grade" || view === "teacher" ? "settings" : view) ? "page" : "false"));
   moveTabIndicator();
 }
 /* 底部選單：玻璃膠囊跟著目前的分頁滑動 */
@@ -690,13 +687,14 @@ function homeHTML() {
   let h = `<section class="view">
   <div class="hero"><div><div class="eyebrow">國中段考・全民英檢・TOEFL iBT</div><div class="brand-row"><h1 class="large-title brand" aria-label="APX English">${APX_BRAND.logo({ dot: true })}</h1><span class="byline">Created and designed by Allen L.</span></div>
   <p class="subtitle">全方位英語訓練平台。選好範圍就開始，點題目裡不會的單字，交卷後自動整理成單字表。</p></div>
-  <div class="row" style="gap:10px;flex-wrap:nowrap"><button class="icon-btn theme-btn" data-act="theme" aria-label="${curTheme() === "dark" ? "切換成淺色模式" : "切換成深色模式"}" title="${curTheme() === "dark" ? "淺色模式" : "深色模式"}">${curTheme() === "dark" ? I.sun : I.moon}</button>
-  <button class="icon-btn" data-act="sound" aria-label="音效" aria-pressed="${!!store.settings.sound}" title="音效${store.settings.sound ? "：開" : "：關"}">${store.settings.sound ? I.sound : I.mute}</button></div></div>`;
+</div>`;
   const hc = typeof homeCardHTML === "function" ? homeCardHTML() : "";   // 個人名片（card.js）：寬螢幕時和作答人並排
   h += `<div class="home-top ${hc ? "has-card" : ""}">${hc}<div class="home-side"><div class="glass card who-card"><div class="opt-block"><label for="who">作答人</label>
-    <div class="who-row"><input id="who" class="field" placeholder="輸入你的名字" autocomplete="off" value="${esc(store.who)}" maxlength="20"></div>
+    ${typeof deviceUsers === "function" && deviceUsers().length && !store.teacherCode
+      ? `<div class="who-row who-fixed"><b class="who-name">${esc(store.who || deviceUsers()[0])}</b><button class="btn sm ghost" data-act="tab" data-v="settings">切換／新增使用者</button></div>`   // 這台裝置已經有使用者：切換、新增都在「設定」（2026-12-14）
+      : `<div class="who-row"><input id="who" class="field" placeholder="輸入你的名字" autocomplete="off" value="${esc(store.who)}" maxlength="20"></div>
+    ${store.names.length ? `<div class="chips">${store.names.map(n => `<button class="chip" data-act="pick-who" data-n="${esc(n)}" aria-pressed="${n === store.who}">${esc(n)}</button>`).join("")}</div>` : ""}`}
     ${typeof syncHomeHTML === "function" ? syncHomeHTML() : ""}
-    ${store.names.length ? `<div class="chips">${store.names.map(n => `<button class="chip" data-act="pick-who" data-n="${esc(n)}" aria-pressed="${n === store.who}">${esc(n)}</button>`).join("")}</div>` : ""}
     ${typeof cardCtaHTML === "function" ? cardCtaHTML() : ""}</div></div>${typeof questCardHTML === "function" ? questCardHTML(store.who) : ""}</div></div>`;   // 今日任務（card.js）
   h += zoneHTML();
   const fr = store.who && sel.banks.length === 1 && famRoot(sel.banks[0]);
@@ -1718,7 +1716,7 @@ function histHTML() {
     h += `<div class="glass card hist">${list.map(a => `<div class="hrow">${histItem(a)}<button class="icon-btn hdel" data-act="del-att" data-id="${esc(a.id)}" aria-label="刪除這筆" style="flex:none;background:transparent;box-shadow:none;color:var(--ink-3)">${I.x}</button></div>`).join("")}</div>`;
   }
   h += `
-  ${typeof syncHistHTML === "function" ? syncHistHTML() : ""}`;
+  <div class="muted" style="font-size:13.5px;text-align:center">個人代碼、切換使用者、換裝置找回紀錄，都在<button class="chip" data-act="tab" data-v="settings">設定</button></div>`;
   return h + `</section>`;
 }
 

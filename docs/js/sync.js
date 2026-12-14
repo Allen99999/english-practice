@@ -28,8 +28,21 @@ function canonName(name) {
 function knownHere(name) { const k = nameKey(name); return Object.keys(store.codes || {}).some(n => nameKey(n) === k) || (store.attempts || []).some(a => nameKey(a.who) === k); }
 
 /* 開始作答前：這個名字在這台裝置還沒有代碼 → 向後端登記一個新的；名字已被登記 → 請他輸入代碼 */
+/* 每台裝置最多 2 位使用者（＝這台裝置存了代碼的名字）；存過老師代碼的裝置不限（2026-12-14 Allen） */
+const MAX_USERS = 2;
+const deviceUsers = () => Object.keys(store.codes || {});
+function userLimitHit(name) {
+  if (store.teacherCode) return false;
+  const k = nameKey(name); if (deviceUsers().some(n => nameKey(n) === k)) return false;
+  return deviceUsers().length >= MAX_USERS;
+}
+function userLimitSheet() {
+  sheet(`<h3>這台裝置已經有 ${MAX_USERS} 位使用者</h3><p class="muted" style="margin:0 0 12px">每台裝置最多 ${MAX_USERS} 位：${deviceUsers().map(esc).join("、")}。要換別人用，請先到「設定」把其中一位從這台裝置移除（紀錄都存在雲端，之後用名字＋個人代碼就能找回）。</p>
+  <div class="row" style="justify-content:flex-end"><button class="btn" data-act="close-sheet">知道了</button><button class="btn primary" data-act="tab" data-v="settings">到設定</button></div>`);
+}
 async function ensureCode(name) {
   if (!SYNC_ON || !name || store.codes[name]) return true;
+  if (userLimitHit(name)) { userLimitSheet(); return false; }
   const code = newCode();
   try { await postSync({ action: "claim", name, code }, 6000); }
   catch (e) {
@@ -37,7 +50,7 @@ async function ensureCode(name) {
     // 離線或逾時：先用新代碼，交卷同步時會再登記
   }
   store.codes[name] = code; save(true);
-  toast(`你的個人代碼是 ${code}，在「紀錄」頁可以查看和修改`);
+  toast(`你的個人代碼是 ${code}，在「設定」可以查看和修改`);
   return true;
 }
 
@@ -89,6 +102,7 @@ function loginSheet(name, msg) {
 async function doLogin(btn) {
   const name = (($("#lg-name") || {}).value || "").trim(), code = normCode(($("#lg-code") || {}).value);
   if (!name || !code) { toast("請輸入名字和個人代碼"); return; }
+  if (userLimitHit(canonName(name))) { userLimitSheet(); return; }
   btn.disabled = true; btn.textContent = "查詢中…";
   try {
     const j = await postSync({ action: "login", name, code }, 15000);
