@@ -61,7 +61,7 @@ function coverCur(fams, sel) {
   return bySel >= 0 ? bySel : 0;
 }
 /* 首頁「選考試」一整區（2026-12-14 第二版，照 Oryzo 的感覺）：整區佔滿一個畫面；左邊是這個考試的題庫與設定，中間大封面，右邊排著後面幾個考試的縮圖。
-   電腦用滑鼠滾輪／觸控板切換（第一張往上、最後一張往下才會捲到頁面其他地方），手機左右滑；換的時候縮圖放大成大封面、原本的大封面縮小消失。 */
+   電腦點縮圖、左右箭頭或鍵盤左右鍵切換（滾輪留給頁面上下捲），手機左右滑；換的時候縮圖放大成大封面、原本的大封面縮小消失。 */
 const CV_Q = 3;   // 右邊排幾張
 function coverStageHTML(o) {
   const fams = coverFams(o.shown); if (!fams.length) return "";
@@ -92,8 +92,10 @@ function coverStageHTML(o) {
           ${queue.map(g => `<button class="cv-q" data-act="cv-go" data-f="${esc(g.id)}" aria-label="下一個：${esc(g.zh)}${g.zh2 ? " " + esc(g.zh2) : ""}">${coverHTML(g)}</button>`).join("")}
         </div>
         <div class="cv-hint"><span class="cv-dots">${fams.map((g, i) => `<button class="cv-dot${i === k ? " on" : ""}" data-act="cv-go" data-f="${esc(g.id)}" aria-label="${esc(g.zh)}"></button>`).join("")}</span>
-          <span class="cv-how cv-how-d">滾動切換考試</span><span class="cv-how cv-how-m">左右滑動切換考試</span></div>
+          <span class="cv-how cv-how-d">點縮圖或左右箭頭切換考試</span><span class="cv-how cv-how-m">左右滑動切換考試</span></div>
       </div>
+      <button class="cv-nav cv-navl" data-act="cv-step" data-d="-1" aria-label="上一個考試">‹</button>
+      <button class="cv-nav cv-navr" data-act="cv-step" data-d="1" aria-label="下一個考試">›</button>
     </div>
     <div class="cv-mob">
       <div class="cv-strip" role="tablist" aria-label="所有考試">${fams.map((g, i) => `<button class="cv-mini${i === k ? " on" : ""}" data-act="cv-go" data-f="${esc(g.id)}" aria-label="${esc(g.zh)}${g.zh2 ? " " + esc(g.zh2) : ""}">${coverHTML(g)}</button>`).join("")}</div>
@@ -235,30 +237,6 @@ document.addEventListener("scroll", e => {
 }, true);
 /* 左邊設定捲到哪裡：換題型、題數時畫面會重畫，要留在原位 */
 document.addEventListener("scroll", e => { if (e.target.classList && e.target.classList.contains("cv-panel")) cvPanelTop = e.target.scrollTop; }, true);
-/* 滑鼠滾輪／觸控板：整區對齊畫面後，滾一下換一張 */
-let cvLock = 0, cvAcc = 0, cvLastW = 0;
-addEventListener("wheel", e => {
-  const sec = document.querySelector(".cv-sec"); if (!sec || e.ctrlKey || !sec.contains(e.target) || cvMobile()) return;
-  const unit = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? innerHeight : 1;
-  const dx = e.deltaX * unit, dy = e.deltaY * unit, d = Math.abs(dx) > Math.abs(dy) ? dx : dy; if (!d) return;
-  const pan = e.target.closest(".cv-panel");
-  if (pan && Math.abs(dy) >= Math.abs(dx)) {   // 左邊設定還能捲就先捲它
-    const can = dy > 0 ? pan.scrollTop + pan.clientHeight < pan.scrollHeight - 2 : pan.scrollTop > 0;
-    if (can) return;
-  }
-  const now = performance.now(), top = sec.getBoundingClientRect().top;
-  if (now < cvLock) { e.preventDefault(); cvLock = Math.max(cvLock, now + 140); return; }   // 動畫中和觸控板慣性：吃掉
-  if (Math.abs(top) > 6) {   // 還沒對齊：往這區的方向捲就先對齊整區
-    if ((top > 0 && dy > 0) || (top < 0 && dy < 0)) { e.preventDefault(); scrollBy({ top, behavior: "smooth" }); cvLock = now + 650; cvAcc = 0; }
-    return;
-  }
-  const k = +sec.dataset.k, n = +sec.dataset.n;
-  if ((d > 0 && k >= n - 1) || (d < 0 && k <= 0)) return;   // 頭尾：讓頁面照常捲
-  e.preventDefault();
-  if (now - cvLastW > 220) cvAcc = 0;
-  cvLastW = now; cvAcc += d;
-  if (Math.abs(cvAcc) >= 36) { cvAcc = 0; cvLock = now + 950; coverStep(d > 0 ? 1 : -1, false); }
-}, { passive: false });
 /* 手機：在封面上左右滑 */
 let cvTouch = null;
 document.addEventListener("touchstart", e => { const v = e.target.closest && e.target.closest(".cv-view"); cvTouch = v && e.touches.length === 1 ? { x: e.touches[0].clientX, y: e.touches[0].clientY } : null; }, { passive: true });
@@ -267,6 +245,7 @@ document.addEventListener("touchend", e => {
   if (Math.abs(dx) > 44 && Math.abs(dx) > Math.abs(dy) * 1.3) coverStep(dx < 0 ? 1 : -1);
 }, { passive: true });
 document.addEventListener("click", e => {
+  const st = e.target.closest('[data-act="cv-step"]'); if (st) { e.stopPropagation(); coverStep(+st.dataset.d); return; }
   const t = e.target.closest('[data-act="cv-go"]'); if (!t) return;
   e.stopPropagation();
   const rail = document.querySelector(".cv-rail");

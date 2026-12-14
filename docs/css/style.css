@@ -1537,3 +1537,11 @@ html.ae-open{overflow:hidden}
   .cv-slide{flex-basis:62vw}
   .cv-rail{gap:6px}
 }
+/* 2026-12-14 第三版：左欄更寬、整體左移，滾輪不切換，兩側有左右切換鍵 */
+.cv-stage{grid-template-columns:clamp(400px,33vw,660px) minmax(0,1fr);padding-left:max(64px,calc(50vw - 900px))}
+.cv-q{width:calc((100% - 2 * clamp(16px,1.8vw,28px)) / 2.5);max-width:none}
+.cv-nav{position:absolute;top:calc(50% - 37px);z-index:6;width:46px;height:46px;border-radius:50%;display:grid;place-items:center;font:300 30px/1 var(--font);padding:0 0 4px;color:var(--ink);
+  background:color-mix(in srgb,var(--bg) 72%,transparent);border:1px solid color-mix(in srgb,var(--ink) 14%,transparent);box-shadow:0 8px 20px -8px rgba(0,0,0,.4);cursor:pointer;transition:transform .2s,background .2s}
+.cv-nav:hover{transform:scale(1.08);background:var(--bg)}
+.cv-navl{left:12px}.cv-navr{right:16px}
+@media (max-width:899px),(orientation:portrait) and (max-width:1100px){.cv-nav{display:none}}
