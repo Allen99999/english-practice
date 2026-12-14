@@ -818,8 +818,13 @@ function offNo(i, sess = S) {
 }
 /* 多益聽力題組（Part 3／4）：一段錄音的三題一頁，和題本一樣聽的時候就看得到三題（2026-12-15 Allen） */
 function lgPage(i) { const X = getQ(i); return !!(X && X.group && X.group.kind === "listening" && X.bank && /^toeic/.test(X.bank.id)); }
-/* 多益閱讀題組（Part 6、7）整組一頁（2026-12-15 Allen）：電腦左文右題、手機文上題下。之後要套到英檢、會考、學測，改這個判斷式就好 */
-function rgPage(i) { const X = getQ(i); return !!(X && X.group && X.group.kind !== "listening" && X.bank && /^toeic/.test(X.bank.id) && /^p[67]$/.test(X.group.tag)); }
+/* 閱讀題組整組一頁（2026-12-15 Allen）：電腦左文右題、手機文上題下。多益 Part 6、7 先做，同一天擴大到所有題庫的閱讀題組，只有托福維持一題一頁（正式托福本來就一題一題出現）。
+   題組裡每一小題都是選擇題才整組一頁；有填空、翻譯、多選這類輸入題的題組照舊一題一頁（作答框、確認鍵都是一頁一題的設計） */
+function rgPage(i) {
+  const X = getQ(i); if (!X || !X.group || !X.bank || /^toefl/.test(X.bank.id)) return false;
+  const g = X.group; if (["listening", "ctest", "readaloud"].includes(g.kind)) return false;
+  const idx = groupIdx(g); return idx.length > 1 && idx.every(j => { const y = getQ(j); return y && (y.q.type === "mc" || y.q.type === "dict"); });
+}
 function grpPage(i) { return lgPage(i) || rgPage(i); }
 function lgFocus(el) { const sub = el && el.closest(".lsub"); if (S && sub) S.idx = +sub.dataset.i; }
 function ctSpan(i) { const X = getQ(i); if (!X || !X.group || (X.group.kind !== "ctest" && X.group.kind !== "readaloud" && !grpPage(i))) return [i, i]; const idxs = groupIdx(X.group); return [Math.min(...idxs), Math.max(...idxs)]; }
@@ -867,9 +872,9 @@ function quizHTML() {
     <div class="combo-mini ${S.combo ? "" : "zero"}" id="combomini">×${S.combo}</div></div>`;
   const passage = X.group ? passageHTML(X, i) : "";
   h += `<div class="qlayout ${passage ? "has-passage" : ""}${lgPage(i) ? " lgp" : ""}${rgPage(i) ? " rgp" : ""}">${passage}<div class="glass card qcard${typeof toeflLHide === "function" && toeflLHide(i) ? " lhide" : ""}" id="qcard" data-i="${i}">
-    <div class="qhead"><span class="qnum">${offNo(i) ? (/^\d/.test(offNo(i)) ? "第 " + offNo(i) + " 題" : offNo(i)) : `Q${ctSpan(i)[0] === ctSpan(i)[1] ? i + 1 : `${ctSpan(i)[0] + 1}–${ctSpan(i)[1] + 1}`}`}</span>${["trans", "essay", "listen", "cword", "speak"].includes(q.type) || (X.group && X.group.kind === "listening") || (X.bank && /^to(efl|eic)/.test(X.bank.id)) || q.zhPrompt || S.blind ? "" : `<button class="speak" data-act="read-q" aria-label="念題目" title="念題目">${I.speaker}</button>`}<span class="tag">${typeLabel}</span>${X.group ? "" : X.bank ? `<span class="tag">${esc(tagName(X.bank, q.tag))}</span>` : ""}${srcTagHTML(X)}</div>
+    <div class="qhead"><span class="qnum">${grpPage(i) && offNo(ctSpan(i)[0]) && offNo(ctSpan(i)[1]) ? `第 ${offNo(ctSpan(i)[0])}–${offNo(ctSpan(i)[1])} 題` : offNo(i) ? (/^\d/.test(offNo(i)) ? "第 " + offNo(i) + " 題" : offNo(i)) : `Q${ctSpan(i)[0] === ctSpan(i)[1] ? i + 1 : `${ctSpan(i)[0] + 1}–${ctSpan(i)[1] + 1}`}`}</span>${["trans", "essay", "listen", "cword", "speak"].includes(q.type) || (X.group && X.group.kind === "listening") || (X.bank && /^to(efl|eic)/.test(X.bank.id)) || q.zhPrompt || S.blind ? "" : `<button class="speak" data-act="read-q" aria-label="念題目" title="念題目">${I.speaker}</button>`}<span class="tag">${typeLabel}</span>${X.group ? "" : X.bank ? `<span class="tag">${esc(tagName(X.bank, q.tag))}</span>` : ""}${srcTagHTML(X)}</div>
     ${grpPage(i) ? groupIdx(X.group).sort((x, y) => x - y).map(j => { const Xj = getQ(j), aj = S.blind ? null : S.ans[j], rg = rgPage(j);
-      return `<div class="lsub${rg ? " rsub" : ""}" data-i="${j}"><div class="lsub-no">Q${j + 1}</div>${questionBody(Xj, j, aj, false)}${rg && showHint && !aj ? `<div class="hintbox">${I.bulb}<div>${esc(Xj.q.hint || "這題沒有提示")}</div></div>` : ""}${aj ? feedbackHTML(Xj, aj) : ""}</div>`; }).join("")
+      return `<div class="lsub${rg ? " rsub" : ""}" data-i="${j}"><div class="lsub-no">${offNo(j) && /^\d/.test(offNo(j)) ? offNo(j) + "." : "Q" + (j + 1)}</div>${questionBody(Xj, j, aj, false)}${rg && showHint && !aj ? `<div class="hintbox">${I.bulb}<div>${esc(Xj.q.hint || "這題沒有提示")}</div></div>` : ""}${aj ? feedbackHTML(Xj, aj) : ""}</div>`; }).join("")
     : S.blind && S.ans[i] ? questionBody(X, i, a, false).replace(/class="btn primary" data-act="submit"([^>]*)>確認</g, 'class="btn" data-act="submit"$1>重新確認<') : questionBody(X, i, a, false)}
     ${typeof toeflLHide === "function" && toeflLHide(i) ? `<div class="lhide-note muted">${I.speaker}<span>聽完錄音後才會顯示題目和選項（和正式考試一樣）</span></div>` : ""}
     ${showHint && !a && !grpPage(i) ? `<div class="hintbox">${I.bulb}<div>${esc(q.hint || "這題沒有提示")}</div></div>` : ""}
