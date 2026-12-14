@@ -136,7 +136,7 @@ function teacherHTML() {
     const X = QX[m.r]; if (!X) return ""; const q = X.q;
     const sum = q.zh || q.zhPrompt || (q.blank ? `${X.group.title}・第 ${q.blank} 格` : [].concat(q.stem || q.sent || "").join(" "));
     return `<details class="rv"><summary><span class="st no">${m.wrong}</span><span class="sum">${esc(sum)}</span><span class="tag">錯 ${m.wrong}／${m.seen} 次</span><span class="tag">${esc(tagName(X.bank, q.tag))}</span></summary>
-    <div class="rv-body">${X.group ? `<div class="muted">題組：${esc(X.group.title)}</div>` : ""}<div>${questionReview(q)}</div><dl class="kv"><dt>正確答案</dt><dd class="ans-ok">${esc(correctText(q))}</dd><dt>解析</dt><dd>${esc(q.exp)}</dd></dl></div></details>`;
+    <div class="rv-body">${X.group ? `<div class="muted">題組：${esc(X.group.title)}</div>` : ""}<div>${questionReview(q, X.bank)}</div><dl class="kv"><dt>正確答案</dt><dd class="ans-ok">${esc(correctText(q))}</dd><dt>解析</dt><dd>${esc(q.exp)}</dd></dl></div></details>`;
   }).join("")}</div>`;
 
   /* 生字 */
@@ -196,7 +196,7 @@ function gradeItemHTML(att, i) {
   const why = appealReason(att, i);
   return `<div class="pend-item"><div class="row" style="gap:8px"><span class="tag">第 ${i + 1} 題</span><span class="tag">${esc(tagName(X.bank, q.tag))}</span></div>
   ${why ? `<div class="appeal-row">🙋 學生申訴：${esc(why)}</div>` : ""}
-  <div style="font-size:15.5px">${questionReview(q)}</div>
+  <div style="font-size:15.5px">${questionReview(q, X.bank)}</div>
   <dl class="kv"><dt>學生答案</dt><dd style="white-space:pre-wrap">${esc(respText(q, a))}</dd>${q.type === "essay" || q.type === "speak" ? "" : `<dt>參考答案</dt><dd class="ans-ok">${esc(correctText(q))}</dd>`}</dl>
   ${q.type === "speak" ? `<button class="btn" data-act="rec-fetch" data-att="${esc(att.id)}" data-i="${recIdx(att, i)}">${I.play}播放學生錄音</button>` : ""}
   ${typeof isAiQ === "function" && isAiQ(q) && a && a.resp && a.resp.ai && typeof aiReviewHTML === "function" ? `<div class="ai-tsum"><b>AI 評分 ${a.resp.ai.score} / 5</b>・${esc(a.resp.ai.diagnosis || "")}</div><details class="pfold" data-key="t-ai-${esc(att.id)}-${i}"><summary><span>看 AI 完整批改</span>${I.chevR.replace("<svg", '<svg width="16" height="16"')}</summary>${aiReviewHTML(q, a, att, i)}</details>` : ""}

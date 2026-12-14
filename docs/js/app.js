@@ -833,7 +833,7 @@ function quizHTML() {
   let h = `<section class="view ${wordMode ? "wordmode" : ""}" style="gap:16px">
   <div class="qtop glass pill"><button class="icon-btn" data-act="exit" aria-label="離開">${I.x}</button>
     <button class="save-btn" data-act="save-now" aria-label="存檔">${I.save}<span>存檔</span></button>
-    <div class="progress"><div class="meta"><span>第 ${ctSpan(i)[0] === ctSpan(i)[1] ? i + 1 : `${ctSpan(i)[0] + 1}–${ctSpan(i)[1] + 1}`} / ${qTotal()} 題・已答 ${answered}</span><span id="qtime" class="${overtime() ? "over" : ""}">${timeText()}</span></div>
+    <div class="progress"><div class="meta"><span>${(no => `<span class="mt-l">第 ${no} / ${qTotal()} 題・已答 ${answered}</span><span class="mt-s">${no} / ${qTotal()}・已答 ${answered}</span>`)(ctSpan(i)[0] === ctSpan(i)[1] ? i + 1 : `${ctSpan(i)[0] + 1}–${ctSpan(i)[1] + 1}`)}</span><span id="qtime" class="${overtime() ? "over" : ""}">${timeText()}</span></div>
     <div class="bar"><i style="width:${answered / qTotal() * 100}%"></i></div>
     ${S.limit ? `<div class="tbar-track" title="剩餘時間"><i id="tbar" class="${S.limit - S.elapsed <= 0 ? "over" : S.limit - S.elapsed < 300 ? "low" : ""}" style="width:${Math.max(0, (S.limit - S.elapsed) / S.limit * 100)}%"></i></div>` : ""}</div>
     <div class="combo-mini ${S.combo ? "" : "zero"}" id="combomini">×${S.combo}</div></div>`;
@@ -989,6 +989,24 @@ function insShown(g) {
   const k = S.qs.findIndex((r, j) => { const y = getQ(j); return y && y.group === g && y.q.id === iq.id; });
   return k >= 0 && !!S.ans[k];
 }
+/* 看圖表題的圖表（q.box）改成真正的表格（2026-12-15 Allen）：多益看圖表題、英檢中級聽力的表格。
+   每行用「 | 」「 — 」「 : 」「 - 」或兩個以上空白分欄；第一行沒有分隔＝表名；第一列沒有數字而後面有＝表頭。分不成整齊表格就回傳 ""（照舊顯示）。 */
+const GFX_LABEL = new Set("class instructor room destination flight time gate departure arrival price per person menu package packages name date day location speaker topic event session item cost fee course teacher title talk presenter workshop".split(" "));
+function gfxTable(q, bank, cell) {
+  if (!q.box || !(q.type === "listen" || (bank && /^toeic/.test(bank.id)))) return "";
+  const seps = [/\s+\|\s+/, /\s+—\s+/, /\s+:\s+/, /\s+-\s+/, /\s{2,}/];
+  let rows = q.box.map(String), cap = "";
+  const fits = rs => seps.find(re => rs.length && rs.every(l => re.test(l)));
+  let re = fits(rows);
+  if (!re && rows.length > 2 && (re = fits(rows.slice(1))) && !re.test(rows[0])) { cap = rows[0]; rows = rows.slice(1); }
+  if (!re) return "";
+  const cells = rows.map(l => l.split(re).map(c => c.trim()));
+  if (cells[0].length < 2 || cells.some(r => r.length !== cells[0].length)) return "";
+  const dig = r => r.some(c => /\d/.test(c)), r0 = cells[0];
+  const head = cells.length > 2 && !dig(r0) && (cells.slice(1).every(dig) || r0.join(" ").toLowerCase().split(/\s+/).every(w => GFX_LABEL.has(w)));
+  const body = head ? cells.slice(1) : cells;
+  return `<div class="gtab" data-ctx>${cap ? `<div class="gtab-cap">${cell(cap)}</div>` : ""}<table>${head ? `<tr>${r0.map(c => `<th>${cell(c)}</th>`).join("")}</tr>` : ""}${body.map(r => `<tr>${r.map(c => `<td${c.length <= 12 ? ' class="nw"' : ""}>${cell(c)}</td>`).join("")}</tr>`).join("")}</table></div>`;
+}
 function questionBody(X, i, a, review) {
   const q = X.q, m = review ? (review.words || {}) : S.words, locked = !!a;
   const st = review ? {} : (S.work[i] || {});
@@ -1000,7 +1018,9 @@ function questionBody(X, i, a, review) {
     else h += `<div class="stem" data-ctx>${[].concat(q.stem).map(l => `<span class="line" data-ctx>${lineHTML(l, m, fills)}</span>`).join("")}</div>`;
     if (q.img && q.type !== "listen") h += figHTML(q.img, "題目附圖", 640);
     if (q.doc) h += `<div class="boxed doc-q">${docHTML(q.doc, m)}</div>`;
-    if (q.box) h += `<div class="boxed${q.type === "listen" ? " ltab" : ""}" data-ctx>${q.box.map(l => `<div>${lineHTML(l, m, null, [q.uline])}</div>`).join("")}</div>`;
+    const gt = q.box ? gfxTable(q, X.bank, c => wrapWords(c, m)) : "";
+    if (gt) h += gt;
+    else if (q.box) h += `<div class="boxed${q.type === "listen" ? " ltab" : ""}" data-ctx>${q.box.map(l => `<div>${lineHTML(l, m, null, [q.uline])}</div>`).join("")}</div>`;
     if (q.post) h += `<div class="stem" style="font-size:17px" data-ctx>${wrapWords(q.post, m)}</div>`;
     if (q.entry) h += `<div class="boxed dict-entry" data-ctx><div class="de-word">${esc(q.uline)}</div>${q.entry.map(([pos, def, ex], k) => `<div class="de-sense"><b>${k + 1}</b> <i>${esc(pos)}</i> ${wrapWords(def, m)}${ex ? `<div class="de-ex">${wrapWords(ex, m)}</div>` : ""}</div>`).join("")}</div>`;   // 字典題：一段字典條目（2026-12-14 H7）
     const struck = st.struck || [];
@@ -1555,7 +1575,7 @@ function reviewItem(att, i) {
   if (X.group && X.group.kind === "listening") body += `<details class="pfold"><summary><span class="muted">聽力原文：${esc(X.group.title)}</span>${I.chevR.replace("<svg", '<svg width="16" height="16"')}</summary><div class="ptext dialogue" style="margin-top:8px;font-size:15.5px">${listenGroupScript(X.group).map(l => `<p>${esc(l)}</p>`).join("")}</div></details>`;
   else if (X.group && X.group.kind === "ctest") body += `<div class="ptext" style="font-size:15.5px">${esc(X.group.passage[0].replace(/\{([^}]*)\}/g, "$1"))}</div>`;
   else if (X.group) body += `<details class="pfold"><summary><span class="muted">題組：${esc(X.group.title)}（展開文章）</span>${I.chevR.replace("<svg", '<svg width="16" height="16"')}</summary>${X.group.img ? `<div class="limg" style="max-width:${X.group.imgMode === "page" ? 760 : 520}px;margin-top:8px"><img src="${esc(X.group.img)}" alt="" onerror="this.parentNode.remove()"></div>` : ""}${X.group.imgMode === "page" ? "" : X.group.kind === "doc" ? docHTML(X.group.passage, {}) : `<div class="ptext ${X.group.kind}" style="margin-top:8px;font-size:15.5px">${insMarks(X.group.passage.map(p => `<p>${esc(p).replace(/\[\[(\d+)\]\]/g, '<span class="cz">$1</span>')}</p>`).join(""), X.group, true)}</div>`}</details>`;
-  body += `<div>${questionReview(q)}</div>`;
+  body += `<div>${questionReview(q, X.bank)}</div>`;
   body += `<dl class="kv"><dt>你的答案</dt><dd class="${a && a.correct ? "ans-ok" : "ans-no"}" style="${a && a.correct ? "" : "text-decoration:none"}">${esc(respText(q, a))}${a && a.claim ? "（學生反應：我寫的也對）" : ""}${a && (a.self || a.tmark || rubricOf(q, X.bank) || q.pts) ? `（${a.tmark ? "老師評分" : a.resp && a.resp.ai ? "AI 評分" : a.self || q.type === "essay" || q.type === "speak" ? "自評" : "得分"} ${ptsOf(q, X.bank, a)} / ${maxPts(q, X.bank)}）` : ""}${a && a.hint ? ` <span class="tag">用了提示</span>` : ""}</dd>
   ${q.mail || (typeof isAiQ === "function" && isAiQ(q)) ? "" : `<dt>正確答案</dt><dd class="ans-ok">${esc(correctText(q))}</dd>`}
   ${q.type === "trans" || q.type === "rewrite" ? `<dt>可接受</dt><dd class="muted" style="font-size:14px">${q.ans.map(x => esc(x).replace(/\{([^}]*)\}/g, (m, g) => `[${g.split("|").map(s => s || "∅").join(" / ")}]`)).join("<br>")}</dd>` : ""}
@@ -1630,10 +1650,11 @@ document.addEventListener("click", e => {
   else if (a === "appeal-send") appealSend(t.dataset.att, Number(t.dataset.i), ($("#apin") || {}).value || "", false);
   else if (a === "appeal-undo") appealSend(t.dataset.att, Number(t.dataset.i), "", true);
 });
-function questionReview(q) {
+function questionReview(q, bank) {
+  const gt = q.box ? gfxTable(q, bank, esc) : "";
   const opts = q.opts ? `<ol type="A" style="margin:6px 0 0;padding-left:26px">${q.opts.map((o, k) => `<li style="${k === q.ans ? "color:var(--good);font-weight:700" : ""}">${esc(o)}</li>`).join("")}</ol>` : "";
-  if (q.type === "listen") return `${q.box ? `<div class="boxed ltab" style="max-width:420px">${q.box.map(l => `<div>${esc(l)}</div>`).join("")}</div>` : ""}${q.img ? `<div class="limg ${q.part === 4 ? "tri" : ""}" style="max-width:420px"><img src="${esc(q.img)}" alt="${q.part === 4 ? "選項圖片 A、B、C" : "題目圖片"}" onerror="this.parentNode.remove()">${q.part === 4 ? "<span>A</span><span>B</span><span>C</span>" : ""}</div>` : ""}${q.plabel ? `<div class="muted" style="font-size:13.5px;margin-bottom:6px">${esc(q.plabel)}</div>` : ""}<div class="script">${listenScript(q).map(l => `<div>${esc(l)}</div>`).join("")}</div>${q.part === 1 ? "" : opts}`;
-  if (isMC(q)) return `${q.blank ? `<b>第 ${q.blank} 格</b>` : [].concat(q.stem).map(l => `<div>${esc(l)}</div>`).join("")}${q.img ? figHTML(q.img, "題目附圖", 420) : ""}${q.box ? `<div class="boxed ltab">${q.box.map(l => `<div>${esc(l)}</div>`).join("")}</div>` : ""}${q.doc ? `<div class="boxed doc-q">${docHTML(q.doc, {})}</div>` : ""}${q.box ? `<div class="boxed" style="font-size:15px;margin-top:6px">${q.box.map(esc).join("<br>")}</div>` : ""}${q.post ? `<div>${esc(q.post)}</div>` : ""}${opts}`;
+  if (q.type === "listen") return `${q.box ? gt ? `<div style="max-width:420px">${gt}</div>` : `<div class="boxed ltab" style="max-width:420px">${q.box.map(l => `<div>${esc(l)}</div>`).join("")}</div>` : ""}${q.img ? `<div class="limg ${q.part === 4 ? "tri" : ""}" style="max-width:420px"><img src="${esc(q.img)}" alt="${q.part === 4 ? "選項圖片 A、B、C" : "題目圖片"}" onerror="this.parentNode.remove()">${q.part === 4 ? "<span>A</span><span>B</span><span>C</span>" : ""}</div>` : ""}${q.plabel ? `<div class="muted" style="font-size:13.5px;margin-bottom:6px">${esc(q.plabel)}</div>` : ""}<div class="script">${listenScript(q).map(l => `<div>${esc(l)}</div>`).join("")}</div>${q.part === 1 ? "" : opts}`;
+  if (isMC(q)) return `${q.blank ? `<b>第 ${q.blank} 格</b>` : [].concat(q.stem).map(l => `<div>${esc(l)}</div>`).join("")}${q.img ? figHTML(q.img, "題目附圖", 420) : ""}${gt ? `<div style="max-width:520px">${gt}</div>` : q.box ? `<div class="boxed ltab">${q.box.map(l => `<div>${esc(l)}</div>`).join("")}</div>` : ""}${q.doc ? `<div class="boxed doc-q">${docHTML(q.doc, {})}</div>` : ""}${q.post ? `<div>${esc(q.post)}</div>` : ""}${opts}`;
   if (q.type === "order") return `<div>${esc(q.stem)}</div><div style="margin-top:6px">${q.items.map((t, k) => `<div><b>${"abcd"[k]}.</b> ${esc(t)}</div>`).join("")}</div>`;
   if (q.type === "spell") return `${q.dictation ? `<div class="muted" style="font-size:13.5px">${esc(q.plabel || "聽單字，把它拼出來")}${q.dictSent ? `（例句：${esc(q.dictSent)}）` : ""}</div>` : ""}${q.zhPrompt ? `<div>${esc(q.zhPrompt)}</div>` : ""}<div>${esc(q.stem).replace("___", `<b>${esc(spellParts(q.ans, q.full).first)}____${esc(spellParts(q.ans, q.full).last)}</b>`)}</div>`;
   if (q.type === "trans") return `<div style="font-weight:650">${esc(q.zh)}</div>`;
