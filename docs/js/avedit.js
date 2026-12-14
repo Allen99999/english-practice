@@ -41,29 +41,46 @@ function openAvEditor(who, welcome) {
   sc.querySelector(".ae-box").animate([{ opacity: 0, transform: "translateY(16px) scale(.98)" }, { opacity: 1, transform: "none" }], { duration: 320, easing: "cubic-bezier(.16,1,.3,1)", fill: "both" });
   setTimeout(() => { const av = sc.querySelector(".ae-av"); if (av) avPlay(av, "wave"); }, 300);
 }
+/* 系列裡的角色按鈕；縮圖畫好就存起來（同一隻每次重畫都一樣，不用再算一次 SVG） */
+const AE_THUMB = new Map();
+function aeThumb(key, mk) { let h = AE_THUMB.get(key); if (!h) { h = mk(); AE_THUMB.set(key, h); } return h; }
+function aeItems(se) {
+  const cfg = AE.cfg, br = aeBr();
+  return se.doll ? AV_PRESETS.map((p, i) => {
+    const on = !br && JSON.stringify(Object.assign({}, AV_DEFAULT, p.cfg)) === JSON.stringify(cfg);
+    return `<button class="ae-ch ${on ? "on" : ""}" aria-pressed="${on}" data-act="ae-pre" data-i="${i}"><span class="av" data-expr="happy">${aeThumb("p" + i, () => avatarSVG(p.cfg, { bust: true }))}</span><b>${esc(p.name)}</b></button>`;
+  }) : se.ids().map(id => {
+    const c = BR_CHARS.find(x => x.id === id), on = br && br.id === id;
+    return `<button class="ae-ch full ${on ? "on" : ""}" aria-pressed="${!!on}" data-act="ae-br" data-v="${id}" aria-label="${esc(c.name)}"><span class="av" data-expr="idle">${aeThumb("b" + id, () => avatarSVG({ br: id }))}</span><b>${esc(c.name)}</b></button>`;
+  });
+}
+/* 系列角色換成另一隻系列角色：分頁不變，只換預覽、名字和選取框（不重畫整個面板，手機比較順） */
+function aeLight(btn, act) {
+  const sc = document.querySelector(".ae-scrim"), av = sc && sc.querySelector(".ae-av"), br = aeBr(); if (!av || !br) return aeDraw(false, act);
+  av.innerHTML = avatarSVG(AE.cfg);
+  sc.querySelector(".ae-who").innerHTML = aeWhoHTML(br);
+  sc.querySelectorAll(".ae-ch.on").forEach(x => { x.classList.remove("on"); x.setAttribute("aria-pressed", "false"); });
+  btn.classList.add("on"); btn.setAttribute("aria-pressed", "true");
+  if (act) avPlay(av, act);
+}
+const aeWhoHTML = br => `<div class="ae-name"><b>${esc(br ? br.name : "我的角色")}</b><span>${esc(br ? br.zh + "・" + br.what : "APX 原創・可以換裝")}</span></div>
+    ${br ? `<div class="ae-try"><button class="btn sm primary" data-act="ae-play" data-v="sig">★ ${esc(br.sig)}</button></div>` : ""}`;
 function aeDraw(all, act) {
   const sc = document.querySelector(".ae-scrim"); if (!sc || !AE) return;
   const cfg = AE.cfg, av = sc.querySelector(".ae-av"), br = aeBr();
   av.innerHTML = avatarSVG(cfg);
   /* 預覽下面：名字＋試動作（系列角色多一顆專屬動作） */
-  sc.querySelector(".ae-who").innerHTML = `<div class="ae-name"><b>${esc(br ? br.name : "我的角色")}</b><span>${esc(br ? br.zh + "・" + br.what : "APX 原創・可以換裝")}</span></div>
-    ${br ? `<div class="ae-try"><button class="btn sm primary" data-act="ae-play" data-v="sig">★ ${esc(br.sig)}</button></div>` : ""}`;
+  sc.querySelector(".ae-who").innerHTML = aeWhoHTML(br);
   const panel = sc.querySelector(".ae-panel"), y = (panel.querySelector(".ae-scroll") || panel).scrollTop;
   if (br && AE.tab !== "role") AE.tab = "role";
   const tabs = [["role", "角色"]].concat(br ? [] : AE_TABS.map(t => [t[0], t[1]]));
   let body;
   if (AE.tab === "role") {
     body = AE_SERIES.map(se => {
-      const items = se.doll ? AV_PRESETS.map((p, i) => {
-        const on = !br && JSON.stringify(Object.assign({}, AV_DEFAULT, p.cfg)) === JSON.stringify(cfg);
-        return `<button class="ae-ch ${on ? "on" : ""}" aria-pressed="${on}" data-act="ae-pre" data-i="${i}"><span class="av" data-expr="happy">${avatarSVG(p.cfg, { bust: true })}</span><b>${esc(p.name)}</b></button>`;
-      }) : se.ids().map(id => {
-        const c = BR_CHARS.find(x => x.id === id), on = br && br.id === id;
-        return `<button class="ae-ch full ${on ? "on" : ""}" aria-pressed="${!!on}" data-act="ae-br" data-v="${id}" aria-label="${esc(c.name)}"><span class="av" data-expr="idle">${avatarSVG({ br: id })}</span><b>${esc(c.name)}</b></button>`;
-      });
-      const n = items.length, open = !!AE.open[se.id];
+      const n = se.doll ? AV_PRESETS.length : se.ids().length, open = !!AE.open[se.id];
+      const items = open ? aeItems(se) : [];   // 只畫打開的系列（手機上一次畫幾十隻很卡，2026-12-14）
       return `<details class="ae-series" data-s="${se.id}" ${open ? "open" : ""}><summary><span class="ae-sh"><b>${esc(se.name)}</b><span>${esc(se.note)}・${n} 位</span></span><i class="ae-chev" aria-hidden="true"></i></summary>
-        <div class="ae-chs ${se.doll ? "bust" : "full"}">${items.join("")}</div></details>`;
+        <div class="ae-chs ${se.doll ? "bust" : "full"}"${open ? "" : " data-lazy=\"1\""}>${items.join("")}</div></details>`;
     }).join("") + (br ? `<p class="ae-note muted">這個系列是整隻角色，不能換衣服；想換裝就選「APX 原創角色」。</p>` : `<p class="ae-note muted">選好原創角色後，可以在上面的分頁換膚色、髮型和衣服。</p>`);
   } else {
     const tab = AE_TABS.find(t => t[0] === AE.tab), [k, , opts, col, bust] = tab;
@@ -103,7 +120,7 @@ document.addEventListener("click", e => {
   if (act === "ae-tab") { AE.tab = a.dataset.v; aeDraw(false); const p = sc.querySelector(".ae-scroll"); if (p) p.scrollTop = 0; }
   else if (act === "ae-set") { AE.cfg[a.dataset.k] = a.dataset.v; aeDraw(false, "hop"); }
   else if (act === "ae-pre") { AE.cfg = Object.assign({}, AV_DEFAULT, AV_PRESETS[+a.dataset.i].cfg); aeDraw(false, "wave"); }
-  else if (act === "ae-br") { AE.cfg = Object.assign({}, AE.cfg, { br: a.dataset.v }); aeDraw(false, "sig"); }
+  else if (act === "ae-br") { const was = aeIsBr(); AE.cfg = Object.assign({}, AE.cfg, { br: a.dataset.v }); was ? aeLight(a, "sig") : aeDraw(false, "sig"); }
   else if (act === "ae-play") { const av = sc.querySelector(".ae-av"); if (av) avPlay(av, a.dataset.v); }
   else if (act === "ae-rand") {
     const pick = arr => arr[Math.floor(Math.random() * arr.length)];
@@ -119,6 +136,8 @@ document.addEventListener("click", e => {
 document.addEventListener("toggle", e => {
   const d = e.target; if (!AE || !d.classList || !d.classList.contains("ae-series")) return;
   AE.open[d.dataset.s] = d.open;
-  if (d.open) document.querySelectorAll(".ae-series[open]").forEach(x => { if (x !== d) { x.open = false; AE.open[x.dataset.s] = false; } });
+  if (d.open) document.querySelectorAll(".ae-series[open]").forEach(x => { if (x !== d) { x.open = false; AE.open[x.dataset.s] = false; const b = x.querySelector(".ae-chs"); if (b) { b.innerHTML = ""; b.dataset.lazy = "1"; } } });
+  const box = d.querySelector(".ae-chs[data-lazy]"), se = AE_SERIES.find(x => x.id === d.dataset.s);
+  if (d.open && box && se) { box.innerHTML = aeItems(se).join(""); delete box.dataset.lazy; }   // 打開才載入這個系列的角色
 }, true);
 document.addEventListener("keydown", e => { if (AE && e.key === "Escape") { e.stopPropagation(); closeAvEditor(false); } }, true);

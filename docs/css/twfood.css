@@ -24,3 +24,17 @@
 .av.act-sig .c-xlb .br-body{animation:twXSquash 2s ease}
 @keyframes twXSquash{0%,100%{transform:none}8%{transform:scale(1.05,.94)}18%{transform:none}}
 html.low-perf .av .tw-steam{animation:none;opacity:.5}
+/* 第三批：地瓜球、烤玉米、滷肉飯 */
+.av .tw-pop{opacity:0}
+.av.act-sig .c-dgq .tw-ball{animation:twOut .7s cubic-bezier(.3,1.6,.5,1) calc(.15s + var(--d) * 1.6) both}
+@keyframes twOut{0%,100%{transform:none}40%{transform:translateY(-34px) rotate(-14deg)}70%{transform:translateY(-6px)}}
+.av.act-sig .c-corn .tw-brush{animation:twBrush .25s ease-in-out 8 alternate}
+.av.act-sig .c-corn .tw-flame{animation:twFlame 1.6s ease .2s both}
+@keyframes twBrush{from{transform:rotate(0)}to{transform:rotate(-34deg)}}
+@keyframes twFlame{0%{opacity:0;transform:scaleY(.2)}20%,70%{opacity:1;transform:scaleY(1)}45%{transform:scaleY(1.15)}100%{opacity:0;transform:scaleY(.6)}}
+.av .tw-flame{opacity:0}
+.av.act-sig .c-lrf .tw-egg{animation:twEggJump 1.2s cubic-bezier(.3,.9,.4,1) .3s both}
+@keyframes twEggJump{0%,100%{transform:none}45%{transform:translateY(-52px) rotate(200deg)}80%{transform:translateY(3px) rotate(360deg)}}
+.av.act-sig .c-lrf .br-body{animation:twBowlHop 1.9s ease}
+@keyframes twBowlHop{0%,100%{transform:none}12%{transform:scale(1.06,.92)}22%{transform:translateY(-8px)}34%{transform:none}}
+.av.act-sig .c-lrf .tw-puff{animation:twPuff 1.1s ease-out var(--d) both}

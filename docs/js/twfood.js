@@ -128,4 +128,116 @@ BR_CHARS.push(
   },
   fx: () => twSteam(62, 116, "tw-puff", .5) + twSteam(100, 108, "tw-puff", .65) + twSteam(138, 116, "tw-puff", .8) + brTxt(100, 64, 22, "BOING!", -4)
 });
-const TW_ORDER = ["tea", "chk", "xlb"];
+
+/* ---------- 第三批（2026-12-14）：地瓜球、烤玉米、滷肉飯（原型與落選版本在 lab/food2.html） ---------- */
+const TW_SK = "#f6cda4";
+/* 邊緣變暗的圓柱陰影（疊在有很多小顆粒的東西上面，讓整體看起來是立體的） */
+const twShade = (k = .38) => brDef("twsh" + k, id => `<linearGradient id="${id}" x1="0" x2="1"><stop offset="0" stop-color="#000" stop-opacity="${k}"/><stop offset=".28" stop-color="#000" stop-opacity="0"/><stop offset=".36" stop-color="#fff" stop-opacity=".22"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/><stop offset=".78" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity="${k + .08}"/></linearGradient>`);
+/* 地瓜球：金黃、表面有一點點炸過的紋路和糖粉 */
+function twBall(x, y, r, d = 0, face = 0) {
+  const g = "#f4a83a";
+  const dots = [[-.4, -.2], [.3, -.45], [.45, .25], [-.15, .4], [-.55, .2], [.1, -.05]].map(([a, b]) => `<circle cx="${(x + a * r).toFixed(1)}" cy="${(y + b * r).toFixed(1)}" r="${(r * .06).toFixed(1)}" fill="#fff6e0" opacity=".85"/>`).join("");
+  const mini = face ? `<circle cx="${(x - r * .3).toFixed(1)}" cy="${(y - r * .05).toFixed(1)}" r="${(r * .13).toFixed(1)}" fill="#3a1e0c"/><circle cx="${(x + r * .3).toFixed(1)}" cy="${(y - r * .05).toFixed(1)}" r="${(r * .13).toFixed(1)}" fill="#3a1e0c"/>
+    <circle cx="${(x - r * .26).toFixed(1)}" cy="${(y - r * .1).toFixed(1)}" r="${(r * .05).toFixed(1)}" fill="#fff"/><circle cx="${(x + r * .34).toFixed(1)}" cy="${(y - r * .1).toFixed(1)}" r="${(r * .05).toFixed(1)}" fill="#fff"/>
+    <path d="M${(x - r * .16).toFixed(1)} ${(y + r * .2).toFixed(1)} q${(r * .16).toFixed(1)} ${(r * .16).toFixed(1)} ${(r * .32).toFixed(1)} 0" stroke="#7a2a10" stroke-width="${(r * .07).toFixed(1)}" fill="none" stroke-linecap="round"/>
+    <ellipse cx="${(x - r * .5).toFixed(1)}" cy="${(y + r * .18).toFixed(1)}" rx="${(r * .14).toFixed(1)}" ry="${(r * .08).toFixed(1)}" fill="#ff7a6a" opacity=".5"/><ellipse cx="${(x + r * .5).toFixed(1)}" cy="${(y + r * .18).toFixed(1)}" rx="${(r * .14).toFixed(1)}" ry="${(r * .08).toFixed(1)}" fill="#ff7a6a" opacity=".5"/>` : "";
+  return `<g class="tw-ball" style="${brO(x, y + r)};--d:${d}s"><circle cx="${x}" cy="${y}" r="${r}" fill="${brBall(g, .9)}"/>
+    <path d="M${(x - r * .5).toFixed(1)} ${(y - r * .62).toFixed(1)} q${(r * .3).toFixed(1)} ${(-r * .14).toFixed(1)} ${(r * .55).toFixed(1)} ${(r * .02).toFixed(1)}" stroke="#fff" stroke-width="${(r * .1).toFixed(1)}" fill="none" stroke-linecap="round" opacity=".55"/>${dots}${mini}</g>`;
+}
+/* 玉米粒：一排一排，越靠邊越窄（圓柱） */
+function twKernels(top, bot, w, c, seed, burnt, face) {
+  let s = seed; const rnd = () => (s = (s * 9301 + 49297) % 233280) / 233280;
+  let out = "";
+  for (let y = top + 10; y < bot - 4; y += 10.5) {
+    const half = w * Math.min(1, Math.sqrt(Math.max(0, (y - top) / 26)));
+    for (let k = -3; k <= 3; k++) {
+      const t = k / 3.5, x = 100 + Math.sin(t * 1.35) * half, kw = 9.4 * Math.cos(t * 1.25);
+      if (kw < 2.5 || (face && Math.abs(x - 100) < 24 && y > face - 18 && y < face + 30)) continue;   // 臉的位置留空
+      const col = burnt && rnd() < burnt ? brShade(c, -.5) : c;
+      out += `<rect x="${(x - kw / 2).toFixed(1)}" y="${(y - 4.6).toFixed(1)}" width="${kw.toFixed(1)}" height="9.2" rx="${(kw * .42).toFixed(1)}" fill="${brBall(col, .8)}"/>`;
+    }
+  }
+  return out;
+}
+/* 青花碗：白瓷＋藍色花紋 */
+function twBowl(top, bot, w, blue, low) {
+  return `<path d="M${100 - w} ${top} Q${100 - w + 6} ${bot} 100 ${bot} Q${100 + w - 6} ${bot} ${100 + w} ${top}Z" fill="${brCyl("#f7f7fb", .55)}"/>
+    <path d="M${100 - w + 4} ${top + 8} Q100 ${top + 18} ${100 + w - 4} ${top + 8}" stroke="${blue}" stroke-width="3.4" fill="none"/>
+    ${low ? [...Array(9).keys()].map(i => `<circle cx="${(100 - w * .62 + i * w * .155).toFixed(1)}" cy="${bot - 17 + Math.abs(i - 4) * -.9}" r="2.2" fill="${blue}"/>`).join("") : [-.55, -.18, .18, .55].map(k => `<g transform="translate(${100 + k * w * .9} ${top + 30})"><circle r="6" fill="none" stroke="${blue}" stroke-width="2.2"/><circle r="2" fill="${blue}"/><path d="M-9 -3 q-4 -4 -1 -8 M9 -3 q4 -4 1 -8" stroke="${blue}" stroke-width="1.8" fill="none" stroke-linecap="round"/></g>`).join("")}
+    <path d="M${100 - w * .62} ${bot - 10} Q100 ${bot - 2} ${100 + w * .62} ${bot - 10}" stroke="${blue}" stroke-width="2.6" fill="none"/>
+    <rect x="${100 - w * .38}" y="${bot - 3}" width="${w * .76}" height="9" rx="4" fill="${brCyl("#eceef4", .5)}"/>`;
+}
+/* 滷肉：一塊塊深褐色、亮亮的醬汁 */
+function twPork(cx, cy, rx, ry, seed) {
+  let s = seed; const rnd = () => (s = (s * 9301 + 49297) % 233280) / 233280;
+  let out = "";
+  for (let k = 0; k < 26; k++) { const a = rnd() * 6.283, r = Math.sqrt(rnd()), x = cx + Math.cos(a) * rx * r, y = cy + Math.sin(a) * ry * r * .8, w = 5 + rnd() * 5;
+    out += `<rect x="${(x - w / 2).toFixed(1)}" y="${(y - w * .35).toFixed(1)}" width="${w.toFixed(1)}" height="${(w * .7).toFixed(1)}" rx="2" fill="${brBall(rnd() < .35 ? "#f2d6a8" : "#7a3a14", .9)}" transform="rotate(${(rnd() * 60 - 30).toFixed(0)} ${x.toFixed(1)} ${y.toFixed(1)})"/>`; }
+  return out + `<path d="M${cx - rx * .5} ${cy - ry * .3} q${rx * .3} ${-ry * .25} ${rx * .6} 0" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round" opacity=".5"/>`;
+}
+/* 滷蛋（切半）：褐色蛋白＋黃色蛋黃 */
+const twEgg = (x, y, r, rot = 0) => `<g class="tw-egg" style="${brO(x, y)}"><g transform="rotate(${rot} ${x} ${y})"><ellipse cx="${x}" cy="${y}" rx="${r}" ry="${r * .78}" fill="${brBall("#b8743a", .8)}"/><ellipse cx="${x}" cy="${y}" rx="${r * .78}" ry="${r * .6}" fill="#fff1dc"/><circle cx="${x}" cy="${y + 1}" r="${r * .4}" fill="${brBall("#ffb72a", .8)}"/></g></g>`;
+/* 白飯：一粒一粒的小米粒 */
+function twRice(cx, cy, rx, ry, n, seed) {
+  let s = seed; const rnd = () => (s = (s * 9301 + 49297) % 233280) / 233280;
+  let out = "";
+  for (let k = 0; k < n; k++) { const a = rnd() * 6.283, r = Math.sqrt(rnd()), x = cx + Math.cos(a) * rx * r, y = cy + Math.sin(a) * ry * r;
+    out += `<ellipse cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" rx="2.6" ry="1.4" fill="#ffffff" stroke="#e4ded2" stroke-width=".6" transform="rotate(${(rnd() * 180).toFixed(0)} ${x.toFixed(1)} ${y.toFixed(1)})"/>`; }
+  return out;
+}
+
+BR_CHARS.push(
+{ id: "dgq", name: "地瓜球", zh: "Sweet Potato Balls", what: "紙袋裡裝了一堆小地瓜球，每一顆都有自己的小臉", sig: "一顆顆彈出來", sigMs: 2000, sigExpr: "happy", shadow: 50,
+  draw: () => `${twLegs([88, 112], 238, TW_SK, "#ff6a8a")}
+    <g class="br-arml br-up" style="${brO(50, 182)};--up:140deg">${twArm(50, 182, 30, 208, TW_SK)}</g>
+    <g class="br-body" style="${brO(100, 244)}">
+      ${twBall(70, 126, 19, .3, 1)}${twBall(104, 116, 21, .1, 1)}${twBall(134, 128, 18, .45, 1)}
+      ${twBall(56, 146, 17, .55, 1)}${twBall(88, 142, 19, 0, 1)}${twBall(120, 142, 19, .2, 1)}${twBall(148, 148, 16, .38, 1)}
+      <g class="br-head" style="${brO(100, 240)}">
+        <path d="M46 150 L56 240 Q57 245 62 245 L138 245 Q143 245 144 240 L154 150Z" fill="${brCyl("#fff3dc", .55)}"/>
+        <path d="M50 160 H150" stroke="#f08a3a" stroke-width="5"/><path d="M53 232 H147" stroke="#f08a3a" stroke-width="5"/>
+        <path d="${[...Array(11).keys()].reduce((d, i) => d + ` l5 -5 l5 5`, "M46 150")} L156 154 L46 154Z" fill="#fff3dc"/>
+        ${brFace({ lx: 80, rx: 120, y: 190, r: 13, p: 7.2, iris: "#5a2e10", cheek: true, noBrow: true, mx: 100, my: 212, mw: 9, ring: "#5a2e10", mouth: "#7a2410", sweatX: 150 })}
+      </g>
+    </g>
+    <g class="br-armr br-wave" style="${brO(150, 182)};--wv:-130deg">${twArm(150, 182, 170, 208, TW_SK)}</g>`,
+  fx: () => brTxt(100, 58, 22, "BOING!", -4)
+},
+{ id: "corn", name: "烤玉米", zh: "Grilled Corn", what: "夜市碳烤玉米，刷滿醬汁，手上拿著醬料刷", sig: "刷醬冒火", sigMs: 2000, sigExpr: "happy", shadow: 44,
+  draw: () => `${twLegs([90, 110], 230, TW_SK, "#ff5a3a")}
+    <g class="br-arml br-up" style="${brO(66, 168)};--up:140deg">${twArm(66, 168, 44, 194, TW_SK)}</g>
+    <g class="br-body" style="${brO(100, 236)}">
+      <rect x="97" y="200" width="6" height="34" rx="3" fill="${brCyl("#e8cf98", .5)}"/>
+      <g class="br-head" style="${brO(100, 210)}">
+        <path d="M92 44 q-10 -14 -4 -24 M100 42 q0 -16 8 -24 M108 44 q12 -10 10 -22" stroke="#e8c070" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+        <path d="M68 204 Q62 120 72 76 Q82 44 100 42 Q118 44 128 76 Q138 120 132 204 Q100 214 68 204Z" fill="${brCyl("#c9781e", .7)}"/>
+        ${twKernels(44, 204, 32, "#e39a2a", 7, .16, 124)}
+        <path d="M68 204 Q62 120 72 76 Q82 44 100 42 Q118 44 128 76 Q138 120 132 204 Q100 214 68 204Z" fill="${twShade(.42)}"/>
+        <path d="M76 90 Q78 70 92 60" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round" opacity=".45"/>
+        ${[[80, 176], [116, 186], [94, 70], [120, 150]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="2" fill="#d4201a"/>`).join("")}
+        ${brFace({ lx: 86, rx: 114, y: 124, r: 11, p: 6.2, iris: "#5a2a10", cheek: true, noBrow: false, brow: "#5a2a08", bw: 3, mx: 100, my: 144, mw: 8, ring: "#5a2a08", mouth: "#7a1e0c", sweatX: 140 })}
+      </g>
+    </g>
+    <g class="br-armr tw-brush" style="${brO(134, 168)}">${twArm(134, 168, 156, 146, TW_SK)}
+      <g transform="rotate(-38 158 132)"><rect x="155" y="104" width="6" height="34" rx="3" fill="${brCyl("#a8763a", .6)}"/><path d="M152 104 h12 l-2 -14 h-8z" fill="${brCyl("#c0461a", .6)}"/></g></g>`,
+  fx: () => `<g class="tw-flame" style="${brO(100, 220)}"><path d="M60 226 q-6 -20 6 -30 q0 12 8 14 q-2 -18 12 -26 q-4 16 6 24 q4 -10 12 -12 q-4 12 4 22 q6 -8 12 -6 q-6 8 0 18 q8 -6 10 -16 q10 12 0 22Z" fill="#ff7a1a" opacity=".9"/><path d="M76 228 q-2 -12 6 -18 q0 8 6 10 q0 -10 8 -14 q-2 10 4 14 q4 -6 8 -6 q-2 8 2 14Z" fill="#ffd23f"/></g>${brTxt(148, 74, 20, "SIZZLE!", 10)}`
+},
+{ id: "lrf", name: "滷肉飯", zh: "Braised Pork Rice", what: "矮矮的青花碗裡堆了滿滿白飯，上面是滷肉和半顆滷蛋，冒著熱氣", sig: "滷蛋跳起來", sigMs: 1900, sigExpr: "star", shadow: 52,
+  draw: () => `${twLegs([88, 112], 236, TW_SK, "#3a7aff")}
+    <g class="br-arml br-up" style="${brO(42, 190)};--up:140deg">${twArm(42, 190, 22, 214, TW_SK)}</g>
+    <g class="br-body" style="${brO(100, 242)}">
+      ${twSteam(74, 92, "tw-steam", 0)}${twSteam(126, 88, "tw-steam", .6)}
+      <path d="M36 176 Q36 104 100 98 Q164 104 164 176Z" fill="${brBall("#fbfaf4", .4)}"/>
+      ${twRice(100, 146, 58, 36, 110, 5)}
+      <path d="M58 128 Q64 104 100 104 Q136 104 142 128 Q100 138 58 128Z" fill="${brBall("#6a3010", .6)}" opacity=".95"/>
+      ${twPork(100, 118, 38, 14, 11)}
+      ${twEgg(126, 112, 12, -14)}
+      <g class="br-head" style="${brO(100, 236)}">
+        ${twBowl(170, 236, 66, "#2f5fc8", true)}
+        ${brFace({ lx: 82, rx: 118, y: 192, r: 11, p: 6.4, iris: "#2a3a6a", cheek: true, noBrow: true, mx: 100, my: 208, mw: 8, ring: "#2a2a4a", mouth: "#7a2418", sweatX: 152 })}
+      </g>
+    </g>
+    <g class="br-armr br-wave" style="${brO(158, 190)};--wv:-130deg">${twArm(158, 190, 178, 214, TW_SK)}</g>`,
+  fx: () => twSteam(60, 100, "tw-puff", .5) + twSteam(140, 96, "tw-puff", .6) + brTxt(70, 72, 20, "YUM!", -10)
+});
+const TW_ORDER = ["tea", "chk", "xlb", "dgq", "corn", "lrf"];
