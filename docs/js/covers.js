@@ -60,84 +60,191 @@ function coverCur(fams, sel) {
   const bySel = fams.findIndex(f => f.banks.some(b => sel.banks.includes(b.id)));
   return bySel >= 0 ? bySel : 0;
 }
-/* 首頁「選考試」一整區：左右是其他考試的縮小封面，中間大封面，兩側是現在的設定（題庫細項／題型、題數、順序、開始） */
+/* 首頁「選考試」一整區（2026-12-14 第二版，照 Oryzo 的感覺）：整區佔滿一個畫面；左邊是這個考試的題庫與設定，中間大封面，右邊排著後面幾個考試的縮圖。
+   電腦用滑鼠滾輪／觸控板切換（第一張往上、最後一張往下才會捲到頁面其他地方），手機左右滑；換的時候縮圖放大成大封面、原本的大封面縮小消失。 */
+const CV_Q = 3;   // 右邊排幾張
 function coverStageHTML(o) {
   const fams = coverFams(o.shown); if (!fams.length) return "";
-  const k = coverCur(fams, o.sel), f = fams[k], sel = o.sel;
+  const k = coverCur(fams, o.sel), f = fams[k], sel = o.sel, n = fams.length;
   const picked = f.banks.filter(b => sel.banks.includes(b.id));
   const others = sel.banks.filter(id => !f.banks.some(b => b.id === id)).map(bankById).filter(Boolean);
-  const left = `<div class="cv-side cv-l">
-      <div class="cv-head"><span class="cv-kick">No.${esc(f.no)} / ${String(fams.length).padStart(2, "0")}</span>
+  const panel = `<aside class="cv-panel">
+      <div class="cv-head"><span class="cv-kick">No.${esc(f.no)} / ${String(n).padStart(2, "0")}</span>
         <h2 class="cv-title">${esc(f.zh)}${f.zh2 ? ` <span>${esc(f.zh2)}</span>` : ""}</h2>
         <div class="cv-entitle">${esc(f.en)}${f.en2 ? " " + esc(f.en2) : ""}${f.sub ? ` · ${esc(f.sub)}` : ""}</div></div>
       ${f.banks.length > 1 ? `<div class="opt-block cv-vols"><label>選一冊${sel.multi ? "（複選中，可以多勾幾冊）" : ""}</label><div class="chips">${f.banks.map(b =>
         `<button class="chip" data-act="bank" data-id="${esc(b.id)}" aria-pressed="${sel.banks.includes(b.id)}">${esc(b.title.replace(" 全冊", ""))}</button>`).join("")}</div></div>` : ""}
-      ${(f.banks.length > 1 ? (picked.length ? picked : []) : f.banks).map(o.bankCard).join("")}
+      ${(f.banks.length > 1 ? picked : f.banks).map(o.bankCard).join("")}
       ${others.length ? `<div class="muted" style="font-size:13px">也勾了：${others.map(b => esc(b.title)).join("、")}</div>` : ""}
       <button class="chip cv-multi" data-act="multi" aria-pressed="${!!sel.multi}">${sel.multi ? I.check : ""}複選（合併多個範圍）</button>
-    </div>`;
-  const mini = (g, i) => `<button class="cv-mini${i === k ? " on" : ""}" data-act="cv-go" data-f="${esc(g.id)}" aria-label="${esc(g.zh)}${g.zh2 ? " " + esc(g.zh2) : ""}" aria-current="${i === k}">${coverHTML(g, { lazy: true })}</button>`;
-  const prev = fams[(k - 1 + fams.length) % fams.length], next = fams[(k + 1) % fams.length];
-  return `<section class="cv-sec" aria-label="選考試">
+      ${o.opts}
+    </aside>`;
+  const queue = []; for (let i = 1; i <= Math.min(CV_Q, n - 1); i++) queue.push(fams[(k + i) % n]);
+  return `<section class="cv-sec" aria-label="選考試" data-k="${k}" data-n="${n}">
     <div class="cv-stage">
-      <button class="cv-peek cv-prev" data-act="cv-go" data-f="${esc(prev.id)}" aria-label="上一個：${esc(prev.zh)}">${coverHTML(prev, { lazy: true })}<span class="cv-arrow">‹</span></button>
-      ${left}
-      <div class="cv-main">
-        <div class="cv-rail" data-k="${k}">${fams.map((g, i) => `<div class="cv-slide${i === k ? " on" : ""}" data-f="${esc(g.id)}">${coverHTML(g, { lazy: i !== k })}</div>`).join("")}</div>
-        ${f.credit ? `<div class="cv-credit">${esc(f.credit)}・Public domain</div>` : ""}
+      ${panel}
+      <div class="cv-view">
+        <div class="cv-main">
+          <div class="cv-hero" data-f="${esc(f.id)}">${coverHTML(f)}</div>
+          ${f.credit ? `<div class="cv-credit">${esc(f.credit)}・Public domain</div>` : ""}
+        </div>
+        <div class="cv-queue">
+          ${queue.map(g => `<button class="cv-q" data-act="cv-go" data-f="${esc(g.id)}" aria-label="下一個：${esc(g.zh)}${g.zh2 ? " " + esc(g.zh2) : ""}">${coverHTML(g)}</button>`).join("")}
+        </div>
+        <div class="cv-hint"><span class="cv-dots">${fams.map((g, i) => `<button class="cv-dot${i === k ? " on" : ""}" data-act="cv-go" data-f="${esc(g.id)}" aria-label="${esc(g.zh)}"></button>`).join("")}</span>
+          <span class="cv-how cv-how-d">滾動切換考試</span><span class="cv-how cv-how-m">左右滑動切換考試</span></div>
       </div>
-      <div class="cv-side cv-r">${o.opts}</div>
-      <button class="cv-peek cv-next" data-act="cv-go" data-f="${esc(next.id)}" aria-label="下一個：${esc(next.zh)}">${coverHTML(next, { lazy: true })}<span class="cv-arrow">›</span></button>
     </div>
-    <div class="cv-strip" role="tablist" aria-label="所有考試">${fams.map(mini).join("")}</div>
+    <div class="cv-mob">
+      <div class="cv-strip" role="tablist" aria-label="所有考試">${fams.map((g, i) => `<button class="cv-mini${i === k ? " on" : ""}" data-act="cv-go" data-f="${esc(g.id)}" aria-label="${esc(g.zh)}${g.zh2 ? " " + esc(g.zh2) : ""}">${coverHTML(g)}</button>`).join("")}</div>
+      <div class="cv-rail" data-k="${k}">${fams.map((g, i) => `<div class="cv-slide" data-f="${esc(g.id)}">${coverHTML(g)}</div>`).join("")}</div>
+      ${f.credit ? `<div class="cv-credit">${esc(f.credit)}・Public domain</div>` : ""}
+    </div>
   </section>`;
 }
 /* 換封面：記住是哪一張；單一題庫的直接選起來，翰林版選回上次那一冊 */
-let cvFrom = -1;   // 換封面前是第幾張（動畫從那裡滑過來）
-function coverGo(id, noAnim) {
+let cvAnim = null, cvPanelTop = 0, cvMob = null;
+const cvRel = (el, sr) => { const r = el.getBoundingClientRect(); return { x: r.left - sr.left, y: r.top - sr.top, w: r.width, h: r.height }; };
+function coverGo(id, dir) {
   const fams = coverFams(BANKS.filter(b => !b.hidden)), f = fams.find(g => g.id === id); if (!f) return;
   const sel = store.sel, ui = store.ui || (store.ui = {});
-  const was = ui.cvFam; ui.cvFam = id;
+  const was = ui.cvFam || (document.querySelector(".cv-hero") || {}).dataset?.f; if (was === id) return;
+  ui.cvFam = id;
   if (!sel.multi && !f.banks.some(b => sel.banks.includes(b.id))) {
     const keep = f.banks.find(b => b.id === (ui["cvLast:" + id])) || f.banks[0];
     sel.banks = [keep.id]; sel.tags = Object.keys(keep.tags); sel.gMock = 0;
     if (keep.mockPapers) { sel.gMock = 1; sel.mode = "exam"; }
   }
   if (was && was !== id) { const cur = fams.find(g => g.id === was); if (cur) { const b = cur.banks.find(x => sel.banks.includes(x.id)); if (b) ui["cvLast:" + was] = b.id; } }
-  const rail0 = document.querySelector(".cv-rail"); cvFrom = rail0 && !noAnim ? +rail0.dataset.k : -1;
+  /* 記下換之前每張封面的位置，換完再從那裡動過去（FLIP） */
+  const sec = document.querySelector(".cv-sec");
+  if (sec) {
+    const sr = sec.getBoundingClientRect(), hero = sec.querySelector(".cv-hero"), at = {};
+    sec.querySelectorAll(".cv-q").forEach(q => at[q.dataset.f] = cvRel(q, sr));
+    if (hero) at[hero.dataset.f] = cvRel(hero, sr);
+    cvAnim = { at, old: hero && hero.dataset.f, oldHTML: hero && hero.innerHTML, dir: dir || 1 };
+  }
+  cvPanelTop = 0;
+  const rail = document.querySelector(".cv-rail");
+  cvMob = rail && cvMobile() ? { left: rail.scrollLeft, h: document.documentElement.scrollHeight } : null;
+  if (cvMob) cvAnim = null;
   save(); rerenderKeep();
 }
-/* 手機：封面列可以左右滑，停下來時換成中間那張；電腦：滑到現在那張 */
-let cvTimer = 0, cvQuiet = 0;
+function coverStep(d, wrap = true) {
+  const sec = document.querySelector(".cv-sec"); if (!sec) return false;
+  const k = +sec.dataset.k, n = +sec.dataset.n; let j = k + d;
+  if (!wrap && (j < 0 || j >= n)) return false;
+  j = (j + n) % n;
+  coverGo(coverFams(BANKS.filter(b => !b.hidden))[j].id, d); return true;
+}
+const cvMobile = () => matchMedia("(max-width:899px),(orientation:portrait) and (max-width:1100px)").matches;
+let cvPre = false;
+function coverSync() {
+  const sec = document.querySelector(".cv-sec"); if (!sec) { cvAnim = null; return; }
+  const pan = sec.querySelector(".cv-panel"); if (pan) pan.scrollTop = cvPanelTop;
+  if (!cvPre) { cvPre = true; setTimeout(() => COVERS.forEach(c => { if (c.art) { new Image().src = `img/cover/${c.art}.webp`; if (c.cut) new Image().src = `img/cover/${c.art}-cut.webp`; } }), 1200); }
+  const rail = sec.querySelector(".cv-rail");
+  if (rail && cvMobile()) {
+    const m = cvMob; cvMob = null;
+    const app = document.getElementById("app");
+    if (m) {   // 換完：封面列留在原本的位置，頁面高度先撐住，下面的文字淡入
+      app.style.minHeight = m.h + "px"; setTimeout(() => app.style.minHeight = "", 700);
+      cvQuiet = Date.now() + 300; rail.scrollLeft = m.left;
+    } else { cvQuiet = Date.now() + 300; const s = rail.children[+rail.dataset.k]; if (s) rail.scrollLeft += cvCenter(rail, s); }
+    cvShade(rail);
+    if (m && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      sec.querySelectorAll(".cv-panel>*,.cv-mob .cv-credit").forEach((el, i) => el.animate([{ opacity: 0, transform: "translateY(10px)" }, { opacity: 1, transform: "none" }],
+        { duration: 420, delay: Math.min(i, 6) * 40, easing: "cubic-bezier(.22,1,.36,1)", fill: "backwards" }));
+      sec.querySelectorAll(".cv-mini").forEach(el => el.style.transition = "none");
+      requestAnimationFrame(() => sec.querySelectorAll(".cv-mini").forEach(el => el.style.transition = ""));
+    }
+    cvAnim = null; return;
+  }
+  const a = cvAnim; cvAnim = null;
+  if (!a || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const sr = sec.getBoundingClientRect(), E = "cubic-bezier(.7,0,.16,1)", D = 900;
+  const flip = (el, from, to, opt = {}) => el.animate([{ transform: `translate(${from.x - to.x}px,${from.y - to.y}px) scale(${from.w / to.w})`, opacity: opt.o0 ?? 1 }, { transform: "none", opacity: 1 }],
+    { duration: opt.d || D, delay: opt.delay || 0, easing: E, fill: "backwards" });
+  const hero = sec.querySelector(".cv-hero"), H = cvRel(hero, sr), seen = new Set();
+  /* 大封面：從原本縮圖的位置放大過來；往回換時從左邊放大進來 */
+  if (a.at[hero.dataset.f]) flip(hero, a.at[hero.dataset.f], H);
+  else hero.animate([{ transform: "translateX(-14%) scale(.82)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: D, easing: E });
+  seen.add(hero.dataset.f);
+  /* 右邊的縮圖：還在的從舊位置移過去，新排進來的從右邊滑進來 */
+  sec.querySelectorAll(".cv-q").forEach((q, i) => {
+    const to = cvRel(q, sr), from = a.at[q.dataset.f]; seen.add(q.dataset.f);
+    if (from) flip(q, from, to);
+    else q.animate([{ transform: "translateX(70%)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: D, delay: 120 + i * 60, easing: E, fill: "backwards" });
+  });
+  /* 原本的大封面如果沒有留在畫面上：縮小、淡出 */
+  if (a.old && !seen.has(a.old) && a.at[a.old]) {
+    const o = a.at[a.old], g = document.createElement("div");
+    g.className = "cv-ghost"; g.style.cssText = `left:${o.x}px;top:${o.y}px;width:${o.w}px;height:${o.h}px`; g.innerHTML = a.oldHTML;
+    sec.appendChild(g);
+    g.animate([{ transform: "none", opacity: 1 }, { transform: `translate(${a.dir > 0 ? "-22%" : "30%"},6%) scale(.5)`, opacity: 0 }], { duration: D * .8, easing: E, fill: "forwards" }).onfinish = () => g.remove();
+  }
+  sec.querySelectorAll(".cv-panel>*,.cv-credit").forEach((el, i) => el.animate([{ opacity: 0, transform: "translateY(14px)" }, { opacity: 1, transform: "none" }],
+    { duration: 560, delay: 260 + Math.min(i, 6) * 45, easing: "cubic-bezier(.22,1,.36,1)", fill: "backwards" }));
+}
+/* 手機封面列：每張依離中間多遠連續調整大小和亮度（只動 transform／opacity），手指滑到哪就亮到哪，不會停下來才突然變亮 */
+let cvTimer = 0, cvQuiet = 0, cvRaf = 0;
 const cvCenter = (rail, s) => { const r = rail.getBoundingClientRect(), q = s.getBoundingClientRect(); return q.left + q.width / 2 - (r.left + r.width / 2); };
-function coverSync(anim) {
-  const rail = document.querySelector(".cv-rail"); if (!rail) return;
-  const k = +rail.dataset.k, s = rail.children[k]; if (!s) return;
-  cvQuiet = Date.now() + 400;   // 程式自己捲的，不算使用者滑動
-  rail.scrollTo({ left: rail.scrollLeft + cvCenter(rail, s), behavior: "instant" });
-  const from = cvFrom; cvFrom = -1;
-  if (from < 0 || from === k || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-  /* 封面列整排從舊的位置滑到新的位置（只動 transform），兩側設定淡入 */
-  const step = rail.children.length > 1 ? rail.children[1].getBoundingClientRect().left - rail.children[0].getBoundingClientRect().left : s.clientWidth;
-  const ease = "cubic-bezier(.22,1,.36,1)";
-  [...rail.children].forEach(c => c.animate([{ transform: `translateX(${(k - from) * step}px)` }, { transform: "translateX(0)" }], { duration: 620, easing: ease, composite: "add" }));
-  document.querySelectorAll(".cv-side,.cv-credit").forEach((el, i) => el.animate([{ opacity: 0, transform: `translateX(${(k > from ? 1 : -1) * 18}px)` }, { opacity: 1, transform: "none" }], { duration: 480, delay: 80 + i * 50, easing: ease, fill: "backwards" }));
-  document.querySelectorAll(".cv-peek .cv").forEach(el => el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 420, easing: ease }));
+function cvShade(rail) {
+  const w = rail.clientWidth * .62 || 1;
+  [...rail.children].forEach(s => { const t = Math.min(1, Math.abs(cvCenter(rail, s)) / w); s.style.transform = `scale(${1 - .3 * t})`; s.style.opacity = 1 - .55 * t; });
 }
 document.addEventListener("scroll", e => {
   const rail = e.target; if (!rail.classList || !rail.classList.contains("cv-rail")) return;
-  if (Date.now() < cvQuiet || getComputedStyle(rail).overflowX === "hidden") return;   // 電腦版只顯示一張，不靠捲動換
+  cancelAnimationFrame(cvRaf); cvRaf = requestAnimationFrame(() => cvShade(rail));
+  if (Date.now() < cvQuiet) return;
   clearTimeout(cvTimer);
   cvTimer = setTimeout(() => {
     let best = 0, bd = 1e9; [...rail.children].forEach((s, i) => { const d = Math.abs(cvCenter(rail, s)); if (d < bd) { bd = d; best = i; } });
-    if (best !== +rail.dataset.k) coverGo(rail.children[best].dataset.f, true);   // 手指已經滑過去了，不用再播動畫
-  }, 140);
+    if (best !== +rail.dataset.k) coverGo(rail.children[best].dataset.f);
+  }, 160);
 }, true);
+/* 左邊設定捲到哪裡：換題型、題數時畫面會重畫，要留在原位 */
+document.addEventListener("scroll", e => { if (e.target.classList && e.target.classList.contains("cv-panel")) cvPanelTop = e.target.scrollTop; }, true);
+/* 滑鼠滾輪／觸控板：整區對齊畫面後，滾一下換一張 */
+let cvLock = 0, cvAcc = 0, cvLastW = 0;
+addEventListener("wheel", e => {
+  const sec = document.querySelector(".cv-sec"); if (!sec || e.ctrlKey || !sec.contains(e.target) || cvMobile()) return;
+  const unit = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? innerHeight : 1;
+  const dx = e.deltaX * unit, dy = e.deltaY * unit, d = Math.abs(dx) > Math.abs(dy) ? dx : dy; if (!d) return;
+  const pan = e.target.closest(".cv-panel");
+  if (pan && Math.abs(dy) >= Math.abs(dx)) {   // 左邊設定還能捲就先捲它
+    const can = dy > 0 ? pan.scrollTop + pan.clientHeight < pan.scrollHeight - 2 : pan.scrollTop > 0;
+    if (can) return;
+  }
+  const now = performance.now(), top = sec.getBoundingClientRect().top;
+  if (now < cvLock) { e.preventDefault(); cvLock = Math.max(cvLock, now + 140); return; }   // 動畫中和觸控板慣性：吃掉
+  if (Math.abs(top) > 6) {   // 還沒對齊：往這區的方向捲就先對齊整區
+    if ((top > 0 && dy > 0) || (top < 0 && dy < 0)) { e.preventDefault(); scrollBy({ top, behavior: "smooth" }); cvLock = now + 650; cvAcc = 0; }
+    return;
+  }
+  const k = +sec.dataset.k, n = +sec.dataset.n;
+  if ((d > 0 && k >= n - 1) || (d < 0 && k <= 0)) return;   // 頭尾：讓頁面照常捲
+  e.preventDefault();
+  if (now - cvLastW > 220) cvAcc = 0;
+  cvLastW = now; cvAcc += d;
+  if (Math.abs(cvAcc) >= 36) { cvAcc = 0; cvLock = now + 950; coverStep(d > 0 ? 1 : -1, false); }
+}, { passive: false });
+/* 手機：在封面上左右滑 */
+let cvTouch = null;
+document.addEventListener("touchstart", e => { const v = e.target.closest && e.target.closest(".cv-view"); cvTouch = v && e.touches.length === 1 ? { x: e.touches[0].clientX, y: e.touches[0].clientY } : null; }, { passive: true });
+document.addEventListener("touchend", e => {
+  if (!cvTouch) return; const t = e.changedTouches[0], dx = t.clientX - cvTouch.x, dy = t.clientY - cvTouch.y; cvTouch = null;
+  if (Math.abs(dx) > 44 && Math.abs(dx) > Math.abs(dy) * 1.3) coverStep(dx < 0 ? 1 : -1);
+}, { passive: true });
 document.addEventListener("click", e => {
   const t = e.target.closest('[data-act="cv-go"]'); if (!t) return;
-  e.stopPropagation(); coverGo(t.dataset.f);
+  e.stopPropagation();
+  const rail = document.querySelector(".cv-rail");
+  if (rail && cvMobile()) { const s = [...rail.children].find(x => x.dataset.f === t.dataset.f); if (s) { rail.scrollBy({ left: cvCenter(rail, s), behavior: "smooth" }); return; } }
+  const sec = document.querySelector(".cv-sec"), fams = coverFams(BANKS.filter(b => !b.hidden)), j = fams.findIndex(g => g.id === t.dataset.f);
+  coverGo(t.dataset.f, sec && j < +sec.dataset.k ? -1 : 1);
 }, true);
 document.addEventListener("keydown", e => {
-  if (!["ArrowLeft", "ArrowRight"].includes(e.key) || !e.target.closest || !e.target.closest(".cv-sec")) return;
-  const b = document.querySelector(e.key === "ArrowLeft" ? ".cv-prev" : ".cv-next"); if (b) { e.preventDefault(); coverGo(b.dataset.f); }
+  if (!["ArrowLeft", "ArrowRight"].includes(e.key) || !e.target.closest || !e.target.closest(".cv-sec") || /INPUT|TEXTAREA/.test(e.target.tagName)) return;
+  e.preventDefault(); coverStep(e.key === "ArrowLeft" ? -1 : 1);
 });

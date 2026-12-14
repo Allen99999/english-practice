@@ -709,10 +709,10 @@ function homeHTML() {
       <button data-act="mode" data-v="custom" aria-pressed="${sel.mode === "custom"}">自訂練習</button></div>`}
       <div class="muted" style="font-size:13.5px">${gm ? `${esc(gm.bank.title)}・${esc(gm.name)}：${gm.pis.map(k => esc((gm.bank.partNotes || [])[k] || "")).join(" ")}${gm.blind ? `作答時不顯示對錯、沒有提示，${gm.tags.some(t => skillOf(gm.bank, t) === "l") ? (/^cap/.test(gm.bank.id) ? "聽力每題只能按一次播放（官方音檔裡每題念兩次），" : /^gept/.test(gm.bank.id) ? "聽力自動連播、每題只播一遍，播完有作答倒數，時間到自動下一題，" : "聽力每題只播一遍，") : ""}交卷後才看成績和解析。` : ""}`
       : sel.mode === "exam" ? (sel.banks.some(id => (bankById(id) || {}).mock) ? "依英檢各部分的題數，從練習題隨機抽題組卷" : "照段考配分抽題：單選 15・字典題 1・題組 3 組・文意字彙 10・翻譯 4；範圍小、某種題目不夠時，用重組、配對、挑錯補上（至少約 30 題）") + "。作答時不顯示對錯、沒有提示，交卷後才看成績和解析" : sel.banks.length && sel.banks.every(id => (bankById(id) || {}).tagIsType) ? "依上方勾選的題型，隨機抽題" : "依下方題型與題數隨機抽題"}</div></div>
-    ${gm || (sel.banks.length && sel.banks.every(id => (bankById(id) || {}).tagIsType)) ? "" : `<div class="opt-block"><label>題型</label><div class="chips">${TYPE_ORDER.map(t => {
+    ${gm || (sel.banks.length && sel.banks.every(id => (bankById(id) || {}).tagIsType)) ? "" : foldHTML("types", "題型", TYPE_ORDER.filter(t => countBy(sel, t)).filter(t => sel.types.includes(t)).length, TYPE_ORDER.filter(t => countBy(sel, t)).length, `<div class="chips">${TYPE_ORDER.map(t => {
       const c = countBy(sel, t); const dis = false; if (!c) return "";
       return `<button class="chip" data-act="type" data-t="${t}" aria-pressed="${sel.types.includes(t) && !dis}" ${dis ? "disabled style=\"opacity:.4\"" : ""}>${TYPE_LABEL[t]}<span class="n">${c}</span></button>`;
-    }).join("")}</div></div>`}
+    }).join("")}</div>`)}
     ${sel.mode === "custom" ? `<div class="opt-block"><label>題數</label><div class="seg">${[1, 10, 20, 30, 0].map(c => `<button data-act="count" data-v="${c}" aria-pressed="${sel.count === c}">${c === 1 ? "1 題" : c || "全部"}</button>`).join("")}</div></div>
     <div class="opt-block"><label>順序</label><div class="seg"><button data-act="order" data-v="type" aria-pressed="${sel.order === "type"}">依題型排列</button><button data-act="order" data-v="random" aria-pressed="${sel.order === "random"}">完全隨機</button></div></div>` : ""}
     <div class="start-bar"><div class="muted tnum">這次共 <b style="color:var(--ink);font-size:18px">${examN}</b> 題${store.who && !gm ? (() => { const seen = seenRefs(store.who), all = unitsFor(sel).flatMap(u => u.refs), left = all.filter(r => !seen.has(r)).length; return `<div style="font-size:12.5px">${esc(store.who)} 在這個範圍還有 ${left} / ${all.length} 題沒做過，會優先出</div>`; })() : ""}</div>
@@ -759,10 +759,10 @@ function bankCardHTML(b, sel, gm) {
   const on = sel.banks.includes(b.id);
   const n = b.items.reduce((s, it) => s + (it.type === "group" ? it.qs.length : 1), 0);
   const papers = on && b.mockPapers && sel.banks.length === 1;   // 隨機組卷時也要顯示，才能切回正式模擬卷
-  const chips = () => `<div class="opt-block"><label>${b.tagIsType ? "題型（可複選）" : "細項"}</label><div class="chips">${Object.entries(b.tags).map(([k, v]) => {
+  const chips = () => foldHTML("tag-" + b.id, b.tagIsType ? "題型（可複選）" : "細項", Object.keys(b.tags).filter(k => sel.tags.includes(k)).length, Object.keys(b.tags).length, `<div class="chips">${Object.entries(b.tags).map(([k, v]) => {
       const c = b.items.filter(it => it.tag === k).reduce((s, it) => s + (it.type === "group" ? it.qs.length : 1), 0);
       return `<button class="chip" data-act="tag" data-k="${k}" aria-pressed="${sel.tags.includes(k)}">${esc(v)}<span class="n">${c}</span></button>`;
-    }).join("")}</div></div>`;
+    }).join("")}</div>`);
   return `<div class="glass card bank">
       <div class="bank-head"><button class="row" data-act="bank" data-id="${b.id}" style="text-align:left;flex:1;min-width:0;gap:14px;flex-wrap:nowrap" aria-pressed="${on}">
         <span class="check ${on ? "on" : ""}">${on ? I.check : ""}</span>
@@ -1188,6 +1188,10 @@ function submitCurrent() {
     const v = $("#errfix").value.trim(); if (!v) { toast("輸入改正後的字"); return; }
     commit({ tok: w.tok, fix: v });
   }
+}
+/* 細項、題型預設收起，標題列有顯眼的「展開」鈕（2026-12-14 Allen） */
+function foldHTML(key, label, on, all, inner) {
+  return `<details class="opt-block fold" data-key="fold-${key}"><summary><span class="fold-l">${label}</span><span class="fold-s">已選 ${on} / ${all}</span><span class="fold-btn"><span class="fo">展開</span><span class="fc">收起</span> ▾</span></summary>${inner}</details>`;
 }
 function rerenderKeep() {
   const sy = scrollY, keep = {};
