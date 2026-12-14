@@ -1,0 +1,17 @@
+/* 童話系列的專屬動作（fairy.js）。只動 transform／opacity，播完就停 */
+.av .ft-form2,.av .ft-spk,.av .ft-flash{opacity:0}
+/* 通用：閃亮星星＋小跳 */
+.av.act-sig .ft-spk{animation:ftSpk 1.2s ease-out var(--d) both}
+@keyframes ftSpk{0%{opacity:0;transform:scale(.2) rotate(0)}35%{opacity:1;transform:scale(1.25) rotate(45deg)}100%{opacity:0;transform:scale(.6) rotate(120deg)}}
+.av.act-sig .br-svg:not(.c-cin) .br-body{animation:ftHop 1.4s ease}
+@keyframes ftHop{0%,100%{transform:none}15%{transform:scale(1.04,.95)}35%{transform:translateY(-12px)}55%{transform:none}}
+/* 灰姑娘變身：女僕 → 閃光＋星星 → 舞會禮服（停一下）→ 變回女僕 */
+.av.act-sig .c-cin .ft-form1{animation:ftOut 3.6s ease both}
+.av.act-sig .c-cin .ft-form2{animation:ftIn 3.6s ease both}
+.av.act-sig .c-cin .ft-flash{animation:ftFlash 3.6s ease both}
+.av.act-sig .c-cin .ft-spk{animation:ftSpk 1.3s ease-out calc(.2s + var(--d)) both}
+.c-cin .ft-form1,.c-cin .ft-form2{transform-origin:100px 266px}
+@keyframes ftOut{0%,14%{opacity:1;transform:none}24%{opacity:0;transform:scale(.92,1.04)}84%{opacity:0;transform:scale(.92,1.04)}94%,100%{opacity:1;transform:none}}
+@keyframes ftIn{0%,20%{opacity:0;transform:scale(1.08,.94)}32%{opacity:1;transform:none}80%{opacity:1;transform:none}90%,100%{opacity:0;transform:scale(1.04,.96)}}
+@keyframes ftFlash{0%,14%{opacity:0;transform:scale(.3)}22%{opacity:.85;transform:scale(1)}34%{opacity:0;transform:scale(1.3)}100%{opacity:0}}
+@media (prefers-reduced-motion:reduce){.av.act-sig .c-cin .ft-flash,.av.act-sig .ft-spk{animation:none}}

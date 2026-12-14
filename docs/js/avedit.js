@@ -16,7 +16,8 @@ const AE_SKIN_NAME = { light: "白皙", warm: "暖色", tan: "小麥", brown: "�
 const AE_SERIES = [
   { id: "apx", name: "APX 原創角色", note: "可以自己換膚色、髮型、衣服", doll: true },
   { id: "brainrot", name: "Italian Brainrot", note: "義大利迷因角色，每隻都有自己的專屬動作", ids: () => typeof BR_ORDER !== "undefined" ? BR_ORDER : [] },
-  { id: "twfood", name: "台灣小吃", note: "珍奶、雞排…會動的台灣小吃，每隻都有自己的專屬動作", ids: () => typeof TW_ORDER !== "undefined" ? TW_ORDER : [] }
+  { id: "twfood", name: "台灣小吃", note: "珍奶、雞排…會動的台灣小吃，每隻都有自己的專屬動作", ids: () => typeof TW_ORDER !== "undefined" ? TW_ORDER : [] },
+  { id: "fairy", name: "童話", note: "小王子、小紅帽…水彩繪本風的童話角色，灰姑娘會變身", ids: () => typeof FT_ORDER !== "undefined" ? FT_ORDER : [] }
 ];
 const aeIsBr = () => !!(AE && AE.cfg.br && typeof BR_CHARS !== "undefined" && BR_CHARS.some(c => c.id === AE.cfg.br));
 const aeBr = () => aeIsBr() ? BR_CHARS.find(c => c.id === AE.cfg.br) : null;
@@ -46,7 +47,7 @@ const AE_THUMB = new Map();
 /* 縮圖改成 <img>（SVG 轉成圖片網址）：瀏覽器只要點陣化一次，不用把幾十個帶漸層的 SVG 放進畫面，手機展開系列才不卡（2026-12-14）。
    圖片裡讀不到網站的 CSS，所以把「只顯示這個表情、特效先藏起來」的規則直接塞進 SVG */
 function aeImg(svg, expr) {
-  const css = `<style>.ex{display:none}.ex-${expr}{display:inline}.br-fx,.br-spark,.br-sfx,.av-fx,.av-spark,.tw-puff{opacity:0}</style>`;
+  const css = `<style>.ex{display:none}.ex-${expr}{display:inline}.br-fx,.br-spark,.br-sfx,.av-fx,.av-spark,.tw-puff,.ft-form2{opacity:0}</style>`;
   const s = svg.replace(/<svg([^>]*)>/, (m, at) => `<svg${/xmlns=/.test(at) ? "" : ' xmlns="http://www.w3.org/2000/svg"'}${at}>${css}`);
   return `<img src="data:image/svg+xml;charset=utf-8,${encodeURIComponent(s)}" alt="" decoding="async" draggable="false">`;
 }
