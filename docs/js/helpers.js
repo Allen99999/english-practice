@@ -8,7 +8,7 @@ const D = (id, tag, name, word, box, opts, ans, hint, exp, dict) => ({ id, type:
   ...(dict ? { entry: dict.senses, opts: dict.senses.map((_, k) => `第 ${k + 1} 個解釋`), ans: dict.ans, fixedOrder: true, zhOpts: true } : { opts, ans }), hint, exp });
 const SP = (id, tag, stem, ans, hint, exp) => ({ id, type: "spell", tag, stem, ans, hint, exp });
 const T = (id, tag, zh, ans, hint, exp) => ({ id, type: "trans", tag, zh, ans: [].concat(ans), hint, exp });
-const R = (id, tag, zh, tiles, hint, exp, alt) => ({ id, type: "scramble", tag, zh, tiles, ans: tiles.join(" "), alt, hint, exp });
+const R = (id, tag, zh, tiles, hint, exp, alt, full) => ({ id, type: "scramble", tag, zh, tiles, ans: full || tiles.join(" "), alt, hint, exp });   // full：字卡切成小寫、無標點時，完整標準句
 const X = (id, tag, stem, left, right, hint, exp) => ({ id, type: "match", tag, stem, left, right, hint, exp });
 const E = (id, tag, sent, wrongWord, fix, hint, exp) => {
   const wrong = sent.split(" ").findIndex(t => t.replace(/[.,?!]/g, "") === wrongWord);

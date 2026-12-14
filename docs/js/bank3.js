@@ -37,8 +37,8 @@ BANKS.push({
     opts:["He's an engineer.","He's fifty.","He's my uncle.","He's in the kitchen."], ans:0, hint:"job 是工作。",
     exp:"問工作 → He's an engineer（工程師）。engineer 母音開頭用 an。" },
   { id:"a6", type:"mc", tag:"s1", stem:"Look at the girl with long hair. ___ name is Ella.",
-    opts:["She","Her","Hers","He"], ans:1, hint:"後面有名詞 name。",
-    exp:"名詞前用所有格 Her（她的）。She 是主格；hers 後面不接名詞。" },
+    opts:["She","Her","His","He"], ans:1, hint:"後面有名詞 name，說的是女生。",
+    exp:"名詞前用所有格，女生 → Her（她的）。She 是主格；His 是「他的」。" },
   /* ---------- U2 ---------- */
   { id:"b1", type:"mc", tag:"s2", stem:"Where ___ my pencils? I can't find them.",
     opts:["is","are","am","be"], ans:1, hint:"pencils 是複數。",
@@ -101,8 +101,8 @@ BANKS.push({
     opts:["in","on","at","for"], ans:1, hint:"特定的某一天用 on。",
     exp:"特定日期用 on：on December 25。只有月份才用 in December。" },
   { id:"e2", type:"mc", tag:"s5", stem:"January is the ___ month of the year.",
-    opts:["one","first","once","firstly"], ans:1, hint:"「第一個」用序數。",
-    exp:"the first month（第一個月）。one 是基數，first 是序數。" },
+    opts:["one","first","ten","twelve"], ans:1, hint:"「第一個」用序數。",
+    exp:"the first month（第一個月）。one、ten、twelve 是基數（一、十、十二），first 是序數（第一）。" },
   { id:"e3", type:"mc", tag:"s5", stem:["Amy: When is your birthday?","Tom: It's ___ May."],
     opts:["on","at","in","to"], ans:2, hint:"只有月份。",
     exp:"只講月份用 in：in May。" },
@@ -136,14 +136,14 @@ BANKS.push({
     exp:"表示「有」用 There is / are，不用 have / has。a bird 單數 → There is。" },
 
   /* ---------- 字典題 ---------- */
-  { id:"p1", type:"dict", tag:"s4", stem:"Max didn't understand what \"light\" meant in the sentences below.",
+  { id:"p1", type:"dict", tag:"s4", stem:"Max doesn't know the word \"light\" in the sentences below.",
     box:["This bag is very light.","I can carry it with one hand."], uline:"light",
-    post:"He looked it up in the dictionary. What does \"light\" mean here?",
+    post:"He looks it up in the dictionary. What does \"light\" mean here?",
     opts:["Something that helps you see in the dark.","Not heavy.","Pale in color.","To start a fire."], ans:1,
     hint:"一隻手就能提起來。", exp:"一隻手就提得動 → light 在這裡是「輕的」（not heavy）。" },
-  { id:"p2", type:"dict", tag:"s5", stem:"Nina didn't understand what \"date\" meant in the dialogue below.",
+  { id:"p2", type:"dict", tag:"s5", stem:"Nina doesn't know the word \"date\" in the dialogue below.",
     box:["A: What's the date today?","B: It's May 20."], uline:"date",
-    post:"She looked it up in the dictionary. What does \"date\" mean here?",
+    post:"She looks it up in the dictionary. What does \"date\" mean here?",
     opts:["A meeting with a boyfriend or girlfriend.","A sweet brown fruit.","The day of the month.","To go out with someone."], ans:2,
     hint:"回答是 May 20。", exp:"回答 May 20 → date 在這裡是「日期」。" },
 
@@ -194,11 +194,11 @@ BANKS.push({
       { id:"o3c", type:"mc", blank:3, stem:"第 3 格", opts:["The tigers are in the sky.","They are big and strong.","There is a tigers.","They are lions."], ans:1,
         hint:"描述老虎。", exp:"They are big and strong. 描述老虎。(C) a 不能接複數。" },
       { id:"o3d", type:"mc", blank:4, stem:"第 4 格", opts:["I want to go to the zoo again then.","Today is my birthday.","It's in March.","My birthday is on Sunday."], ans:0,
-        hint:"生日是 4 月 20 日，和今天不同天。", exp:"愛動物園，生日那天還想再去 → (A)。(B)(C) 都和 April 20th 矛盾。" }
+        hint:"生日是 4 月 20 日，和今天不同天。", exp:"愛動物園，生日那天還想再去 → (A)。(B) 說今天就是生日，但今天是兒童節 4 月 4 日，不是 4 月 20 日；(C) 說生日在三月，也和 April 20th 矛盾；(D) 前一句已經說了生日的日期，再說「在星期日」接不上「I love the zoo!」的意思。" }
     ] },
 
   /* ---------- 文意字彙 ---------- */
-  { id:"w1", type:"spell", tag:"s1", stem:"My father's brother is my ___.", ans:"uncle", hint:"叔叔、伯伯", exp:"uncle（叔叔、舅舅）。" },
+  { id:"w1", type:"spell", tag:"s1", stem:"My father's brother is my ___.", ans:"uncle", hint:"叔叔、伯伯", exp:"uncle（叔叔、伯伯；也指舅舅、姑丈、姨丈）。爸爸的兄弟是叔叔或伯伯。" },
   { id:"w2", type:"spell", tag:"s1", stem:"She is a ___. She works in a hospital.", ans:"nurse", hint:"護理師", exp:"nurse（護理師），在 hospital（醫院）工作。" },
   { id:"w3", type:"spell", tag:"s2", stem:"My pencils are in my pencil ___.", ans:"case", hint:"pencil ___ = 鉛筆盒", exp:"pencil case（鉛筆盒）。" },
   { id:"w4", type:"spell", tag:"s2", stem:"Your bag is ___ to the door.", ans:"next", hint:"___ to = 在旁邊", exp:"next to（在…旁邊）。" },
@@ -228,17 +228,17 @@ BANKS.push({
     ans:["There are some monkeys {in|on} the {tree|trees}."], hint:"There are some + 複數名詞。", exp:"There are some monkeys in the tree." },
 
   /* ---------- 重組 ---------- */
-  { id:"r1", type:"scramble", tag:"s1", zh:"你媽媽是老師嗎？", tiles:["Is","your mother","a teacher?"], ans:"Is your mother a teacher?",
+  { id:"r1", type:"scramble", tag:"s1", zh:"你媽媽是老師嗎？", tiles:["is","your","mother","a","teacher"], ans:"Is your mother a teacher?",
     hint:"be 動詞問句：Is 放最前面。", exp:"Is your mother a teacher?" },
-  { id:"r2", type:"scramble", tag:"s2", zh:"那隻貓在床底下。", tiles:["The cat","is","under","the bed."], ans:"The cat is under the bed.",
+  { id:"r2", type:"scramble", tag:"s2", zh:"那隻貓在床底下。", tiles:["the","cat","is","under","the","bed"], ans:"The cat is under the bed.",
     hint:"主詞 + is + 介系詞 + 地點。", exp:"The cat is under the bed." },
-  { id:"r3", type:"scramble", tag:"s3", zh:"不要在教室裡吃東西。", tiles:["Don't","eat","in","the classroom."], ans:"Don't eat in the classroom.",
+  { id:"r3", type:"scramble", tag:"s3", zh:"不要在教室裡吃東西。", tiles:["don't","eat","in","the","classroom"], ans:"Don't eat in the classroom.",
     hint:"Don't + 原形動詞。", exp:"Don't eat in the classroom." },
-  { id:"r4", type:"scramble", tag:"s4", zh:"現在幾點？", tiles:["What time","is","it","now?"], ans:"What time is it now?",
+  { id:"r4", type:"scramble", tag:"s4", zh:"現在幾點？", tiles:["what","time","is","it","now"], ans:"What time is it now?",
     hint:"What time 開頭。", exp:"What time is it now?" },
-  { id:"r5", type:"scramble", tag:"s5", zh:"我的生日是六月六日。", tiles:["My birthday","is","on","June 6th."], ans:"My birthday is on June 6th.",
+  { id:"r5", type:"scramble", tag:"s5", zh:"我的生日是六月六日。", tiles:["my","birthday","is","on","June","6th"], ans:"My birthday is on June 6th.",
     hint:"特定日期用 on。", exp:"My birthday is on June 6th." },
-  { id:"r6", type:"scramble", tag:"s6", zh:"動物園裡有一些斑馬。", tiles:["There are","some","zebras","at the zoo."], ans:"There are some zebras at the zoo.",
+  { id:"r6", type:"scramble", tag:"s6", zh:"動物園裡有一些斑馬。", tiles:["there","are","some","zebras","at","the","zoo"], alt:["At the zoo, there are some zebras."], ans:"There are some zebras at the zoo.",
     hint:"There are + some + 複數名詞。", exp:"There are some zebras at the zoo." },
 
   /* ---------- 配對 ---------- */

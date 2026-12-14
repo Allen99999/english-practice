@@ -10,7 +10,7 @@ bank("hl7a-all").items.push(
   SP("w13","s1","My mother's mother is my ___.","grandmother","外婆","grandmother（外婆、奶奶）。"),
   SP("w14","s1","Mr. Lin is a ___. He teaches math at our school.","teacher","老師","teacher（老師）= teach + er。"),
   T("v7","s1","她是誰？她是我的表姊。",["Who is she? She is my cousin."],"Who is she? She is ...","Who is she? She is my cousin. 表兄弟姊妹都是 cousin。"),
-  R("r7","s1","他們是我的同學。",["They","are","my","classmates."],"They are + 名詞。","They are my classmates."),
+  R("r7","s1","他們是我的同學。",["they","are","my","classmates"],"They are + 名詞。","They are my classmates.",undefined,"They are my classmates."),
   E("z7","s1","He are my best friend.","are","is","He 是單數。","He 搭配 is。"),
   /* U2 */
   M("b7","s2","My books are ___ the desk, not under it.",["on","in","between","to"],0,"不是在下面，那是在…？","on the desk（在書桌上），和 under 相反。"),
@@ -22,7 +22,7 @@ bank("hl7a-all").items.push(
   SP("w15","s2","The ___ is behind the desk. You can sit on it.","chair","椅子","chair（椅子）。"),
   SP("w16","s2","Where are my ___? I can't see well without them.","glasses","眼鏡","glasses（眼鏡）永遠用複數。"),
   T("v8","s2","這些是你的書嗎？",["Are these your books?"],"Are these ...?","Are these your books? these 搭配 are。"),
-  R("r8","s2","我的鑰匙在書桌上。",["My keys","are","on","the desk."],"主詞 + are + on + 地點。","My keys are on the desk."),
+  R("r8","s2","我的鑰匙在書桌上。",["my","keys","are","on","the","desk"],"主詞 + are + on + 地點。","My keys are on the desk.",undefined,"My keys are on the desk."),
   E("z8","s2","Those is my brother's books.","is","are","Those 是複數。","Those 搭配 are。"),
   /* U3 */
   M("c7","s3","___ your hands before dinner.",["Wash","Washes","Washing","To wash"],0,"祈使句用原形動詞開頭。","祈使句：原形動詞開頭 → Wash your hands." ),
@@ -34,7 +34,7 @@ bank("hl7a-all").items.push(
   SP("w17","s3","Please ___ down and open your books.","sit","坐","sit down（坐下）。"),
   SP("w18","s3","Don't ___ in class. Listen to the teacher.","talk","說話","talk（說話、聊天）。"),
   T("v9","s3","請不要在圖書館裡跑。",["Please don't run in the library.","Don't run in the library{, please|}."],"Please don't + 原形。","Please don't run in the library." ),
-  R("r9","s3","我們一起唱首歌吧。",["Let's","sing","a song","together."],"Let's 開頭。","Let's sing a song together." ),
+  R("r9","s3","我們一起唱首歌吧。",["let's","sing","a","song","together"],"Let's 開頭。","Let's sing a song together.",undefined,"Let's sing a song together."),
   E("z9","s3","Let's goes to the beach.","goes","go","Let's 後面接原形。","Let's + 原形動詞 → go。"),
   /* U4 */
   M("d7","s4","School starts ___ 7:30 ___ the morning.",["at; in","in; at","on; in","at; on"],0,"幾點用 at；早上用 in。","at 7:30、in the morning。"),
@@ -46,15 +46,15 @@ bank("hl7a-all").items.push(
   SP("w19","s4","We have five classes in the ___ and two in the afternoon.","morning","早上","morning（早上）。"),
   SP("w20","s4","Today is ___. Tomorrow is Saturday.","Friday","星期六的前一天","Friday（星期五）。"),
   T("v10","s4","現在幾點？現在是八點十五分。",["What time is it{| now}? It is {eight fifteen|8:15|a quarter past eight|fifteen past eight}{| now}."],"What time is it? It's ...","What time is it? It's eight fifteen."),
-  R("r10","s4","數學課在星期一早上。",["The math class","is","on","Monday morning."],"星期幾的早上用 on。","The math class is on Monday morning." ),
+  R("r10","s4","數學課在星期一早上。",["the","math","class","is","on","Monday","morning"],"星期幾的早上用 on。","The math class is on Monday morning.",undefined,"The math class is on Monday morning."),
   E("z10","s4","The game is at Saturday afternoon.","at","on","星期幾（的下午）。","on Saturday afternoon。"),
   G("o4","s4","notice","Tom's Weekend Plan",[
     "Saturday: 9:00 a.m. Basketball practice / 12:30 p.m. Lunch with Grandma / 3:00 p.m. Piano class",
     "Sunday: 10:00 a.m. Clean my room / 2:00 p.m. Go to the movies with Ben / 7:00 p.m. Do my homework"
   ],[["practice","練習"],["lunch","午餐"],["piano","鋼琴"],["clean","打掃"]],[
     Q("o4a","When is Tom's piano class?",["On Saturday at 3:00 p.m.","On Sunday at 3:00 p.m.","On Saturday at 9:00 a.m.","On Sunday at 2:00 p.m."],0,"找 Piano。","Saturday 那行：3:00 p.m. Piano class。"),
-    Q("o4b","What does Tom do on Sunday morning?",["He plays basketball.","He cleans his room.","He has lunch with Grandma.","He goes to the movies."],1,"Sunday 的 a.m.。","Sunday 10:00 a.m. Clean my room。"),
-    Q("o4c","Who does Tom go to the movies with?",["Grandma.","His piano teacher.","Ben.","His mom."],2,"Go to the movies with ...","Go to the movies with Ben。")
+    Q("o4b","What is Tom's plan for Sunday morning?",["Basketball practice.","Clean his room.","Lunch with Grandma.","Go to the movies."],1,"Sunday 的 a.m.。","Sunday 10:00 a.m. Clean my room。"),
+    Q("o4c","Who is with Tom at the movies?",["Grandma.","His piano teacher.","Ben.","His mom."],2,"Go to the movies with ...","Go to the movies with Ben。")
   ]),
   /* U5 */
   M("e7","s5","My birthday is on the ___ of August.",["twenty","twentieth","twenty-th","two"],1,"日期用序數。","20 號 → twentieth。"),
@@ -66,7 +66,7 @@ bank("hl7a-all").items.push(
   SP("w21","s5","___ is the second month of the year.","February","二月","February（二月）。"),
   SP("w22","s5","___ is a hot month in Taiwan. We have summer vacation then.","July","七月","July（七月）。"),
   T("v11","s5","我的生日是三月二十日。",["My birthday is {on |}March {20th|twentieth|20}."],"My birthday is on + 日期。","My birthday is on March 20th." ),
-  R("r11","s5","教師節是九月二十八日。",["Teachers' Day","is","on","September 28th."],"特定日期用 on。","Teachers' Day is on September 28th." ),
+  R("r11","s5","教師節是九月二十八日。",["Teachers'","Day","is","on","September","28th"],"特定日期用 on。","Teachers' Day is on September 28th.",undefined,"Teachers' Day is on September 28th."),
   E("z11","s5","Children's Day is in April 4th.","in","on","有確切日期。","特定日期用 on。"),
   /* U6 */
   M("f7","s6","Kim: How many ___ are there in the zoo?\nLeo: There are three.",["bear","bears","a bear","the bear"],1,"How many + 複數名詞。","How many bears...?"),
@@ -78,7 +78,7 @@ bank("hl7a-all").items.push(
   SP("w23","s6","A ___ likes bananas and can climb trees.","monkey","猴子","monkey（猴子）。"),
   SP("w24","s6","A ___ has a very long neck.","giraffe","長頸鹿","giraffe（長頸鹿）。"),
   T("v12","s6","公園裡有很多鳥。",["There are {many|a lot of|lots of} birds in the park."],"There are + 複數名詞。","There are many birds in the park." ),
-  R("r12","s6","你的教室裡有電腦嗎？",["Is there","a computer","in","your classroom?"],"Is there + 單數名詞 ...?","Is there a computer in your classroom?"),
+  R("r12","s6","你的教室裡有電腦嗎？",["is","there","a","computer","in","your","classroom"],"Is there + 單數名詞 ...?","Is there a computer in your classroom?",undefined,"Is there a computer in your classroom?"),
   E("z12","s6","There are a big tree in my yard.","are","is","a big tree 是單數。","There is + 單數。"),
   G("o5","s6","dialogue","Welcome to Green Farm",[
     "Guide: Welcome to Green Farm! Look over there. There are some cows near the river.",
@@ -106,7 +106,7 @@ bank("hl7b-all").items.push(
   SP("w13","t1","My uncle ___ in a bank. He goes to work at 8:00.","works","工作（第三人稱單數）","works（工作）；主詞 my uncle 單數加 s。"),
   SP("w14","t1","She has ___ eyes and long hair.","brown","棕色的","brown（棕色的）。"),
   T("v7","t1","你哥哥在空閒時間做什麼？",["What does your {|older |big |elder }brother do in his free time?"],"What does + 主詞 + do ...?","What does your brother do in his free time?"),
-  R("r7","t1","她現在正在看書。",["She","is","reading","a book","now."],"現在進行式：is + V-ing。","She is reading a book now." ),
+  R("r7","t1","她現在正在看書。",["she","is","reading","a","book","now"],"現在進行式：is + V-ing。","She is reading a book now.",["Now she is reading a book."],"She is reading a book now."),
   E("z7","t1","Does your sister likes music?","likes","like","Does 後面接原形。","Does + 主詞 + 原形動詞 → like。"),
   /* U2 */
   M("h7","t2","I ___ go to school by bus. I always walk.",["never","always","usually","often"],0,"總是走路 → 搭公車是…","always walk → never go by bus。"),
@@ -118,31 +118,31 @@ bank("hl7b-all").items.push(
   SP("w15","t2","I go to the gym ___ a week, on Sundays.","once","一次","once（一次）。"),
   SP("w16","t2","We ___ eat out, but not often.","sometimes","有時候","sometimes（有時候）。"),
   T("v8","t2","我每天早上六點起床。",["I get up at {six|6|6:00|six o'clock} every morning.","Every morning{,|} I get up at {six|6|6:00|six o'clock}."],"get up at + 時間 + every morning。","I get up at six every morning." ),
-  R("r8","t2","他從來不遲到。",["He","is","never","late."],"頻率副詞放 be 動詞後。","He is never late." ),
+  R("r8","t2","他從來不遲到。",["he","is","never","late"],"頻率副詞放 be 動詞後。","He is never late.",undefined,"He is never late."),
   E("z8","t2","My dad always drink coffee in the morning.","drink","drinks","主詞 My dad 單數。","第三人稱單數現在式加 s → drinks。"),
   /* U3 */
   M("i7","t3","Which ___ do you want, the big one or the small one?",["cake","cakes","a cake","the cakes"],0,"Which + 單數名詞，後面用 one。","Which cake...? 後面用 one 代替單數 cake。"),
   M("i8","t3","I don't like this T-shirt. Can I see that ___?",["one","ones","it","them"],0,"代替單數 T-shirt。","that one = that T-shirt。"),
   M("i9","t3","Ben: Which do you like better, tea or coffee?\nAmy: ___",["Yes, I do.","Tea. I don't like coffee.","I like them better.","No, I don't."],1,"Which 問句不能用 Yes / No 回答。","選一個回答 → Tea。"),
-  M("i10","t3","My sister enjoys ___ pictures of flowers.",["paint","painting","paints","to painting"],1,"enjoy + V-ing。","enjoy 後面只能接 V-ing → painting。"),
+  M("i10","t3","My sister likes ___ pictures of flowers.",["paint","painting","paints","to painting"],1,"like + V-ing。","like + V-ing → painting（like 也可以接 to paint）。to painting 不對。"),
   M("i11","t3","Look at the painting. What can you see ___ it?",["in","on","at","of"],0,"畫「裡面」的東西。","in the painting（畫裡）。"),
   M("i12","t3","Mia: What would you like to eat?\nKen: I'd like ___ hamburger, please.",["a","an","some","any"],0,"hamburger 是子音開頭的可數名詞。","a hamburger。"),
   SP("w17","t3","I don't like ___ food. It's too hot for me.","spicy","辣的","spicy（辣的）。"),
   SP("w18","t3","Which ___ do you like, red or blue?","color","顏色","color（顏色）。"),
   T("v9","t3","你喜歡哪一種水果？",["Which fruit do you like{| best| most}?","What fruit do you like{| best| most}?"],"Which + 名詞 + do you like?","Which fruit do you like?"),
-  R("r9","t3","我喜歡畫動物。",["I","like","drawing","animals."],"like + V-ing。","I like drawing animals." ),
-  E("z9","t3","Kevin enjoys play soccer after school.","play","playing","enjoy 後面接什麼？","enjoy + V-ing → playing。"),
+  R("r9","t3","我喜歡畫動物。",["I","like","drawing","animals"],"like + V-ing。","I like drawing animals. like + V-ing（喜歡做某事），八上 U4 會正式學。",undefined,"I like drawing animals."),
+  E("z9","t3","Kevin likes to playing soccer after school.","playing","play","like to 後面接什麼？","like to + 原形動詞 → like to play（或 like playing）。"),
   /* U4 */
   M("j7","t4","How much ___ this hat?\n— It's 300 dollars.",["is","are","does","do"],0,"this hat 是單數。","How much is + 單數？問價錢。"),
   M("j8","t4","There ___ some apples and a little juice in the fridge.",["is","are","be","has"],1,"看最靠近的名詞 some apples。","some apples 複數 → There are。"),
-  M("j9","t4","We don't have ___ eggs. Let's go buy some.",["some","any","many a","much"],1,"否定句。","否定句用 any。"),
+  M("j9","t4","We don't have ___ eggs. Let's go buy some.",["some","any","a","much"],1,"否定句。","否定句用 any。a 不能接複數 eggs，much 接不可數名詞。"),
   M("j10","t4","I want a ___ of bread for breakfast.",["piece","glass","bowl","bottle"],0,"麵包用哪個單位？","a piece of bread（一片麵包）。"),
   M("j11","t4","How many ___ do you need?",["sugar","water","tomatoes","milk"],2,"How many 接可數名詞複數。","只有 tomatoes 是可數複數。"),
   M("j12","t4","There is only ___ rice in the bowl.",["a few","a little","many","few"],1,"rice 不可數。","不可數用 a little；a few 接可數。"),
   SP("w19","t4","Can I have a ___ of rice, please?","bowl","碗","a bowl of rice（一碗飯）。"),
   SP("w20","t4","We need two ___ of water for the trip.","bottles","瓶（複數）","two bottles of water。"),
   T("v10","t4","這件 T 恤多少錢？",["How much is this T-shirt?","How much does this T-shirt cost?"],"How much is ...?","How much is this T-shirt?"),
-  R("r10","t4","冰箱裡有一些牛奶。",["There is","some milk","in","the fridge."],"不可數名詞用 There is。","There is some milk in the fridge." ),
+  R("r10","t4","冰箱裡有一些牛奶。",["there","is","some","milk","in","the","fridge"],"不可數名詞用 There is。","There is some milk in the fridge.",["In the fridge, there is some milk."],"There is some milk in the fridge."),
   E("z10","t4","How much apples do you want?","much","many","apples 可數。","可數名詞用 How many。"),
   G("o5","t4","dialogue","At the Noodle Shop",[
     "Waiter: Hi! What would you like?",
@@ -167,7 +167,7 @@ bank("hl7b-all").items.push(
   SP("w21","t5","Let's ___ water. Turn off the tap when you brush your teeth.","save","節省","save water（節約用水）。"),
   SP("w22","t5","Plastic bags are bad for the ___.","environment","環境","environment（環境）。"),
   T("v11","t5","上週末你在哪裡？",["Where were you last weekend?"],"Where were you + 過去時間？","Where were you last weekend?"),
-  R("r11","t5","以前河裡有很多魚。",["There","were","many fish","in the river."],"There were + 複數。","There were many fish in the river." ),
+  R("r11","t5","以前河裡有很多魚。",["there","were","many","fish","in","the","river"],"There were + 複數。","There were many fish in the river.",["In the river, there were many fish."],"There were many fish in the river."),
   E("z11","t5","We was very tired after the beach cleanup.","was","were","We 的過去式。","We 搭配 were。"),
   /* U6 */
   M("l7","t6","We ___ a lot of pictures in Japan last summer.",["take","took","taked","takes"],1,"last summer。","take 的過去式 took。"),
@@ -179,6 +179,6 @@ bank("hl7b-all").items.push(
   SP("w23","t6","We ___ in Tokyo at 3 p.m. and went to the hotel.","arrived","抵達（過去式）","arrive 的過去式 arrived。"),
   SP("w24","t6","I ___ a gift for my sister in India.","bought","buy 的過去式","buy → bought。"),
   T("v12","t6","你昨天做了什麼？",["What did you do yesterday?"],"What did you do + 過去時間？","What did you do yesterday?"),
-  R("r12","t6","我們去年夏天去了墾丁。",["We","went","to Kenting","last summer."],"go 的過去式。","We went to Kenting last summer." ),
+  R("r12","t6","我們去年夏天去了墾丁。",["we","went","to","Kenting","last","summer"],"go 的過去式。","We went to Kenting last summer.",["Last summer, we went to Kenting."],"We went to Kenting last summer."),
   E("z12","t6","Did you saw the movie last night?","saw","see","Did 後面接原形。","Did + 主詞 + 原形動詞 → see。")
 );
