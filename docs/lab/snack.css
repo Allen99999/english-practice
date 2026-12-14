@@ -1,10 +1,13 @@
 /* 台灣小吃系列（原型）的專屬動作：只動 transform／opacity，播一次就停 */
 .av .sn-pearl,.av .sn-heart,.av .sn-salt{opacity:0}
-/* 珍奶 A：杯子壓一下 → 吸管噴出珍珠 */
-.av.act-sig .c-tea-a .br-body{animation:snSquash 1.8s ease}
-.av.act-sig .c-tea-a .sn-pearl{animation:snShoot .9s cubic-bezier(.2,.8,.4,1) calc(.45s + var(--d)) both}
-@keyframes snSquash{0%,100%{transform:none}18%{transform:scale(1.08,.86)}30%{transform:scale(.94,1.1)}42%{transform:none}}
-@keyframes snShoot{0%{opacity:1;transform:none}80%{opacity:1}100%{opacity:0;transform:translate(var(--tx),var(--ty)) scale(1.2)}}
+/* 珍奶 A1／A2：杯子壓扁一下 → 吸管口一圈白光、珍珠往上拋再落下 */
+.av .sn-ring{opacity:0}
+.av.act-sig [class*="c-tea-a"] .br-body{animation:snSquash 1.9s ease}
+.av.act-sig [class*="c-tea-a"] .sn-ring{animation:snRing .5s ease-out .4s both}
+.av.act-sig [class*="c-tea-a"] .sn-pearl{animation:snShoot 1.1s cubic-bezier(.3,.7,.5,1) calc(.42s + var(--d)) both}
+@keyframes snSquash{0%,100%{transform:none}16%{transform:scale(1.1,.84)}28%{transform:scale(.94,1.1)}40%{transform:none}}
+@keyframes snRing{0%{opacity:1;transform:scale(.3)}100%{opacity:0;transform:scale(1.8)}}
+@keyframes snShoot{0%{opacity:1;transform:none}45%{opacity:1;transform:translate(calc(var(--tx) * .55),calc(var(--ty) - 30px))}85%{opacity:1}100%{opacity:0;transform:translate(var(--tx),calc(var(--ty) + 10px))}}
 /* 珍奶 B：連跳三下，愛心一顆顆冒出來 */
 .av.act-sig .c-tea-b .br-fig{animation:snHop3 1.8s ease}
 .av.act-sig .c-tea-b .sn-heart{animation:snHeart .9s cubic-bezier(.3,1.6,.5,1) calc(.2s + var(--d)) both}
@@ -17,11 +20,11 @@
 .av.act-sig .c-chk-a .sn-grow{animation:snGrow 1.8s cubic-bezier(.3,1.5,.5,1)}
 @keyframes snGrow{0%,100%{transform:none}25%,70%{transform:scale(1.2)}}
 /* 雞排 B：手搖胡椒罐，胡椒鹽撒下來 */
-.av.act-sig .c-chk-b .sn-shake{animation:snSalt .16s ease-in-out 10 alternate}
-.av.act-sig .c-chk-b .br-head{animation:brTilt 2s ease}
-.av.act-sig .c-chk-b .sn-salt{animation:snFall .7s ease-in calc(.1s + var(--d)) 2 both}
+.av.act-sig [class*="c-chk-d"] .sn-shake{animation:snSalt .16s ease-in-out 10 alternate}
+.av.act-sig [class*="c-chk-d"] .br-head{animation:brTilt 2s ease}
+.av.act-sig [class*="c-chk-d"] .sn-salt{animation:snFall .7s ease-in calc(.1s + var(--d)) 2 both}
 @keyframes snSalt{from{transform:rotate(-8deg)}to{transform:rotate(14deg)}}
-@keyframes snFall{0%{opacity:0;transform:none}20%{opacity:1}100%{opacity:0;transform:translate(-26px,50px)}}
+@keyframes snFall{0%{opacity:0;transform:none}20%{opacity:1}100%{opacity:0;transform:translate(-34px,46px)}}
 /* 雞排 C：往後仰 → 噴火 */
 .av.act-sig .c-chk-c .br-body{animation:snLean 1.9s ease}
 .av.act-sig .c-chk-c .sn-fire{animation:snFire 1.4s ease .35s both}

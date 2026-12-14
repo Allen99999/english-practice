@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
-<title>角色系列｜台灣小吃（珍奶、雞排各 3 版）</title>
+<title>角色系列｜台灣小吃 第二輪（珍奶、雞排各 2 版）</title>
 <link rel="stylesheet" href="../css/avatar.css">
 <link rel="stylesheet" href="../css/brainrot.css">
 <link rel="stylesheet" href="snack.css">
@@ -19,7 +19,7 @@
   button{font:inherit;border:0;border-radius:12px;padding:9px 12px;background:var(--line);color:var(--ink);cursor:pointer;font-size:14px}
   button:active{transform:scale(.97)}
   button.sig{background:var(--ink);color:var(--bg);font-weight:650}
-  .grid{max-width:1100px;margin:0 auto;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}@media (max-width:760px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  .grid{max-width:760px;margin:0 auto;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}@media (max-width:760px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
   .card{background:var(--card);border-radius:22px;padding:12px 12px 14px;min-width:0}
   .stage{position:relative;border-radius:16px;height:300px;display:flex;align-items:flex-end;justify-content:center;overflow:hidden;
     background:radial-gradient(120% 80% at 50% 110%,rgba(255,255,255,.55),transparent 60%),linear-gradient(180deg,var(--s1),var(--s2))}
@@ -38,8 +38,8 @@
 </head>
 <body>
 <div class="top">
-  <h1>台灣小吃系列：珍奶、雞排各 3 個版本</h1>
-  <p class="lead">照 Italian Brainrot 的 C 版立體光影畫（只用漸層、沒有濾鏡）。每隻都有共用動作和一個<b>專屬動作</b>，點角色本身也會播。請各選一個（或說哪裡要改），選好再補齊其他小吃。</p>
+  <h1>台灣小吃系列 第二輪：珍奶、雞排各 2 個版本</h1>
+  <p class="lead">照 Italian Brainrot 的 C 版立體光影畫（只用漸層、沒有濾鏡）。每隻都有共用動作和一個<b>專屬動作</b>，點角色本身也會播。珍奶照 A 改（拿掉粉紅封膜、吸管淡一點、短一點、噴珍珠更明顯）；雞排重做（一半在紙袋裡、酥皮更立體、專屬動作撒胡椒鹽）。</p>
   <div class="bar"><button class="sig" data-all="sig">全部播專屬動作</button><button data-all="correct">全部答對</button><button data-all="wrong">全部答錯</button><button data-all="level">全部升級</button><button data-all="wave">全部揮手</button></div>
 </div>
 <div class="grid" id="grid"></div>
@@ -48,8 +48,7 @@
 <script src="../js/brainrot.js"></script>
 <script src="snack.js"></script>
 <script>
-const BG = { "tea-a": ["#ffe9d2", "#f6c79a"], "tea-b": ["#ffe3f0", "#f7aecb"], "tea-c": ["#fff1d8", "#e9b878"],
-  "chk-a": ["#fff3c4", "#f5cc5a"], "chk-b": ["#e4f6dc", "#a8dc8c"], "chk-c": ["#ffe0d2", "#ff9a6a"] };
+const BG = { "tea-a1": ["#ffe9d2", "#f6c79a"], "tea-a2": ["#e8f4ff", "#a9d2f2"], "chk-d1": ["#fff3c4", "#f5cc5a"], "chk-d2": ["#e4f6dc", "#a8dc8c"] };
 const ACTS = [["correct", "答對"], ["wrong", "答錯"], ["level", "升級"], ["wave", "揮手"], ["hop", "跳跳"]];
 document.getElementById("grid").innerHTML = SN_CHARS.map((c, i) => `<div class="card">
   <div class="stage" style="--s1:${BG[c.id][0]};--s2:${BG[c.id][1]}"><span class="no">No.${String(i + 1).padStart(2, "0")}</span><div class="av idle" data-br="${c.id}" data-expr="idle">${brSVG(c)}</div></div>

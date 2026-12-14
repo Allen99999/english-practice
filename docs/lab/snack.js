@@ -1,8 +1,7 @@
-/* 台灣小吃系列（原型）：珍奶、雞排各 3 個版本，給 Allen 選
-   用正式網站 brainrot.js 的畫法工具（brFace、brCyl、brBall、brSVG…）和 C 版立體光影，座標和紙娃娃相同（腳底 y≈276）。
-   lab 的 js 共用全域：這支的名稱都用 sn／SN 開頭。 */
+/* 台灣小吃系列（原型）第二輪：珍奶 A 改良 2 版、雞排重做 2 版（一半在紙袋裡、酥皮更明顯、專屬動作撒胡椒鹽）
+   用正式網站 brainrot.js 的畫法工具和 C 版立體光影，座標和紙娃娃相同（腳底 y≈276）。lab 的 js 共用全域：名稱都用 sn／SN 開頭。
+   第一輪 6 個版本在 git 紀錄裡（2026-12-14「台灣小吃系列原型」那次 commit）。 */
 
-/* 凹凸不平的酥脆邊（雞排）：沿橢圓繞一圈，半徑隨機起伏；seed 固定，每次畫都一樣 */
 function snBumpy(cx, cy, rx, ry, n, amp, seed) {
   let s = seed; const rnd = () => (s = (s * 9301 + 49297) % 233280) / 233280;
   const pts = [...Array(n)].map((_, i) => { const a = i / n * Math.PI * 2, k = 1 + (rnd() - .5) * amp; return [cx + Math.cos(a) * rx * k, cy + Math.sin(a) * ry * k]; });
@@ -22,148 +21,90 @@ const snArm = (x0, y0, x1, y1, c, w = 8) => `<path d="M${x0} ${y0} Q${(x0 + x1) 
 const snLegs = (xs, y0, c, shoe) => xs.map(x => `<rect x="${x - 6}" y="${y0}" width="12" height="${266 - y0}" rx="6" fill="${brLimb(c)}"/>
   <path d="M${x - 10} 277 Q${x - 11} 262 ${x} 262 Q${x + 12} 262 ${x + 13} 277Z" fill="${brVert(shoe)}"/><path d="M${x - 9} 276 H${x + 12}" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/>`).join("");
 /* 珍珠從吸管噴出去（專屬動作） */
-const snShoot = (x, y) => [[-34, -46, 0], [-8, -62, .08], [22, -50, .16], [40, -26, .24], [-24, -22, .3], [10, -74, .38]].map(([tx, ty, d]) =>
-  `<circle class="sn-pearl" style="--tx:${tx}px;--ty:${ty}px;--d:${d}s" cx="${x}" cy="${y}" r="5" fill="#3a2216"/>`).join("");
 
-const SN_CHARS = [
-/* ---------- 珍奶 A：經典透明杯、粉紅封膜、藍吸管 ---------- */
-{ id: "tea-a", name: "珍奶 A・經典杯", zh: "Bubble Tea", what: "透明杯、奶茶色、杯底一堆珍珠、粉紅封膜、藍色粗吸管", sig: "噴珍珠", sigMs: 1800, sigExpr: "happy", shadow: 42,
-  draw: () => {
-    const sk = "#f6cda4";
-    return `${snLegs([88, 112], 238, sk, "#ffcf3a")}
+/* 珍珠從吸管口噴出去（專屬動作）：往上拋再落下，全部留在畫面裡 */
+const snShoot = (x, y) => [[-62, 34, 0], [-42, -8, .06], [-16, -22, .12], [14, -24, .18], [42, -6, .24], [64, 30, .3], [-30, 50, .36], [32, 52, .42]].map(([tx, ty, d]) =>
+  `<circle class="sn-pearl" style="--tx:${tx}px;--ty:${ty}px;--d:${d}s" cx="${x}" cy="${y}" r="6.6" fill="${brBall("#4a2a1a")}"/>`).join("")
+  + `<circle class="sn-ring" style="${brO(x, y)}" cx="${x}" cy="${y}" r="15" fill="none" stroke="#fff" stroke-width="3"/>`;
+
+/* 珍奶共用：透明杯、奶茶、杯底珍珠；lid＝杯口（flat 平口／dome 透明圓蓋）；straw＝吸管顏色 */
+function snTea(o) {
+  const sk = "#f6cda4", top = o.lid === "dome" ? 92 : 92;
+  const lid = o.lid === "dome"
+    ? `<path d="M52 94 Q54 58 100 56 Q146 58 148 94Z" fill="#fff" opacity=".28"/><path d="M60 88 Q66 66 92 62" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round" opacity=".8"/><ellipse cx="100" cy="94" rx="49" ry="7" fill="none" stroke="#fff" stroke-width="3" opacity=".9"/>`
+    : `<ellipse cx="100" cy="${top}" rx="46" ry="7" fill="#fff" opacity=".22"/><ellipse cx="100" cy="${top}" rx="46" ry="7" fill="none" stroke="#fff" stroke-width="3" opacity=".9"/>`;
+  const sy = o.lid === "dome" ? 40 : 50;   // 吸管頂端（比第一版短）
+  return `${snLegs([88, 112], 238, sk, o.shoe)}
     <g class="br-arml br-up" style="${brO(60, 160)};--up:140deg">${snArm(60, 160, 40, 186, sk)}</g>
     <g class="br-body" style="${brO(100, 240)}">
-      <g transform="rotate(14 112 92)"><rect x="106" y="22" width="13" height="74" rx="4" fill="${brCyl("#38c6f4")}"/><path d="M106 34 h13 M106 48 h13 M106 62 h13" stroke="#fff" stroke-width="3" opacity=".75"/></g>
+      <g transform="rotate(14 112 100)"><rect x="106" y="${sy}" width="13" height="${100 - sy}" rx="5" fill="${brCyl(o.straw, .7)}"/>${o.stripe ? `<path d="M106 ${sy + 10} h13 M106 ${sy + 22} h13 M106 ${sy + 34} h13" stroke="#fff" stroke-width="3" opacity=".85"/>` : ""}</g>
       <path d="M54 92 L66 230 Q68 241 80 241 L120 241 Q132 241 134 230 L146 92Z" fill="#fff" opacity=".42"/>
-      <path d="M58 104 L68 227 Q70 236 80 236 L120 236 Q130 236 132 227 L142 104Z" fill="${brCyl("#dca46a", .8)}"/>
-      <path d="M58 104 Q100 112 142 104" stroke="${brShade("#dca46a", .3)}" stroke-width="3" fill="none"/>
+      <path d="M58 100 L68 227 Q70 236 80 236 L120 236 Q130 236 132 227 L142 100Z" fill="${brCyl(o.tea, .8)}"/>
+      <ellipse cx="100" cy="100" rx="42" ry="5" fill="${brShade(o.tea, .18)}"/>
       ${[[78, 226], [92, 229], [106, 229], [120, 226], [84, 214], [98, 216], [112, 215], [126, 212], [74, 212], [91, 203], [105, 204], [119, 200]].map(([x, y]) => snPearl(x, y)).join("")}
       <path d="M62 100 L72 226" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".55"/>
-      <ellipse cx="100" cy="92" rx="46" ry="7.5" fill="${brVert("#ff7aa8")}"/>
-      <g fill="#fff" opacity=".85"><circle cx="78" cy="91" r="1.6"/><circle cx="92" cy="94" r="1.6"/><circle cx="122" cy="93" r="1.6"/><circle cx="132" cy="90" r="1.6"/></g>
-      <ellipse cx="100" cy="92" rx="46" ry="7.5" fill="none" stroke="#fff" stroke-width="2"/>
+      ${lid}
       <g class="br-head" style="${brO(100, 200)}">
         ${brFace({ lx: 84, rx: 116, y: 146, r: 12.5, p: 6.8, iris: "#6a3c1c", cheek: true, noBrow: true, mx: 100, my: 174, mw: 8, ring: "#5a3216", mouth: "#7a2a2a", sweatX: 140 })}
       </g>
     </g>
     <g class="br-armr br-wave" style="${brO(140, 160)};--wv:-130deg">${snArm(140, 160, 160, 186, sk)}</g>`;
-  },
-  fx: () => snShoot(129, 26) + brTxt(56, 64, 20, "POP!", -12)
-},
-/* ---------- 珍奶 B：草莓珍奶 Q 版，圓胖粉紅、愛心封膜 ---------- */
-{ id: "tea-b", name: "珍奶 B・草莓 Q 版", zh: "Strawberry Bubble Tea", what: "圓胖杯身、草莓粉紅、愛心封膜、黃色吸管、閃亮大眼睛", sig: "愛心跳跳", sigMs: 1800, sigExpr: "star", shadow: 46,
-  draw: () => {
-    const sk = "#ffd2b8";
-    return `${snLegs([88, 112], 238, sk, "#7c6cff")}
-    <g class="br-arml br-up" style="${brO(56, 168)};--up:140deg">${snArm(56, 168, 36, 190, sk, 8)}</g>
-    <g class="br-body" style="${brO(100, 240)}">
-      <g transform="rotate(-12 96 96)"><rect x="90" y="30" width="14" height="70" rx="5" fill="${brCyl("#ffd23f")}"/><path d="M94 44 q3 -3 6 0 q-3 4 -6 0z M94 64 q3 -3 6 0 q-3 4 -6 0z" fill="#ff5a8a"/></g>
-      <path d="M48 112 Q48 94 68 94 L132 94 Q152 94 152 112 L144 222 Q142 242 120 242 L80 242 Q58 242 56 222Z" fill="#fff" opacity=".45"/>
-      <path d="M53 114 Q53 102 68 102 L132 102 Q147 102 147 114 L140 220 Q138 237 120 237 L80 237 Q62 237 60 220Z" fill="${brCyl("#ff9dbb", .8)}"/>
-      ${[[76, 226], [90, 229], [104, 229], [118, 228], [130, 223], [82, 214], [96, 216], [110, 216], [124, 212], [70, 213]].map(([x, y]) => snPearl(x, y, 5.6)).join("")}
-      <path d="M58 112 Q57 170 66 222" stroke="#fff" stroke-width="6" stroke-linecap="round" opacity=".55"/>
-      <ellipse cx="100" cy="98" rx="51" ry="8" fill="${brVert("#fff0f5", .5)}"/>
-      <path d="M100 103 q-7 -6 -7 -9 q0 -4 4 -4 q3 0 3 3 q0 -3 3 -3 q4 0 4 4 q0 3 -7 9z" fill="#ff4f86"/>
-      <path d="M74 96 q-4 -3 -4 -5 q0 -2 2 -2 q2 0 2 2 q0 -2 2 -2 q2 0 2 2 q0 2 -4 5z M128 96 q-4 -3 -4 -5 q0 -2 2 -2 q2 0 2 2 q0 -2 2 -2 q2 0 2 2 q0 2 -4 5z" fill="#ff7aa8"/>
-      <g class="br-head" style="${brO(100, 200)}">
-        ${brFace({ lx: 82, rx: 118, y: 150, r: 13.5, p: 7.4, iris: "#7a3a8a", cheek: true, noBrow: true, mx: 100, my: 178, mw: 9, ring: "#6a2a4a", mouth: "#a8264a", sweatX: 146 })}
+}
+
+/* 立體酥皮：裁在雞排輪廓裡，一顆顆凸起的麵衣（亮面＋陰影），加幾道裂縫 */
+function snCrust(shape, cx, cy, rx, ry, g, seed) {
+  let s = seed; const rnd = () => (s = (s * 9301 + 49297) % 233280) / 233280;
+  const clip = brDef("clip" + seed, id => `<clipPath id="${id}"><path d="${shape}"/></clipPath>`), hi = brShade(g, .2), lo = brShade(g, -.45);
+  let bumps = "", cracks = "";
+  for (let k = 0; k < 90; k++) { const a = rnd() * 6.283, r = Math.sqrt(rnd()) * 1.05, x = cx + Math.cos(a) * rx * r, y = cy + Math.sin(a) * ry * r, rr = 2.8 + rnd() * 3.6;
+    if (Math.abs(x - 100) < 36 && y > 78 && y < 132) continue;   // 臉的位置留平滑，五官才看得清楚
+    bumps += `<circle cx="${(x + 1).toFixed(1)}" cy="${(y + 1.8).toFixed(1)}" r="${rr.toFixed(1)}" fill="${lo}" opacity=".5"/><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${rr.toFixed(1)}" fill="${brBall(hi, .9)}"/>`; }
+  for (let k = 0; k < 14; k++) { const x = cx + (rnd() - .5) * rx * 1.5, y = cy + (rnd() - .5) * ry * 1.5, w = 4 + rnd() * 6;
+    if (Math.abs(x - 100) < 40 && y > 76 && y < 134) continue;
+    cracks += `<path d="M${(x - w).toFixed(1)} ${y.toFixed(1)} q${w.toFixed(1)} ${(-3 - rnd() * 3).toFixed(1)} ${(w * 2).toFixed(1)} 0" stroke="${lo}" stroke-width="2" fill="none" stroke-linecap="round" opacity=".75"/>`; }
+  return `<path d="${shape}" fill="${brBall(g, .9)}"/><g clip-path="${clip}">${bumps}${cracks}</g><path d="${shape}" fill="none" stroke="${brShade(g, -.4)}" stroke-width="2.6"/>`;
+}
+/* 胡椒鹽罐（右手舉著）和撒下來的顆粒 */
+const snShaker = () => `<g transform="rotate(-24 170 116)"><rect x="161" y="100" width="18" height="28" rx="5" fill="${brCyl("#eef3f8", .5)}"/><path d="M161 108 Q170 93 179 108Z" fill="${brCyl("#b9c4d0")}"/><circle cx="167" cy="102" r="1.2" fill="#555"/><circle cx="171" cy="100" r="1.2" fill="#555"/><circle cx="174" cy="103" r="1.2" fill="#555"/><rect x="164" y="112" width="12" height="9" rx="2" fill="#ff5a5a"/></g>`;
+const snSaltFx = () => [...Array(16).keys()].map(i => `<circle class="sn-salt" style="--d:${(i % 8) * .08}s" cx="${152 + (i * 7) % 20}" cy="${90 + (i * 5) % 12}" r="${i % 3 ? 1.8 : 2.4}" fill="${i % 4 ? "#fff" : "#3a3a3a"}" stroke="${i % 4 ? "#c9b48a" : "none"}" stroke-width=".6"/>`).join("") + brTxt(152, 58, 18, "SHAKE!", 10);
+/* 雞排共用：上半身露出來，下半身在紙袋裡（袋子畫在雞排前面） */
+function snCutlet(o) {
+  const sk = "#f6cda4", shape = snBumpy(100, 116, 54, 66, 28, .17, o.seed);
+  return `${snLegs([90, 110], 244, sk, o.shoe)}
+    <g class="br-arml br-up" style="${brO(56, 176)};--up:140deg">${snArm(56, 176, 36, 202, sk)}</g>
+    <g class="br-body" style="${brO(100, 246)}">
+      <g class="br-head" style="${brO(100, 150)}">
+        ${snCrust(shape, 100, 112, 52, 64, o.g, o.seed)}
+        ${brFace({ lx: 82, rx: 118, y: 96, r: 13, p: 7.2, iris: "#6a3c1c", cheek: true, noBrow: false, brow: "#7a3a10", bw: 3.2, mx: 100, my: 120, mw: 9, ring: "#5a3010", mouth: "#7a2418", sweatX: 146 })}
       </g>
+      ${o.bag}
     </g>
-    <g class="br-armr br-wave" style="${brO(144, 168)};--wv:-130deg">${snArm(144, 168, 164, 190, sk, 8)}</g>`;
-  },
-  fx: () => [[40, 100, 0], [160, 90, .12], [30, 170, .24], [170, 160, .36], [100, 40, .48]].map(([x, y, d]) =>
-    `<path class="sn-heart" style="${brO(x, y)};--d:${d}s" d="M${x} ${y + 9} q-12 -9 -12 -15 q0 -7 7 -7 q5 0 5 5 q0 -5 5 -5 q7 0 7 7 q0 6 -12 15z" fill="#ff4f86" stroke="#fff" stroke-width="2"/>`).join("")
+    <g class="br-armr sn-shake" style="${brO(144, 176)}">${snArm(144, 176, 164, 148, sk)}${snShaker()}</g>`;
+}
+/* 紙袋上緣鋸齒 */
+const snZig = (x0, x1, y, n, h) => { let d = `M${x0} ${y}`; const w = (x1 - x0) / n; for (let i = 0; i < n; i++) d += ` l${(w / 2).toFixed(2)} ${-h} l${(w / 2).toFixed(2)} ${h}`; return d; };
+
+const SN_CHARS = [
+{ id: "tea-a1", name: "珍奶 A1・平口", zh: "Bubble Tea", what: "拿掉粉紅封膜改成透明杯口、吸管改淡天空藍白條紋、吸管變短", sig: "噴珍珠", sigMs: 1900, sigExpr: "happy", shadow: 42,
+  draw: () => snTea({ lid: "flat", straw: "#9fd8f2", stripe: true, tea: "#dca46a", shoe: "#ffcf3a" }),
+  fx: () => snShoot(124, 57) + brTxt(60, 74, 22, "POP!", -12)
 },
-/* ---------- 珍奶 C：黑糖虎紋＋奶蓋，戴太陽眼鏡 ---------- */
-{ id: "tea-c", name: "珍奶 C・黑糖虎紋", zh: "Brown Sugar Boba", what: "白奶茶杯壁有黑糖虎紋、頂上一大團奶蓋、綠吸管、頭上掛彩色太陽眼鏡", sig: "搖一搖", sigMs: 1700, sigExpr: "wow", shadow: 42,
-  draw: () => {
-    const sk = "#f2c49a";
-    return `${snLegs([88, 112], 238, sk, "#ff6b3d")}
-    <g class="br-arml br-up" style="${brO(60, 160)};--up:140deg">${snArm(60, 160, 40, 186, sk)}</g>
-    <g class="br-body" style="${brO(100, 240)}">
-      <g transform="rotate(-16 86 80)"><rect x="80" y="18" width="13" height="70" rx="4" fill="${brCyl("#3fd28a")}"/></g>
-      <path d="M54 96 L66 230 Q68 241 80 241 L120 241 Q132 241 134 230 L146 96Z" fill="#fff" opacity=".42"/>
-      <path d="M58 104 L68 227 Q70 236 80 236 L120 236 Q130 236 132 227 L142 104Z" fill="${brCyl("#f3e3cc", .6)}"/>
-      <g fill="#8a4a1c" opacity=".88">
-        <path d="M60 116 Q72 124 64 138 Q76 132 70 152 Q80 140 76 166 Q66 150 62 130Z"/><path d="M140 118 Q126 128 136 140 Q124 138 130 156 Q120 146 124 172 Q134 154 138 132Z"/>
-        <path d="M66 176 Q80 184 72 200 Q84 192 80 214 Q70 204 68 188Z"/><path d="M134 182 Q120 190 128 204 Q116 200 122 218 Q132 206 133 192Z"/></g>
-      ${[[78, 226], [92, 229], [106, 229], [120, 226], [84, 214], [98, 216], [112, 215], [126, 212], [72, 212]].map(([x, y]) => snPearl(x, y)).join("")}
-      <path d="M62 100 L72 226" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".55"/>
-      <path d="M50 100 Q44 84 60 80 Q62 64 80 68 Q88 54 104 62 Q120 52 130 68 Q150 66 148 84 Q158 92 150 102 Q100 112 50 100Z" fill="${brBall("#fff6e6", .5)}"/>
-      <path d="M70 84 q10 -8 20 -2 M110 76 q10 -6 18 2" stroke="#e8d4b4" stroke-width="2.4" fill="none" stroke-linecap="round"/>
-      <g transform="rotate(-6 100 72)"><circle cx="86" cy="72" r="9" fill="#ff4f86" stroke="#1d1d22" stroke-width="2.4"/><circle cx="114" cy="72" r="9" fill="#3fc3ff" stroke="#1d1d22" stroke-width="2.4"/><path d="M95 72 h10" stroke="#1d1d22" stroke-width="2.4"/><path d="M82 68 l5 -2" stroke="#fff" stroke-width="2" stroke-linecap="round"/></g>
-      <g class="br-head" style="${brO(100, 200)}">
-        ${brFace({ lx: 84, rx: 116, y: 148, r: 12.5, p: 6.8, iris: "#4a2a12", noBrow: false, brow: "#5a3216", bw: 3, cheek: true, mx: 100, my: 176, mw: 9, ring: "#4a2a12", mouth: "#6a2420", sweatX: 140,
-          idleMouth: `<path d="M90 176 Q100 183 112 174" stroke="#6a2420" stroke-width="2.8" fill="none" stroke-linecap="round"/>` })}
-      </g>
-    </g>
-    <g class="br-armr br-wave" style="${brO(140, 160)};--wv:-130deg">${snArm(140, 160, 160, 186, sk)}</g>`;
-  },
-  fx: () => `<path class="br-speed" d="M24 120 q-8 10 0 20 M18 170 q-8 10 0 20 M176 120 q8 10 0 20 M182 170 q8 10 0 20" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round"/>${brTxt(100, 44, 22, "SHAKE!", -4)}`
+{ id: "tea-a2", name: "珍奶 A2・透明圓蓋", zh: "Bubble Tea", what: "透明圓頂杯蓋、吸管淡薰衣草紫（沒有條紋）、奶茶色淡一點", sig: "噴珍珠", sigMs: 1900, sigExpr: "happy", shadow: 42,
+  draw: () => snTea({ lid: "dome", straw: "#c9b8f0", stripe: false, tea: "#e2b27e", shoe: "#8fd3a8" }),
+  fx: () => snShoot(126, 47) + brTxt(60, 74, 22, "POP!", -12)
 },
-/* ---------- 雞排 A：經典大雞排，插在紙袋裡，比臉還大 ---------- */
-{ id: "chk-a", name: "雞排 A・經典大雞排", zh: "Fried Chicken Cutlet", what: "金黃酥脆、凹凸邊、插在紅白紙袋裡，比臉還大", sig: "變超大", sigMs: 1800, sigExpr: "wow", shadow: 44,
-  draw: () => {
-    const sk = "#f6cda4", g = "#eba43a";
-    return `${snLegs([90, 110], 232, sk, "#2f8cff")}
-    <g class="br-arml br-up" style="${brO(52, 150)};--up:140deg">${snArm(52, 150, 32, 176, sk)}</g>
-    <g class="br-body sn-grow" style="${brO(100, 236)}">
-      <path d="${snBumpy(100, 130, 56, 70, 26, .14, 7)}" fill="${brShade(g, -.3)}"/>
-      <path d="${snBumpy(100, 128, 53, 67, 26, .12, 7)}" fill="${brBall(g, .9)}"/>
-      ${snCrumbs(100, 126, 44, 56, 46, brShade(g, .35), brShade(g, -.22), 11)}
-      <path d="M66 186 L134 186 L130 236 Q129 240 124 240 L76 240 Q71 240 70 236Z" fill="${brCyl("#fbf5ea", .5)}"/>
-      <path d="M68 196 H132 M69 210 H131 M70 224 H130" stroke="#ff4a4a" stroke-width="4.4"/>
-      <path d="M66 186 L134 186" stroke="#e8dcc8" stroke-width="2.4"/>
-      <g class="br-head" style="${brO(100, 186)}">
-        ${brFace({ lx: 82, rx: 118, y: 120, r: 13.5, p: 7.4, iris: "#6a3c1c", cheek: true, noBrow: false, brow: "#7a3a10", bw: 3.4, mx: 100, my: 152, mw: 10, ring: "#5a3010", mouth: "#7a2418", sweatX: 146 })}
-      </g>
-    </g>
-    <g class="br-armr br-wave" style="${brO(148, 150)};--wv:-130deg">${snArm(148, 150, 168, 176, sk)}</g>`;
-  },
-  fx: () => `${brTxt(40, 70, 26, "XL!", -14)}<path class="br-speed" d="M20 110 l12 6 M14 150 h14 M20 190 l12 -6 M180 110 l-12 6 M186 150 h-14 M180 190 l-12 -6" stroke="#ffd23f" stroke-width="4" stroke-linecap="round"/>`
+{ id: "chk-d1", name: "雞排 D1・紅白條紋紙袋", zh: "Fried Chicken Cutlet", what: "下半身在紅白條紋紙袋裡、凸起的立體酥皮、右手拿胡椒鹽罐", sig: "撒胡椒鹽", sigMs: 2000, sigExpr: "happy", shadow: 46,
+  draw: () => snCutlet({ seed: 7, g: "#e9a23a", shoe: "#2f8cff",
+    bag: `<path d="M50 140 L58 244 Q59 248 64 248 L136 248 Q141 248 142 244 L150 140Z" fill="${brCyl("#fbf6ec", .5)}"/>
+      <path d="M53 158 H147 M55 180 H145 M57 202 H143 M58 224 H142" stroke="#ff4d4d" stroke-width="7" opacity=".9"/>
+      <path d="${snZig(50, 150, 140, 12, 5)} L150 146 L50 146Z" fill="#fbf6ec"/><path d="${snZig(50, 150, 140, 12, 5)}" stroke="#e2d6c0" stroke-width="2" fill="none"/>` }),
+  fx: snSaltFx
 },
-/* ---------- 雞排 B：胡椒鹽大廚，戴廚師帽、拿胡椒罐 ---------- */
-{ id: "chk-b", name: "雞排 B・胡椒鹽大廚", zh: "Chef Chicken Cutlet", what: "戴白色廚師帽、綠色九層塔碎、拿著胡椒鹽罐", sig: "撒胡椒鹽", sigMs: 2000, sigExpr: "happy", shadow: 44,
-  draw: () => {
-    const sk = "#f6cda4", g = "#f0ae45";
-    return `${snLegs([88, 112], 226, sk, "#ff5a8a")}
-    <g class="br-arml br-up" style="${brO(50, 156)};--up:140deg">${snArm(50, 156, 30, 182, sk)}</g>
-    <g class="br-body" style="${brO(100, 230)}">
-      <path d="${snBumpy(100, 156, 60, 72, 28, .14, 3)}" fill="${brShade(g, -.3)}"/>
-      <path d="${snBumpy(100, 154, 57, 69, 28, .12, 3)}" fill="${brBall(g, .9)}"/>
-      ${snCrumbs(100, 156, 46, 56, 40, brShade(g, .35), brShade(g, -.22), 5)}
-      ${snCrumbs(100, 160, 44, 52, 16, "#3f9a3a", "#2e7a2a", 9)}
-      <g class="br-head" style="${brO(100, 220)}">
-        <path d="M70 92 Q60 60 82 60 Q86 42 100 46 Q114 42 118 60 Q140 60 130 92Z" fill="${brBall("#ffffff", .35)}"/>
-        <rect x="70" y="88" width="60" height="14" rx="5" fill="${brCyl("#f4f4f8", .4)}"/>
-        ${brFace({ lx: 82, rx: 118, y: 134, r: 13.5, p: 7.4, iris: "#3a6a2a", cheek: true, noBrow: false, brow: "#7a3a10", bw: 3.2, mx: 100, my: 170, mw: 10, ring: "#5a3010", mouth: "#7a2418", sweatX: 150,
-          idleMouth: `<path d="M100 163 Q92 158 85 163 Q90 168 100 165 Q110 168 115 163 Q108 158 100 163Z" fill="#6a3a14"/><path d="M90 171 Q100 180 110 171" stroke="#7a2418" stroke-width="2.6" fill="none" stroke-linecap="round"/>` })}
-      </g>
-    </g>
-    <g class="br-armr sn-shake" style="${brO(150, 156)}">${snArm(150, 156, 166, 136, sk)}
-      <g transform="rotate(-20 168 122)"><rect x="160" y="104" width="18" height="28" rx="5" fill="${brCyl("#e8eef4", .5)}"/><path d="M160 112 Q169 98 178 112Z" fill="${brCyl("#b9c4d0")}"/><circle cx="166" cy="106" r="1.2" fill="#555"/><circle cx="170" cy="104" r="1.2" fill="#555"/><circle cx="173" cy="107" r="1.2" fill="#555"/><rect x="163" y="116" width="12" height="9" rx="2" fill="#ff5a5a"/></g></g>`;
-  },
-  fx: () => [...Array(14).keys()].map(i => `<circle class="sn-salt" style="--d:${(i % 7) * .09}s" cx="${150 + (i * 7) % 30}" cy="${94 + (i * 5) % 12}" r="${i % 3 ? 1.6 : 2.2}" fill="${i % 4 ? "#fff" : "#4a4a4a"}"/>`).join("") + brTxt(150, 62, 18, "SHAKE!", 10)
-},
-/* ---------- 雞排 C：辣味，紅橘色、火焰眉、旁邊一根小辣椒 ---------- */
-{ id: "chk-c", name: "雞排 C・超辣", zh: "Spicy Chicken Cutlet", what: "紅橘色辣粉、火焰眉毛、手上拿一根小辣椒", sig: "噴火", sigMs: 1900, sigExpr: "wow", shadow: 44,
-  draw: () => {
-    const sk = "#f6cda4", g = "#f07a2e";
-    return `${snLegs([88, 112], 228, sk, "#1d1d22")}
-    <g class="br-arml br-up" style="${brO(50, 156)};--up:140deg">${snArm(50, 156, 30, 182, sk)}</g>
-    <g class="br-body" style="${brO(100, 232)}">
-      <path d="${snBumpy(100, 150, 60, 76, 30, .16, 13)}" fill="${brShade(g, -.35)}"/>
-      <path d="${snBumpy(100, 148, 57, 73, 30, .13, 13)}" fill="${brBall(g, .9)}"/>
-      ${snCrumbs(100, 150, 46, 60, 40, brShade(g, .35), brShade(g, -.25), 17)}
-      ${snCrumbs(100, 150, 44, 58, 22, "#d4201a", "#ffd23f", 23)}
-      <g class="br-head" style="${brO(100, 220)}">
-        <path d="M70 112 q-2 -14 8 -20 q-2 8 4 10 q0 -12 10 -16 q-4 10 2 16 q4 6 -2 12z" fill="#ff3a1a"/><path d="M130 112 q2 -14 -8 -20 q2 8 -4 10 q0 -12 -10 -16 q4 10 -2 16 q-4 6 2 12z" fill="#ff3a1a"/>
-        <path d="M74 110 q0 -8 6 -11 q0 6 4 7 q1 -6 6 -9 q-2 6 2 10z M126 110 q0 -8 -6 -11 q0 6 -4 7 q-1 -6 -6 -9 q2 6 -2 10z" fill="#ffd23f"/>
-        ${brFace({ lx: 82, rx: 118, y: 130, r: 13.5, p: 7.4, iris: "#8a2a10", cheek: true, noBrow: true, mx: 100, my: 164, mw: 11, ring: "#5a1a08", mouth: "#6a1408", sweatX: 150 })}
-      </g>
-    </g>
-    <g class="br-armr br-wave" style="${brO(150, 156)};--wv:-130deg">${snArm(150, 156, 168, 178, sk)}
-      <path d="M166 180 Q178 196 172 222 Q168 232 164 222 Q168 204 160 188Z" fill="${brCyl("#e8231a")}"/><path d="M164 182 q-2 -8 6 -10" stroke="#2e8a2a" stroke-width="3.4" fill="none" stroke-linecap="round"/></g>`;
-  },
-  fx: () => `<g class="sn-fire" style="${brO(100, 168)}"><path d="M100 168 Q70 176 44 196 Q60 200 52 214 Q76 204 84 214 Q88 196 100 176Z" fill="#ff7a1a"/><path d="M100 170 Q80 182 66 198 Q78 198 76 206 Q88 198 92 204 Q94 188 100 176Z" fill="#ffd23f"/></g>${brTxt(48, 72, 22, "HOT!", -12)}`
+{ id: "chk-d2", name: "雞排 D2・牛皮紙袋", zh: "Fried Chicken Cutlet", what: "牛皮紙袋印一顆愛心、炸得比較深的金棕色", sig: "撒胡椒鹽", sigMs: 2000, sigExpr: "happy", shadow: 46,
+  draw: () => snCutlet({ seed: 13, g: "#d98a2c", shoe: "#ff5a8a",
+    bag: `<path d="M48 138 L57 244 Q58 248 63 248 L137 248 Q142 248 143 244 L152 138Z" fill="${brCyl("#c9935a", .6)}"/>
+      <path d="M48 138 L152 138 L151 150 L49 150Z" fill="${brShade("#c9935a", -.12)}"/>
+      <circle cx="100" cy="196" r="22" fill="#fff4e0"/><path d="M100 206 q-13 -9 -13 -16 q0 -7 7 -7 q4 0 6 4 q2 -4 6 -4 q7 0 7 7 q0 7 -13 16z" fill="#ff5a6e"/>
+      <path d="M58 160 L62 236" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".25"/>` }),
+  fx: snSaltFx
 }];
