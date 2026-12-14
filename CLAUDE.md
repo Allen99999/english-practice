@@ -416,6 +416,7 @@ gh api -X POST "repos/<帳號>/english-practice/pages" -f "source[branch]=main" 
     - 作答中，或回報頁寫了字、附了圖 → 顯示「網站有新版本，回到首頁後會自動更新」，等離開作答畫面（`go` 被包一層）才更新。
     - 同一個新版本最多只自動重整一次（sessionStorage `apex-upd-tried`），避免一直重整。
   - **之後要加 manifest 或 service worker 的人**：沿用這一套，service worker 不可以把 index.html 用 cache-first 存起來，否則這個檢查會失效。
+- **字體大小與黏住的區塊（2026-12-15）**：字體大小是 `#app` 的 `zoom`，`vh` 也會被放大，所以寬螢幕作答頁黏在畫面上的文章框（`.qlayout.has-passage .passage`）和左欄圖片的 max-height 要除以 `--fz`（html.fs-s／fs-l 設定），並用 `100dvh` 扣掉底部安全區；以前大字體時文章框會伸到底部「上一題／下一題」按鈕下面。新增黏住或用 vh 定高度的區塊時照這個寫法。
 - **瀏覽器上一頁／下一頁**（app.js 的 `pushView`／`popstate`）：切換分頁會寫進歷史、不改網址；作答中按上一頁會先跳「要離開嗎？」不會離站。
   開站時先 `replaceState` 一筆首頁，否則第一次切換會變成取代、第一次按上一頁還是會離站。
 - **交卷保底（2026-11-26）**：Jovi 寫了 10 分鐘的作文沒按「送出批改」就按交卷，文字整個消失、拿 0 分（草稿只存在 `S.work[i].val`，`finish()` 沒寫進 `ans`，交卷後暫存就被刪掉）。
