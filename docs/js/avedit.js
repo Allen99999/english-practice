@@ -56,6 +56,7 @@ function closeAvEditor(saveIt) {
     const old = (store.cards || {})[AE.who] || {}, pre = AV_PRESETS.find(p => JSON.stringify(Object.assign({}, AV_DEFAULT, p.cfg)) === JSON.stringify(AE.cfg));
     (store.cards || (store.cards = {}))[AE.who] = { char: pre ? pre.name.toLowerCase() : (old.char || "kai"), outfit: old.outfit || "court", scene: old.scene || "court", av: Object.assign({}, AE.cfg), updated: Date.now() };
     save(true);
+    if (typeof syncCards === "function" && (store.codes || {})[AE.who]) setTimeout(() => syncCards(true), 0);   // 馬上傳到雲端，其他裝置開站就會更新
   }
   document.documentElement.classList.remove("ae-open");
   const out = sc.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 180, fill: "forwards" });

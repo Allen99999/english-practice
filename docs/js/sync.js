@@ -302,6 +302,27 @@ async function pullMyReviews(silent) {
 }
 document.addEventListener("click", e => { const t = e.target.closest('[data-act="tab"][data-v="hist"]'); if (t) setTimeout(() => pullMyReviews(true), 0); });
 setTimeout(() => pullMyReviews(true), 2500);
+/* 角色外觀跨裝置同步（2026-12-14）：每個有個人代碼的名字送出這台的名片，後端以 updated 較新的為準並回傳；
+   開站、切回分頁（最多每分鐘一次）、存完角色時各跑一次 */
+let cardSyncBusy = false, cardSyncAt = 0;
+async function syncCards(force) {
+  if (!SYNC_ON || cardSyncBusy || (!force && Date.now() - cardSyncAt < 60000)) return;
+  cardSyncBusy = true; cardSyncAt = Date.now(); let changed = false;
+  try {
+    for (const who of Object.keys(store.codes || {})) {
+      const mine = (store.cards || {})[who] || null;
+      let j; try { j = await postSync({ action: "cardsync", name: who, code: store.codes[who], card: mine }, 15000); } catch (e) { continue; }
+      const srv = j && j.card;
+      if (srv && srv.char && (!mine || (srv.updated || 0) > (mine.updated || 0))) {
+        (store.cards || (store.cards = {}))[who] = { char: srv.char, outfit: srv.outfit || "court", scene: srv.scene || "court", av: srv.av, updated: srv.updated }; changed = true;
+      }
+    }
+  } catch (e) { }
+  cardSyncBusy = false;
+  if (changed) { save(true); if (["home", "hist", "settings"].includes(view) && !document.querySelector(".ae-scrim")) rerenderKeep(); }
+}
+setTimeout(() => syncCards(true), 1800);
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") syncCards(); });
 addEventListener("online", flushOutbox);
 setTimeout(flushOutbox, 1500);
 if (typeof render === "function" && view === "home") render();

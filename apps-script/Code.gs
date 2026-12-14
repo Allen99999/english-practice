@@ -12,7 +12,7 @@
 const SHEET_NAME = "attempts";
 const HEADERS = ["receivedAt", "attemptId", "who", "title", "score", "total", "percent", "durationSec", "date", "json"];
 const STUDENT_SHEET = "students";
-const STUDENT_HEADERS = ["name", "code", "createdAt", "updatedAt"];
+const STUDENT_HEADERS = ["name", "code", "createdAt", "updatedAt", "card"];   // card（E 欄）＝角色外觀 JSON（2026-12-14）
 const CODE_RE = /^[a-z0-9]{4,12}$/;
 const MAX_FAILS = 10; // 同一個名字連續輸錯這麼多次，鎖 10 分鐘
 
@@ -79,6 +79,7 @@ function doPost(e) {
         case "claim": return claim_(body);
         case "login": if (rateLimited_("login", 200)) return json_({ ok: false, error: "busy" }); return login_(body);
         case "setcode": return setcode_(body);
+        case "cardsync": if (rateLimited_("cardsync", 400)) return json_({ ok: false, error: "busy" }); return cardSync_(body);   // 角色外觀跨裝置同步
         case "review": return review_(body);
         case "appeal": return appeal_(body);   // 學生申訴一題（只有申訴的才會進老師的待批改）
         case "delete": return deleteAttempt_(body);
@@ -146,16 +147,39 @@ function whois_(body) {
     if (hit) return json_(Object.assign({ ok: true, exists: true }, JSON.parse(hit)));
     const st = findStudent_(name);
     if (!st) { c.remove("whoidx"); return json_({ ok: true, exists: false }); }   // 試算表被手動刪過：索引作廢
-    const sh = sheet_(); let card = null, count = 0, last = 0, lastRow = 0;
+    const sh = sheet_(); let card = cardGet_(st), count = 0, last = 0, lastRow = 0;
     if (sh.getLastRow() > 1) {
       const whos = sh.getRange(2, 3, sh.getLastRow() - 1, 1).getValues(), kk = key_(st.name);
       for (let i = 0; i < whos.length; i++) if (key_(whos[i][0]) === kk) { count++; lastRow = i + 2; }
-      if (lastRow) { try { const a = JSON.parse(sh.getRange(lastRow, 10).getValue()); card = a.card || null; last = a.date || 0; } catch (x) { } }
+      if (lastRow) { try { const a = JSON.parse(sh.getRange(lastRow, 10).getValue()); card = card || a.card || null; last = a.date || 0; } catch (x) { } }
     }
     const sum = { name: st.name, card: card, count: count, last: last };
     try { c.put(sk, JSON.stringify(sum), 21600); } catch (x) { }
     return json_(Object.assign({ ok: true, exists: true }, sum));
   } catch (err) { return json_({ ok: false, error: String(err) }); }
+}
+/* 角色外觀（students 的 E 欄）：只收 char／outfit／scene／av／updated，值只能是短的英數字或色碼（會直接畫進 SVG，擋掉 HTML） */
+function cardClean_(c) {
+  if (!c || typeof c !== "object") return null;
+  const ok = v => typeof v === "string" && /^[#A-Za-z0-9_-]{1,24}$/.test(v), out = {};
+  ["char", "outfit", "scene"].forEach(k => { if (ok(c[k])) out[k] = c[k]; });
+  if (c.av && typeof c.av === "object") { const av = {}; Object.keys(c.av).slice(0, 30).forEach(k => { if (/^[A-Za-z]{1,20}$/.test(k) && ok(c.av[k])) av[k] = c.av[k]; }); out.av = av; }
+  out.updated = Math.min(Number(c.updated) || 0, Date.now() + 864e5);
+  return out.char ? out : null;
+}
+function cardGet_(st) { try { return cardClean_(JSON.parse(students_().getRange(st.row, 5).getValue() || "null")); } catch (x) { return null; } }
+/* 名字＋代碼：裝置上的比較新就存起來，否則回雲端的（兩台裝置以 updated 較新的為準） */
+function cardSync_(body) {
+  const name = name_(body.name), err = check_(name, code_(body.code));
+  if (err) return json_({ ok: false, error: err });
+  const st = findStudent_(name); let srv = cardGet_(st);
+  const cli = JSON.stringify(body.card || null).length < 3000 ? cardClean_(body.card) : null;
+  if (cli && cli.updated && (!srv || cli.updated > (srv.updated || 0))) {
+    const sh = students_(); if (sh.getRange(1, 5).getValue() !== "card") sh.getRange(1, 5).setValue("card");
+    sh.getRange(st.row, 5).setValue(JSON.stringify(cli)); srv = cli;
+    const c = CacheService.getScriptCache(); c.remove("whos:" + (c.get("whogen") || "0") + ":" + key_(st.name));
+  }
+  return json_({ ok: true, card: srv });
 }
 /* 名字索引：{ 小寫名字: 登記的寫法 }，6 小時；登記新名字、刪學生時清掉 */
 function whoIdx_(c) {

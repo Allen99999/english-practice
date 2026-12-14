@@ -138,7 +138,9 @@ function avArm(side, cfg, skin) {
 }
 
 function avatarSVG(cfg, opt = {}) {
-  cfg = Object.assign({}, AV_DEFAULT, cfg);
+  /* 設定可能來自雲端（別的裝置、交卷紀錄）：值只收短的英數字或色碼，其他丟掉改用預設，避免被塞 HTML */
+  const safe = {}; Object.keys(cfg || {}).forEach(k => { const v = cfg[k]; if (typeof v === "string" && /^[#A-Za-z0-9_-]{1,24}$/.test(v)) safe[k] = v; });
+  cfg = Object.assign({}, AV_DEFAULT, safe);
   const skin = AV_SKIN[cfg.skin] || cfg.skin, skinD = avShade(skin, -0.14), hc = cfg.hairColor;
   const hair = AV_HAIR[cfg.hair] || AV_HAIR.short;
   const vb = opt.bust ? "38 26 124 124" : "0 20 200 280";
