@@ -1702,3 +1702,5 @@ html.ae-open{overflow:hidden}
 .qbar{transition:transform .25s ease,opacity .25s ease}
 .qbar.qbar-away{transform:translate(-50%,calc(100% + 24px + env(safe-area-inset-bottom,0px)));opacity:0;pointer-events:none}
 @media (max-width:480px){.tp-tab th.nw{white-space:nowrap}}
+/* 多益閱讀題組整組一頁（app.js 的 rgPage，2026-12-15）：右欄小題直排、分隔線 */
+.qlayout.rgp>.qcard>.rsub+.rsub{padding-top:20px;margin-top:8px}

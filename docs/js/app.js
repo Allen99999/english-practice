@@ -818,8 +818,11 @@ function offNo(i, sess = S) {
 }
 /* 多益聽力題組（Part 3／4）：一段錄音的三題一頁，和題本一樣聽的時候就看得到三題（2026-12-15 Allen） */
 function lgPage(i) { const X = getQ(i); return !!(X && X.group && X.group.kind === "listening" && X.bank && /^toeic/.test(X.bank.id)); }
+/* 多益閱讀題組（Part 6、7）整組一頁（2026-12-15 Allen）：電腦左文右題、手機文上題下。之後要套到英檢、會考、學測，改這個判斷式就好 */
+function rgPage(i) { const X = getQ(i); return !!(X && X.group && X.group.kind !== "listening" && X.bank && /^toeic/.test(X.bank.id) && /^p[67]$/.test(X.group.tag)); }
+function grpPage(i) { return lgPage(i) || rgPage(i); }
 function lgFocus(el) { const sub = el && el.closest(".lsub"); if (S && sub) S.idx = +sub.dataset.i; }
-function ctSpan(i) { const X = getQ(i); if (!X || !X.group || (X.group.kind !== "ctest" && X.group.kind !== "readaloud" && !lgPage(i))) return [i, i]; const idxs = groupIdx(X.group); return [Math.min(...idxs), Math.max(...idxs)]; }
+function ctSpan(i) { const X = getQ(i); if (!X || !X.group || (X.group.kind !== "ctest" && X.group.kind !== "readaloud" && !grpPage(i))) return [i, i]; const idxs = groupIdx(X.group); return [Math.min(...idxs), Math.max(...idxs)]; }
 function qbarHTML() {
   const bare = S.blind || (S.mock && ["speak", "essay", "trans", "rewrite"].includes(getQ(S.idx).q.type));   // 正式考模式、口說／寫作模擬卷：不顯示提示、生字（2026-12-13 I4）
   const hintOK = !bare || !!((getQ(S.idx).bank || {}).hints && getQ(S.idx).q.hint);   // hints 的考卷（學生專區）正式考模式也留著提示鍵，但只在這題真的有提示時才出現
@@ -863,13 +866,14 @@ function quizHTML() {
     ${S.limit ? `<div class="tbar-track" title="剩餘時間"><i id="tbar" class="${S.limit - S.elapsed <= 0 ? "over" : S.limit - S.elapsed < 300 ? "low" : ""}" style="width:${Math.max(0, (S.limit - S.elapsed) / S.limit * 100)}%"></i></div>` : ""}</div>
     <div class="combo-mini ${S.combo ? "" : "zero"}" id="combomini">×${S.combo}</div></div>`;
   const passage = X.group ? passageHTML(X, i) : "";
-  h += `<div class="qlayout ${passage ? "has-passage" : ""}${lgPage(i) ? " lgp" : ""}">${passage}<div class="glass card qcard${typeof toeflLHide === "function" && toeflLHide(i) ? " lhide" : ""}" id="qcard" data-i="${i}">
+  h += `<div class="qlayout ${passage ? "has-passage" : ""}${lgPage(i) ? " lgp" : ""}${rgPage(i) ? " rgp" : ""}">${passage}<div class="glass card qcard${typeof toeflLHide === "function" && toeflLHide(i) ? " lhide" : ""}" id="qcard" data-i="${i}">
     <div class="qhead"><span class="qnum">${offNo(i) ? (/^\d/.test(offNo(i)) ? "第 " + offNo(i) + " 題" : offNo(i)) : `Q${ctSpan(i)[0] === ctSpan(i)[1] ? i + 1 : `${ctSpan(i)[0] + 1}–${ctSpan(i)[1] + 1}`}`}</span>${["trans", "essay", "listen", "cword", "speak"].includes(q.type) || (X.group && X.group.kind === "listening") || (X.bank && /^to(efl|eic)/.test(X.bank.id)) || q.zhPrompt || S.blind ? "" : `<button class="speak" data-act="read-q" aria-label="念題目" title="念題目">${I.speaker}</button>`}<span class="tag">${typeLabel}</span>${X.group ? "" : X.bank ? `<span class="tag">${esc(tagName(X.bank, q.tag))}</span>` : ""}${srcTagHTML(X)}</div>
-    ${lgPage(i) ? groupIdx(X.group).sort((x, y) => x - y).map(j => { const Xj = getQ(j), aj = S.blind ? null : S.ans[j]; return `<div class="lsub" data-i="${j}"><div class="lsub-no">Q${j + 1}</div>${questionBody(Xj, j, aj, false)}${aj ? feedbackHTML(Xj, aj) : ""}</div>`; }).join("")
+    ${grpPage(i) ? groupIdx(X.group).sort((x, y) => x - y).map(j => { const Xj = getQ(j), aj = S.blind ? null : S.ans[j], rg = rgPage(j);
+      return `<div class="lsub${rg ? " rsub" : ""}" data-i="${j}"><div class="lsub-no">Q${j + 1}</div>${questionBody(Xj, j, aj, false)}${rg && showHint && !aj ? `<div class="hintbox">${I.bulb}<div>${esc(Xj.q.hint || "這題沒有提示")}</div></div>` : ""}${aj ? feedbackHTML(Xj, aj) : ""}</div>`; }).join("")
     : S.blind && S.ans[i] ? questionBody(X, i, a, false).replace(/class="btn primary" data-act="submit"([^>]*)>確認</g, 'class="btn" data-act="submit"$1>重新確認<') : questionBody(X, i, a, false)}
     ${typeof toeflLHide === "function" && toeflLHide(i) ? `<div class="lhide-note muted">${I.speaker}<span>聽完錄音後才會顯示題目和選項（和正式考試一樣）</span></div>` : ""}
-    ${showHint && !a && !lgPage(i) ? `<div class="hintbox">${I.bulb}<div>${esc(q.hint || "這題沒有提示")}</div></div>` : ""}
-    ${lgPage(i) ? "" : a ? feedbackHTML(X, a) : S.blind && S.ans[i] && !isMC(q) && !["speak", "essay", "cword"].includes(q.type) ? blindSavedHTML(q, S.ans[i]) : ""}
+    ${showHint && !a && !grpPage(i) ? `<div class="hintbox">${I.bulb}<div>${esc(q.hint || "這題沒有提示")}</div></div>` : ""}
+    ${grpPage(i) ? "" : a ? feedbackHTML(X, a) : S.blind && S.ans[i] && !isMC(q) && !["speak", "essay", "cword"].includes(q.type) ? blindSavedHTML(q, S.ans[i]) : ""}
     ${i === 0 && !a && !S.tipSeen && !S.blind && !S.mock && q.type !== "speak" ? `<div class="muted" style="font-size:13.5px">小技巧：題目裡不會的字直接點一下就會加入生字表；${isMC(q) ? "選項裡的字請先打開下方「生字」。選項右邊的圓圈斜線按鈕可以先劃掉不要的答案。" : ""}</div>` : ""}
   </div></div></section>`;
   return h;
@@ -922,8 +926,8 @@ function passageHTML(X, i) {
       const mm = /\[\[(\d+)\]\]/.exec(seg); if (!mm) return wrapWords(seg, m);
       const n = +mm[1]; const qi = S.qs.findIndex((r, k) => { const y = getQ(k); return y && y.group === g && y.q.blank === n; });
       const qa = qi >= 0 ? S.ans[qi] : null; const qq = qi >= 0 ? getQ(qi).q : null;
-      if (qa) return `<span class="cz done">${n}. ${esc(qq.opts[S.blind ? qa.resp : qq.ans])}</span>`;   // 正式考模式：顯示自己選的，不洩漏答案
-      return `<span class="cz ${qi === i ? "now" : ""}">${n}</span>`;
+      if (qa) return `<span class="cz done" data-n="${n}">${n}. ${esc(qq.opts[S.blind ? qa.resp : qq.ans])}</span>`;   // 正式考模式：顯示自己選的，不洩漏答案
+      return `<span class="cz ${qi === i && (!rgPage(i) || !S.blind) ? "now" : ""}" data-n="${n}">${n}</span>`;
     }).join("")}</p>`).join("");
   } else if (g.kind === "dialogue") {
     body = g.passage.map(l => `<span class="dl" data-ctx>${lineHTML(l, m, null, g.uline)}</span>`).join("");
@@ -931,8 +935,8 @@ function passageHTML(X, i) {
     body = docHTML(g.passage, m, n => {   // 克漏字空格：和 cloze 一樣顯示作答狀態
       const qi = S.qs.findIndex((r, k) => { const y = getQ(k); return y && y.group === g && y.q.blank === n; });
       const qa = qi >= 0 ? S.ans[qi] : null, qq = qi >= 0 ? getQ(qi).q : null;
-      if (qa) return `<span class="cz done">${n}. ${esc(qq.opts[S.blind ? qa.resp : qq.ans])}</span>`;
-      return `<span class="cz ${qi === i ? "now" : ""}">${n}</span>`;
+      if (qa) return `<span class="cz done" data-n="${n}">${n}. ${esc(qq.opts[S.blind ? qa.resp : qq.ans])}</span>`;
+      return `<span class="cz ${qi === i && (!rgPage(i) || !S.blind) ? "now" : ""}" data-n="${n}">${n}</span>`;
     });
   } else if (g.kind === "notice") {
     body = g.passage.map((l, k) => `<span class="dl" data-ctx ${k === 0 && !/—|\d/.test(l) ? 'style="font-weight:700"' : ""}>${wrapWords(l, m)}</span>`).join("");   // F37：第一行是資料（例如「Playing sports — 12 students」）就不加粗，免得剛好標出答案
@@ -2178,3 +2182,4 @@ document.addEventListener("input", e => {
   }, { passive: true });
   addEventListener("click", e => { if (!e.target.closest || !e.target.closest(".qbar")) show(true); }, true);
 })();
+
