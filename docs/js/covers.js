@@ -126,9 +126,38 @@ function coverGo(id, dir) {
   }
   cvPanelTop = 0;
   const rail = document.querySelector(".cv-rail");
-  cvMob = rail && cvMobile() ? { left: rail.scrollLeft, h: document.documentElement.scrollHeight } : null;
-  if (cvMob) cvAnim = null;
+  if (rail && cvMobile() && cvSwapMobile()) return;
+  cvMob = null;
   save(); rerenderKeep();
+}
+/* 手機換考試：整頁重畫會讓 iPhone 上下跳，所以只把「設定」那塊換掉；封面列、上面的東西都不動 */
+function cvSwapMobile() {
+  save();
+  const sec = document.querySelector(".cv-sec"), tmp = document.createElement("div");
+  try { tmp.innerHTML = homeHTML(); } catch (e) { return false; }
+  const ns = tmp.querySelector(".cv-sec"); if (!sec || !ns) return false;
+  const sy = scrollY, app = document.getElementById("app");
+  app.style.minHeight = document.documentElement.scrollHeight + "px";
+  const oldF = document.querySelector(".start-float"), newF = ns.querySelector(".start-float");
+  if (newF) newF.remove();
+  sec.querySelector(".cv-panel").replaceWith(ns.querySelector(".cv-panel"));
+  sec.querySelector(".cv-view").replaceWith(ns.querySelector(".cv-view"));
+  const oc = sec.querySelector(".cv-mob .cv-credit"), nc = ns.querySelector(".cv-mob .cv-credit");
+  if (oc && nc) oc.replaceWith(nc); else if (oc) oc.remove(); else if (nc) sec.querySelector(".cv-mob").appendChild(nc);
+  sec.dataset.k = ns.dataset.k; sec.querySelector(".cv-rail").dataset.k = ns.dataset.k;
+  const fid = (store.ui || {}).cvFam;
+  sec.querySelectorAll(".cv-mini").forEach(m => m.classList.toggle("on", m.dataset.f === fid));
+  /* 浮動的開始作答鈕：留著原本那顆，只換文字，位置不會跳 */
+  if (oldF && newF) { oldF.innerHTML = newF.innerHTML; oldF.disabled = newF.disabled; }
+  else if (oldF) oldF.remove();
+  else if (newF) sec.appendChild(newF);
+  if (typeof startFloatSync === "function") startFloatSync();
+  if (scrollY !== sy) scrollTo(0, sy);
+  setTimeout(() => app.style.minHeight = "", 700);
+  if (!matchMedia("(prefers-reduced-motion: reduce)").matches)
+    sec.querySelectorAll(".cv-panel>*,.cv-mob .cv-credit").forEach((el, i) => el.animate([{ opacity: 0 }, { opacity: 1 }],
+      { duration: 380, delay: Math.min(i, 6) * 40, easing: "ease-out", fill: "backwards" }));
+  return true;
 }
 function coverStep(d, wrap = true) {
   const sec = document.querySelector(".cv-sec"); if (!sec) return false;
@@ -142,6 +171,7 @@ let cvPre = false;
 function coverSync() {
   const sec = document.querySelector(".cv-sec"); if (!sec) { cvAnim = null; return; }
   const pan = sec.querySelector(".cv-panel"); if (pan) pan.scrollTop = cvPanelTop;
+  const sf = pan && pan.querySelector(".start-float"); if (sf) sec.appendChild(sf);
   if (!cvPre) { cvPre = true; setTimeout(() => COVERS.forEach(c => { if (c.art) { new Image().src = `img/cover/${c.art}.webp`; if (c.cut) new Image().src = `img/cover/${c.art}-cut.webp`; } }), 1200); }
   const rail = sec.querySelector(".cv-rail");
   if (rail && cvMobile()) {
@@ -183,7 +213,7 @@ function coverSync() {
     sec.appendChild(g);
     g.animate([{ transform: "none", opacity: 1 }, { transform: `translate(${a.dir > 0 ? "-22%" : "30%"},6%) scale(.5)`, opacity: 0 }], { duration: D * .8, easing: E, fill: "forwards" }).onfinish = () => g.remove();
   }
-  sec.querySelectorAll(".cv-panel>*,.cv-credit").forEach((el, i) => el.animate([{ opacity: 0, transform: "translateY(14px)" }, { opacity: 1, transform: "none" }],
+  sec.querySelectorAll(".cv-panel>*,.cv-credit").forEach((el, i) => el.animate([{ opacity: 0, translate: "0 14px" }, { opacity: 1, translate: "0 0" }],
     { duration: 560, delay: 260 + Math.min(i, 6) * 45, easing: "cubic-bezier(.22,1,.36,1)", fill: "backwards" }));
 }
 /* 手機封面列：每張依離中間多遠連續調整大小和亮度（只動 transform／opacity），手指滑到哪就亮到哪，不會停下來才突然變亮 */
