@@ -26,7 +26,8 @@ function openAvEditor(who, welcome) {
   if (!who || document.querySelector(".ae-scrim")) return;
   const c = typeof cardOf === "function" ? cardOf(who) : null;
   AE = { who, welcome: !!welcome, tab: "role", cfg: Object.assign({}, AV_DEFAULT, c ? avCfgOf(who) : AV_PRESETS[Math.floor(Math.random() * AV_PRESETS.length)].cfg) };
-  AE.open = { [aeIsBr() ? "brainrot" : "apx"]: true };
+  const se0 = aeIsBr() && AE_SERIES.find(x => !x.doll && x.ids().includes(AE.cfg.br));   // 一開始打開目前角色所在的系列
+  AE.open = { [se0 ? se0.id : "apx"]: true };
   const sc = document.createElement("div");
   sc.className = "ae-scrim"; sc.setAttribute("role", "dialog"); sc.setAttribute("aria-modal", "true"); sc.setAttribute("aria-label", "角色編輯器");
   sc.innerHTML = `<div class="ae-box">
@@ -47,7 +48,7 @@ function aeDraw(all, act) {
   /* 預覽下面：名字＋試動作（系列角色多一顆專屬動作） */
   sc.querySelector(".ae-who").innerHTML = `<div class="ae-name"><b>${esc(br ? br.name : "我的角色")}</b><span>${esc(br ? br.zh + "・" + br.what : "APX 原創・可以換裝")}</span></div>
     ${br ? `<div class="ae-try"><button class="btn sm primary" data-act="ae-play" data-v="sig">★ ${esc(br.sig)}</button></div>` : ""}`;
-  const panel = sc.querySelector(".ae-panel"), y = panel.scrollTop;
+  const panel = sc.querySelector(".ae-panel"), y = (panel.querySelector(".ae-scroll") || panel).scrollTop;
   if (br && AE.tab !== "role") AE.tab = "role";
   const tabs = [["role", "角色"]].concat(br ? [] : AE_TABS.map(t => [t[0], t[1]]));
   let body;
@@ -72,12 +73,12 @@ function aeDraw(all, act) {
     }).join("")}</div>
     ${col ? `<div class="ae-lbl">${col[2] || "顏色"}</div><div class="ae-sw">${col[1].map(c => `<button class="${(cfg[col[0]] || "").toLowerCase() === c ? "on" : ""}" aria-pressed="${(cfg[col[0]] || "").toLowerCase() === c}" data-act="ae-set" data-k="${col[0]}" data-v="${c}" style="background:${c}" aria-label="顏色 ${c}"></button>`).join("")}</div>` : ""}`;
   }
-  panel.innerHTML = `<div class="ae-head"><h3>${AE.welcome ? `Welcome, ${esc(AE.who)}！選一位角色` : "換角色・造型"}</h3><span class="muted">之後隨時可以在首頁或「設定」再改</span></div>
+  panel.innerHTML = `<div class="ae-scroll"><div class="ae-head"><h3>${AE.welcome ? `Welcome, ${esc(AE.who)}！選一位角色` : "換角色・造型"}</h3><span class="muted">之後隨時可以在首頁或「設定」再改</span></div>
   <div class="ae-tabs" role="tablist">${tabs.map(t => `<button role="tab" class="ae-tab ${t[0] === AE.tab ? "on" : ""}" aria-selected="${t[0] === AE.tab}" data-act="ae-tab" data-v="${t[0]}">${t[1]}</button>`).join("")}</div>
-  ${body}
+  ${body}</div>
   <div class="row ae-actions"><button class="btn ghost" data-act="ae-rand">${I.shuffle || ""}隨機</button><span style="flex:1"></span>
     <button class="btn ghost" data-act="ae-close">${AE.welcome ? "先用這樣" : "取消"}</button><button class="btn primary" data-act="ae-done">${I.check}完成</button></div>`;
-  panel.scrollTop = y;
+  panel.querySelector(".ae-scroll").scrollTop = y;   /* 底下「隨機／取消／完成」固定在面板最下面，只有上面這塊會捲（2026-12-14 Allen） */
   if (act) avPlay(av, act);
 }
 function closeAvEditor(saveIt) {
@@ -99,7 +100,7 @@ document.addEventListener("click", e => {
   if (e.target === sc) { closeAvEditor(false); return; }
   const a = e.target.closest("[data-act^='ae-']"); if (!a) return;
   const act = a.dataset.act;
-  if (act === "ae-tab") { AE.tab = a.dataset.v; aeDraw(false); const p = sc.querySelector(".ae-panel"); if (p) p.scrollTop = 0; }
+  if (act === "ae-tab") { AE.tab = a.dataset.v; aeDraw(false); const p = sc.querySelector(".ae-scroll"); if (p) p.scrollTop = 0; }
   else if (act === "ae-set") { AE.cfg[a.dataset.k] = a.dataset.v; aeDraw(false, "hop"); }
   else if (act === "ae-pre") { AE.cfg = Object.assign({}, AV_DEFAULT, AV_PRESETS[+a.dataset.i].cfg); aeDraw(false, "wave"); }
   else if (act === "ae-br") { AE.cfg = Object.assign({}, AE.cfg, { br: a.dataset.v }); aeDraw(false, "sig"); }
@@ -114,5 +115,10 @@ document.addEventListener("click", e => {
   else if (act === "ae-close") closeAvEditor(false);
   else if (act === "ae-done") closeAvEditor(true);
 });
-document.addEventListener("toggle", e => { const d = e.target; if (AE && d.classList && d.classList.contains("ae-series")) AE.open[d.dataset.s] = d.open; }, true);
+/* 系列一次只開一個：開了一個，其他的自動收起（2026-12-14 Allen） */
+document.addEventListener("toggle", e => {
+  const d = e.target; if (!AE || !d.classList || !d.classList.contains("ae-series")) return;
+  AE.open[d.dataset.s] = d.open;
+  if (d.open) document.querySelectorAll(".ae-series[open]").forEach(x => { if (x !== d) { x.open = false; AE.open[x.dataset.s] = false; } });
+}, true);
 document.addEventListener("keydown", e => { if (AE && e.key === "Escape") { e.stopPropagation(); closeAvEditor(false); } }, true);

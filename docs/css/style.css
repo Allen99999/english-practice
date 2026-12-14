@@ -1398,7 +1398,7 @@ html.hh-on .start-float{opacity:0;pointer-events:none}
 /* ===== 紙娃娃角色編輯器（avedit.js）===== */
 .ae-scrim{position:fixed;inset:0;z-index:200;background:rgba(8,8,10,.55);display:flex;align-items:center;justify-content:center;padding:max(16px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom))}
 html.ae-open{overflow:hidden}
-.ae-box{width:min(1040px,100%);max-height:100%;display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);border-radius:28px;overflow:hidden;background:var(--bg);box-shadow:0 30px 80px rgba(0,0,0,.35),inset 0 0 0 1px var(--glass-hi)}
+.ae-box{width:min(1040px,100%);max-height:100%;display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);grid-template-rows:minmax(0,1fr);border-radius:28px;overflow:hidden;background:var(--bg);box-shadow:0 30px 80px rgba(0,0,0,.35),inset 0 0 0 1px var(--glass-hi)}
 .ae-stage{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px 18px;background:var(--glass-lo);min-width:0}
 .ae-figure{position:relative;width:min(100%,320px);aspect-ratio:400/470}
 .ae-figure .hh-pod{position:absolute;left:18%;bottom:0;width:64%;height:auto;overflow:visible}
@@ -1411,7 +1411,8 @@ html.ae-open{overflow:hidden}
 .ae-pre b,.ae-opt b{font-size:12px;font-weight:650}
 .ae-pre .av{width:100%;max-width:64px}
 .ae-pre:hover,.ae-opt:hover{background:var(--glass-hi)}
-.ae-panel{padding:22px 22px 18px;overflow:auto;display:flex;flex-direction:column;gap:12px;min-width:0}
+.ae-panel{display:flex;flex-direction:column;min-width:0;min-height:0;overflow:hidden}
+.ae-scroll{flex:1;min-height:0;overflow:auto;padding:22px 22px 12px;display:flex;flex-direction:column;gap:12px;overscroll-behavior:contain}
 .ae-head h3{margin:0 0 2px;font-size:20px}.ae-head .muted{font-size:13px}
 .ae-tabs{display:flex;gap:6px;flex-wrap:wrap}
 .ae-tab{border:0;font:inherit;font-size:14px;font-weight:650;padding:8px 14px;border-radius:99px;background:var(--glass);color:var(--ink-2);cursor:pointer;box-shadow:inset 0 0 0 1px var(--glass-hi)}
@@ -1424,7 +1425,7 @@ html.ae-open{overflow:hidden}
 .ae-sw{display:flex;flex-wrap:wrap;gap:9px}
 .ae-sw button{width:32px;height:32px;border-radius:50%;border:0;padding:0;cursor:pointer;box-shadow:inset 0 0 0 2px rgba(0,0,0,.14),0 0 0 1px var(--glass-hi)}
 .ae-sw button.on{box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--ink)}
-.ae-actions{display:flex;gap:8px;align-items:center;margin-top:auto;padding-top:6px}
+.ae-actions{display:flex;gap:8px;align-items:center;flex:none;padding:12px 22px 18px;border-top:1px solid var(--glass-hi);background:var(--bg)}
 /* 角色系列（2026-12-14）：預覽下面的名字＋試動作、右邊「角色」分頁的系列（可展開） */
 .ae-who{width:100%;display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center}
 .ae-name b{display:block;font-size:17px}.ae-name span{font-size:12.5px;color:var(--ink-2)}
@@ -1461,8 +1462,8 @@ html.ae-open{overflow:hidden}
   .ae-opts{grid-template-columns:repeat(auto-fill,minmax(74px,1fr));gap:6px}
   .ae-opts.full .av{max-width:46px}.ae-opts.bust .av{max-width:58px}
   .ae-box{overflow:hidden}
-  .ae-panel{padding:14px 14px max(14px,env(safe-area-inset-bottom))}
-  .ae-actions{position:sticky;bottom:0;background:var(--bg);padding:10px 0 2px}
+  .ae-scroll{padding:14px 14px 10px}
+  .ae-actions{padding:10px 14px max(12px,env(safe-area-inset-bottom))}
 }
 .set-av{gap:12px;justify-content:flex-start}.set-av>span:nth-child(2){flex:1}.set-avface{width:44px;height:44px;border-radius:50%;overflow:hidden;background:var(--glass-hi);flex:none}.set-avface .av{width:44px}
 
