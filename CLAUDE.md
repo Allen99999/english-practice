@@ -428,6 +428,7 @@ gh api -X POST "repos/<帳號>/english-practice/pages" -f "source[branch]=main" 
 - **限時**：所有限時的卷子（學生專區、模擬卷）**時間到都不會自動交卷**，只把計時器改成「超時 X:XX」（紅色）並跳一次提示，學生可以寫完再自己交卷（app.js 的 `timeText`／`startTick`）。
   唯一例外是托福／英檢**正式模擬卷的寫作題**（aigrade.js），那是照正式考試規則，時間到會自動送出。
 - **改完之後**：`node tools/build_tts_jobs.mjs && .venv/bin/python tools/gen_audio.py`，再 `git add -A && git commit && git push`
+- **解析裡的選項字母一律寫成括號 (A)**（2026-12-15）：載入時選項平衡會重排選項，只會跟著改「(A」後面接「)」或空白的字母；寫成「選項 A」「故選 A」「正確答案為 B」不會被改，學生會看到錯的字母（已修會考 AI 題 c102、c105、c108 與英檢初級 r05、r06、r09、r10、r14、l322～l328，退回 tag `toeic-exp-before-20261215`）。多益 Part 1、2 不重排（fixedOrder），產線 build.mjs 的 `place()` 移動正解時用 `reL` 一起換解析字母（43 題）。
 - 單選題的選項順序會在載入時自動平衡（照順序作答的整卷＝`fixed` 模擬卷、學生專區 `balance` 卷，正解每 n 題一輪、輪內打亂，不再 A→B→C→D 輪流；`OPTV` 3，optv 2 的舊紀錄用 `q.ov2` 顯示當時順序；**不能叫 `v2`**：聽力題的 `v2` 是「換一組聲音」，2026-12-14 撞名讓 8 題英檢模擬卷聽力找不到 MP3），新增題目請加在每份題庫的最後面，已存在的題目不要改 id 或移動位置（舊紀錄靠 id 對應）。
 - **不打斷其他 App 的音樂（2026-12-14）**：`navigator.audioSession.type = "ambient"`（app.js 音效區），網站的 MP3、音效和音樂 App 混音、不會讓音樂暫停；代價是 iPhone 靜音開關打開時網站也靜音。
   以前是 `playback`＋每次點畫面播一段無聲音效「解鎖」，開站一點就搶走音樂、出現「正在播放」。現在 AudioContext 只在真的要響時建立，響完 1.5 秒就 `suspend()`（`acSleepSoon`）；口說錄音（麥克風）期間 iOS 一定會切換音訊，錄完 `gsRelease` 會讓出。**不要改回 playback、不要加回點畫面解鎖。**
