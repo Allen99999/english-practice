@@ -51,8 +51,8 @@ function listenGroupHTML(X, i) {
   const ppl = who.map(c => `<span class="spk ${c[0] === "W" ? "w" : c[0] === "M" ? "m" : "n"}">${c[0] === "N" ? I.speaker : `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>`}</span>`).join("");
   return `<div class="glass card passage"><div class="eyebrow">Listening</div><h3 class="ptitle">${esc(g.title)}</h3>
   <div class="spk-row">${ppl}</div>
-  <div class="listen-bar"><button class="btn ${used ? "" : "primary"}" data-act="lg-play" ${used ? "disabled" : ""}>${I.speaker}<span>${used ? "已播放" : w.played ? "再聽一次" : "播放錄音"}</span></button>
-  <span class="muted" style="font-size:13.5px">${once ? "正式考：錄音只播一遍，聽完再作答" : "可以重複聽；這組題目都答完會顯示原文"}</span></div>
+  <div class="listen-bar"><button class="btn ${used ? "" : "primary"}" data-act="lg-play" ${used || LPLAYING ? "disabled" : ""}>${I.speaker}<span>${LPLAYING && w.played ? "播放中…" : used ? "已播放" : w.played ? "再聽一次" : "播放錄音"}</span></button>
+  <span class="muted" style="font-size:13.5px">${once ? (lgPage(i) ? "正式考：錄音只播一遍，聽的時候就可以看三題、邊聽邊作答" : "正式考：錄音只播一遍，聽完再作答") : "可以重複聽；這組題目都答完會顯示原文"}</span></div>
   ${!once && done ? `<details class="script"><summary>聽力原文</summary>${listenGroupScript(g).map(l => `<div data-ctx>${wrapWords(l, S.words)}</div>`).join("")}</details>` : ""}</div>`;
 }
 function playListenGroup() {

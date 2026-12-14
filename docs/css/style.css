@@ -1584,3 +1584,17 @@ html.ae-open{overflow:hidden}
   .cv-main{width:calc(var(--cvh) * .75)}
   .cv-hero{height:var(--cvh);width:calc(var(--cvh) * .75)}
 }
+/* 多益聽力題組：三題一頁（app.js 的 lgPage，2026-12-15） */
+.qcard>.lsub{display:flex;flex-direction:column;gap:12px}
+.qcard>.lsub+.lsub{border-top:1px solid var(--hair,rgba(127,127,127,.25));padding-top:18px;margin-top:6px}
+.lsub>.lsub-no{font-weight:700;font-size:15px;opacity:.75}
+.lsub>.stem{font-size:17px}
+.lsub>.opts .opt-main{min-height:44px}
+@media (max-width:899px){
+  .qlayout.lgp>.passage{position:sticky;top:calc(74px + env(safe-area-inset-top,0px));z-index:6;background:var(--bg)!important;-webkit-backdrop-filter:none;backdrop-filter:none;padding:10px 14px;gap:8px}
+  .qlayout.lgp>.passage::before,.qlayout.lgp>.passage::after{display:none}
+  .qlayout.lgp>.passage>.eyebrow,.qlayout.lgp>.passage>.spk-row{display:none}
+  .qlayout.lgp>.passage>.ptitle{font-size:14px;line-height:1.35;margin:0}
+  .qlayout.lgp>.passage>.listen-bar{gap:10px}
+  .qlayout.lgp>.passage>.listen-bar>.muted{font-size:12px!important}
+}
