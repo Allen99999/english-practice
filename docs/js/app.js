@@ -609,9 +609,10 @@ function render() {
      現在出錯只影響那一頁：顯示錯誤卡，題號列照常能用，錯誤記進 bugErrs（回報問題會一起送出） */
   try {
     app.classList.toggle("is-home", view === "home");
+    app.classList.toggle("is-quiz", view === "quiz");
     if (view !== "home") app.style.maxWidth = "";
     if (view === "home") { app.innerHTML = homeHTML(); startFloatSync(); if (typeof homeHeroIn === "function") homeHeroIn(); if (typeof coverSync === "function") coverSync(); }
-    else if (view === "quiz") { app.innerHTML = quizHTML(); startTick(); }
+    else if (view === "quiz") { app.innerHTML = quizPost(quizHTML()); startTick(); }
     else if (view === "result") app.innerHTML = resultHTML(viewArg);
     else if (view === "hist") app.innerHTML = histHTML();
     else if (view === "vocab") app.innerHTML = vocabHTML();
@@ -825,6 +826,27 @@ function qbarHTML() {
   <button class="tb" data-act="grid">${I.grid}題號</button>
   ${bare ? "" : `<button class="tb ${wordMode ? "on" : ""}" data-act="wordmode" aria-pressed="${!!wordMode}" aria-label="生字模式：點選項裡的字加入生字">${I.aa}生字</button>`}
   <button class="nav next" data-act="${last ? "finish" : "next"}"><span>${last ? "交卷" : "下一題"}</span>${last ? I.flag : I.chevR}</button>`;
+}
+/* 作答頁版面（2026-12-15 Allen：電腦版多用左右空間）：題目卡裡有圖（照片、看圖寫作）時把圖和其他內容分成左右兩欄（.qm-l／.qm-r），
+   多益聽力題組記下小題數（--n，電腦版排成並排欄），選項都很短時標 .short（電腦版排兩欄）。手機上這些包裝都是 display:contents，版面不變 */
+function quizPost(html) {
+  const t = document.createElement("template"); t.innerHTML = html;
+  const lay = t.content.querySelector(".qlayout"), card = t.content.querySelector("#qcard");
+  if (!lay || !card) return html;
+  const subs = card.querySelectorAll(":scope>.lsub"); if (subs.length) card.style.setProperty("--n", subs.length);
+  if (!lay.classList.contains("has-passage") && !lay.classList.contains("lgp")) {
+    const media = [...card.children].filter(c => c.matches(".limg, img.essay-img"));
+    if (media.length) {
+      const L = document.createElement("div"), R = document.createElement("div"), M = document.createElement("div");
+      L.className = "qm-l"; R.className = "qm-r"; M.className = "qm";
+      [...card.children].forEach((c, k) => { if (c.matches(".qhead")) return; c.style.order = k; (c.matches(".limg, img.essay-img, .scenes") ? L : R).appendChild(c); });   // order：手機上（display:contents）維持原本順序
+      M.append(L, R); card.appendChild(M); card.classList.add("qmedia");
+    } else {
+      const o = card.querySelector(":scope>.opts");
+      if (o) { const ts = [...o.querySelectorAll(".opt-main")].map(b => b.textContent.trim().replace(/^[A-E]\s*/, "")); if (ts.length >= 3 && ts.every(x => x.length <= 34)) o.classList.add("short"); }
+    }
+  }
+  return t.innerHTML;
 }
 function quizHTML() {
   const i = S.idx, X = getQ(i); const q = X.q; const a = S.blind && q.type !== "essay" ? null : S.ans[i];   // 作文的 AI 批改回饋在正式考模式也照常顯示
