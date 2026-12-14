@@ -255,6 +255,14 @@ gh api -X POST "repos/<帳號>/english-practice/pages" -f "source[branch]=main" 
   - 畫面：估分卡（四面向＋封頂規則）、一句診斷、任務檢核、原文標註＋錯誤清單、語域檢查、替換字、錯誤日誌與分數趨勢、5 分鐘限時重寫、C1／C2 範文。
     隨機組卷只計時；正式模擬卷（`S.mock`）每題限時 7 分鐘、時間到自動送出。AI 分數就是這題的分數，老師在待批改改分會覆蓋。
   - Email 題 `EM(..., 收件人, 主旨, C1範文, C2範文, 解析)`。隨機組卷的題數可以選「1 題」（適合專練寫作、口說）。
+- **多益 TOEIC L&R（2026-12-15 上線）**：`docs/js/banktoeic.js`（題庫 `toeic`，隨機組卷 150 題）、`banktoeicmock.js`（正式模擬卷 1＝`toeic-m1`，200 題，`hidden`、`fixed`、`blind`），字典 `dict11.js`（多益新字約 630 個，不做 MP3）。
+  - 題型照 ETS 官方：聽力 Part 1 照片描述 6、Part 2 應答問題 25（三選一）、Part 3 簡短對話 39（13 組，含三人對話、看圖表題）、Part 4 簡短獨白 30（10 組）；閱讀 Part 5 句子填空 30、Part 6 段落填空 16（4 篇，每篇一題選整句）、Part 7 閱讀理解 54（單篇 29＋雙篇 10＋三篇 15）。聽力約 45 分鐘、閱讀 75 分鐘。
+  - 出題工具在 banktoeic.js 開頭：`TP(id, tag, part, opts, ans, voice, hint, exp, x)`＝Part 1／2（選項用念的、答案位置固定不平衡；Part 1 圖檔 `img/toeic/<題庫>-<題號>.jpg` 灰階照片），`QB(Q(...), box)`＝看圖表題；Part 3／4 用 `LG`，Part 5 `M`，Part 6 `G`＋`B`，Part 7 `G`＋`Q`。題號字首 a～g＝Part 1～7。模擬卷題組標題照正式卷題號（Questions 32 through 34…），隨機組卷寫 Listen to／Read the following…。
+  - 口音：美、英、澳、加輪流（W／M、WB／MB、WA／MA、WC／MC），Part 2 回應用和問句不同性別的聲音。語音只做聽力（build_tts_jobs.mjs 的 `/^to(efl|eic)/`），頁面不顯示念題目／朗讀全文。
+  - 成績：結果頁「多益成績（估算）」（scoring.js 的 `toeicHTML`／`toeicScale`，答對題數依常見換算表內插成 5～495，兩科加總 990）。
+  - 產線（本機 `題庫產線/toeic/`，gitignore）：`ref/` 是 ETS 官方範例（Sample Test、Examinee Handbook、User Guide，只當難度與題型基準，不上網站）→ `gen.mjs`（Gemini 3.1 Pro 原創出題）→ `verify.mjs`／`runverify.mjs`（Gemini 2.5 Pro 盲作答＋估難度，同一套標準也給官方範例題打分當基準）→ `harden.mjs`（照基準加難、修照抄原文和兩個答案的題）→ `build.mjs`（產生兩個 js）；`photo.mjs`＋`photocheck.mjs`（Part 1 照片：Vertex 生圖，再讓 Gemini 只看圖作答，必須只有正解符合、圖中沒有字）；`dictmiss.mjs`＋`dictgen.mjs`（缺字→dict11）。
+    交叉比對結果（2026-12-15）：350 題盲作答全對；難度（官方範例→模擬卷）Part 2 255→333、Part 3 250→258、Part 4 223→259、Part 5 324→356、Part 6 300→295、Part 7 278→301（ETS 說正式卷比範例難，所以刻意略高）。
+  - 新增模擬卷：gen.mjs 的 jobs 加一份 → 照上面流程 → mhead.js 的 `toeicMock(n, …)`、`mockPapers` 加一行。退回：`git checkout toeic-before-20261215 -- docs/index.html docs/js` 再把 `?v=` 加一。
 - **國中會考、高中學測（2026-12-13 上線）**：`docs/js/bankcap.js`（題庫 `cap`）、`bankgsat.js`（題庫 `gsat`），字典 `dict10.js`（這兩個題庫用到的字，中文由 Gemini 3.1 Pro 依上下文寫）。
   - 顯示方式和托福一樣：首頁選題庫後「111 年～115 年」＝正式卷（`mockPapers`＋`mockNames`，模擬卷題庫 `cap-111`～`cap-115`、`gsat-111`～`gsat-115`，`hidden`、`fixed`、`blind`），「隨機組卷」＝官方試題＋AI 原創練習題一起抽。
   - 會考：閱讀 43 題（60 分鐘）＋**聽力 21 題（25 分鐘，2026-12-13 加入）**；學測：全卷＝選擇題第一～五部分（60 分鐘，2026-12-14 從 70 改成 60）＋混合題與非選擇題（40 分鐘，2026-12-13 加入、12-14 從 30 改成 40）。正式卷按「複選」可整卷一起考。

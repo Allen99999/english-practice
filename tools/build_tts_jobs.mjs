@@ -8,8 +8,8 @@ const files = [...html.matchAll(/<script src="(js\/[^"?]+)/g)].map(m => m[1])
 const ctx = { TextEncoder, console };
 vm.createContext(ctx);
 vm.runInContext(files.map(f => fs.readFileSync(path.join(root, "docs", f), "utf8")).join("\n") +
-  "\nthis.__out = { BANKS, DICT, PHRASES, SITE_CONFIG, DICT_RAW7: typeof DICT_RAW7 === 'string' ? DICT_RAW7 : '', DICT_RAW8: typeof DICT_RAW8 === 'string' ? DICT_RAW8 : '' };", ctx);
-const { BANKS, DICT, PHRASES, SITE_CONFIG, DICT_RAW7, DICT_RAW8 } = ctx.__out;
+  "\nthis.__out = { BANKS, DICT, PHRASES, SITE_CONFIG, DICT_RAW7: typeof DICT_RAW7 === 'string' ? DICT_RAW7 : '', DICT_RAW8: typeof DICT_RAW8 === 'string' ? DICT_RAW8 : '', DICT_RAW11: typeof DICT_RAW11 === 'string' ? DICT_RAW11 : '' };", ctx);
+const { BANKS, DICT, PHRASES, SITE_CONFIG, DICT_RAW7, DICT_RAW8, DICT_RAW11 } = ctx.__out;
 const jobs = new Map();
 const add = (voice, text) => { text = ctx.ttsClean(text); if (!/[A-Za-z]/.test(text)) return; const name = ctx.ttsName(voice, text); jobs.set(name, { name, voice, text }); };
 const V = SITE_CONFIG.TTS;
@@ -19,7 +19,7 @@ for (const b of BANKS) for (const it of b.items) {
     continue;
   }
   // 托福：只做聽力（聽一句選回應、聽力題組的錄音）和口說的語音；閱讀、寫作、題目文字都不朗讀
-  if (/^toefl/.test(b.id)) {
+  if (/^to(efl|eic)/.test(b.id)) {   // 多益（2026-12-14）也一樣：只做聽力
     if (it.type === "group" && it.kind === "listening") ctx.passageSpeech(it).forEach(s => add(s.voice, s.text));
     else if (it.type === "listen" || it.type === "speak") ctx.questionSpeech(it).forEach(s => add(s.voice, s.text));
     ctx.gsModelSpeech(it).forEach(s => add(s.voice, s.text));   // 訪談的參考回答（AI 批改後可以聽）
@@ -30,7 +30,7 @@ for (const b of BANKS) for (const it of b.items) {
   ctx.gsModelSpeech(it).forEach(s => add(s.voice, s.text));   // 英檢口說：回答問題的參考回答（朗讀的示範＝上面的 passageSpeech）
 }
 // 單字發音：托福專用的字（dict7.js、dict8.js）不做 MP3，點字時改用瀏覽器內建語音
-const toeflOnly = new Set((DICT_RAW7 + "\n" + DICT_RAW8).split("\n").map(l => l.split("|")[0]).filter(Boolean));
+const toeflOnly = new Set((DICT_RAW7 + "\n" + DICT_RAW8 + "\n" + DICT_RAW11).split("\n").map(l => l.split("|")[0]).filter(Boolean));
 for (const e of Object.values(DICT)) if (e.pos !== "×" && e.zh !== "人名" && !toeflOnly.has(e.w)) add(V.word, e.w);
 for (const p of PHRASES) add(V.word, p.k);
 const list = [...jobs.values()];

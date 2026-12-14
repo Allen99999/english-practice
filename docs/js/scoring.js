@@ -143,6 +143,25 @@ function geptLRCore(att, inter) {
   <div class="stats">${cell("聽力", L, P.l)}${cell("閱讀", R, P.r)}${both ? `<div class="stat"><div class="k">兩科總和</div><div class="v" style="color:${L + R >= 160 ? "var(--good)" : "var(--bad)"}">${L + R}<span class="muted" style="font-size:15px"> / 240</span></div><div class="muted" style="font-size:12.5px">${L + R >= 160 ? "已達 160" : `差 ${160 - L - R} 分到 160`}</div></div>` : ""}</div>
   <div class="muted" style="font-size:12.5px">通過標準：聽力＋閱讀總和 160 分以上，且任一科不低於 72 分。官方成績是量尺分數，這裡用答對率 × 120 估算${full ? "" : `；這次題數不是完整的 ${N}＋${N} 題，估算僅供參考`}${both ? "" : "；這次只做了一科，所以不判斷是否通過"}。</div></div>`;
 }
+/* 多益聽力、閱讀量尺分數（估算）：答對率換成 100 題的原始分，再照常見的 ETS 換算區間內插（各 5～495，取到 5 分） */
+const TOEIC_CONV = { l: [[0, 5], [10, 40], [20, 90], [30, 140], [40, 190], [50, 245], [60, 295], [70, 350], [80, 405], [90, 460], [96, 495], [100, 495]],
+  r: [[0, 5], [10, 25], [20, 70], [30, 120], [40, 165], [50, 215], [60, 265], [70, 320], [80, 375], [90, 435], [96, 480], [100, 495]] };
+function toeicScale(k, raw) { const t = TOEIC_CONV[k]; for (let j = 1; j < t.length; j++) if (raw <= t[j][0]) { const [x0, y0] = t[j - 1], [x1, y1] = t[j]; return Math.max(5, Math.min(495, Math.round((y0 + (y1 - y0) * (raw - x0) / (x1 - x0)) / 5) * 5)); } return 495; }
+function toeicHTML(att) {
+  const P = { l: [0, 0], r: [0, 0] };
+  (att.qs || []).forEach((_, i) => {
+    const X = getQ(i, att); if (!X || !X.bank || !/^toeic/.test(X.bank.id)) return;
+    const t = X.q.tag || (X.group && X.group.tag) || "", k = /^p[1-4]$/.test(t) ? "l" : /^p[5-7]$/.test(t) ? "r" : null; if (!k) return;
+    P[k][1]++; if ((att.ans || {})[i] && att.ans[i].correct) P[k][0]++;
+  });
+  if (P.l[1] + P.r[1] < 10) return "";
+  const sc = k => P[k][1] >= 5 ? toeicScale(k, P[k][0] / P[k][1] * 100) : null, L = sc("l"), R = sc("r");
+  const cell = (name, v, p) => v === null ? "" : `<div class="stat"><div class="k">${name}</div><div class="v">${v}<span class="muted" style="font-size:15px"> / 495</span></div><div class="muted" style="font-size:12.5px">答對 ${p[0]} / ${p[1]}</div></div>`;
+  const full = P.l[1] === 100 && P.r[1] === 100;
+  return `<div class="glass card" style="display:flex;flex-direction:column;gap:14px"><div class="section-h" style="margin:0"><h2>多益成績（估算）</h2></div>
+  <div class="stats">${cell("聽力", L, P.l)}${cell("閱讀", R, P.r)}${L !== null && R !== null ? `<div class="stat"><div class="k">總分</div><div class="v">${L + R}<span class="muted" style="font-size:15px"> / 990</span></div></div>` : ""}</div>
+  <div class="muted" style="font-size:12.5px">官方成績是量尺分數（聽力、閱讀各 5～495），這裡用答對率照常見的換算區間估算${full ? "" : "；這次題數不是完整的 100＋100，只能當參考"}。</div></div>`;
+}
 /* 英檢初級寫作成績（官方換算） */
 function geptWritingCalc(att) {
   let p1 = 0, m1 = 0, p2 = [], any = false, other = false;
