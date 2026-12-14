@@ -43,15 +43,22 @@ function openAvEditor(who, welcome) {
 }
 /* 系列裡的角色按鈕；縮圖畫好就存起來（同一隻每次重畫都一樣，不用再算一次 SVG） */
 const AE_THUMB = new Map();
+/* 縮圖改成 <img>（SVG 轉成圖片網址）：瀏覽器只要點陣化一次，不用把幾十個帶漸層的 SVG 放進畫面，手機展開系列才不卡（2026-12-14）。
+   圖片裡讀不到網站的 CSS，所以把「只顯示這個表情、特效先藏起來」的規則直接塞進 SVG */
+function aeImg(svg, expr) {
+  const css = `<style>.ex{display:none}.ex-${expr}{display:inline}.br-fx,.br-spark,.br-sfx,.av-fx,.av-spark,.tw-puff{opacity:0}</style>`;
+  const s = svg.replace(/<svg([^>]*)>/, (m, at) => `<svg${/xmlns=/.test(at) ? "" : ' xmlns="http://www.w3.org/2000/svg"'}${at}>${css}`);
+  return `<img src="data:image/svg+xml;charset=utf-8,${encodeURIComponent(s)}" alt="" decoding="async" draggable="false">`;
+}
 function aeThumb(key, mk) { let h = AE_THUMB.get(key); if (!h) { h = mk(); AE_THUMB.set(key, h); } return h; }
 function aeItems(se) {
   const cfg = AE.cfg, br = aeBr();
   return se.doll ? AV_PRESETS.map((p, i) => {
     const on = !br && JSON.stringify(Object.assign({}, AV_DEFAULT, p.cfg)) === JSON.stringify(cfg);
-    return `<button class="ae-ch ${on ? "on" : ""}" aria-pressed="${on}" data-act="ae-pre" data-i="${i}"><span class="av" data-expr="happy">${aeThumb("p" + i, () => avatarSVG(p.cfg, { bust: true }))}</span><b>${esc(p.name)}</b></button>`;
+    return `<button class="ae-ch ${on ? "on" : ""}" aria-pressed="${on}" data-act="ae-pre" data-i="${i}"><span class="av" data-expr="happy">${aeThumb("p" + i, () => aeImg(avatarSVG(p.cfg, { bust: true }), "happy"))}</span><b>${esc(p.name)}</b></button>`;
   }) : se.ids().map(id => {
     const c = BR_CHARS.find(x => x.id === id), on = br && br.id === id;
-    return `<button class="ae-ch full ${on ? "on" : ""}" aria-pressed="${!!on}" data-act="ae-br" data-v="${id}" aria-label="${esc(c.name)}"><span class="av" data-expr="idle">${aeThumb("b" + id, () => avatarSVG({ br: id }))}</span><b>${esc(c.name)}</b></button>`;
+    return `<button class="ae-ch full ${on ? "on" : ""}" aria-pressed="${!!on}" data-act="ae-br" data-v="${id}" aria-label="${esc(c.name)}"><span class="av" data-expr="idle">${aeThumb("b" + id, () => aeImg(avatarSVG({ br: id }), "idle"))}</span><b>${esc(c.name)}</b></button>`;
   });
 }
 /* 系列角色換成另一隻系列角色：分頁不變，只換預覽、名字和選取框（不重畫整個面板，手機比較順） */
@@ -91,7 +98,7 @@ function aeDraw(all, act) {
     ${col ? `<div class="ae-lbl">${col[2] || "顏色"}</div><div class="ae-sw">${col[1].map(c => `<button class="${(cfg[col[0]] || "").toLowerCase() === c ? "on" : ""}" aria-pressed="${(cfg[col[0]] || "").toLowerCase() === c}" data-act="ae-set" data-k="${col[0]}" data-v="${c}" style="background:${c}" aria-label="顏色 ${c}"></button>`).join("")}</div>` : ""}`;
   }
   panel.innerHTML = `<div class="ae-scroll"><div class="ae-head"><h3>${AE.welcome ? `Welcome, ${esc(AE.who)}！選一位角色` : "換角色・造型"}</h3><span class="muted">之後隨時可以在首頁或「設定」再改</span></div>
-  <div class="ae-tabs" role="tablist">${tabs.map(t => `<button role="tab" class="ae-tab ${t[0] === AE.tab ? "on" : ""}" aria-selected="${t[0] === AE.tab}" data-act="ae-tab" data-v="${t[0]}">${t[1]}</button>`).join("")}</div>
+  <div class="ae-tabs" role="tablist"${tabs.length < 2 ? " hidden" : ""}>${tabs.map(t => `<button role="tab" class="ae-tab ${t[0] === AE.tab ? "on" : ""}" aria-selected="${t[0] === AE.tab}" data-act="ae-tab" data-v="${t[0]}">${t[1]}</button>`).join("")}</div>
   ${body}</div>
   <div class="row ae-actions"><button class="btn ghost" data-act="ae-rand">${I.shuffle || ""}隨機</button><span style="flex:1"></span>
     <button class="btn ghost" data-act="ae-close">${AE.welcome ? "先用這樣" : "取消"}</button><button class="btn primary" data-act="ae-done">${I.check}完成</button></div>`;
