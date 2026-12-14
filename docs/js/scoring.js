@@ -158,9 +158,17 @@ function toeicHTML(att) {
   const sc = k => P[k][1] >= 5 ? toeicScale(k, P[k][0] / P[k][1] * 100) : null, L = sc("l"), R = sc("r");
   const cell = (name, v, p) => v === null ? "" : `<div class="stat"><div class="k">${name}</div><div class="v">${v}<span class="muted" style="font-size:15px"> / 495</span></div><div class="muted" style="font-size:12.5px">答對 ${p[0]} / ${p[1]}</div></div>`;
   const full = P.l[1] === 100 && P.r[1] === 100;
-  return `<div class="glass card" style="display:flex;flex-direction:column;gap:14px"><div class="section-h" style="margin:0"><h2>多益成績（估算）</h2></div>
-  <div class="stats">${cell("聽力", L, P.l)}${cell("閱讀", R, P.r)}${L !== null && R !== null ? `<div class="stat"><div class="k">總分</div><div class="v">${L + R}<span class="muted" style="font-size:15px"> / 990</span></div></div>` : ""}</div>
-  <div class="muted" style="font-size:12.5px">官方成績是量尺分數（聽力、閱讀各 5～495），這裡用答對率照常見的換算區間估算${full ? "" : "；這次題數不是完整的 100＋100，只能當參考"}。</div></div>`;
+  /* 只考了一科（正式模擬卷分開考聽力、閱讀時）：清楚註明這只是一半，總分要兩科加起來（2026-12-15 Allen） */
+  const one = L === null ? (R === null ? null : "r") : R === null ? "l" : null;
+  const mockN = (() => { for (let i = 0; i < (att.qs || []).length; i++) { const X = getQ(i, att), m = X && X.bank && /^toeic-m(\d+)$/.exec(X.bank.id); if (m) return +m[1]; } return 0; })();
+  const done = one === "l" ? "聽力" : "閱讀", todo = one === "l" ? "閱讀" : "聽力", todoLen = one === "l" ? "75 分鐘、100 題" : "約 45 分鐘、100 題";
+  const half = one ? `<div class="boxed" style="font-family:inherit;font-weight:400;font-size:15px;line-height:1.6;border-left:4px solid var(--sp-warn)"><b>這次只考了多益的「${done}」部分，不是完整的多益。</b><br>
+    完整的多益＝聽力＋閱讀，兩科各 5～495 分，<b>總分 990 是兩科加起來</b>。${mockN ? `請再做「正式模擬卷 ${mockN}」的「${todo}」部分（${todoLen}），` : `請再做一份${todo}，`}把兩科的分數加起來，才是你的多益總分。網站不會自動幫你加總。</div>` : "";
+  const totalCell = L !== null && R !== null ? `<div class="stat"><div class="k">總分</div><div class="v">${L + R}<span class="muted" style="font-size:15px"> / 990</span></div></div>`
+    : one ? `<div class="stat"><div class="k">總分</div><div class="v">—<span class="muted" style="font-size:15px"> / 990</span></div><div class="muted" style="font-size:12.5px">還要做${todo}才有總分</div></div>` : "";
+  return `<div class="glass card" style="display:flex;flex-direction:column;gap:14px"><div class="section-h" style="margin:0"><h2>多益成績（估算）${one ? `・只有${done}` : ""}</h2></div>
+  ${half}<div class="stats">${cell("聽力", L, P.l)}${cell("閱讀", R, P.r)}${totalCell}</div>
+  <div class="muted" style="font-size:12.5px">官方成績是量尺分數（聽力、閱讀各 5～495），ETS 沒有公布換算表，這裡用答對率照常見的換算區間估算${full || (one && P[one][1] === 100) ? "" : "；這次題數不是完整的 100 題，只能當參考"}。</div></div>`;
 }
 /* 英檢初級寫作成績（官方換算） */
 function geptWritingCalc(att) {

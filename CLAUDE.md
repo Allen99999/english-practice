@@ -233,7 +233,7 @@ gh api -X POST "repos/<帳號>/english-practice/pages" -f "source[branch]=main" 
   - 正式模擬卷聽力照正式考試：錄音播完才顯示題目和選項（toefl.js 的 `toeflLHide`、播完記 `w.heard`），不能回上一題；練習模式不受影響。
   - 補字母一段 10 格照官方各算 1 題，但畫面上整段是一頁（`ctSpan`）：題號顯示 Q1–10，「下一題」直接跳過整段。
   - 隨機組卷有指定題數時用 `balancedPick`：題數平均分給選到的部分（聽說讀寫），每部分裡輪流抽各題型，題組放不下就換下一個，不會超過指定題數（2026-12-13 F3）。
-  - 正式模擬卷「考哪一部分」可以按「複選」同時考好幾個部分（`sel.gMulti`／`sel.gParts`）。
+  - 正式模擬卷「考哪一部分」直接點就能複選（2026-12-15 Allen 拿掉「複選」鍵；`sel.gMulti` 一律 true，選了哪些存在 `sel.gParts`，再點一次取消、至少留一個），所有有模擬卷的題庫都一樣。
   - 語音只做聽力和口說（build_tts_jobs.mjs 會跳過托福的閱讀、寫作和 dict7.js、dict8.js 的單字），托福頁面也不顯示「念題目／朗讀全文」。
   - 托福題目用到的字收在 `dict7.js`、`dict8.js`（點字時用瀏覽器內建語音）；題目裡不要用 é、ā 這類字母（點字查詢會拆錯），寫成 cafe、resume、Maori。
   - 寫作、口說都有 AI 批改（見下方），AI 不能用時才自評；口說錄音錄完就上傳給老師（見下方「口說錄音」）。結果頁會顯示依答對率估算的 1～6 級分。
@@ -262,6 +262,7 @@ gh api -X POST "repos/<帳號>/english-practice/pages" -f "source[branch]=main" 
   - **作答頁版面（2026-12-15 美術 session，`?v=149`）**：app.js 的 `quizPost` 在畫面產生後加包裝：電腦版（≥1100px，`#app.is-quiz` 寬 clamp(1040px,86vw,1360px)）有圖的單題（照片、看圖寫作）左圖右題（`.qmedia`／`.qm-l`／`.qm-r`，子元素用 `order` 保留原順序，手機上包裝是 display:contents 版面不變）；選項都 ≤ 34 字時 `.opts.short` 排兩欄；多益聽力題組錄音一條在上、三題並排成三欄（`--n` 小題數，分隔線直的）。手機（≤600px）卡片、選項、題幹的間距和字級縮小。手機版頂部（2026-12-15 Allen 嫌太大、貼邊）：作答頂列用短版「41–43 / 200・已答 0」一行（`.mt-s`），題組播放器只留標題、播放鈕、短說明（`.lb-s`）。
   - **看圖表題改成真正的表格**（2026-12-15 Allen）：`q.box` 每行用「 | 」「 — 」「 : 」「 - 」或兩個空白分欄時，app.js 的 `gfxTable` 畫成表格（第一行沒分隔＝表名；第一列沒數字、或全是欄位名稱（`GFX_LABEL`）＝表頭；12 字以內不換行）。只套用在多益和聽力題（英檢中級聽力 22 張也一起變表格），分不成整齊表格的照舊顯示。解析頁同一套（`questionReview(q, bank)`；原本選擇題的 box 在解析頁會重複出現兩次，已一起修掉）。
   - 口音：美、英、澳、加輪流（W／M、WB／MB、WA／MA、WC／MC），Part 2 回應用和問句不同性別的聲音。語音只做聽力（build_tts_jobs.mjs 的 `/^to(efl|eic)/`），頁面不顯示念題目／朗讀全文。
+  - 只考一科（正式模擬卷分開考聽力或閱讀）時，成績卡標題加「只有聽力／閱讀」，上方說明這不是完整的多益、要再做模擬卷 N 的另一部分、總分 990＝兩科相加、網站不自動加總，總分欄顯示「—」（2026-12-15 Allen：只要清楚註明，不要自動合計）。
   - 成績：結果頁「多益成績（估算）」（scoring.js 的 `toeicHTML`／`toeicScale`，答對題數依常見換算表內插成 5～495，兩科加總 990）。
   - 產線（本機 `題庫產線/toeic/`，gitignore）：`ref/` 是 ETS 官方範例（Sample Test、Examinee Handbook、User Guide，只當難度與題型基準，不上網站）→ `gen.mjs`（Gemini 3.1 Pro 原創出題）→ `verify.mjs`／`runverify.mjs`（Gemini 2.5 Pro 盲作答＋估難度，同一套標準也給官方範例題打分當基準）→ `harden.mjs`（照基準加難、修照抄原文和兩個答案的題）→ `build.mjs`（產生兩個 js）；`photo.mjs`＋`photocheck.mjs`（Part 1 照片：Vertex 生圖，再讓 Gemini 只看圖作答，必須只有正解符合、圖中沒有字）；`dictmiss.mjs`＋`dictgen.mjs`（缺字→dict11）。
     交叉比對結果（2026-12-15）：350 題盲作答全對；難度（官方範例→模擬卷）Part 2 255→333、Part 3 250→258、Part 4 223→259、Part 5 324→356、Part 6 300→295、Part 7 278→301（ETS 說正式卷比範例難，所以刻意略高）。

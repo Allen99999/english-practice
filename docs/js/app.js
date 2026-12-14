@@ -108,6 +108,8 @@ if (!store.sel.banks.length) store.sel = Object.assign(store.sel, { banks: defau
 store.ui = store.ui || {};
 { const pb = store.sel.banks.length === 1 && bankById(store.sel.banks[0]); if (pb && pb.mockPapers && store.sel.mode === "exam" && store.sel.gMock === 0) store.sel.mode = "custom"; }
 if (store.sel.gPart === "lr") store.sel.gPart = 0; if (store.sel.gPart === "w") store.sel.gPart = 1;
+/* 考哪一部分、快速選擇：直接點就能複選，不再有「複選」鍵（2026-12-15 Allen） */
+store.sel.gMulti = true; if (!Array.isArray(store.sel.gParts) || !store.sel.gParts.length) store.sel.gParts = [+store.sel.gPart || 0];
 if (!store.sel.types.includes("listen") && !store.sel.listenAdded) { store.sel.types.unshift("listen"); store.sel.listenAdded = true; }
 
 /* ================= 文字 → 可點單字 ================= */
@@ -192,7 +194,7 @@ function geptMock(sel) {
   const mb = bankById(b.mockPapers[n - 1]); if (!mb) return null;
   const pi = Math.min(+sel.gPart || 0, mb.exams.length - 1);
   // 複選：可以同時考好幾個部分（例如 Reading＋Listening），照考卷原本的順序接在一起
-  const pis = sel.gMulti && (sel.gParts || []).length ? sel.gParts.filter(k => k < mb.exams.length).sort((a, b) => a - b) : [pi];
+  const pk = (sel.gParts || []).filter(k => k < mb.exams.length).sort((a, b) => a - b), pis = pk.length ? pk : [pi];
   const exs = pis.map(k => mb.exams[k]), tags = [...new Set(exs.flatMap(e => e.tags))];
   const blind = (mb.blind || []).some(t => tags.includes(t));
   return { bank: mb, root: b, n, pi: pis[0], pis, part: blind ? "lr" : "w", name: exs.map(e => e.name).join("＋"), tags, blind, adaptive: mb.adaptive };
@@ -771,10 +773,10 @@ function bankCardHTML(b, sel, gm) {
       ${b.note ? `<details class="bnote"><summary>題庫說明</summary><div class="muted" style="font-size:13.5px">${esc(b.note)}</div></details>` : ""}
       ${papers ? `<div class="opt-block"><label>選擇考卷</label><div class="seg">${b.mockPapers.map((id, i) => `<button data-act="gmock" data-v="${i + 1}" aria-pressed="${!!gm && gm.n === i + 1}">${esc((b.mockNames || [])[i] || "正式模擬卷 " + (i + 1))}</button>`).join("")}<button data-act="gmock" data-v="0" aria-pressed="${!gm}">隨機組卷</button></div>
       <div class="muted" style="font-size:13px">${gm ? "正式模擬卷＝照官方題型、題數、時間出的完整考卷" : "隨機組卷＝從練習題庫依題型、細項自由抽題"}</div></div>
-      ${gm ? `<div class="opt-block"><div class="row" style="justify-content:space-between;gap:10px"><label>考哪一部分</label><button class="chip" data-act="gmulti" aria-pressed="${!!sel.gMulti}">${sel.gMulti ? I.check : ""}複選</button></div><div class="seg">${gm.bank.exams.map((ex, i) => `<button data-act="gpart" data-v="${i}" aria-pressed="${gm.pis.includes(i)}">${esc(ex.name)}</button>`).join("")}</div>
-      ${sel.gMulti ? `<div class="muted" style="font-size:13px">複選中：可以同時勾選好幾個部分，會照正式考試的順序接在一起</div>` : ""}</div>
+      ${gm ? `<div class="opt-block"><div class="row" style="justify-content:space-between;gap:10px"><label>考哪一部分</label></div><div class="seg">${gm.bank.exams.map((ex, i) => `<button data-act="gpart" data-v="${i}" aria-pressed="${gm.pis.includes(i)}">${esc(ex.name)}</button>`).join("")}</div>
+      <div class="muted" style="font-size:13px">可以點好幾個部分一起考，會照正式考試的順序接在一起；再點一次取消（至少留一個）</div></div>
       ${b.officialLinks ? `<div class="muted" style="font-size:13px">想做官方真題：${b.officialLinks.map(([t, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener" style="color:var(--ink);text-decoration:underline">${esc(t)}</a>`).join("、")}</div>` : ""}` : chips()}`
-      : `${on && b.exams ? `<div class="opt-block"><div class="row" style="justify-content:space-between;gap:10px"><label>${b.tagIsType ? "快速選擇" : "段考範圍快選"}</label>${b.tagIsType ? `<button class="chip" data-act="gmulti" aria-pressed="${!!sel.gMulti}">${sel.gMulti ? I.check : ""}複選</button>` : ""}</div><div class="seg">${b.exams.map((ex, i) => `<button data-act="exam-pick" data-id="${b.id}" data-i="${i}" aria-pressed="${b.tagIsType && sel.gMulti ? ex.tags.every(t => sel.tags.includes(t)) : sameSet(Object.keys(b.tags).filter(t => sel.tags.includes(t)), ex.tags)}">${esc(ex.name)}</button>`).join("")}<button data-act="exam-pick" data-id="${b.id}" data-i="all" aria-pressed="${Object.keys(b.tags).every(t => sel.tags.includes(t))}">${b.tagIsType ? "全部" : "全冊"}</button></div></div>` : ""}
+      : `${on && b.exams ? `<div class="opt-block"><div class="row" style="justify-content:space-between;gap:10px"><label>${b.tagIsType ? "快速選擇" : "段考範圍快選"}</label></div><div class="seg">${b.exams.map((ex, i) => `<button data-act="exam-pick" data-id="${b.id}" data-i="${i}" aria-pressed="${b.tagIsType && sel.gMulti ? ex.tags.every(t => sel.tags.includes(t)) : sameSet(Object.keys(b.tags).filter(t => sel.tags.includes(t)), ex.tags)}">${esc(ex.name)}</button>`).join("")}<button data-act="exam-pick" data-id="${b.id}" data-i="all" aria-pressed="${Object.keys(b.tags).every(t => sel.tags.includes(t))}">${b.tagIsType ? "全部" : "全冊"}</button></div></div>` : ""}
       ${on ? chips() : ""}`}
     </div>`;
 }
@@ -1827,11 +1829,10 @@ document.addEventListener("click", e => {
     case "gmock": sel.gMock = +d.v; sel.mode = +d.v ? "exam" : "custom"; save(); rerenderKeep(); break;
     case "gpart": {
       const v = +d.v;
-      if (sel.gMulti) { const ps = sel.gParts || (sel.gParts = []), k = ps.indexOf(v); if (k >= 0) { if (ps.length > 1) ps.splice(k, 1); } else ps.push(v); }
-      else sel.gPart = v;
+      const ps = sel.gParts || (sel.gParts = []), k = ps.indexOf(v); if (k >= 0) { if (ps.length > 1) ps.splice(k, 1); } else ps.push(v);
+      sel.gPart = ps[0];
       save(); rerenderKeep(); break;
     }
-    case "gmulti": sel.gMulti = !sel.gMulti; if (sel.gMulti) sel.gParts = [+sel.gPart || 0]; else sel.gPart = (sel.gParts || [0])[0]; save(); rerenderKeep(); break;
     case "skill-go": {   // 從進度條直接練某一部分：隨機組卷、只勾這部分的題型
       const b = bankById(d.b); if (!b) break;
       sel.banks = [b.id]; sel.gMock = 0; sel.mode = "custom"; sel.tags = Object.keys(b.tags).filter(t => skillOf(b, t) === d.k);
