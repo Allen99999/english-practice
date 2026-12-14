@@ -270,3 +270,121 @@ function recIdx(att, i) {
   const X = getQ(i, att); if (!X || !X.group || X.group.kind !== "readaloud") return i;
   return (att.qs || []).findIndex((_, k) => { const y = getQ(k, att); return y && y.group === X.group; });
 }
+
+/* ---------- 結果頁大圓圈：各檢定用官方計分方式顯示（2026-12-15 Allen：紀錄頁維持百分比，點進結果頁才換成檢定分數） ---------- */
+/* 會考英語（官方「各科等級加標示與答對題數對照表」111～115 年）：
+   加權分數＝閱讀答對 × 80/43 ＋ 聽力答對 × 20/21（四捨五入到小數第 2 位，已用官方 112～115 年的 44×22 對照表逐格驗證）；
+   w＝A++、A+、A、B++、B+、B 的加權分數下限；r＝免考聽力考生只看閱讀答對題數的下限；rp＝閱讀「精熟」下限；聽力 13 題以上＝基礎 */
+const CAP_CUT = {
+  111: { w: [96.28, 93.47, 88.84, 80.44, 69.15, 38.43], r: [41, 40, 37, 32, 26, 14], rp: 37 },
+  112: { w: [98.14, 96.23, 90.70, 82.26, 69.01, 38.43], r: [42, 41, 38, 33, 26, 14], rp: 38 },
+  113: { w: [98.14, 96.23, 90.70, 82.30, 70.01, 38.43], r: [42, 41, 38, 33, 26, 14], rp: 38 },
+  114: { w: [98.14, 95.33, 90.70, 83.21, 71.05, 38.43], r: [42, 40, 38, 33, 27, 14], rp: 38 },
+  115: { w: [98.14, 96.28, 90.70, 82.30, 69.28, 38.43], r: [42, 41, 38, 33, 26, 14], rp: 38 },
+};
+const CAP_MARK = ["A++", "A+", "A", "B++", "B+", "B"];
+const capLv = m => /^A/.test(m) ? "精熟" : /^B/.test(m) ? "基礎" : "待加強";
+/* 學測英文（大考中心「原得總分與級分對照表」111～115 學年度）：ub[n-1]＝n 級分的原始分上限（X ≦ ub），超過 14 級分上限＝15 級分、0 分＝0 級分；
+   five＝當年英文五標（頂、前、均、後、底，大考中心「各科成績標準一覽表」） */
+const GSAT_CUT = {
+  111: { L: "6.20867", ub: [6.21, 12.42, 18.63, 24.83, 31.04, 37.25, 43.46, 49.67, 55.88, 62.09, 68.3, 74.5, 80.71, 86.92], five: [13, 12, 8, 5, 4] },
+  112: { L: "6.11533", ub: [6.12, 12.23, 18.35, 24.46, 30.58, 36.69, 42.81, 48.92, 55.04, 61.15, 67.27, 73.38, 79.5, 85.61], five: [13, 11, 8, 5, 4] },
+  113: { L: "6.19600", ub: [6.2, 12.39, 18.59, 24.78, 30.98, 37.18, 43.37, 49.57, 55.76, 61.96, 68.16, 74.35, 80.55, 86.74], five: [13, 11, 8, 5, 3] },
+  114: { L: "6.17067", ub: [6.17, 12.34, 18.51, 24.68, 30.85, 37.02, 43.19, 49.37, 55.54, 61.71, 67.88, 74.05, 80.22, 86.39], five: [13, 11, 8, 4, 3] },
+  115: { L: "6.09733", ub: [6.1, 12.19, 18.29, 24.39, 30.49, 36.58, 42.68, 48.78, 54.88, 60.97, 67.07, 73.17, 79.27, 85.36], five: [13, 11, 8, 5, 3] },
+};
+const gsatLevel = (y, raw) => { if (raw <= 0) return 0; const u = GSAT_CUT[y].ub; for (let n = 0; n < 14; n++) if (raw <= u[n] + 1e-9) return n + 1; return 15; };
+/* 這份紀錄是哪一年的會考／學測（整份同一年＝那年的標準；混了好幾年或 AI 原創題＝最新一年，標「估算」） */
+function examYear(att, kind) {
+  const ys = new Set(); let ai = false;
+  (att.qs || []).forEach((_, i) => {
+    const X = getQ(i, att); if (!X || !X.bank) return;
+    const m = new RegExp(`^${kind}-(\\d+)$`).exec(X.bank.id), pv = X.q.prov || (X.group && X.group.prov);
+    const y = m ? +m[1] : pv && pv.kind === "official" ? +pv.year : 0;
+    if (y) ys.add(y); else ai = true;
+  });
+  const T = kind === "cap" ? CAP_CUT : GSAT_CUT, y = ys.size === 1 && !ai ? [...ys][0] : 115;
+  return { y: T[y] ? y : 115, exact: ys.size === 1 && !ai && !!T[y] };
+}
+function capCalc(att) {
+  const P = { l: [0, 0], r: [0, 0] };
+  (att.qs || []).forEach((_, i) => {
+    const X = getQ(i, att); if (!X || !X.bank || !/^cap/.test(X.bank.id)) return;
+    const k = X.q.type === "listen" ? "l" : "r"; P[k][1]++; if ((att.ans || {})[i] && att.ans[i].correct) P[k][0]++;
+  });
+  if (P.l[1] + P.r[1] < 10) return null;
+  const { y, exact } = examYear(att, "cap"), C = CAP_CUT[y];
+  const full = P.r[1] === 43 && (P.l[1] === 21 || !P.l[1]) || P.l[1] === 21 && !P.r[1];
+  const R = P.r[1] >= 5 ? (P.r[1] === 43 ? P.r[0] : Math.round(P.r[0] / P.r[1] * 43)) : null;   // 不是整卷時照答對率換成 43 題
+  const L = P.l[1] >= 5 ? (P.l[1] === 21 ? P.l[0] : Math.round(P.l[0] / P.l[1] * 21)) : null;
+  let mark = null, w = null;
+  if (R !== null && L !== null) { w = Math.round((R * 80 / 43 + L * 20 / 21) * 100) / 100; const k = C.w.findIndex(c => w >= c); mark = k < 0 ? "C" : CAP_MARK[k]; }
+  else if (R !== null) { const k = C.r.findIndex(c => R >= c); mark = k < 0 ? "C" : CAP_MARK[k]; }
+  return { y, exact, full, P, R, L, w, mark, rLv: R === null ? null : R >= C.rp ? "精熟" : R >= 14 ? "基礎" : "待加強", lLv: L === null ? null : L >= 13 ? "基礎" : "待加強" };
+}
+function gsatCalc(att) {
+  let got = 0, max = 0, n = 0;
+  (att.qs || []).forEach((_, i) => {
+    const X = getQ(i, att); if (!X || !X.bank || !/^gsat/.test(X.bank.id)) return;
+    n++; max += maxPts(X.q, X.bank); got += ptsOf(X.q, X.bank, (att.ans || {})[i]);
+  });
+  if (n < 10 || !max) return null;
+  const { y, exact } = examYear(att, "gsat"), full = Math.abs(max - 100) < 0.01;
+  const raw = full ? got : Math.round(got / max * 10000) / 100;
+  return { y, exact, full, got: Math.round(got * 100) / 100, max, raw, lv: gsatLevel(y, raw), C: GSAT_CUT[y] };
+}
+function capHTML(att) {
+  const c = capCalc(att); if (!c) return "";
+  const est = !c.full || !c.exact;
+  const cell = (k, v, sub) => `<div class="stat"><div class="k">${k}</div><div class="v">${v}</div>${sub ? `<div class="muted" style="font-size:12.5px">${sub}</div>` : ""}</div>`;
+  return `<div class="glass card" style="display:flex;flex-direction:column;gap:14px"><div class="section-h" style="margin:0"><h2>會考英語成績${est ? "（估算）" : ""}</h2><span class="tag">${c.y} 年標準</span></div>
+  <div class="stats">${c.R !== null ? cell("閱讀", c.rLv, `答對 ${c.P.r[0]} / ${c.P.r[1]} 題${c.P.r[1] !== 43 ? `（約等於 43 題答對 ${c.R}）` : ""}`) : ""}${c.L !== null ? cell("聽力", c.lLv, `答對 ${c.P.l[0]} / ${c.P.l[1]} 題${c.P.l[1] !== 21 ? `（約等於 21 題答對 ${c.L}）` : ""}`) : ""}${c.mark ? cell("英語整體", c.mark, `${capLv(c.mark)}・${c.w !== null ? `加權分數 ${c.w.toFixed(2)}` : "只考閱讀：照免考聽力考生的對照表"}`) : ""}</div>
+  <div class="muted" style="font-size:12.5px">會考英語照答對題數給等級：閱讀分精熟／基礎／待加強，聽力只分基礎／待加強；英語整體等級用加權分數（閱讀答對 × 80/43 ＋ 聽力答對 × 20/21）對照國中教育會考 ${c.y} 年公布的「等級加標示與答對題數對照表」，A++、B++ 這類標示是同等級裡的前 25%。${c.L === null && c.R !== null ? "這次沒有考聽力，正式會考的英語整體等級要閱讀和聽力一起算。" : ""}${c.R === null ? "這次只考聽力，英語整體等級要閱讀和聽力一起算。" : ""}${est ? (c.exact ? "這次不是整卷，所以照答對率換算成整卷題數，只能當參考。" : "這次的題目不是同一年的考卷（含練習題），所以用最新一年的標準估算。") : ""}</div></div>`;
+}
+function gsatHTML(att) {
+  const g = gsatCalc(att); if (!g) return "";
+  const [t, f, m, b, d] = g.C.five, pos = g.lv >= t ? "頂標以上" : g.lv >= f ? "前標～頂標" : g.lv >= m ? "均標～前標" : g.lv >= b ? "後標～均標" : g.lv >= d ? "底標～後標" : "底標以下";
+  const est = !g.full || !g.exact;
+  return `<div class="glass card" style="display:flex;flex-direction:column;gap:14px"><div class="section-h" style="margin:0"><h2>學測英文級分${est ? "（估算）" : ""}</h2><span class="tag">${g.y} 學年度級距 ${g.C.L}</span></div>
+  <div class="stats"><div class="stat"><div class="k">級分</div><div class="v">${g.lv}<span class="muted" style="font-size:15px"> / 15</span></div><div class="muted" style="font-size:12.5px">當年落在${pos}</div></div>
+  <div class="stat"><div class="k">原始分數</div><div class="v">${g.got}<span class="muted" style="font-size:15px"> / ${g.max}</span></div>${g.full ? "" : `<div class="muted" style="font-size:12.5px">換算成滿分 100 約 ${g.raw}</div>`}</div>
+  <div class="stat"><div class="k">${g.y} 年五標</div><div class="v" style="font-size:16px;white-space:nowrap;letter-spacing:-.01em">${g.C.five.join(" ")}</div><div class="muted" style="font-size:12.5px">頂 前 均 後 底</div></div></div>
+  <div class="muted" style="font-size:12.5px">學測英文原始總分 100 分，照大考中心 ${g.y} 學年度公布的「原得總分與級分對照表」換成 0～15 級分。${g.full ? "" : "這次不是完整的一份（滿分不是 100），所以照得分率換算，只能當參考。"}${g.exact ? "" : "這次的題目不是同一年的考卷（含練習題），所以用最新一年的級距估算。"}中譯英、英文作文的分數是自評或老師批改的分數。</div></div>`;
+}
+/* 結果頁大圓圈的大字與小字；不是檢定（或題數太少）就回傳 null，照舊顯示百分比 */
+function officialRing(att) {
+  const qs = att.qs || [], banks = new Set(qs.map((_, i) => { const X = getQ(i, att); return X && X.bank ? X.bank.id.replace(/-.*$/, m => /^-i/.test(m) ? "-i" : "") : ""; }));
+  if (banks.size !== 1) return null;
+  const b = [...banks][0];
+  if (b === "toeic") {
+    const P = { l: [0, 0], r: [0, 0] };
+    qs.forEach((_, i) => { const X = getQ(i, att), t = X && (X.q.tag || (X.group && X.group.tag) || ""), k = /^p[1-4]$/.test(t) ? "l" : /^p[5-7]$/.test(t) ? "r" : null; if (!k) return; P[k][1]++; if ((att.ans || {})[i] && att.ans[i].correct) P[k][0]++; });
+    if (P.l[1] + P.r[1] < 10) return null;
+    const sc = k => P[k][1] >= 5 ? toeicScale(k, P[k][0] / P[k][1] * 100) : null, L = sc("l"), R = sc("r");
+    if (L !== null && R !== null) return { big: L + R, small: `多益總分 / 990<br>（估算）` };
+    if (L !== null || R !== null) return { big: L ?? R, small: `多益${L !== null ? "聽力" : "閱讀"} / 495<br>（估算）` };
+    return null;
+  }
+  if (b === "gept" || b === "gept-i") {
+    const inter = b === "gept-i", N = inter ? "中級" : "初級", P = { l: [0, 0], r: [0, 0] };
+    qs.forEach((_, i) => { const X = getQ(i, att); if (!X) return; const k = X.q.type === "listen" ? "l" : /^(g[123]|r[123])$/.test(X.q.tag || (X.group && X.group.tag) || "") ? "r" : null; if (!k) return; P[k][1]++; if ((att.ans || {})[i] && att.ans[i].correct) P[k][0]++; });
+    const sc = k => P[k][1] >= 5 ? Math.round(P[k][0] / P[k][1] * 120) : null, L = sc("l"), R = sc("r");
+    if (P.l[1] + P.r[1] >= 10) {   // 有考初試（聽讀）就顯示初試；寫作、口說在下面的卡片
+      if (L !== null && R !== null) return { big: L + R, small: `英檢${N}初試 / 240<br>${L + R >= 160 && L >= 72 && R >= 72 ? "通過" : "未通過"}（估算）` };
+      if (L !== null || R !== null) return { big: L ?? R, small: `英檢${N}${L !== null ? "聽力" : "閱讀"} / 120<br>（估算）` };
+    }
+    if (!inter) { const e = geptWritingCalc(att); if (e.any && !e.other && e.full) return { big: e.score, small: `英檢初級寫作 / 100・70 分通過` }; }
+    else { const g = geptIWritingCalc(att); if (g && g.only && g.score !== null) return { big: Math.round(g.score), small: `英檢中級寫作 / 100・80 分通過` }; }
+    return null;
+  }
+  if (b === "toefl" && typeof BAND_CUTS !== "undefined") {
+    const secs = {};
+    qs.forEach((_, i) => { const X = getQ(i, att), s = X && (X.q.tag || "")[0]; if (!s || !"rlws".includes(s)) return; secs[s] = secs[s] || [0, 0]; secs[s][1] += maxPts(X.q, X.bank); secs[s][0] += ptsOf(X.q, X.bank, (att.ans || {})[i]); });
+    const rows = Object.values(secs).filter(s => s[1]); if (!rows.length || qs.length < 5) return null;
+    const band = p => BAND_CUTS.find(([c]) => p >= c)[1], avg = Math.round(rows.reduce((t, s) => t + band(s[0] / s[1]), 0) / rows.length * 2) / 2;
+    return { big: avg.toFixed(1), small: `TOEFL 級分 1～6<br>（估算${rows.length < 4 ? `・${rows.length} 部分` : ""}）` };
+  }
+  if (b === "cap") { const c = capCalc(att); if (!c || !c.mark && !c.lLv) return null; return c.mark ? { big: c.mark, small: `會考英語 ${capLv(c.mark)}<br>${c.y} 年標準${!c.full || !c.exact ? "（估算）" : ""}` } : { big: c.lLv, small: `會考聽力等級<br>${c.y} 年標準` }; }
+  if (b === "gsat") { const g = gsatCalc(att); if (!g) return null; return { big: g.lv, small: `學測英文級分${!g.full || !g.exact ? "（估算）" : ""}<br>原始 ${g.got} / ${g.max}` }; }
+  return null;
+}

@@ -1552,7 +1552,7 @@ function resultHTML(id) {
   <div><div class="eyebrow">${att.kind === "vocab" ? "單字練習" : "作答結果"}・作答人 <span style="text-transform:none;letter-spacing:0">${esc(att.who || "未署名")}</span></div><h1 class="large-title" style="font-size:clamp(26px,5vw,36px)">${esc(att.title)}</h1></div>
   <div class="glass card res-top"><div class="ring-score"><svg viewBox="0 0 160 160"><circle cx="80" cy="80" r="70" fill="none" stroke="var(--edge)" stroke-width="12"/>
   <circle cx="80" cy="80" r="70" fill="none" stroke="${scoreColor(p)}" stroke-width="12" stroke-linecap="round" stroke-dasharray="${C * p} ${C}"/></svg>
-  <div class="lbl"><div>${(att.qs || []).length && (att.qs || []).every(r => typeof r === "string" && /^gsat/.test(r)) ? `<div class="big tnum">${att.score}</div><div class="small">學測配分・滿分 ${att.total} 分（${Math.round(p * 100)}%）</div>` : `<div class="big tnum">${Math.round(p * 100)}</div><div class="small">${Math.round(p * 100) !== Math.round((att.total ? att.score / att.total : 0) * 100) ? `官方換算 / 100・原始得分 ${att.score} / ${att.total}` : att.total !== (att.qs || []).length ? `得分 ${att.score} / ${att.total}` : `${att.score} / ${att.total} 題答對`}</div>`}</div></div></div>
+  <div class="lbl"><div>${(o => o ? `<div class="big tnum${String(o.big).length > 3 ? " sm" : ""}">${o.big}</div><div class="small">${o.small}</div>` : null)(typeof officialRing === "function" ? officialRing(att) : null) || `<div class="big tnum">${Math.round(p * 100)}</div><div class="small">${Math.round(p * 100) !== Math.round((att.total ? att.score / att.total : 0) * 100) ? `官方換算 / 100・原始得分 ${att.score} / ${att.total}` : att.total !== (att.qs || []).length ? `得分 ${att.score} / ${att.total}` : `${att.score} / ${att.total} 題答對`}</div>`}</div></div></div>
   <div class="stats"><div class="stat"><div class="k">用時</div><div class="v">${fmtTime(att.duration)}</div></div>
   <div class="stat"><div class="k">最高 Combo</div><div class="v" style="color:var(--gold)">×${attCombo(att)}</div></div>
   <div class="stat"><div class="k">用了提示</div><div class="v">${hintCount}</div></div>
@@ -1567,6 +1567,7 @@ function resultHTML(id) {
   if (typeof geptIWritingHTML === "function") h += geptIWritingHTML(att);   // 英檢中級寫作、口說
   if (typeof gsaReportHTML === "function") h += gsaReportHTML(att);   // 英檢口說（AI 估算）
   if (typeof toeflBandHTML === "function") h += toeflBandHTML(att);
+  if (typeof capHTML === "function") h += capHTML(att) + gsatHTML(att);   // 會考等級、學測級分（官方對照表）
   // 細項分析
   if (att.kind !== "vocab") {
     const by = {}, ord = {}, paper = (att.banks || []).some(id => (bankById(id) || {}).fixed) || att.qs.some((r, i) => { const X = getQ(i, att); return X && X.bank && X.bank.tagIsType; });   // 正式模擬卷、英檢托福這類「細項就是題型」的題庫：照題型順序（聽力一、二…，2026-12-13 I6）

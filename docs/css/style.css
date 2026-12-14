@@ -1677,3 +1677,6 @@ html.ae-open{overflow:hidden}
   .qcard>.lsub+.lsub{padding-top:14px;margin-top:2px}
   .qcard>.muted:last-child{font-size:12.5px!important;line-height:1.5}
 }
+/* 結果頁大圓圈：檢定分數的說明字（多益總分 / 990…）在圓圈內換行，不貼邊 */
+.ring-score .small{padding:4px 20px 0;line-height:1.35;font-size:12px}
+.ring-score .big.sm{font-size:38px}
