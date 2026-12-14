@@ -1,8 +1,8 @@
-/* ===== 個人名片 v2（角色＋造型＋場景）、每日任務、連續練習解鎖場景、紀錄頁 Dashboard =====
+/* ===== 個人名片 v2（角色＋造型）、每日任務、紀錄頁 Dashboard =====
+   2026-12-14 Allen：拿掉「場景」選項和連續練習解鎖場景（之後和紙娃娃系統融合）；名片暫時一律用預設場景（CARD_DEFAULT.scene），舊資料的 scene 欄位保留不刪。
    - 6 位角色 × 4 套造型（img/avatar/<角色>-<造型>.webp，透明背景；-s 是編輯器縮圖、-face 是頭像），8 個場景（img/scene/<場景>.webp，-s 是縮圖）。
    - 名片＝場景（底層）＋角色（中層：腳下陰影、依場景調色和側光、待機呼吸）＋資訊面板（上層）。
-   - 第一次輸入名字（或第一次點名字）時彈出：先放大到接近全螢幕，再退回約 70%，下面選角色、造型、場景。
-   - 場景依「最長連續練習天數」解鎖（SCENES 的 need：3／7／14／30 天）。
+   - 第一次輸入名字（或第一次點名字）時彈出：先放大到接近全螢幕，再退回約 70%，下面選角色、造型。
    - 每日任務：每人每天 3 個（1 個簡單＋2 個進階，依名字和日期固定），每個 +30 XP，全部完成再 +50 XP。
    - 經驗值：每份作答 20 XP＋每得 1 分 10 XP＋每日任務。
    - 設定存在 store.cards[名字]＝{char, outfit, scene}；交卷時跟著成績上傳，老師總覽看得到。 ===== */
@@ -113,14 +113,14 @@ function playerStats(who, atts) {
 /* ---------- 名片 ---------- */
 function playerCardHTML(who, cfg, opt = {}) {
   cfg = cfg && cfg.char ? cfg : (cardOf(who) || CARD_DEFAULT);
-  const ch = charOf(cfg.char), of = outfitOf(cfg.outfit), sc = sceneOf(cfg.scene), st = opt.stats || playerStats(who, opt.atts), lv = st.lv, title = titleOf(lv.L);
+  const ch = charOf(cfg.char), of = outfitOf(cfg.outfit), sc = sceneOf(CARD_DEFAULT.scene), st = opt.stats || playerStats(who, opt.atts), lv = st.lv, title = titleOf(lv.L);
   const img = avatarSrc(ch.id, of.id), mask = `-webkit-mask-image:url(${img});mask-image:url(${img})`;
-  return `<div class="pcard rd-${sc.rd} g-${ch.g}" data-scene="${sc.id}" style="--pc-bg:${sc.bg};--pc-tint:${sc.tint};--pc-rim:${sc.rim};--cx:${sc.x}%" role="img" aria-label="${esc(who)} 的名片：${esc(ch.name)}・${esc(of.name)}造型・${esc(sc.name)}，Lv ${lv.L} ${esc(title[1])}">
+  return `<div class="pcard rd-${sc.rd} g-${ch.g}" data-scene="${sc.id}" style="--pc-bg:${sc.bg};--pc-tint:${sc.tint};--pc-rim:${sc.rim};--cx:${sc.x}%" role="img" aria-label="${esc(who)} 的名片：${esc(ch.name)}・${esc(of.name)}造型，Lv ${lv.L} ${esc(title[1])}">
     <img class="pc-scene" src="${sceneSrc(sc.id)}" alt="" decoding="async">
     <i class="pc-ground"></i>
     <div class="pc-char"><img src="${img}" alt="" decoding="async"><i class="pc-tint" style="${mask}"></i><i class="pc-rim" style="${mask}"></i></div>
     <i class="pc-vig"></i>
-    <span class="pc-place">${esc(sc.name)}</span><span class="pc-no">No.${cardNo(who)}</span>
+    <span class="pc-no">No.${cardNo(who)}</span>
     <div class="pc-info">
       <div class="pc-hi">Welcome,</div>
       <div class="pc-name">${esc(who)}</div>
@@ -136,7 +136,7 @@ function playerCardHTML(who, cfg, opt = {}) {
 function homeCardHTML() {
   const who = store.who; if (!who || !cardOf(who)) return "";
   return `<div class="home-card"><div class="pc-holder tilt">${playerCardHTML(who)}</div>
-  <div class="row hc-actions"><button class="btn sm" data-act="card-edit">換角色・造型・場景</button><button class="btn sm ghost" data-act="tab" data-v="hist">我的 Dashboard</button></div></div>`;
+  <div class="row hc-actions"><button class="btn sm" data-act="card-edit">換角色・造型</button><button class="btn sm ghost" data-act="tab" data-v="hist">我的 Dashboard</button></div></div>`;
 }
 /* 作答人欄位下方：還沒有名片（或是舊版名片）時的入口 */
 function cardCtaHTML() {
@@ -155,18 +155,17 @@ function questCardHTML(who) {
   <div class="q-bonus ${qs.all ? "done" : ""}">${qs.all ? `${CI.star}今天的任務全部完成，額外 +${QUEST_BONUS} XP` : `三個任務全部完成，再加 +${QUEST_BONUS} XP`}</div></div>`;
 }
 
-/* ---------- 交卷後：經驗值、任務、升級、解鎖場景（結果頁最上面，只在剛交卷時出現） ---------- */
+/* ---------- 交卷後：經驗值、任務、升級（結果頁最上面，只在剛交卷時出現） ---------- */
 function questResultHTML(att) {
   const who = att.who || "未署名", all = attsOf(who), before = all.filter(a => a.id !== att.id), key = dayKey(att.date || Date.now());
   const q1 = questState(who, all, key), q0 = questState(who, before, key), newly = q1.qs.filter((x, k) => x.done && !q0.qs[k].done);
   const s1 = playerStats(who, all), s0 = playerStats(who, before), gain = s1.xp - s0.xp;
-  const opened = SCENES.filter(s => s.need && s1.best >= s.need && s0.best < s.need), up = s1.lv.L > s0.lv.L;
+  const up = s1.lv.L > s0.lv.L;
   const left = q1.qs.filter(x => !x.done);
   return `<div class="glass card q-result"><div class="q-gain"><b class="tnum">+${gain}</b><span>XP</span></div><div class="q-res">
     ${up ? `<div class="q-up">${CI.star}<span>升級了！Lv ${s1.lv.L}・${esc(titleOf(s1.lv.L)[1])}</span></div>` : ""}
     ${newly.map(({ q }) => `<div class="q-line">${CI.check}<span>任務完成：${esc(q.text)}</span><em>+${QUEST_XP}</em></div>`).join("")}
     ${q1.all && !q0.all ? `<div class="q-line">${CI.star}<span>今日任務全部完成</span><em>+${QUEST_BONUS}</em></div>` : ""}
-    ${opened.map(s => `<div class="q-unlock"><img src="${sceneSrc(s.id, true)}" alt=""><span>連續練習 ${s.need} 天，解鎖新場景「${esc(s.name)}」</span><button class="btn sm" data-act="card-edit" data-who="${esc(who)}">換上</button></div>`).join("")}
     <div class="q-line muted">${left.length ? `今日任務還差 ${left.length} 個：${left.map(x => esc(x.q.text)).join("、")}` : "今日任務都完成了，明天見！"}・連續練習 ${s1.streak} 天</div>
   </div></div>`;
 }
@@ -208,14 +207,11 @@ function openCardEditor(who, welcome) {
 }
 function cmPanelHTML() {
   const c = CE.cfg;
-  return `<div class="cm-head"><h3>${CE.welcome ? `Welcome, ${esc(CE.who)}！選一位角色當你的分身` : "換角色・造型・場景"}</h3><span class="muted">等級和數據會隨練習自動更新；連續練習可以解鎖更多場景</span></div>
+  return `<div class="cm-head"><h3>${CE.welcome ? `Welcome, ${esc(CE.who)}！選一位角色當你的分身` : "換角色・造型"}</h3><span class="muted">等級和數據會隨練習自動更新</span></div>
   <div class="cm-label">角色</div>
   <div class="cm-chars">${CHARS.map(ch => `<button class="cm-ch ${c.char === ch.id ? "on" : ""}" data-act="cm-char" data-v="${ch.id}" aria-pressed="${c.char === ch.id}"><img src="img/avatar/${ch.id}-face.webp" alt=""><b>${esc(ch.name)}</b></button>`).join("")}</div>
   <div class="cm-label">造型</div>
   <div class="cm-outfits">${OUTFITS.map(o => `<button class="cm-of ${c.outfit === o.id ? "on" : ""}" data-act="cm-outfit" data-v="${o.id}" aria-pressed="${c.outfit === o.id}"><span class="cm-ofimg"><img src="${avatarSrc(c.char, o.id, true)}" alt=""></span><b>${esc(o.name)}</b><small>${esc(o.desc)}</small></button>`).join("")}</div>
-  <div class="cm-label">場景 <span class="muted">最長連續練習 ${CE.best} 天</span></div>
-  <div class="cm-scenes">${SCENES.map(s => { const ok = sceneOpen(s, CE.best);
-    return `<button class="cm-sc ${c.scene === s.id ? "on" : ""} ${ok ? "" : "locked"}" data-act="cm-scene" data-v="${s.id}" aria-pressed="${c.scene === s.id}" ${ok ? "" : `aria-disabled="true" aria-label="${esc(s.name)}：連續練習 ${s.need} 天解鎖"`}><span class="cm-scimg"><img src="${sceneSrc(s.id, true)}" alt="">${ok ? "" : `<span class="cm-lock">${CI.lock}連續 ${s.need} 天</span>`}</span><b>${esc(s.name)}</b></button>`; }).join("")}</div>
   <div class="row cm-actions"><button class="btn ghost" data-act="cm-close">${CE.welcome ? "先用這樣" : "取消"}</button><button class="btn primary" data-act="cm-done">${I.check}完成</button></div>`;
 }
 function cmRefresh(what) {
@@ -243,7 +239,6 @@ document.addEventListener("click", e => {
   const c = CE.cfg;
   if (act === "cm-char" && c.char !== v) { c.char = v; cmRefresh("char"); }
   if (act === "cm-outfit" && c.outfit !== v) { c.outfit = v; cmRefresh("outfit"); }
-  if (act === "cm-scene" && c.scene !== v) { const s = sceneOf(v); if (!sceneOpen(s, CE.best)) { toast(`連續練習 ${s.need} 天就能解鎖「${s.name}」`); return; } c.scene = v; cmRefresh("scene"); }
   if (act === "cm-close") closeCardEditor(false);
   if (act === "cm-done") closeCardEditor(true);
 });
@@ -268,7 +263,6 @@ document.addEventListener("keydown", e => { if (e.key === "Enter" && e.target &&
 /* ---------- 紀錄頁：個人 Dashboard ---------- */
 function dashboardHTML(who, atts, opt = {}) {
   const st = playerStats(who, atts), lv = st.lv, title = titleOf(lv.L), maxA = Math.max(1, ...st.activity.map(a => a.n));
-  const next = SCENES.find(s => s.need > st.best);
   return `<section class="dash" aria-label="${esc(who)} 的個人 Dashboard">
   <div class="dash-hero">
     ${opt.cfg || cardOf(who) ? `<div class="pc-holder tilt">${playerCardHTML(who, opt.cfg || cardOf(who), { stats: st })}</div>`
@@ -276,7 +270,7 @@ function dashboardHTML(who, atts, opt = {}) {
     <div class="dash-lv">
       <div class="dash-ring" style="--p:${Math.round(lv.cur / lv.need * 100)}"><b>Lv ${lv.L}</b><span>${lv.cur} / ${lv.need} XP</span></div>
       <div><div style="font-size:18px;font-weight:750">${esc(title[1])}</div><div class="muted" style="font-size:13px">${esc(title[2])}・距離下一級還差 ${lv.need - lv.cur} XP</div>
-      ${opt.readonly ? "" : `<div class="row" style="margin-top:10px"><button class="btn sm" data-act="card-edit" data-who="${esc(who)}" ${cardOf(who) ? "" : 'data-welcome="1"'}>${cardOf(who) ? "換角色・造型・場景" : "建立角色名片"}</button></div>`}</div>
+      ${opt.readonly ? "" : `<div class="row" style="margin-top:10px"><button class="btn sm" data-act="card-edit" data-who="${esc(who)}" ${cardOf(who) ? "" : 'data-welcome="1"'}>${cardOf(who) ? "換角色・造型" : "建立角色名片"}</button></div>`}</div>
     </div>
   </div>
   <div class="dash-grid">
@@ -284,9 +278,7 @@ function dashboardHTML(who, atts, opt = {}) {
     <div class="dg"><span>平均答對率</span><b class="tnum" style="color:${st.acc === null ? "inherit" : scoreColor(st.acc / 100)}">${st.acc === null ? "—" : st.acc + "%"}</b><small>不含單字練習</small></div>
     <div class="dg"><span>最佳 Combo</span><b class="tnum" style="color:var(--gold)">×${st.combo}</b><small>連續答對最多題</small></div>
     <div class="dg"><span>總練習時間</span><b class="tnum">${st.time >= 3600 ? `${Math.floor(st.time / 3600)}<small style="font-size:15px"> 時 </small>${Math.round(st.time % 3600 / 60)}<small style="font-size:15px"> 分</small>` : `${Math.round(st.time / 60)}<small style="font-size:15px"> 分鐘</small>`}</b><small>生字 ${st.words} 個</small></div>
-    <div class="dg dg-wide dg-streak"><span>連續練習 <b class="tnum">${st.streak}</b> 天・最長 ${st.best} 天</span>
-      <div class="ms-track">${SCENES.filter(s => s.need).map(s => { const ok = st.best >= s.need; return `<div class="ms ${ok ? "ok" : ""}"><span class="ms-img"><img src="${sceneSrc(s.id, true)}" alt="" loading="lazy">${ok ? "" : CI.lock}</span><b>${s.need} 天</b><small>${esc(s.name)}</small></div>`; }).join("")}</div>
-      <small>${next ? `再連續練習 ${next.need - st.streak} 天，解鎖場景「${esc(next.name)}」` : "所有場景都解鎖了！"}</small></div>
+    <div class="dg dg-wide dg-streak"><span>連續練習 <b class="tnum">${st.streak}</b> 天・最長 ${st.best} 天</span></div>
     <div class="dg dg-wide"><span>最近 14 天</span><div class="dg-act">${st.activity.map(a => `<i style="--a:${a.n ? .25 + .75 * a.n / maxA : 0}" title="${a.d.getMonth() + 1}/${a.d.getDate()}：${a.n} 次"></i>`).join("")}</div>
       <span style="margin-top:10px">最近 ${st.recent.length} 次成績</span>${st.recent.length ? `<div class="dg-trend">${st.recent.map(a => { const p = attPct(a); return `<i style="height:${Math.max(6, p * 100)}%;background:${scoreColor(p)}" title="${esc(a.title)}：${Math.round(p * 100)}%"></i>`; }).join("")}</div>` : `<div class="muted" style="font-size:13.5px">做完第一份練習就會出現。</div>`}</div>
   </div></section>`;

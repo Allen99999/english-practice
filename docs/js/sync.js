@@ -103,7 +103,7 @@ async function doLogin(btn) {
   const name = (($("#lg-name") || {}).value || "").trim(), code = normCode(($("#lg-code") || {}).value);
   if (!name || !code) { toast("請輸入名字和個人代碼"); return; }
   if (userLimitHit(canonName(name))) { userLimitSheet(); return; }
-  btn.disabled = true; btn.textContent = "查詢中…";
+  const label = btn.textContent; btn.disabled = true; btn.textContent = "查詢中…";
   try {
     const j = await postSync({ action: "login", name, code }, 15000);
     const who = j.name || name;   // 以後端登記的寫法為準
@@ -112,7 +112,7 @@ async function doLogin(btn) {
     restoreCard(who); save(true); closeSheet(); render();
     toast(n ? `找回 ${n} 筆紀錄` : "代碼正確，雲端沒有其他新紀錄");
     flushOutbox();
-  } catch (e) { toast(e.server ? (CODE_ERR[e.message] || "找回失敗") : "連不上網路，請稍後再試"); btn.disabled = false; btn.textContent = "找回紀錄"; }
+  } catch (e) { toast(e.server ? (CODE_ERR[e.message] || "找回失敗") : "連不上網路，請稍後再試"); btn.disabled = false; btn.textContent = label; }
 }
 /* 找回紀錄後：用最新一筆紀錄裡的名片設定還原這台裝置的名片 */
 function restoreCard(who) {
@@ -132,9 +132,25 @@ function welcomeSheet(info) {
   ${card}
   <input id="lg-code" class="field" placeholder="個人代碼（4～12 個英文字母或數字）" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="12" style="margin-top:12px">
   <input id="lg-name" type="hidden" value="${esc(who)}">
-  <div class="row" style="margin-top:12px"><button class="btn primary" data-act="do-login" style="flex:1">我是 ${esc(who)}，找回紀錄</button></div>
+  <div class="row" style="margin-top:12px"><button class="btn primary" data-act="do-login" style="flex:1">登錄</button></div>
   <div class="row" style="margin-top:8px"><button class="btn ghost sm" data-act="code-help">${I.bulb}怎麼找我的代碼？</button><button class="btn ghost sm" data-act="not-me">不是我，換個名字</button></div>`);
+  const sc = $("#scrim"); if (sc) sc.onDismiss = notMe;   // 點外面關掉＝不是我（這個名字還沒驗證，不能留著用）
   setTimeout(() => { const f = $("#lg-code"); if (f) f.focus(); }, 50);
+}
+/* 輸入名字按 Enter 後馬上出現：等雲端確認這個名字有沒有人用 */
+function nameCheckSheet(name) {
+  sheet(`<div class="nc-wait"><span class="nc-spin" aria-hidden="true"></span><div><b>正在確認名字…</b><div class="muted" style="font-size:14px;margin-top:2px">「${esc(name)}」</div></div></div>`);
+  const sc = $("#scrim"); if (sc) sc.onDismiss = () => { };   // 等結果，點外面不關
+}
+/* 不是我／關掉歡迎畫面：清掉這個名字，回到輸入名字的地方 */
+function notMe() {
+  const nm = lastWelcome && lastWelcome.name;
+  closeSheet();
+  if (nm) store.names = (store.names || []).filter(n => nameKey(n) !== nameKey(nm) || knownHere(n));
+  if (!knownHere(store.who)) store.who = "";
+  save();
+  if (view !== "home") go("home"); else rerenderKeep();
+  setTimeout(() => { const f = $("#who"); if (f) { f.value = ""; f.scrollIntoView({ block: "center", behavior: "smooth" }); f.focus(); } }, 30);
 }
 function codeHelpSheet() {
   sheet(`<h3>怎麼找我的個人代碼？</h3>
@@ -144,6 +160,7 @@ function codeHelpSheet() {
   <li>在那裡也可以按<b>「修改」</b>把代碼換成你記得住的。</li></ol>
   <p class="muted" style="font-size:13.5px;margin:12px 0 0">找不到舊裝置？直接問老師，老師那邊查得到你的代碼。</p>
   <div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn primary" data-act="back-welcome">知道了</button></div>`);
+  const sc = $("#scrim"); if (sc) sc.onDismiss = () => lastWelcome ? welcomeSheet(lastWelcome) : notMe();
 }
 function codeEditSheet(name) {
   sheet(`<h3>修改個人代碼</h3><p class="muted" style="margin:0 0 12px">「${esc(name)}」的新代碼：4～12 個英文字母或數字（不分大小寫）。改好之後，換裝置時要用新代碼找回紀錄。</p>
@@ -224,23 +241,28 @@ async function checkName(raw) {
   if (fix !== typed) { const f = $("#who"); if (f) f.value = fix; store.who = fix; save(); if (view === "home") rerenderKeep(); }
   if (!SYNC_ON || knownHere(fix) || whoisBusy) return;
   whoisBusy = true;
-  try {
-    const j = await postSync({ action: "whois", name: fix }, 8000);
-    if (j.exists && !knownHere(j.name || fix) && view === "home" && !document.querySelector(".scrim,.cm-scrim")) {
-      const who = j.name || fix; const f = $("#who"); if (f) f.value = who;
-      store.who = who; store.names = [who, ...store.names.filter(n => nameKey(n) !== nameKey(who))].slice(0, 8); save(); rerenderKeep();
-      lastWelcome = { name: who, card: j.card, count: j.count, last: j.last };
-      welcomeSheet(lastWelcome);
-    }
-  } catch (e) { }   // 離線或逾時：當作新名字，照舊流程走
+  const free = view === "home" && !document.querySelector(".scrim,.cm-scrim");
+  if (free) nameCheckSheet(fix);   // 馬上有反應，不讓學生以為已經好了
+  const still = () => nameKey(($("#who") || {}).value || store.who) === nameKey(fix);
+  let j = null;
+  try { j = await postSync({ action: "whois", name: fix }, 8000); } catch (e) { }   // 離線或逾時：當作新名字，照舊流程走
   whoisBusy = false;
+  const waiting = !!document.querySelector(".nc-wait");
+  if (j && j.exists && !knownHere(j.name || fix) && view === "home" && still() && (waiting || !document.querySelector(".scrim,.cm-scrim"))) {
+    const who = j.name || fix; const f = $("#who"); if (f) f.value = who;
+    lastWelcome = { name: who, card: j.card, count: j.count, last: j.last };
+    welcomeSheet(lastWelcome);
+    return;
+  }
+  if (waiting) closeSheet();
+  if (view === "home" && still() && typeof cardOf === "function" && !cardOf(fix) && !document.querySelector(".scrim,.cm-scrim")) openCardEditor(fix, true);
 }
 document.addEventListener("change", e => { if (e.target && e.target.id === "who") checkName(e.target.value); });
 document.addEventListener("click", e => {
   const b = e.target.closest("[data-act]"); if (!b) return;
   if (b.dataset.act === "code-help") codeHelpSheet();
   if (b.dataset.act === "back-welcome") { if (lastWelcome) welcomeSheet(lastWelcome); else closeSheet(); }
-  if (b.dataset.act === "not-me") { closeSheet(); const f = $("#who"); if (f) { f.value = ""; f.focus(); } store.who = ""; save(); if (view === "home") rerenderKeep(); }
+  if (b.dataset.act === "not-me") notMe();
 });
 document.addEventListener("keydown", e => {
   if (e.key !== "Enter") return;

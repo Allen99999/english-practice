@@ -45,6 +45,7 @@ function findStudent_(name) {
 function register_(name, code) {
   const now = new Date();
   students_().appendRow([name, code, now, now]);
+  CacheService.getScriptCache().remove("whoidx");
 }
 /* 輸錯次數（CacheService，10 分鐘後自動歸零） */
 function locked_(name) { return Number(CacheService.getScriptCache().get("fail:" + key_(name)) || 0) >= MAX_FAILS; }
@@ -108,6 +109,7 @@ function submit_(body) {
   if (ids.indexOf(a.id) === -1) {
     sh.appendRow([new Date(), a.id, a.who || "未署名", a.title || "", a.score, a.total,
       a.total ? Math.round(a.score / a.total * 100) : "", a.duration || 0, a.date ? new Date(a.date) : "", JSON.stringify(a)]);
+    const c = CacheService.getScriptCache(); c.remove("whos:" + (c.get("whogen") || "0") + ":" + key_(a.who));   // 名片、次數變了
   }
   return json_({ ok: true });
 }
@@ -137,17 +139,34 @@ function whois_(body) {
     if (rateLimited_("whois", 300)) return json_({ ok: false, error: "busy" });
     const name = name_(body.name);
     if (!name || name.length > 30) return json_({ ok: false, error: "missing name" });
+    // 快取（2026-12-14）：名字索引和每個人的名片摘要放 CacheService，大多數查詢不用打開試算表（約 3 秒 → 1.5 秒）
+    const c = CacheService.getScriptCache(), k = key_(name), idx = whoIdx_(c);
+    if (!idx[k]) return json_({ ok: true, exists: false });
+    const sk = "whos:" + (c.get("whogen") || "0") + ":" + k, hit = c.get(sk);
+    if (hit) return json_(Object.assign({ ok: true, exists: true }, JSON.parse(hit)));
     const st = findStudent_(name);
-    if (!st) return json_({ ok: true, exists: false });
+    if (!st) { c.remove("whoidx"); return json_({ ok: true, exists: false }); }   // 試算表被手動刪過：索引作廢
     const sh = sheet_(); let card = null, count = 0, last = 0, lastRow = 0;
     if (sh.getLastRow() > 1) {
-      const whos = sh.getRange(2, 3, sh.getLastRow() - 1, 1).getValues(), k = key_(st.name);
-      for (let i = 0; i < whos.length; i++) if (key_(whos[i][0]) === k) { count++; lastRow = i + 2; }
+      const whos = sh.getRange(2, 3, sh.getLastRow() - 1, 1).getValues(), kk = key_(st.name);
+      for (let i = 0; i < whos.length; i++) if (key_(whos[i][0]) === kk) { count++; lastRow = i + 2; }
       if (lastRow) { try { const a = JSON.parse(sh.getRange(lastRow, 10).getValue()); card = a.card || null; last = a.date || 0; } catch (x) { } }
     }
-    return json_({ ok: true, exists: true, name: st.name, card: card, count: count, last: last });
+    const sum = { name: st.name, card: card, count: count, last: last };
+    try { c.put(sk, JSON.stringify(sum), 21600); } catch (x) { }
+    return json_(Object.assign({ ok: true, exists: true }, sum));
   } catch (err) { return json_({ ok: false, error: String(err) }); }
 }
+/* 名字索引：{ 小寫名字: 登記的寫法 }，6 小時；登記新名字、刪學生時清掉 */
+function whoIdx_(c) {
+  const hit = c.get("whoidx"); if (hit) return JSON.parse(hit);
+  const sh = students_(), idx = {};
+  if (sh.getLastRow() > 1) sh.getRange(2, 1, sh.getLastRow() - 1, 1).getValues().forEach(r => { const n = name_(r[0]); if (n) idx[key_(n)] = n; });
+  try { c.put("whoidx", JSON.stringify(idx), 21600); } catch (x) { }
+  return idx;
+}
+/* 刪紀錄、刪學生後：所有名片摘要一起作廢（換一代） */
+function whoBump_() { const c = CacheService.getScriptCache(); c.put("whogen", String(Date.now()), 21600); c.remove("whoidx"); }
 function setcode_(body) {
   const name = name_(body.name), newCode = code_(body.newCode);
   if (!CODE_RE.test(newCode)) return json_({ ok: false, error: "bad code" });
@@ -263,7 +282,7 @@ function deleteAttempt_(body) {
   const err = teacherErr_(body.teacherCode); if (err) return json_({ ok: false, error: err });
   const id = String(body.attemptId || ""); if (!/^[A-Za-z0-9_-]{4,40}$/.test(id)) return json_({ ok: false, error: "bad id" });
   const del = (sh, col) => { const last = sh.getLastRow(); if (last < 2) return 0; const v = sh.getRange(2, col, last - 1, 1).getValues(); let n = 0; for (let r = v.length - 1; r >= 0; r--) if (String(v[r][0]) === id) { sh.deleteRow(r + 2); n++; } return n; };
-  const n = del(sheet_(), 2); del(reviews_(), 1); del(appeals_(), 1);
+  const n = del(sheet_(), 2); del(reviews_(), 1); del(appeals_(), 1); whoBump_();
   try { const it = recFolder_().searchFiles('title contains "rec_' + id + '_"'); while (it.hasNext()) it.next().setTrashed(true); } catch (e) { }
   return json_({ ok: true, deleted: n });
 }
@@ -332,6 +351,7 @@ function deleteStudent_(body) {
   try { const f = recFolder_(); ids.forEach(id => { const it = f.searchFiles('title contains "rec_' + id + '_"'); while (it.hasNext()) it.next().setTrashed(true); }); } catch (e) { }
   const st = students_(); let removed = 0;
   if (st.getLastRow() > 1) { const v = st.getRange(2, 1, st.getLastRow() - 1, 1).getValues(); for (let r = v.length - 1; r >= 0; r--) if (name_(v[r][0]) === name) { st.deleteRow(r + 2); removed++; } }
+  whoBump_();
   return json_({ ok: true, attempts: ids.length, students: removed });
 }
 

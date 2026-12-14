@@ -561,7 +561,7 @@ let lastRemoved = null;
 function toast(msg, btn) { document.querySelectorAll(".toast").forEach(t => t.remove()); const t = document.createElement("div"); t.className = "toast glass" + (view === "quiz" ? " in-quiz" : ""); t.setAttribute("role", "status"); t.textContent = msg;
   if (btn) { const b = document.createElement("button"); b.className = "toast-btn"; b.dataset.act = btn.act; b.textContent = btn.label; t.appendChild(b); }
   document.body.appendChild(t); setTimeout(() => t.remove(), btn ? 6000 : 2500); }
-function sheet(html) { closeSheet(); const s = document.createElement("div"); s.className = "scrim"; s.id = "scrim"; s.innerHTML = `<div class="sheet glass" role="dialog" aria-modal="true">${html}</div>`; document.body.appendChild(s); s.addEventListener("click", e => { if (e.target === s) closeSheet(); }); }
+function sheet(html) { closeSheet(); const s = document.createElement("div"); s.className = "scrim"; s.id = "scrim"; s.innerHTML = `<div class="sheet glass" role="dialog" aria-modal="true">${html}</div>`; document.body.appendChild(s); s.addEventListener("click", e => { if (e.target !== s) return; if (s.onDismiss) s.onDismiss(); else closeSheet(); }); }
 function closeSheet() { const s = $("#scrim"); if (s) s.remove(); }
 function closePop() { const p = $("#wpop"); if (p) p.remove(); }
 
@@ -933,7 +933,7 @@ document.addEventListener("keydown", e => { if (e.key === "Escape" && document.q
 document.addEventListener("keydown", e => {
   if (e.key !== "Escape" || document.querySelector(".zoomer")) return;
   if ($("#wpop")) { closePop(); e.preventDefault(); return; }
-  if ($("#scrim") && !document.querySelector(".cm-scrim")) { closeSheet(); e.preventDefault(); }
+  if ($("#scrim") && !document.querySelector(".cm-scrim")) { const s = $("#scrim"); if (s.onDismiss) s.onDismiss(); else closeSheet(); e.preventDefault(); }
 });
 function srcTagHTML(X) { const p = (X.group && X.group.prov) || X.q.prov; if (!p || p.kind !== "official") return ""; return `<span class="tag src-tag">${p.exam === "cap" ? `${p.year} 年會考` : `${p.year} 學測`}・官方試題</span>`; }
 /* ---------- 聽力 ---------- */
