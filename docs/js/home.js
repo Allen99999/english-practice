@@ -1,0 +1,138 @@
+/* ===== 首頁第一屏（2026-12-14 改版）=====
+   - 進站還沒滑動時只有：置中的大字標、左邊站在發光圓環站台上的角色（SVG 紙娃娃 avatar.js）、右邊 Welcome back＋今日任務＋聽說讀寫進度。
+   - 已登錄（這台裝置有這個名字的個人代碼）：不顯示作答人欄位（切換、新增使用者在「設定」）。
+   - 還沒登錄：右邊是歡迎詞＋輸入名字（沿用 #who，查名字、歡迎畫面、選角色的流程都在 sync.js／card.js）。
+   - 手機：字標、角色＋Welcome 並排縮小，今日任務在下面，聽說讀寫進度另外一張卡。
+   - 開場動畫結束時，開場的字標會縮放移動到這裡的字標位置（intro.js 的 leave）。 */
+
+/* 角色外觀：名片設定有 av（紙娃娃設定）就用；舊的手繪角色對應到同名的紙娃娃預設；都沒有就依名字固定挑一個 */
+function avCfgOf(who) {
+  const c = typeof cardOf === "function" ? cardOf(who) : null;
+  if (c && c.av) return c.av;
+  const byName = id => (AV_PRESETS.find(p => p.name.toLowerCase() === String(id || "").toLowerCase()) || {}).cfg;
+  if (c && byName(c.char)) return byName(c.char);
+  let h = 0; for (const ch of String(who || "guest")) h = (h * 31 + ch.codePointAt(0)) % 997;
+  return AV_PRESETS[h % AV_PRESETS.length].cfg;
+}
+function homeUser() {
+  const users = typeof deviceUsers === "function" ? deviceUsers() : [];
+  const who = store.who || (!store.teacherCode && users[0]) || "";
+  return { who, logged: !!(who && (store.codes || {})[who]) };
+}
+
+/* 站台：比背景稍微亮（深色）或稍微暗（淺色）一點的矮圓台，底部一圈微弱的光（2026-12-14 Allen：不要撞色、不要太卡通科幻） */
+function podiumSVG() {
+  return `<svg class="hh-pod" viewBox="0 0 400 120" aria-hidden="true">
+  <defs>
+    <linearGradient id="podTop" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--pod-top1)"/><stop offset="1" stop-color="var(--pod-top2)"/></linearGradient>
+    <linearGradient id="podSide" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="var(--pod-side2)"/><stop offset=".5" stop-color="var(--pod-side1)"/><stop offset="1" stop-color="var(--pod-side2)"/></linearGradient>
+    <filter id="podBlur" x="-20%" y="-100%" width="140%" height="300%"><feGaussianBlur stdDeviation="6"/></filter>
+  </defs>
+  <ellipse cx="200" cy="72" rx="172" ry="30" fill="none" stroke="var(--pod-glow)" stroke-width="10" filter="url(#podBlur)" opacity="var(--pod-glow-a)"/>
+  <path d="M40 46 V60 A160 28 0 0 0 360 60 V46 Z" fill="url(#podSide)"/>
+  <ellipse cx="200" cy="46" rx="160" ry="28" fill="url(#podTop)"/>
+  <ellipse cx="200" cy="46" rx="159.4" ry="27.4" fill="none" stroke="var(--pod-rim)" stroke-width="1.2"/>
+</svg>`;
+}
+
+/* 聽說讀寫：選了英檢／托福就用那個；否則用這個人最近練過的那一個 */
+function homeSkillRoot(who, atts) {
+  const sel = store.sel, fr = sel.banks.length === 1 && famRoot(sel.banks[0]);
+  if (fr) return { root: fr, canGo: true };
+  for (const a of atts) { const rs = famRoots([a]); if (rs.length) return { root: rs[0], canGo: false }; }
+  return null;
+}
+function homeSkillsHTML(who, atts) {
+  const pick = homeSkillRoot(who, atts);
+  const head = t => `<div class="hh-sec-h"><b>聽說讀寫進度</b>${t ? `<span class="tag">${esc(t)}</span>` : ""}</div>`;
+  if (!pick) return `${head("")}<div class="muted hh-empty">選英檢或托福題庫練習後，這裡會顯示聽、說、讀、寫各部分的進度。</div>`;
+  const { root, canGo } = pick, st = skillStats(root, atts), rows = SKILLS.filter(([k]) => st[k].total);
+  return `${head(root.title.replace(/（.*?）/, ""))}<div class="hh-skills">${rows.map(([k, zh]) => {
+    const s = st[k], cov = s.done / s.total, p = s.max ? s.pts / s.max : null, col = s.done ? scoreColor(p) : "var(--ink-3)";
+    return `<div class="hh-sk"><b>${zh}</b><div class="hh-bar" title="已做 ${s.done} / ${s.total} 題"><i style="width:${Math.max(cov * 100, s.done ? 2 : 0)}%;background:${col}"></i></div>
+    <span class="tnum" style="color:${col}">${s.done ? Math.round(p * 100) + "%" : "—"}</span>${canGo ? `<button class="chip hh-go" data-act="skill-go" data-b="${esc(root.id)}" data-k="${k}">練</button>` : ""}</div>`;
+  }).join("")}</div>`;
+}
+function homeQuestsHTML(who, atts) {
+  const qs = questState(who, atts), sk = streaks(atts), done = qs.qs.filter(x => x.done).length;
+  return `<div class="hh-sec-h"><b>今日任務</b><span class="muted tnum">${done} / 3</span><span class="hh-streak">${CI.flame}連續 ${sk.cur} 天</span></div>
+  <div class="hh-quests">${qs.qs.map(({ q, v, done }) => `<div class="hh-q ${done ? "done" : ""}"><span class="hh-qic" aria-hidden="true">${done ? CI.check : CI[q.icon]}</span>
+    <span class="hh-qt">${esc(q.text)}</span><span class="hh-qn tnum">${done ? "完成" : `${v}/${q.target}`}</span><i class="hh-qbar"><i style="width:${Math.round(v / q.target * 100)}%"></i></i></div>`).join("")}</div>`;
+}
+
+function homeHeroHTML() {
+  const { who, logged } = homeUser(), atts = logged ? attsOf(who) : [];
+  /* 已登錄：自己的角色；還沒登錄：三位角色輪流站上站台（每位 3 秒） */
+  const cfgs = logged ? [avCfgOf(who)] : HH_GUESTS.map(n => AV_PRESETS.find(p => p.name === n).cfg);
+  const logo = `<div class="hh-logo"><h1 class="large-title brand hh-brand" aria-label="APX English">${APX_BRAND.logo({ dot: true })}</h1><span class="byline hh-by">Created and designed by Allen L.</span></div>`;
+  const stage = `<div class="hh-stage"><div class="hh-figure">${podiumSVG()}${cfgs.map((c, k) => `<div class="av hh-av${k ? "" : " on"}" data-expr="idle">${avatarSVG(c)}</div>`).join("")}</div></div>`;
+  const edit = logged ? `<button class="chip hh-edit" data-act="card-edit" data-who="${esc(who)}" ${cardOf(who) ? "" : 'data-welcome="1"'}>${cardOf(who) ? "換角色・造型" : "選一位角色"}</button>` : "";
+  let side;
+  if (logged) {
+    const stt = playerStats(who, atts), lv = stt.lv, title = titleOf(lv.L), n = store.outbox.length;
+    side = `<div class="hh-side">
+      <div class="hh-hi">Welcome back,</div>
+      <div class="hh-name">${esc(who)}</div>
+      <div class="hh-lv"><b>Lv ${lv.L}</b><span>${esc(title[1])}</span><i class="hh-xp"><i style="width:${Math.round(lv.cur / lv.need * 100)}%"></i></i><span class="muted tnum">${lv.cur} / ${lv.need} XP</span>${edit}</div>
+      <div class="glass card hh-today"><div class="hh-col">${homeQuestsHTML(who, atts)}</div><div class="hh-col hh-col-sk">${homeSkillsHTML(who, atts)}</div></div>
+      ${n ? `<div class="muted" style="font-size:13px">還有 ${n} 筆成績等待上傳 <button class="chip" data-act="sync-now">重新上傳</button></div>` : ""}
+    </div>`;
+  } else {
+    side = `<div class="hh-side">
+      <div class="hh-name">Welcome</div>
+      <p class="hh-sub">全方位英語訓練平台。題庫練習、正式模擬考與 AI 批改，聽說讀寫一站完成。</p>
+      <div class="glass card hh-join"><label for="who" class="hh-join-l">先輸入你的名字</label>
+        <div class="who-row"><input id="who" class="field" placeholder="輸入你的名字" autocomplete="off" value="${esc(store.who)}" maxlength="20" enterkeyhint="done"></div>
+        ${store.names.length ? `<div class="chips">${store.names.map(n => `<button class="chip" data-act="pick-who" data-n="${esc(n)}" aria-pressed="${n === store.who}">${esc(n)}</button>`).join("")}</div>` : ""}
+        <div class="muted" style="font-size:13px">換了裝置？輸入之前的名字，再輸入個人代碼就能找回紀錄。</div></div>
+    </div>`;
+  }
+  return `<section class="hh ${logged ? "in" : "out"}">${logo}<div class="hh-main">${stage}${side}</div>
+  <button class="hh-more hh-more-top" data-act="hh-down"><span>選範圍，開始練習</span>${I.chevR}</button>
+</section>`;
+}
+/* 手機：聽說讀寫另外一張卡，放在首頁第一屏下面 */
+function homeSkillsCardHTML() {
+  const { who, logged } = homeUser(), next = `<div class="hh-next" aria-hidden="true"></div>`;
+  if (!logged) return next;
+  return `<div class="glass card hh-skcard">${homeSkillsHTML(who, attsOf(who))}</div>
+  <button class="hh-more hh-more-m" data-act="hh-down"><span>選範圍，開始練習</span>${I.chevR}</button>${next}`;
+}
+document.addEventListener("click", e => {
+  const b = e.target.closest("[data-act='hh-down']"); if (!b) return;
+  const t = document.querySelector(".hh-next"); if (t) t.scrollIntoView({ behavior: "smooth", block: "start" });
+});
+/* 首頁出現時角色揮手一次（之後只剩約 40 秒的待機） */
+const HH_GUESTS = ["Kai", "Yuna", "Priya"];
+/* 角色一直循環的小動作（2026-12-14 Allen 要求一直循環）：只動 transform／opacity；第一屏不在畫面上或分頁在背景時暫停 */
+const HH_ACTS = ["wave", "look", "hop", "nod", "correct", "look", "wave", "stretch", "level"];
+let hhIO = null, hhVis = false, hhT = null, hhN = 0;
+function hhTick() {
+  clearTimeout(hhT);
+  const avs = [...document.querySelectorAll(".hh-av")];
+  if (!avs.length) return;                                     // 離開首頁：停
+  if (!hhVis || document.hidden || matchMedia("(prefers-reduced-motion: reduce)").matches) { hhT = setTimeout(hhTick, 1000); return; }
+  let cur = avs.find(a => a.classList.contains("on")) || avs[0];
+  if (avs.length > 1) {                                        // 沒登錄：換下一位
+    const nx = avs[(avs.indexOf(cur) + 1) % avs.length];
+    cur.classList.remove("on", "loop"); nx.classList.add("on", "loop"); cur = nx;
+    setTimeout(() => avPlay(cur, ["wave", "hop", "correct"][hhN++ % 3]), 380);
+    hhT = setTimeout(hhTick, 3000); return;
+  }
+  avPlay(cur, HH_ACTS[hhN++ % HH_ACTS.length]);
+  hhT = setTimeout(hhTick, 3600 + Math.random() * 1800);
+}
+document.addEventListener("visibilitychange", () => { if (!document.hidden && document.querySelector(".hh-av")) hhTick(); });
+function homeHeroIn() {
+  /* 第一屏在畫面上時，不出現底部浮動的「開始作答」（保持簡潔） */
+  if (hhIO) { hhIO.disconnect(); hhIO = null; } document.documentElement.classList.remove("hh-on");
+  clearTimeout(hhT); hhVis = false;
+  const main = document.querySelector(".hh-main"), first = document.querySelector(".hh-av.on");
+  if (first) first.classList.add("loop");
+  if (main && "IntersectionObserver" in window) {
+    hhIO = new IntersectionObserver(es => { hhVis = es[0].isIntersecting; document.documentElement.classList.toggle("hh-on", hhVis); }, { threshold: .35 });
+    hhIO.observe(main);
+  } else hhVis = true;
+  const go = () => { hhT = setTimeout(hhTick, 300); };
+  if (document.documentElement.classList.contains("intro-on")) addEventListener("apex-intro-done", go, { once: true }); else go();
+}

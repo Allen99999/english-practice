@@ -1313,3 +1313,80 @@ textarea.essay{min-height:240px;field-sizing:content;resize:vertical;font-family
 /* 設定：字體大小（2026-12-14） */
 html.fs-s #app{zoom:.92}
 html.fs-l #app{zoom:1.12}
+
+/* ===== 首頁第一屏（home.js，2026-12-14 改版）===== */
+:root{--pod-top1:#e4e4ec;--pod-top2:#d3d4de;--pod-side1:#c4c6d2;--pod-side2:#a9acbb;--pod-rim:rgba(255,255,255,.8);--pod-glow:#8d96d0;--pod-glow-a:.5}
+:root[data-theme="dark"]{--pod-top1:#33343b;--pod-top2:#222328;--pod-side1:#18191d;--pod-side2:#0e0f12;--pod-rim:rgba(255,255,255,.14);--pod-glow:#cfe2ff;--pod-glow-a:.4}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--pod-top1:#33343b;--pod-top2:#222328;--pod-side1:#18191d;--pod-side2:#0e0f12;--pod-rim:rgba(255,255,255,.14);--pod-glow:#cfe2ff;--pod-glow-a:.4}}
+#app.is-home{max-width:1400px}
+.hh{display:flex;flex-direction:column;align-items:center;gap:14px;position:relative}
+.hh-logo{display:flex;flex-direction:column;align-items:center;margin-top:clamp(6px,4vh,48px)}
+.hh .large-title.brand{margin:0;padding:0}
+.hh .large-title.brand .apx-logo{height:clamp(56px,13vw,120px)}
+html.intro-on .hh-brand{opacity:0}
+.hh-main{width:100%;display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);align-items:center;gap:clamp(12px,3vw,48px)}
+@media (min-width:900px){.hh-main{grid-template-columns:minmax(240px,380px) minmax(0,700px);justify-content:center;column-gap:clamp(24px,4vw,64px)}}
+.hh-more.hh-more-m{display:none;align-self:center;margin:12px auto 0}
+.hh-stage{display:flex;flex-direction:column;align-items:center;gap:6px;min-width:0}
+.hh-figure{position:relative;width:min(100%,460px);aspect-ratio:400/470}
+.hh-pod{position:absolute;left:18%;bottom:0;width:64%;height:auto;overflow:visible}
+.hh .hh-av{position:absolute;left:17%;bottom:calc(100% * 14 / 470);width:66%;opacity:0;transform:translateY(10px) scale(.96);transition:opacity .35s ease,transform .45s cubic-bezier(.3,.7,.4,1);pointer-events:none}
+.hh .hh-av.on{opacity:1;transform:none;pointer-events:auto}
+.hh-av .av-shadow{display:none}
+.hh-edit{min-height:28px;padding:0 11px;font-size:12.5px}
+.hh-side{display:flex;flex-direction:column;gap:10px;min-width:0}
+.hh-hi{font-size:clamp(18px,2.2vw,28px);font-weight:650;color:var(--ink-2);letter-spacing:.01em}
+.hh-name{font-family:Parisienne,"Songti TC","Noto Serif TC",Georgia,serif;font-weight:400;font-size:clamp(44px,6.6vw,96px);line-height:1.15;letter-spacing:0;overflow-wrap:anywhere;padding-right:.15em}
+.hh-lv{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:15px;margin:2px 0 6px}
+.hh-lv b{font-weight:800}
+.hh-xp{display:block;width:120px;height:6px;border-radius:99px;background:var(--glass-hi);overflow:hidden}.hh-xp>i{display:block;height:100%;border-radius:inherit;background:var(--ink)}
+.hh-sub{color:var(--ink-2);font-size:16px;margin:2px 0 8px;max-width:520px;text-wrap:balance}
+.hh-today{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0;padding:0;overflow:hidden}
+.hh-col{padding:16px 18px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.hh-col-sk{border-left:1px solid var(--glass-hi)}
+.hh-sec-h{display:flex;align-items:center;gap:8px;font-size:15px}.hh-sec-h .tag{margin-left:auto;font-size:11.5px}
+.hh-streak{margin-left:auto;display:inline-flex;align-items:center;gap:4px;font-size:13px;color:var(--ink-2)}.hh-streak svg{width:15px;height:15px;color:#ff8a3d}
+.hh-quests{display:flex;flex-direction:column;gap:9px}
+.hh-q{display:grid;grid-template-columns:22px minmax(0,1fr) auto;align-items:center;column-gap:8px;row-gap:4px;font-size:14px}
+.hh-qic svg{width:20px;height:20px;display:block;color:var(--ink-2)}.hh-q.done .hh-qic svg{color:var(--good,#34c759)}
+.hh-qt{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.hh-q.done .hh-qt{color:var(--ink-2)}
+.hh-qn{font-size:12.5px;color:var(--ink-2)}
+.hh-qbar{grid-column:2/4;display:block;height:4px;border-radius:99px;background:var(--glass-hi);overflow:hidden}.hh-qbar>i{display:block;height:100%;background:var(--ink);border-radius:inherit}
+.hh-q.done .hh-qbar>i{background:var(--good,#34c759)}
+.hh-skills{display:flex;flex-direction:column;gap:11px}
+.hh-sk{display:grid;grid-template-columns:22px minmax(0,1fr) 42px auto;align-items:center;gap:8px;font-size:14px}
+.hh-sk>span{text-align:right;font-size:13px;font-weight:700}
+.hh-bar{height:8px;border-radius:99px;background:var(--glass-hi);overflow:hidden}.hh-bar>i{display:block;height:100%;border-radius:inherit}
+.hh-go{min-height:26px;padding:0 9px;font-size:12px}
+.hh-empty{font-size:13.5px;line-height:1.55}
+.hh-join{display:flex;flex-direction:column;gap:10px;max-width:520px}
+.hh-join-l{font-weight:700;font-size:15px}
+.hh-join .field{font-size:18px;min-height:50px}
+.hh-more{display:inline-flex;align-items:center;gap:6px;border:0;background:var(--glass);color:var(--ink-2);font:inherit;font-size:14px;font-weight:650;padding:9px 16px;border-radius:99px;cursor:pointer;margin-top:4px}
+.hh-more svg{width:16px;height:16px;transform:rotate(90deg)}
+.hh-by{opacity:.75;margin-top:6px}
+.hh-next{height:1px;margin-top:-1px}
+html.hh-on .start-float{opacity:0;pointer-events:none}
+.start-float{transition:opacity .25s}
+.hh-skcard{display:none}
+/* 電腦橫式：第一屏佔滿一個畫面高 */
+@media (orientation:landscape) and (min-width:900px){
+  .hh{min-height:calc(100svh - 20px);padding-bottom:104px;box-sizing:border-box;justify-content:space-between}
+  .hh-main{flex:1;max-width:1240px}
+  .hh-figure{width:min(100%,calc((100svh - 380px) * 400 / 470),540px)}
+}
+/* 手機：角色和 Welcome 並排縮小，今日任務在下面，聽說讀寫另一張卡 */
+@media (max-width:899px){
+  .hh-main{grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:10px}
+  .hh-today{grid-template-columns:1fr;grid-column:1/-1}
+  .hh-in-today{grid-column:1/-1}
+  .hh.in .hh-col-sk{display:none}
+  .hh.in .hh-more-top{display:none}
+  .hh.in ~ .hh-more-m{display:flex;width:max-content}
+  .hh.in ~ .hh-skcard{display:flex;flex-direction:column;gap:10px;padding:16px 18px}
+  .hh.in .hh-side{display:contents}
+  .hh.in .hh-hi,.hh.in .hh-name,.hh.in .hh-lv{grid-column:2}
+  .hh.in .hh-stage{grid-row:1/4}
+  .hh-lv .hh-xp{width:80px}
+}
+@media (max-width:899px){.hh.out .hh-main{grid-template-columns:1fr}.hh.out .hh-figure{width:min(62%,260px)}}

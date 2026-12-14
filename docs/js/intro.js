@@ -48,11 +48,29 @@
   function leave(fast) {
     if (leaving) return; leaving = true;
     const d = fast ? 260 : reduce ? 300 : 520;
+    const done = () => { el.remove(); document.documentElement.classList.remove("intro-on"); dispatchEvent(new Event("apex-intro-done")); };
+    /* 首頁的大字標在畫面上：開場字標直接縮放、移動到那個位置（2026-12-14），其他東西淡出 */
+    const from = mark.querySelector(".intro-logo svg"), target = document.querySelector(".hh-brand svg");
+    const tr = target && target.getBoundingClientRect(), fr = from && from.getBoundingClientRect();
+    if (!reduce && tr && fr && tr.width && tr.bottom > 0 && tr.top < innerHeight) {
+      anims.forEach(a => { try { a.finish(); } catch (e) { } });   // 跳過時：字標先到定位
+      const fr2 = from.getBoundingClientRect(), s = tr.width / fr2.width, dx = tr.left - fr2.left, dy = tr.top - fr2.top;
+      const fly = document.createElement("div");
+      fly.className = "intro-fly"; fly.style.cssText = `position:fixed;left:${fr2.left}px;top:${fr2.top}px;width:${fr2.width}px;z-index:10001;color:var(--ink);transform-origin:0 0;pointer-events:none`;
+      fly.appendChild(from); from.style.width = "100%"; from.style.height = "auto"; document.body.appendChild(fly);
+      const dur = fast ? 420 : 820, ease2 = "cubic-bezier(.65,0,.25,1)";
+      mark.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 240, fill: "forwards" });
+      el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: dur * .8, delay: dur * .15, easing: "ease-out", fill: "forwards" });
+      fly.animate([{ transform: "none" }, { transform: `translate(${dx}px,${dy}px) scale(${s})` }], { duration: dur, easing: ease2, fill: "forwards" }).onfinish = () => {
+        done(); requestAnimationFrame(() => fly.remove());
+      };
+      return;
+    }
     if (!reduce) {
       mark.animate([{ opacity: 1, transform: "translate(-50%,-50%)", filter: "blur(0)" }, { opacity: 0, transform: "translate(-50%,calc(-50% - 8px)) scale(.97)", filter: "blur(8px)" }], { duration: d, easing: "ease-in", fill: "forwards" });
     }
     const out = el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: d + (reduce ? 0 : 160), easing: "cubic-bezier(.4,0,.2,1)", fill: "forwards" });
-    out.onfinish = () => { el.remove(); document.documentElement.classList.remove("intro-on"); };
+    out.onfinish = done;
   }
   const tryLeave = () => { if (!ready) return; const left = MIN - (performance.now() - t0); left <= 20 ? leave(false) : setTimeout(tryLeave, left); };
   window.addEventListener("apex-ready", () => { ready = true; setTimeout(tryLeave, Math.max(0, MIN - (performance.now() - t0))); }, { once: true });

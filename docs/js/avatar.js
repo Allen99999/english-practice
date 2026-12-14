@@ -1,4 +1,4 @@
-/* ===== 原型 A：SVG 分層紙娃娃（docs/lab 專用，還沒接進正式網站） =====
+/* ===== SVG 分層紙娃娃（2026-12-14 Allen 定案為正式角色系統；首頁用，lab/avatar-svg.html 是調整用的展示頁） =====
    - avatarSVG(cfg, {bust}) 回傳一段 SVG 字串。cfg 見 AV_DEFAULT；bust: true 只畫頭肩（小頭像用）。
    - 圖層由下到上：陰影 → 後髮 → 腿 → 下身 → 鞋 → 上身 → 脖子 → 頭 → 臉 → 前髮 → 配件 → 手臂 → 特效。
    - 換裝＝換 cfg 裡的 id 或顏色；表情由外層 data-expr（idle／happy／sad／wow／star）用 CSS 切換，不重畫。
@@ -169,14 +169,14 @@ function avatarSVG(cfg, opt = {}) {
 }
 
 /* 播一個動作：加 class、換表情，結束後回到待機。名稱：correct／wrong／level／wave */
-const AV_ACT = { correct: ["happy", 1000], wrong: ["sad", 1500], level: ["star", 1900], wave: ["happy", 1700] };
+const AV_ACT = { correct: ["happy", 1000], wrong: ["sad", 1500], level: ["star", 1900], wave: ["happy", 1700], look: ["wow", 1600], hop: ["happy", 1100], nod: ["happy", 1200], stretch: ["idle", 1800] };
 function avPlay(el, act) {
   const [expr, ms] = AV_ACT[act] || ["idle", 600];
   clearTimeout(el._avT);
-  el.classList.remove("act-correct", "act-wrong", "act-level", "act-wave");
+  el.classList.remove(...Object.keys(AV_ACT).map(k => "act-" + k));
   void el.offsetWidth;                         // 重新觸發同一個動畫
   el.classList.add("act-" + act); el.dataset.expr = expr;
-  el._avT = setTimeout(() => { el.classList.remove("act-" + act); el.dataset.expr = "idle"; avIdle(el); }, ms);
+  el._avT = setTimeout(() => { el.classList.remove("act-" + act); el.dataset.expr = "idle"; if (!el.classList.contains("loop")) avIdle(el); }, ms);
 }
 /* 待機（呼吸＋眨眼）只跑約 40 秒就停，避免一直耗電；有互動時再重啟 */
 function avIdle(el) { el.classList.remove("idle"); void el.offsetWidth; el.classList.add("idle"); }

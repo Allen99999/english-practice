@@ -68,7 +68,7 @@ const CATALOG = [
     rarity: ["common", "common", "rare", "rare", "epic", "epic", "legendary"][i], now: { level }, suggest: { level }, status: "live"
   })),
 
-  /* ---------- 原型：SVG 紙娃娃零件（docs/lab/avatar-svg.js，還沒上線；slot＝部位，key＝該檔的代號） ---------- */
+  /* ---------- 原型：SVG 紙娃娃零件（docs/js/avatar.js，2026-12-14 首頁已用，選角編輯器還沒做；slot＝部位，key＝該檔的代號） ---------- */
   ...[
     ["hair", "short", "短髮", 0], ["hair", "spiky", "刺蝟頭", 0], ["hair", "bob", "鮑伯頭", 0], ["hair", "long", "長直髮", 0],
     ["hair", "pony", "馬尾", 60], ["hair", "curly", "捲髮", 60],

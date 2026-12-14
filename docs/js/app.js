@@ -609,7 +609,8 @@ function render() {
   /* 2026-12-13：某一題畫面出錯（例如 AI 批改結果的格式不對）時，以前整頁停在舊畫面、上一題／下一題／繼續作答全部沒反應。
      現在出錯只影響那一頁：顯示錯誤卡，題號列照常能用，錯誤記進 bugErrs（回報問題會一起送出） */
   try {
-    if (view === "home") { app.innerHTML = homeHTML(); startFloatSync(); }
+    app.classList.toggle("is-home", view === "home");
+    if (view === "home") { app.innerHTML = homeHTML(); startFloatSync(); if (typeof homeHeroIn === "function") homeHeroIn(); }
     else if (view === "quiz") { app.innerHTML = quizHTML(); startTick(); }
     else if (view === "result") app.innerHTML = resultHTML(viewArg);
     else if (view === "hist") app.innerHTML = histHTML();
@@ -684,21 +685,8 @@ function homeHTML() {
   const gm0 = geptMock(sel);   // 適應性模擬卷：第二階段的題數也算進去
   const examN = sel.mode === "exam" ? buildRefsCount(sel) + (gm0 && gm0.adaptive ? (adaptivePlan(gm0) || []).reduce((t, p) => t + Math.max(p.lower.length, p.upper.length), 0) : 0) : Math.min(avail, sel.count || avail);
   const last = store.attempts[0];
-  let h = `<section class="view">
-  <div class="hero"><div><div class="eyebrow">國中段考・全民英檢・TOEFL iBT</div><div class="brand-row"><h1 class="large-title brand" aria-label="APX English">${APX_BRAND.logo({ dot: true })}</h1><span class="byline">Created and designed by Allen L.</span></div>
-  <p class="subtitle">全方位英語訓練平台。選好範圍就開始，點題目裡不會的單字，交卷後自動整理成單字表。</p></div>
-</div>`;
-  const hc = typeof homeCardHTML === "function" ? homeCardHTML() : "";   // 個人名片（card.js）：寬螢幕時和作答人並排
-  h += `<div class="home-top ${hc ? "has-card" : ""}">${hc}<div class="home-side"><div class="glass card who-card"><div class="opt-block"><label for="who">作答人</label>
-    ${typeof deviceUsers === "function" && deviceUsers().length && !store.teacherCode
-      ? `<div class="who-row who-fixed"><b class="who-name">${esc(store.who || deviceUsers()[0])}</b><button class="btn sm ghost" data-act="tab" data-v="settings">切換／新增使用者</button></div>`   // 這台裝置已經有使用者：切換、新增都在「設定」（2026-12-14）
-      : `<div class="who-row"><input id="who" class="field" placeholder="輸入你的名字" autocomplete="off" value="${esc(store.who)}" maxlength="20"></div>
-    ${store.names.length ? `<div class="chips">${store.names.map(n => `<button class="chip" data-act="pick-who" data-n="${esc(n)}" aria-pressed="${n === store.who}">${esc(n)}</button>`).join("")}</div>` : ""}`}
-    ${typeof syncHomeHTML === "function" ? syncHomeHTML() : ""}
-    ${typeof cardCtaHTML === "function" ? cardCtaHTML() : ""}</div></div>${typeof questCardHTML === "function" ? questCardHTML(store.who) : ""}</div></div>`;   // 今日任務（card.js）
+  let h = `<section class="view">${homeHeroHTML()}${homeSkillsCardHTML()}`;   // 首頁第一屏（home.js，2026-12-14 改版）
   h += zoneHTML();
-  const fr = store.who && sel.banks.length === 1 && famRoot(sel.banks[0]);
-  if (fr) h += skillBarsHTML(fr, store.attempts.filter(a => (a.who || "未署名") === store.who), store.who, true);
   if (sess.length) {
     h += `<div class="section-h"><h2>已存檔，可繼續</h2><span class="muted" style="font-size:13px">${sess.length} 份</span></div><div class="glass card resume-list">`;
     sess.slice().sort((a, b) => (b.saved || 0) - (a.saved || 0)).forEach(ses => {
