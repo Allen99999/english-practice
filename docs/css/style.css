@@ -1373,7 +1373,7 @@ html.hh-on .start-float{opacity:0;pointer-events:none}
 @media (orientation:landscape) and (min-width:900px){
   .hh{min-height:calc(100svh - 20px);padding-bottom:104px;box-sizing:border-box;justify-content:space-between}
   .hh-main{flex:1;max-width:1240px}
-  .hh-figure{width:min(100%,calc((100svh - 380px) * 400 / 470),540px)}
+  .hh-figure{width:min(100%,calc((var(--hh-h,100svh) - 380px) * 400 / 470),540px)}
 }
 /* 手機：角色和 Welcome 並排縮小，今日任務在下面，聽說讀寫另一張卡 */
 @media (max-width:899px){

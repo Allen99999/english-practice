@@ -364,6 +364,7 @@ gh api -X POST "repos/<帳號>/english-practice/pages" -f "source[branch]=main" 
   - **首頁第一屏改版（2026-12-14，`docs/js/home.js` 的 `homeHeroHTML`，樣式在 style.css 最後的 `.hh-*`）**：首頁（`#app.is-home`）寬度放到 1400，做題畫面不變。第一屏＝置中大字標（開場動畫結束時開場字標直接縮放移到這裡：intro.js `leave` 的 `.intro-fly`，結束發 `apex-intro-done`）＋左邊 SVG 紙娃娃站在矮圓台上（`podiumSVG`，比背景稍亮／稍暗、底部一圈微光，Allen 不要撞色、不要科幻）＋右邊「Welcome back,」＋名字（Google Fonts **Parisienne**，Allen 選的寬草寫）＋等級＋今日任務與聽說讀寫合成一張卡（`homeQuestsHTML`、`homeSkillsHTML`）。
     - 已登錄＝這台裝置有這個名字的個人代碼（`homeUser`），不顯示作答人欄位；沒登錄顯示「Welcome」＋一句介紹（不要列考試名稱，之後加題庫不用改）＋輸入名字，Kai／Yuna／Priya 輪流上站台各 3 秒（`HH_GUESTS`）。
     - 角色**一直循環**小動作（Allen 要求，`HH_ACTS`、`hhTick`，avatar.css 的 `.av.loop` 與 look／hop／nod／stretch）：只動 transform／opacity，第一屏不在畫面上（`hh-on`）或分頁在背景就暫停。角色外觀 `avCfgOf`：名片的 `av` 設定 → 同名手繪角色對應的 `AV_PRESETS` → 依名字固定挑一個；紙娃娃選角編輯器還沒做。
+    - 電腦橫式照 1440×900 的設計用 `zoom` 等比例縮放（`hhFit`，0.8～1.8 倍，同時把 `#app` 放寬），大螢幕不會停在最大尺寸、留一大片空白；底部浮動開始作答鈕用 `hhOnSync`（捲動時算位置）決定藏不藏。
     - 手機：角色和 Welcome 並排縮小，今日任務在下面，聽說讀寫另一張卡（`homeSkillsCardHTML`），「選範圍，開始練習」在它下面。第一屏在畫面上時不顯示底部浮動的開始作答鈕。
     原型 B `lab/avatar-3d.html`（three.js 從 unpkg 載入、積木風、只在播動作或拖曳時渲染，靜止 2 秒停止；可截成 2D 頭像給其他頁用）。兩個原型共用 `AV_PRESETS` 設定。**2026-12-13 Allen 定案採用 A（SVG 紙娃娃）**，B 只留作參考；和現有手繪名片的關係（取代或並存）還沒決定。
   - **物品目錄 `docs/js/catalog.js`**：角色、造型、場景、稱號（status live）＋紙娃娃零件（status lab），每項有 id（kind.key，上線後不可改）、圖檔、稀有度、`now`（現況規則）、`suggest`（建議價格／等級）。

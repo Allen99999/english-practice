@@ -107,6 +107,23 @@ const HH_GUESTS = ["Kai", "Yuna", "Priya"];
 /* 角色一直循環的小動作（2026-12-14 Allen 要求一直循環）：只動 transform／opacity；第一屏不在畫面上或分頁在背景時暫停 */
 const HH_ACTS = ["wave", "look", "hop", "nod", "correct", "look", "wave", "stretch", "level"];
 let hhIO = null, hhVis = false, hhT = null, hhN = 0;
+/* 電腦橫式：第一屏照 1440×900 的設計等比例放大／縮小（大螢幕不會只停在最大尺寸、留一大片空白） */
+function hhFit() {
+  const hh = document.querySelector(".hh"); if (!hh) return;
+  const w = innerWidth, h = innerHeight;
+  if (w < 900 || w < h) { hh.style.zoom = ""; hh.style.minHeight = ""; hh.style.removeProperty("--hh-h"); return; }
+  const z = Math.max(.8, Math.min(1.8, w / 1440, h / 900));
+  hh.style.zoom = z.toFixed(3); hh.style.minHeight = Math.round((h - 20) / z) + "px"; hh.style.setProperty("--hh-h", Math.round(h / z) + "px");
+  const app = document.getElementById("app"); if (app) app.style.maxWidth = Math.round(1400 * Math.max(1, z)) + "px";
+}
+/* 第一屏有一半以上在畫面上時，藏起底部浮動的開始作答（捲動時直接算，不靠 IntersectionObserver 的時機） */
+function hhOnSync() {
+  const m = document.querySelector(".hh-main"); if (!m) { document.documentElement.classList.remove("hh-on"); return; }
+  const r = m.getBoundingClientRect(), on = r.bottom > innerHeight * .45 && r.top < innerHeight * .8;
+  hhVis = on; document.documentElement.classList.toggle("hh-on", on);
+}
+addEventListener("scroll", hhOnSync, { passive: true });
+addEventListener("resize", () => { hhFit(); hhOnSync(); });
 function hhTick() {
   clearTimeout(hhT);
   const avs = [...document.querySelectorAll(".hh-av")];
@@ -127,12 +144,10 @@ function homeHeroIn() {
   /* 第一屏在畫面上時，不出現底部浮動的「開始作答」（保持簡潔） */
   if (hhIO) { hhIO.disconnect(); hhIO = null; } document.documentElement.classList.remove("hh-on");
   clearTimeout(hhT); hhVis = false;
+  hhFit();
   const main = document.querySelector(".hh-main"), first = document.querySelector(".hh-av.on");
   if (first) first.classList.add("loop");
-  if (main && "IntersectionObserver" in window) {
-    hhIO = new IntersectionObserver(es => { hhVis = es[0].isIntersecting; document.documentElement.classList.toggle("hh-on", hhVis); }, { threshold: .35 });
-    hhIO.observe(main);
-  } else hhVis = true;
+  hhOnSync(); requestAnimationFrame(hhOnSync);
   const go = () => { hhT = setTimeout(hhTick, 300); };
   if (document.documentElement.classList.contains("intro-on")) addEventListener("apex-intro-done", go, { once: true }); else go();
 }

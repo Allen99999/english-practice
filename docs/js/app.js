@@ -610,6 +610,7 @@ function render() {
      現在出錯只影響那一頁：顯示錯誤卡，題號列照常能用，錯誤記進 bugErrs（回報問題會一起送出） */
   try {
     app.classList.toggle("is-home", view === "home");
+    if (view !== "home") app.style.maxWidth = "";
     if (view === "home") { app.innerHTML = homeHTML(); startFloatSync(); if (typeof homeHeroIn === "function") homeHeroIn(); }
     else if (view === "quiz") { app.innerHTML = quizHTML(); startTick(); }
     else if (view === "result") app.innerHTML = resultHTML(viewArg);
