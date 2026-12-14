@@ -140,6 +140,8 @@ function avArm(side, cfg, skin) {
 function avatarSVG(cfg, opt = {}) {
   /* 設定可能來自雲端（別的裝置、交卷紀錄）：值只收短的英數字或色碼，其他丟掉改用預設，避免被塞 HTML */
   const safe = {}; Object.keys(cfg || {}).forEach(k => { const v = cfg[k]; if (typeof v === "string" && /^[#A-Za-z0-9_-]{1,24}$/.test(v)) safe[k] = v; });
+  /* 系列角色（Italian Brainrot…）：cfg.br＝角色 id，畫法在 brainrot.js */
+  if (safe.br && typeof brCharSVG === "function") { const h = brCharSVG(safe.br, opt); if (h) return h; }
   cfg = Object.assign({}, AV_DEFAULT, safe);
   const skin = AV_SKIN[cfg.skin] || cfg.skin, skinD = avShade(skin, -0.14), hc = cfg.hairColor;
   const hair = AV_HAIR[cfg.hair] || AV_HAIR.short;
@@ -173,9 +175,12 @@ function avatarSVG(cfg, opt = {}) {
 /* 播一個動作：加 class、換表情，結束後回到待機。名稱：correct／wrong／level／wave */
 const AV_ACT = { correct: ["happy", 1000], wrong: ["sad", 1500], level: ["star", 1900], wave: ["happy", 1700], look: ["wow", 1600], hop: ["happy", 1100], nod: ["happy", 1200], stretch: ["idle", 1800] };
 function avPlay(el, act) {
-  const [expr, ms] = AV_ACT[act] || ["idle", 600];
+  /* "sig"＝系列角色的專屬動作（時間、表情寫在 svg 的 data-sm／data-se）；紙娃娃沒有專屬動作就改成揮手 */
+  const sv = el.querySelector(".br-svg");
+  if (act === "sig" && !sv) act = "wave";
+  const [expr, ms] = act === "sig" ? [sv.dataset.se || "happy", +sv.dataset.sm || 2000] : AV_ACT[act] || ["idle", 600];
   clearTimeout(el._avT);
-  el.classList.remove(...Object.keys(AV_ACT).map(k => "act-" + k));
+  el.classList.remove("act-sig", ...Object.keys(AV_ACT).map(k => "act-" + k));
   void el.offsetWidth;                         // 重新觸發同一個動畫
   el.classList.add("act-" + act); el.dataset.expr = expr;
   el._avT = setTimeout(() => { el.classList.remove("act-" + act); el.dataset.expr = "idle"; if (!el.classList.contains("loop")) avIdle(el); }, ms);

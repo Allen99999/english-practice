@@ -373,6 +373,11 @@ gh api -X POST "repos/<帳號>/english-practice/pages" -f "source[branch]=main" 
       畫一律用**主體不明顯的公有領域名畫**（Allen：人物肖像很出戲）：杏花（梵谷）、印象・日出（莫內）、花瓶裡的花（de Heem，有去背層 `-cut`，字放在花後面）、鳶尾花（梵谷）、睡蓮（莫內）、星夜（梵谷），檔案 `img/cover/<art>.webp`（900×1200 已裁好），出處寫在 `credit`。**國內考試（翰林、會考、學測，`zhMain`）中文為主標、英文為輔**；英檢、托福英文大字＋中文直排。封面字型 Bodoni Moda＋Noto Serif TC（index.html 的 Google Fonts 用 `&text=` 只載封面用到的中文字，**封面加了新中文字要重新產生這串**）。
     - 手機：角色和 Welcome 並排縮小，今日任務在下面，聽說讀寫另一張卡（`homeSkillsCardHTML`），「選範圍，開始練習」在它下面。第一屏在畫面上時不顯示底部浮動的開始作答鈕。
     原型 B `lab/avatar-3d.html`（three.js 從 unpkg 載入、積木風、只在播動作或拖曳時渲染，靜止 2 秒停止；可截成 2D 頭像給其他頁用）。兩個原型共用 `AV_PRESETS` 設定。**2026-12-13 Allen 定案採用 A（SVG 紙娃娃）**，B 只留作參考；和現有手繪名片的關係（取代或並存）還沒決定。
+  - **角色系列（2026-12-14 上線，`?v=131`）**：選角畫面（avedit.js）第一個分頁「角色」列出各系列，點開來選（`AE_SERIES`）：「APX 原創角色」＝紙娃娃 6 位（可以換裝），「Italian Brainrot」＝15 隻整隻角色（不能換裝、每隻有專屬動作）。選了 brainrot 時其他換裝分頁隱藏。**之後特殊系列會移到「商店」**，目前直接免費可選；版權 Allen 說不用再查。
+    - 畫法 `docs/js/brainrot.js`（`BR_CHARS`、`BR_ORDER`、`brCharSVG`），動作 `docs/css/brainrot.css`。Allen 選定 **C 版立體光影**（Tung 三個版本的比較在 `lab/brainrot-tung.html`），全系列照這個風格：只用漸層（`brCyl` 直立圓柱、`brVert` 橫躺、`brBall` 球、`brLimb` 四肢、`brHi` 線條亮邊，眼睛有眼窩陰影＋有光澤的眼球），**不用 filter／模糊**（效能）；漸層 id 每次畫都不同（`brDef`），同頁畫很多隻不會互相干擾。選角畫面 21 個縮圖開啟約 11 ms。
+    - 存法：`store.cards[名字].av.br＝角色 id`（紙娃娃的其他欄位留著，選回原創角色就用預設角色）；後端 `cardClean_` 本來就收，不用改。`avatarSVG(cfg)` 看到 `cfg.br` 就改畫 brainrot，所以首頁站台、名片、老師總覽都自動支援。
+    - 動作：沿用 `avPlay(el, act)`，多一個 `"sig"`＝專屬動作（時間和表情寫在 svg 的 `data-sm`／`data-se`；紙娃娃收到 sig 會改成揮手）。首頁站台上的 brainrot 每三個小動作有一次專屬動作（home.js 的 `hhTick`）。專屬動作的 CSS 用 svg 上的 `c-<id>` 區分。
+    - 展示頁 `lab/brainrot.html` 直接用正式的 js／css。新增角色：在 `BR_CHARS` 最後加一隻、`BR_ORDER` 加 id、`brainrot.css` 加 `.av.act-sig .c-<id>` 的專屬動作；id 上線後不可改（存在學生的名片裡）。
   - **物品目錄 `docs/js/catalog.js`**：角色、造型、場景、稱號（status live）＋紙娃娃零件（status lab），每項有 id（kind.key，上線後不可改）、圖檔、稀有度、`now`（現況規則）、`suggest`（建議價格／等級）。
     經濟系統只讀這份目錄；**現行規則仍以 card.js 為準**（目錄的場景 streak 要和 SCENES 的 need 一致）。目前還沒有放進 index.html（沒有程式用到），之後接上時記得加進 `build_tts_jobs.mjs` 的排除清單。
 - **正向心理學專屬測驗（2026-12-14，Allen 的正向心理學期末報告課堂演示，12/16 上台）**：`docs/js/ppdemo.js`＋`docs/css/ppdemo.css`。首頁「考試範圍」最上面一列淡粉色流動入口（`ppRowHTML`，流動動畫 4 輪約 32 秒後停），點了開全螢幕覆蓋層，不進作答紀錄、不給經驗值、不上傳（結果只存 localStorage `pp-demo`；之後可能改成上傳到另一個工作表，從 `ppSave` 改）。

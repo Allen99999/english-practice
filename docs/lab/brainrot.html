@@ -4,8 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
-<title>角色系列｜Italian Brainrot（原型）</title>
-<link rel="stylesheet" href="brainrot.css">
+<title>角色系列｜Italian Brainrot</title>
+<link rel="stylesheet" href="../css/avatar.css">
+<link rel="stylesheet" href="../css/brainrot.css">
 <style>
   :root{--bg:#e9eaee;--ink:#0b0c0e;--ink2:rgba(11,12,14,.6);--card:#fff;--line:rgba(11,12,14,.09);--acc:#e8553a}
   @media (prefers-color-scheme:dark){:root{--bg:#08080a;--ink:#f5f5f7;--ink2:rgba(245,245,247,.6);--card:#16171b;--line:rgba(255,255,255,.09)}}
@@ -22,7 +23,7 @@
   .stage{position:relative;border-radius:16px;height:300px;display:flex;align-items:flex-end;justify-content:center;overflow:hidden;
     background:radial-gradient(120% 80% at 50% 110%,rgba(255,255,255,.55),transparent 60%),linear-gradient(180deg,var(--s1),var(--s2))}
   .stage::after{content:"";position:absolute;left:50%;bottom:16px;width:62%;height:22px;transform:translateX(-50%);border-radius:50%;background:rgba(0,0,0,.12)}
-  .stage .br{width:206px;margin-bottom:12px;position:relative;z-index:1;cursor:pointer}
+  .stage .av{width:206px;margin-bottom:12px;position:relative;z-index:1;cursor:pointer}
   .no{position:absolute;left:12px;top:10px;font:italic 600 13px/1 Georgia,serif;color:rgba(0,0,0,.45)}
   h2{margin:12px 2px 2px;font:italic 700 19px/1.2 Georgia,"Times New Roman",serif}
   .zh{margin:0 2px 2px;font-size:14px;font-weight:650}
@@ -36,36 +37,34 @@
 </head>
 <body>
 <div class="top">
-  <h1>Italian Brainrot 系列（原型）</h1>
-  <p class="lead">先做 5 隻（Tung Tung Tung Sahur、Ballerina Cappuccina、Cappuccino Assassino、Chimpanzini Bananini、Lirilì Larilà），用和紙娃娃相同的畫法與座標（可以直接放上首頁站台）。每隻都有 5 個共用動作（答對、答錯、升級、揮手、跳跳）＋待機呼吸眨眼，和一個<b>專屬動作</b>。點角色本身也會播專屬動作。這個系列先不做造型。</p>
+  <h1>Italian Brainrot 系列（15 隻，已上線）</h1>
+  <p class="lead">這頁直接用正式網站的程式（js/brainrot.js、css/brainrot.css），2026-12-14 Allen 選定 C 版立體光影。每隻都有 5 個共用動作＋待機呼吸眨眼，和一個<b>專屬動作</b>；點角色本身也會播專屬動作。這個系列不做造型，之後會移到「商店」。三個 Tung 版本的比較留在 brainrot-tung.html。</p>
   <div class="bar"><button class="sig" data-all="sig">全部播專屬動作</button><button data-all="correct">全部答對</button><button data-all="wrong">全部答錯</button><button data-all="level">全部升級</button><button data-all="wave">全部揮手</button></div>
 </div>
 <div class="grid" id="grid"></div>
-<div class="note">
-  <b>版權狀態（2026-12）：</b>義大利法院認定 Tung Tung Tung Sahur 不受著作權保護；美國法院 12/7 駁回 Mementum 的商標主張，但美國的著作權部分還沒判，官司還在進行。這頁只在 lab（不公開索引），要放上正式網站前再確認一次判決。<br>
-  <b>為什麼挑這 5 隻：</b>知名度高、內容乾淨（Tralalero Tralala、Bombardiro Crocodilo 的原始配音有髒話和轟炸，不適合國中生），而且動作好發揮。其他 10 隻（鯊魚、轟炸鱷魚、Patapim、貓頭蝦、貓魚、輪胎青蛙、冰箱駱駝、土星乳牛、肌肉柳橙、噴射鵝）已經畫好、先不顯示，要換哪隻進來說一聲就好。
-</div>
-<script src="brainrot.js"></script>
+
+<script src="../js/avatar.js"></script>
+<script src="../js/brainrot.js"></script>
 <script>
 const BG = { tung: ["#ffe2b8", "#f2b27a"], tral: ["#c9ecff", "#7fc1ea"], bomb: ["#d9ecff", "#9cc7ef"], bal: ["#ffe1ec", "#f6b3c9"], ass: ["#efe2d2", "#c9a986"],
   lir: ["#fff0c9", "#eac27a"], pat: ["#dff0cf", "#9fcb7f"], chi: ["#fff6c4", "#f1d56a"], tri: ["#ffe0cf", "#f3a77f"], tru: ["#d3f4f6", "#86d0d8"],
   bon: ["#e2f3d3", "#a7d68a"], fri: ["#e3f1ff", "#b5d2f2"], vac: ["#e7ddff", "#b4a2ec"], udi: ["#ffe6c8", "#f7b66a"], goo: ["#e6ecf3", "#b2c0d2"] };
 const ACTS = [["correct", "答對"], ["wrong", "答錯"], ["level", "升級"], ["wave", "揮手"], ["hop", "跳跳"]];
-document.getElementById("grid").innerHTML = BR_CHARS.filter(c => BR_PICK.includes(c.id)).map((c, i) => `<div class="card">
-  <div class="stage" style="--s1:${BG[c.id][0]};--s2:${BG[c.id][1]}"><span class="no">No.${String(i + 1).padStart(2, "0")}</span>${brHTML(c)}</div>
+document.getElementById("grid").innerHTML = BR_ORDER.map(id => BR_CHARS.find(c => c.id === id)).map((c, i) => `<div class="card">
+  <div class="stage" style="--s1:${BG[c.id][0]};--s2:${BG[c.id][1]}"><span class="no">No.${String(i + 1).padStart(2, "0")}</span><div class="av idle" data-br="${c.id}" data-expr="idle">${avatarSVG({ br: c.id })}</div></div>
   <h2>${c.name}</h2><p class="zh">${c.zh}</p><p class="what">${c.what}</p>
   <div class="acts" data-id="${c.id}">${ACTS.map(([a, t]) => `<button data-act="${a}">${t}</button>`).join("")}<button class="sig" data-act="sig">★ 專屬動作：${c.sig}</button></div>
 </div>`).join("");
-const el = id => document.querySelector(`.br[data-br="${id}"]`);
+const el = id => document.querySelector(`.av[data-br="${id}"]`);
 document.addEventListener("click", e => {
-  const b = e.target.closest("[data-act]"); if (b) return brPlay(el(b.parentNode.dataset.id), b.dataset.act);
-  const a = e.target.closest("[data-all]"); if (a) return document.querySelectorAll(".br").forEach((x, i) => setTimeout(() => brPlay(x, a.dataset.all), i * 60));
-  const f = e.target.closest(".br"); if (f) brPlay(f, "sig");
+  const b = e.target.closest("[data-act]"); if (b) return avPlay(el(b.parentNode.dataset.id), b.dataset.act);
+  const a = e.target.closest("[data-all]"); if (a) return document.querySelectorAll(".av").forEach((x, i) => setTimeout(() => avPlay(x, a.dataset.all), i * 60));
+  const f = e.target.closest(".av"); if (f) avPlay(f, "sig");
 });
 /* 網址 ?act=sig&at=600 → 全部停在那個動作的那一刻（截圖用） */
 const q = new URLSearchParams(location.search);
-if (q.get("act")) { document.querySelectorAll(".br").forEach(x => { brPlay(x, q.get("act")); clearTimeout(x._brT); });
-  if (q.get("at")) { const t = -(+q.get("at")) / 1000; document.querySelectorAll(".br *").forEach(n => { n.style.animationDelay = t + "s"; n.style.animationPlayState = "paused"; }); } }
+if (q.get("act")) { document.querySelectorAll(".av").forEach(x => { avPlay(x, q.get("act")); clearTimeout(x._avT); });
+  if (q.get("at")) { const t = -(+q.get("at")) / 1000; document.querySelectorAll(".av *").forEach(n => { n.style.animationDelay = t + "s"; n.style.animationPlayState = "paused"; }); } }
 </script>
 </body>
 </html>

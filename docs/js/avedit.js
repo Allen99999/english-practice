@@ -11,17 +11,26 @@ const AE_TABS = [
   ["acc", "配件", () => Object.entries(AV_ACCS).map(([k, v]) => [k, v.name]), ["accColor", ["#ff4fa8", "#38e1ff", "#ffd66b", "#c42f3c", "#3a2a20"]], true]
 ];
 const AE_SKIN_NAME = { light: "白皙", warm: "暖色", tan: "小麥", brown: "棕色", deep: "深色" };
+/* 角色系列（2026-12-14）：「角色」分頁列出各系列，點開來選。之後特殊系列會移到「商店」。
+   doll＝APX 原創（紙娃娃，可以換膚色、髮型、衣服）；其他系列是整隻角色（cfg.br＝角色 id），不能換裝，但每隻有專屬動作。 */
+const AE_SERIES = [
+  { id: "apx", name: "APX 原創角色", note: "可以自己換膚色、髮型、衣服", doll: true },
+  { id: "brainrot", name: "Italian Brainrot", note: "義大利迷因角色，每隻都有自己的專屬動作", ids: () => typeof BR_ORDER !== "undefined" ? BR_ORDER : [] }
+];
+const aeIsBr = () => !!(AE && AE.cfg.br && typeof BR_CHARS !== "undefined" && BR_CHARS.some(c => c.id === AE.cfg.br));
+const aeBr = () => aeIsBr() ? BR_CHARS.find(c => c.id === AE.cfg.br) : null;
 let AE = null;
 
 function openAvEditor(who, welcome) {
   if (!who || document.querySelector(".ae-scrim")) return;
   const c = typeof cardOf === "function" ? cardOf(who) : null;
-  AE = { who, welcome: !!welcome, tab: "skin", cfg: Object.assign({}, AV_DEFAULT, c ? avCfgOf(who) : AV_PRESETS[Math.floor(Math.random() * AV_PRESETS.length)].cfg) };
+  AE = { who, welcome: !!welcome, tab: "role", cfg: Object.assign({}, AV_DEFAULT, c ? avCfgOf(who) : AV_PRESETS[Math.floor(Math.random() * AV_PRESETS.length)].cfg) };
+  AE.open = { [aeIsBr() ? "brainrot" : "apx"]: true };
   const sc = document.createElement("div");
   sc.className = "ae-scrim"; sc.setAttribute("role", "dialog"); sc.setAttribute("aria-modal", "true"); sc.setAttribute("aria-label", "角色編輯器");
   sc.innerHTML = `<div class="ae-box">
     <div class="ae-stage"><div class="hh-figure ae-figure">${podiumSVG()}<div class="av hh-av on loop ae-av" data-expr="idle"></div></div>
-      <div class="ae-presets"></div></div>
+      <div class="ae-who"></div></div>
     <div class="ae-panel"></div></div>`;
   document.body.appendChild(sc);
   document.documentElement.classList.add("ae-open");
@@ -32,19 +41,39 @@ function openAvEditor(who, welcome) {
 }
 function aeDraw(all, act) {
   const sc = document.querySelector(".ae-scrim"); if (!sc || !AE) return;
-  const cfg = AE.cfg, av = sc.querySelector(".ae-av");
+  const cfg = AE.cfg, av = sc.querySelector(".ae-av"), br = aeBr();
   av.innerHTML = avatarSVG(cfg);
-  if (all) sc.querySelector(".ae-presets").innerHTML = `<div class="ae-lbl">快速選一位</div><div class="ae-prow">${AV_PRESETS.map((p, i) =>
-    `<button class="ae-pre" data-act="ae-pre" data-i="${i}" aria-label="${esc(p.name)}"><span class="av" data-expr="happy">${avatarSVG(p.cfg, { bust: true })}</span><b>${esc(p.name)}</b></button>`).join("")}</div>`;
+  /* 預覽下面：名字＋試動作（系列角色多一顆專屬動作） */
+  sc.querySelector(".ae-who").innerHTML = `<div class="ae-name"><b>${esc(br ? br.name : "我的角色")}</b><span>${esc(br ? br.zh + "・" + br.what : "APX 原創・可以換裝")}</span></div>
+    <div class="ae-try">${br ? `<button class="btn sm primary" data-act="ae-play" data-v="sig">★ ${esc(br.sig)}</button>` : ""}<button class="btn sm ghost" data-act="ae-play" data-v="correct">答對</button><button class="btn sm ghost" data-act="ae-play" data-v="level">升級</button><button class="btn sm ghost" data-act="ae-play" data-v="wave">揮手</button></div>`;
   const panel = sc.querySelector(".ae-panel"), y = panel.scrollTop;
-  const tab = AE_TABS.find(t => t[0] === AE.tab), [k, , opts, col, bust] = tab;
-  panel.innerHTML = `<div class="ae-head"><h3>${AE.welcome ? `Welcome, ${esc(AE.who)}！打造你的角色` : "換角色・造型"}</h3><span class="muted">之後隨時可以在首頁或「設定」再改</span></div>
-  <div class="ae-tabs" role="tablist">${AE_TABS.map(t => `<button role="tab" class="ae-tab ${t[0] === AE.tab ? "on" : ""}" aria-selected="${t[0] === AE.tab}" data-act="ae-tab" data-v="${t[0]}">${t[1]}</button>`).join("")}</div>
-  <div class="ae-opts ${bust ? "bust" : "full"}">${opts().map(([v, name]) => {
-    const on = cfg[k] === v, pv = Object.assign({}, cfg, { [k]: v });
-    return `<button class="ae-opt ${on ? "on" : ""}" aria-pressed="${on}" data-act="ae-set" data-k="${k}" data-v="${v}"><span class="av" data-expr="idle">${avatarSVG(pv, { bust })}</span><b>${esc(name || AE_SKIN_NAME[v] || v)}</b></button>`;
-  }).join("")}</div>
-  ${col ? `<div class="ae-lbl">${col[2] || "顏色"}</div><div class="ae-sw">${col[1].map(c => `<button class="${(cfg[col[0]] || "").toLowerCase() === c ? "on" : ""}" aria-pressed="${(cfg[col[0]] || "").toLowerCase() === c}" data-act="ae-set" data-k="${col[0]}" data-v="${c}" style="background:${c}" aria-label="顏色 ${c}"></button>`).join("")}</div>` : ""}
+  if (br && AE.tab !== "role") AE.tab = "role";
+  const tabs = [["role", "角色"]].concat(br ? [] : AE_TABS.map(t => [t[0], t[1]]));
+  let body;
+  if (AE.tab === "role") {
+    body = AE_SERIES.map(se => {
+      const items = se.doll ? AV_PRESETS.map((p, i) => {
+        const on = !br && JSON.stringify(Object.assign({}, AV_DEFAULT, p.cfg)) === JSON.stringify(cfg);
+        return `<button class="ae-ch ${on ? "on" : ""}" aria-pressed="${on}" data-act="ae-pre" data-i="${i}"><span class="av" data-expr="happy">${avatarSVG(p.cfg, { bust: true })}</span><b>${esc(p.name)}</b></button>`;
+      }) : se.ids().map(id => {
+        const c = BR_CHARS.find(x => x.id === id), on = br && br.id === id;
+        return `<button class="ae-ch full ${on ? "on" : ""}" aria-pressed="${!!on}" data-act="ae-br" data-v="${id}" aria-label="${esc(c.name)}"><span class="av" data-expr="idle">${avatarSVG({ br: id })}</span><b>${esc(c.name)}</b></button>`;
+      });
+      const n = items.length, open = !!AE.open[se.id];
+      return `<details class="ae-series" data-s="${se.id}" ${open ? "open" : ""}><summary><span class="ae-sh"><b>${esc(se.name)}</b><span>${esc(se.note)}・${n} 位</span></span><i class="ae-chev" aria-hidden="true"></i></summary>
+        <div class="ae-chs ${se.doll ? "bust" : "full"}">${items.join("")}</div></details>`;
+    }).join("") + (br ? `<p class="ae-note muted">這個系列是整隻角色，不能換衣服；想換裝就選「APX 原創角色」。</p>` : `<p class="ae-note muted">選好原創角色後，可以在上面的分頁換膚色、髮型和衣服。</p>`);
+  } else {
+    const tab = AE_TABS.find(t => t[0] === AE.tab), [k, , opts, col, bust] = tab;
+    body = `<div class="ae-opts ${bust ? "bust" : "full"}">${opts().map(([v, name]) => {
+      const on = cfg[k] === v, pv = Object.assign({}, cfg, { [k]: v });
+      return `<button class="ae-opt ${on ? "on" : ""}" aria-pressed="${on}" data-act="ae-set" data-k="${k}" data-v="${v}"><span class="av" data-expr="idle">${avatarSVG(pv, { bust })}</span><b>${esc(name || AE_SKIN_NAME[v] || v)}</b></button>`;
+    }).join("")}</div>
+    ${col ? `<div class="ae-lbl">${col[2] || "顏色"}</div><div class="ae-sw">${col[1].map(c => `<button class="${(cfg[col[0]] || "").toLowerCase() === c ? "on" : ""}" aria-pressed="${(cfg[col[0]] || "").toLowerCase() === c}" data-act="ae-set" data-k="${col[0]}" data-v="${c}" style="background:${c}" aria-label="顏色 ${c}"></button>`).join("")}</div>` : ""}`;
+  }
+  panel.innerHTML = `<div class="ae-head"><h3>${AE.welcome ? `Welcome, ${esc(AE.who)}！選一位角色` : "換角色・造型"}</h3><span class="muted">之後隨時可以在首頁或「設定」再改</span></div>
+  <div class="ae-tabs" role="tablist">${tabs.map(t => `<button role="tab" class="ae-tab ${t[0] === AE.tab ? "on" : ""}" aria-selected="${t[0] === AE.tab}" data-act="ae-tab" data-v="${t[0]}">${t[1]}</button>`).join("")}</div>
+  ${body}
   <div class="row ae-actions"><button class="btn ghost" data-act="ae-rand">${I.shuffle || ""}隨機</button><span style="flex:1"></span>
     <button class="btn ghost" data-act="ae-close">${AE.welcome ? "先用這樣" : "取消"}</button><button class="btn primary" data-act="ae-done">${I.check}完成</button></div>`;
   panel.scrollTop = y;
@@ -72,8 +101,11 @@ document.addEventListener("click", e => {
   if (act === "ae-tab") { AE.tab = a.dataset.v; aeDraw(false); const p = sc.querySelector(".ae-panel"); if (p) p.scrollTop = 0; }
   else if (act === "ae-set") { AE.cfg[a.dataset.k] = a.dataset.v; aeDraw(false, "hop"); }
   else if (act === "ae-pre") { AE.cfg = Object.assign({}, AV_DEFAULT, AV_PRESETS[+a.dataset.i].cfg); aeDraw(false, "wave"); }
+  else if (act === "ae-br") { AE.cfg = Object.assign({}, AE.cfg, { br: a.dataset.v }); aeDraw(false, "sig"); }
+  else if (act === "ae-play") { const av = sc.querySelector(".ae-av"); if (av) avPlay(av, a.dataset.v); }
   else if (act === "ae-rand") {
     const pick = arr => arr[Math.floor(Math.random() * arr.length)];
+    delete AE.cfg.br;
     AE_TABS.forEach(([k, , opts, col]) => { AE.cfg[k] = pick(opts())[0]; if (col) AE.cfg[col[0]] = pick(col[1]); });
     if (Math.random() < .4) AE.cfg.acc = "none";
     aeDraw(false, "correct");
@@ -81,4 +113,5 @@ document.addEventListener("click", e => {
   else if (act === "ae-close") closeAvEditor(false);
   else if (act === "ae-done") closeAvEditor(true);
 });
+document.addEventListener("toggle", e => { const d = e.target; if (AE && d.classList && d.classList.contains("ae-series")) AE.open[d.dataset.s] = d.open; }, true);
 document.addEventListener("keydown", e => { if (AE && e.key === "Escape") { e.stopPropagation(); closeAvEditor(false); } }, true);

@@ -136,8 +136,10 @@ function hhTick() {
     setTimeout(() => avPlay(cur, ["wave", "hop", "correct"][hhN++ % 3]), 380);
     hhT = setTimeout(hhTick, 3000); return;
   }
-  avPlay(cur, HH_ACTS[hhN++ % HH_ACTS.length]);
-  hhT = setTimeout(hhTick, 3600 + Math.random() * 1800);
+  /* 系列角色（brainrot）每三個動作裡有一次是專屬動作 */
+  const act = cur.querySelector(".br-svg") && hhN % 3 === 2 ? "sig" : HH_ACTS[hhN % HH_ACTS.length]; hhN++;
+  avPlay(cur, act);
+  hhT = setTimeout(hhTick, (act === "sig" ? 4800 : 3600) + Math.random() * 1800);
 }
 document.addEventListener("visibilitychange", () => { if (!document.hidden && document.querySelector(".hh-av")) hhTick(); });
 function homeHeroIn() {
