@@ -6,7 +6,7 @@ const CODE_CHARS = "abcdefghjkmnpqrstuvwxyz23456789"; // 拿掉容易看錯的 i
 function newCode() { const r = crypto.getRandomValues(new Uint32Array(6)); return [...r].map(x => CODE_CHARS[x % CODE_CHARS.length]).join(""); }
 function normCode(s) { return String(s || "").trim().toLowerCase(); }
 function validCode(s) { return /^[a-z0-9]{4,12}$/.test(s); }
-function compactAttempt(a) { return { id: a.id, optv: a.optv, who: a.who, kind: a.kind, title: a.title, banks: a.banks, date: a.date, duration: a.duration, qs: a.qs, ans: a.ans, words: a.words, maxCombo: a.maxCombo, score: a.score, total: a.total, hints: a.hints , card: typeof cardOf === "function" && cardOf(a.who) ? { char: cardOf(a.who).char, outfit: cardOf(a.who).outfit, scene: cardOf(a.who).scene } : undefined }; }
+function compactAttempt(a) { return { id: a.id, optv: a.optv, who: a.who, kind: a.kind, title: a.title, banks: a.banks, date: a.date, duration: a.duration, qs: a.qs, ans: a.ans, words: a.words, maxCombo: a.maxCombo, score: a.score, total: a.total, hints: a.hints , card: typeof cardOf === "function" && cardOf(a.who) ? { char: cardOf(a.who).char, outfit: cardOf(a.who).outfit, scene: cardOf(a.who).scene, av: cardOf(a.who).av } : undefined }; }
 async function postSync(payload, timeout) {
   const ctl = timeout ? new AbortController() : null; const tm = ctl && setTimeout(() => ctl.abort(), timeout);
   try {
@@ -128,7 +128,7 @@ async function doLogin(btn) {
 function restoreCard(who) {
   if (typeof cardOf !== "function" || cardOf(who)) return;
   const mine = store.attempts.filter(a => nameKey(a.who) === nameKey(who) && a.card && a.card.char).sort((a, b) => (b.date || 0) - (a.date || 0));
-  if (mine.length) { store.cards = store.cards || {}; store.cards[who] = { char: mine[0].card.char, outfit: mine[0].card.outfit, scene: mine[0].card.scene }; }
+  if (mine.length) { store.cards = store.cards || {}; store.cards[who] = { char: mine[0].card.char, outfit: mine[0].card.outfit, scene: mine[0].card.scene, av: mine[0].card.av }; }
 }
 
 /* 新裝置輸入了已經有人用的名字：Welcome 畫面（名片＋輸入代碼＋教學） */

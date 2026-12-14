@@ -173,6 +173,7 @@ function questResultHTML(att) {
 /* ---------- 編輯器（彈出名片） ---------- */
 let CE = null;   // { who, cfg, welcome, best }
 function openCardEditor(who, welcome) {
+  if (typeof openAvEditor === "function") return openAvEditor(who, welcome);   // 2026-12-14 起改用紙娃娃編輯器（avedit.js）
   if (!who || document.querySelector(".cm-scrim")) return;
   const old = cardOf(who);
   CE = { who, welcome, best: streaks(attsOf(who)).best, cfg: old ? Object.assign({}, old) : { char: CHARS[Math.floor(Math.random() * CHARS.length)].id, outfit: "court", scene: "court" } };

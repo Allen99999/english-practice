@@ -65,15 +65,15 @@ function homeHeroHTML() {
   /* 已登錄：自己的角色；還沒登錄：三位角色輪流站上站台（每位 3 秒） */
   const cfgs = logged ? [avCfgOf(who)] : HH_GUESTS.map(n => AV_PRESETS.find(p => p.name === n).cfg);
   const logo = `<div class="hh-logo"><h1 class="large-title brand hh-brand" aria-label="APX English">${APX_BRAND.logo({ dot: true })}</h1><span class="byline hh-by">Created and designed by Allen L.</span></div>`;
-  const stage = `<div class="hh-stage"><div class="hh-figure">${podiumSVG()}${cfgs.map((c, k) => `<div class="av hh-av${k ? "" : " on"}" data-expr="idle">${avatarSVG(c)}</div>`).join("")}</div></div>`;
   const edit = logged ? `<button class="chip hh-edit" data-act="card-edit" data-who="${esc(who)}" ${cardOf(who) ? "" : 'data-welcome="1"'}>${cardOf(who) ? "換角色・造型" : "選一位角色"}</button>` : "";
+  const stage = `<div class="hh-stage"><div class="hh-figure">${podiumSVG()}${cfgs.map((c, k) => `<div class="av hh-av${k ? "" : " on"}" data-expr="idle">${avatarSVG(c)}</div>`).join("")}</div>${edit}</div>`;
   let side;
   if (logged) {
     const stt = playerStats(who, atts), lv = stt.lv, title = titleOf(lv.L), n = store.outbox.length;
     side = `<div class="hh-side">
       <div class="hh-hi">Welcome back,</div>
       <div class="hh-name">${esc(who)}</div>
-      <div class="hh-lv"><b>Lv ${lv.L}</b><span>${esc(title[1])}</span><i class="hh-xp"><i style="width:${Math.round(lv.cur / lv.need * 100)}%"></i></i><span class="muted tnum">${lv.cur} / ${lv.need} XP</span>${edit}</div>
+      <div class="hh-lv"><b>Lv ${lv.L}</b><span>${esc(title[1])}</span><i class="hh-xp"><i style="width:${Math.round(lv.cur / lv.need * 100)}%"></i></i><span class="muted tnum">${lv.cur} / ${lv.need} XP</span></div>
       <div class="glass card hh-today"><div class="hh-col">${homeQuestsHTML(who, atts)}</div><div class="hh-col hh-col-sk">${homeSkillsHTML(who, atts)}</div></div>
       ${n ? `<div class="muted" style="font-size:13px">還有 ${n} 筆成績等待上傳 <button class="chip" data-act="sync-now">重新上傳</button></div>` : ""}
     </div>`;

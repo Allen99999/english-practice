@@ -686,7 +686,7 @@ function homeHTML() {
   const gm0 = geptMock(sel);   // 適應性模擬卷：第二階段的題數也算進去
   const examN = sel.mode === "exam" ? buildRefsCount(sel) + (gm0 && gm0.adaptive ? (adaptivePlan(gm0) || []).reduce((t, p) => t + Math.max(p.lower.length, p.upper.length), 0) : 0) : Math.min(avail, sel.count || avail);
   const last = store.attempts[0];
-  let h = `<section class="view">${homeHeroHTML()}${homeSkillsCardHTML()}`;   // 首頁第一屏（home.js，2026-12-14 改版）
+  let h = `<section class="view">${typeof homeHeroHTML === "function" ? homeHeroHTML() + homeSkillsCardHTML() : ""}`;   // 首頁第一屏（home.js，2026-12-14 改版）
   h += zoneHTML();
   if (sess.length) {
     h += `<div class="section-h"><h2>已存檔，可繼續</h2><span class="muted" style="font-size:13px">${sess.length} 份</span></div><div class="glass card resume-list">`;

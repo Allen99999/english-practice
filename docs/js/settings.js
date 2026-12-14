@@ -37,8 +37,8 @@ function settingsHTML() {
     <div class="muted" style="font-size:12.5px">「正式考」＝交卷後才公布答案的卷子；題組（閱讀、克漏字、文意選填）和英檢正式卷聽力一律不自動跳。</div></div>`;
 
   /* 名片 */
-  if (store.who && typeof CHARS !== "undefined") h += `<div class="glass card set-card"><div class="set-h">我的名片</div>
-    <div class="set-row"><span>${esc(store.who)} 的角色、造型、場景</span><button class="btn sm" data-act="card-edit" data-who="${esc(store.who)}">編輯名片</button></div></div>`;
+  if (store.who && typeof avatarSVG === "function") h += `<div class="glass card set-card"><div class="set-h">我的角色</div>
+    <div class="set-row set-av"><span class="set-avface"><span class="av" data-expr="happy">${avatarSVG(avCfgOf(store.who), { bust: true })}</span></span><span>${esc(store.who)} 的角色與造型</span><button class="btn sm" data-act="card-edit" data-who="${esc(store.who)}" ${typeof cardOf === "function" && cardOf(store.who) ? "" : 'data-welcome="1"'}>換角色・造型</button></div></div>`;
 
   /* 成績同步 */
   if (typeof SYNC_ON !== "undefined" && SYNC_ON) h += `<div class="glass card set-card"><div class="set-h">成績同步</div>
