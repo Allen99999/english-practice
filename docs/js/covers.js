@@ -95,9 +95,9 @@ function coverStageHTML(o) {
         </div>
         <div class="cv-hint"><span class="cv-dots">${fams.map((g, i) => `<button class="cv-dot${i === k ? " on" : ""}" data-act="cv-go" data-f="${esc(g.id)}" aria-label="${esc(g.zh)}"></button>`).join("")}</span>
           <span class="cv-how cv-how-d">點縮圖或左右箭頭切換考試</span><span class="cv-how cv-how-m">左右滑動切換考試</span></div>
+        <button class="cv-nav cv-navl" data-act="cv-step" data-d="-1" aria-label="上一個考試">‹</button>
+        <button class="cv-nav cv-navr" data-act="cv-step" data-d="1" aria-label="下一個考試">›</button>
       </div>
-      <button class="cv-nav cv-navl" data-act="cv-step" data-d="-1" aria-label="上一個考試">‹</button>
-      <button class="cv-nav cv-navr" data-act="cv-step" data-d="1" aria-label="下一個考試">›</button>
     </div>
     <div class="cv-mob">
       <div class="cv-strip" role="tablist" aria-label="所有考試">${fams.map((g, i) => `<button class="cv-mini${i === k ? " on" : ""}" data-act="cv-go" data-f="${esc(g.id)}" aria-label="${esc(g.zh)}${g.zh2 ? " " + esc(g.zh2) : ""}">${coverHTML(g)}</button>`).join("")}</div>

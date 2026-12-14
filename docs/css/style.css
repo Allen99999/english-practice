@@ -1577,6 +1577,15 @@ html.ae-open{overflow:hidden}
 .cv-nav:hover{transform:scale(1.08);background:var(--bg)}
 .cv-navl{left:12px}.cv-navr{right:16px}
 @media (max-width:899px),(orientation:portrait) and (max-width:1100px){.cv-nav{display:none}}
+/* 2026-12-15 Allen：左鍵移到左欄和大封面中間（左欄和封面間距的正中），兩顆都改成亮底深色箭頭，第一次進來輕推兩下提示可以左右切換 */
+.cv-view{position:relative}
+.cv-nav{background:color-mix(in srgb,var(--ink) 90%,transparent);color:var(--bg);border:0;font-weight:500;box-shadow:0 10px 26px -8px rgba(0,0,0,.55),0 0 0 4px color-mix(in srgb,var(--ink) 14%,transparent)}
+.cv-nav:hover{background:var(--ink)}
+.cv-navl{left:calc(clamp(28px,3.4vw,64px) / -2);translate:-50% 0;width:44px;height:44px}
+.cv-navl{animation:cvNudgeL 1.1s cubic-bezier(.3,0,.3,1) 1.2s 2}.cv-navr{animation:cvNudgeR 1.1s cubic-bezier(.3,0,.3,1) 1.2s 2}
+@keyframes cvNudgeL{40%{transform:translateX(-6px)}}@keyframes cvNudgeR{40%{transform:translateX(6px)}}
+.cv-nav:hover{animation:none}
+@media (prefers-reduced-motion:reduce){.cv-nav{animation:none}}
 /* Safari：大封面寬度直接算出來（用高度推寬度時，Safari 的格線欄位會算太窄，封面置中後往左蓋住左欄） */
 @media (min-width:900px) and (orientation:landscape),(min-width:1101px){
   .cv-sec{--cvh:calc((100svh - 142px) * .88 - 30px)}
