@@ -7,7 +7,7 @@ const COVERS = [
   { id: "jh", zhMain: true, en: "Junior High English", zh: "國中英語", zh2: "翰林版", sub: "Hanlin Edition · Grades 7–9", foot: "段考・全冊・單字", no: "01",
     art: "almond", ink: "#1d2b3f", dark: true, credit: "Vincent van Gogh, Almond Blossom, 1890", match: b => /翰林/.test(b.publisher || b.range || "") },
   { id: "cap", zhMain: true, en: "CAP", zh: "國中會考", sub: "Comprehensive Assessment Program", foot: "閱讀・聽力・111～115 年", no: "02",
-    art: "sunrise", ink: "#2b2a2c", dark: true, credit: "Claude Monet, Impression, Sunrise, 1872", match: b => b.id === "cap" },
+    art: "books", ink: "#f6eedd", credit: "Jan Davidsz. de Heem, Still Life with Books and a Violin, 1628", match: b => b.id === "cap" },
   { id: "gept-e", en: "GEPT", zh: "全民英檢", zh2: "初級", sub: "Elementary", foot: "聽・說・讀・寫", no: "03", match: b => b.id === "gept-e",
     art: "heem", cut: true, ink: "#f3ead8", vert: "right", credit: "Jan Davidsz. de Heem, Vase of Flowers, c. 1660" },
   { id: "gept-i", en: "GEPT", zh: "全民英檢", zh2: "中級", sub: "Intermediate", foot: "聽・說・讀・寫", no: "04", match: b => b.id === "gept-i",
@@ -15,7 +15,9 @@ const COVERS = [
   { id: "gsat", zhMain: true, en: "GSAT", zh: "高中學測", sub: "General Scholastic Ability Test", foot: "官方試題・111～115 學年度", no: "05", match: b => b.id === "gsat",
     art: "lilies", ink: "#f7f1ea", credit: "Claude Monet, Water Lilies, 1906" },
   { id: "toefl", en: "TOEFL", zh: "托福", sub: "iBT · 2026", foot: "Reading · Listening · Writing · Speaking", no: "06", match: b => b.id === "toefl",
-    art: "starry", ink: "#f6e6b0", vert: "left", credit: "Vincent van Gogh, The Starry Night, 1889" }
+    art: "starry", ink: "#f6e6b0", vert: "left", credit: "Vincent van Gogh, The Starry Night, 1889" },
+  { id: "toeic", en: "TOEIC", zh: "多益", sub: "Listening & Reading", foot: "Listening · Reading", no: "07", match: b => /toeic/i.test(b.id),
+    art: "ruysch", cut: true, ink: "#f3ead8", vert: "left", credit: "Rachel Ruysch, Summer Flowers in a Vase, c. 1685" }
 ];
 /* 這個題庫屬於哪一張封面（沒有對應的自己一張） */
 function coverOf(b) { return COVERS.find(c => c.match(b)) || null; }
