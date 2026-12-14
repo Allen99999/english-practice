@@ -121,5 +121,34 @@ BANKS.push({
   T("ct6","c2","這本書是我叔叔寫的。",["{This|The} book was written by my uncle."],"被動：was + p.p. + by ...","This book was written by my uncle."),
   M("cc12","c3","It started to rain ___ we were walking home.",["while","until","so","because of"],0,"走路回家「的時候」下起雨。","while + 過去進行式：正在走路回家時，開始下雨。"),
   E("ce6","c3","My sister was play the piano while I was reading.","play",["playing"],"was 後面接什麼？","過去進行式：was + V-ing → was playing。")
+  ,
+  /* U4 補題：whose / where、介系詞片語後位修飾、名詞子句（2026-12-15） */
+  M("cd12","c4","The man ___ car is parked outside is my uncle.",["whose","who","where","which"],0,"「他的」車。","whose + 名詞：whose car（他的車）。"),
+  M("cd13","c4","Do you remember the park ___ we first met?",["where","which","who","whose"],0,"先行詞是地點，後面的句子是完整的。","地點 + where + 完整子句：the park where we first met。"),
+  M("cd14","c4","I don't know ___ she will vote for.",["who","whose","where","when does"],0,"她要投給「誰」。","名詞子句：who she will vote for（她會投給誰），用直述句的順序。"),
+  M("cd15","c4","Excuse me. Can you tell me ___?",["where the voting place is","where is the voting place","the voting place is where","where does the voting place"],0,"名詞子句用直述句的順序。","where + 主詞 + 動詞 → where the voting place is。"),
+  M("cd16","c4","The girl ___ long hair is our class leader.",["with","who","whose","where"],0,"後面只有名詞 long hair，沒有動詞。","介系詞片語 with long hair 放在名詞後面修飾 the girl（留長髮的女孩）。"),
+  M("cd17","c4","This is the room ___ the students vote every year.",["where","which","whose","what"],0,"在這個房間「裡」投票。","the room where + 完整子句（學生每年在這裡投票）。"),
+  M("cd18","c4","Ann: Do you know ___?\nBen: At 3:30, I think.",["when the class meeting starts","when does the class meeting start","what the class meeting starts","where the class meeting starts"],0,"Ben 回答的是時間。","問時間 → when；名詞子句用直述句順序：when the class meeting starts。"),
+  SP("cs13","c4","The ___ is next Friday. Everyone in our class can vote.","election","選舉","election（選舉）。"),
+  SP("cs14","c4","Ken got the most ___, so he is our new class leader.","votes","選票（複數）","vote（選票）→ votes。"),
+  T("ct7","c4","我有一個朋友，他的爸爸是醫生。",["I have a friend whose {father|dad} is a doctor."],"a friend whose + 名詞 ...","I have a friend whose father is a doctor."),
+  T("ct8","c4","你知道他住在哪裡嗎？",["Do you know where he lives?"],"Do you know + where + 主詞 + 動詞？","Do you know where he lives?"),
+  R("cr6","c4","這是我以前住的房子。",["this","is","the","house","where","I","lived","before"],"the house where + 子句。","This is the house where I lived before.",undefined,"This is the house where I lived before."),
+  R("cr7","c4","我想知道誰會贏得選舉。",["I","want","to","know","who","will","win","the","election"],"名詞子句：who + will + 動詞。","I want to know who will win the election.",undefined,"I want to know who will win the election."),
+  E("ce7","c4","The boy whose is wearing a red cap is my brother.","whose",["who","that"],"後面接的是動詞 is wearing。","whose 後面要接名詞；這裡接動詞，要用 who / that。"),
+  E("ce8","c4","This is the city which I was born.","which","where","在這個城市「裡」出生。","後面的 I was born 是完整的句子 → where（= in which）。"),
+  G("cg3","c4","dialogue","Our Class Election",[
+    "Mia: Do you know who our new class leader is?",
+    "Leo: Yes! It's Ken, the boy whose father runs the bookstore near our school.",
+    "Mia: Really? I thought Amy would win. She's the girl who always helps everyone.",
+    "Leo: She did well, but Ken got two more votes. We voted in the music room, where everyone wrote a name on a card.",
+    "Mia: I wonder what Ken will do first.",
+    "Leo: He said that he wants to put more books in our classroom."
+  ],[["class leader","班長"],["run","經營"],["vote","選票；投票"],["wonder","想知道"]],[
+    Q("cg3a","Who is the new class leader?",["Ken.","Amy.","Leo.","Mia."],0,"Leo 的第一句話。","It's Ken, the boy whose father runs the bookstore."),
+    Q("cg3b","Where did the students vote?",["In the music room.","In the bookstore.","In the library.","In their classroom."],0,"找 where。","We voted in the music room, where everyone wrote a name on a card."),
+    Q("cg3c","What does Ken want to do first?",["Put more books in the classroom.","Open a new bookstore.","Help Amy with her homework.","Hold another vote."],0,"最後一句。","He said that he wants to put more books in our classroom.")
+  ])
   ]
 });
