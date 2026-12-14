@@ -111,6 +111,20 @@ function playerStats(who, atts) {
 }
 
 /* ---------- 名片 ---------- */
+/* 角色背景色（2026-12-14 Allen）：和美術 lab 預覽一樣的上下漸層。brainrot／小吃／童話照各自的色；APX 紙娃娃用上衣顏色調淡 */
+const CARD_TONE = { tung: ["#ffe2b8", "#f2b27a"], tral: ["#c9ecff", "#7fc1ea"], bomb: ["#d9ecff", "#9cc7ef"], bal: ["#ffe1ec", "#f6b3c9"], ass: ["#efe2d2", "#c9a986"],
+  lir: ["#fff0c9", "#eac27a"], pat: ["#dff0cf", "#9fcb7f"], chi: ["#fff6c4", "#f1d56a"], tri: ["#ffe0cf", "#f3a77f"], tru: ["#d3f4f6", "#86d0d8"],
+  bon: ["#e2f3d3", "#a7d68a"], fri: ["#e3f1ff", "#b5d2f2"], vac: ["#e7ddff", "#b4a2ec"], udi: ["#ffe6c8", "#f7b66a"], goo: ["#e6ecf3", "#b2c0d2"],
+  tea: ["#e8f4ff", "#a9d2f2"], chk: ["#fff3c4", "#f5cc5a"], xlb: ["#fff0d8", "#f2c48a"], dgq: ["#fff0d0", "#f6bf6a"], corn: ["#ffe6d6", "#f6a47a"], lrf: ["#e6f0ff", "#a9c4f2"],
+  prince: ["#24345e", "#6a7fb8"], rrh: ["#f4ecd8", "#c9d9a8"], cin: ["#f4e6d2", "#d8b890"], snow: ["#eef2f6", "#b8c6d8"], mermaid: ["#dff2f6", "#7fbcd2"] };
+function cardTone(av) {
+  if (!av) return null;
+  if (av.br) return CARD_TONE[av.br] || null;
+  const m = /^#?([0-9a-f]{6})$/i.exec(av.topColor || ""); if (!m) return null;
+  const n = parseInt(m[1], 16), c = [n >> 16, (n >> 8) & 255, n & 255];
+  const mix = k => "#" + c.map(v => Math.round(v + (255 - v) * k).toString(16).padStart(2, "0")).join("");
+  return [mix(.82), mix(.5)];
+}
 function playerCardHTML(who, cfg, opt = {}) {
   cfg = cfg && cfg.char ? cfg : (cardOf(who) || CARD_DEFAULT);
   const ch = charOf(cfg.char), of = outfitOf(cfg.outfit), sc = sceneOf(CARD_DEFAULT.scene), st = opt.stats || (opt.preview && opt.preview.xp != null ? { lv: levelOf(opt.preview.xp) } : playerStats(who, opt.atts)), lv = st.lv, title = titleOf(lv.L);
@@ -118,7 +132,8 @@ function playerCardHTML(who, cfg, opt = {}) {
      紙娃娃（2026-12-14 起取代手繪角色圖）：cfg.av → 同名預設角色；沒有 avatar.js 時才用舊的手繪圖 */
   const avc = typeof avatarSVG === "function" ? (cfg.av || (AV_PRESETS.find(p => p.name.toLowerCase() === String(cfg.char || "").toLowerCase()) || AV_PRESETS[0]).cfg) : null;
   const img = avatarSrc(ch.id, of.id), mask = `-webkit-mask-image:url(${img});mask-image:url(${img})`;
-  return `<div class="pcard rd-${sc.rd} g-${ch.g}" data-scene="${sc.id}" style="--pc-bg:${sc.bg};--pc-tint:${sc.tint};--pc-rim:${sc.rim};--cx:${sc.x}%" role="img" aria-label="${esc(who)} 的名片：${esc(ch.name)}・${esc(of.name)}造型，Lv ${lv.L} ${esc(title[1])}">
+  const tone = cardTone(avc), dark = tone && tone[0] === "#24345e";
+  return `<div class="pcard rd-${sc.rd} g-${ch.g}${tone ? " toned" + (dark ? " tone-dk" : "") : ""}" data-scene="${sc.id}" style="--pc-bg:${sc.bg};--pc-tint:${sc.tint};--pc-rim:${sc.rim};--cx:${sc.x}%${tone ? `;--pc-s1:${tone[0]};--pc-s2:${tone[1]}` : ""}" role="img" aria-label="${esc(who)} 的名片：${esc(ch.name)}・${esc(of.name)}造型，Lv ${lv.L} ${esc(title[1])}">
     <i class="pc-spot"></i>
     <i class="pc-ground"></i>
     ${avc ? `<div class="pc-char pc-av av" data-expr="idle">${avatarSVG(avc)}</div>` : `<div class="pc-char"><img src="${img}" alt="" decoding="async"><i class="pc-tint" style="${mask}"></i><i class="pc-rim" style="${mask}"></i></div>`}
