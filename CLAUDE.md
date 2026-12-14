@@ -263,6 +263,8 @@ gh api -X POST "repos/<帳號>/english-practice/pages" -f "source[branch]=main" 
   - **看圖表題改成真正的表格**（2026-12-15 Allen）：`q.box` 每行用「 | 」「 — 」「 : 」「 - 」或兩個空白分欄時，app.js 的 `gfxTable` 畫成表格（第一行沒分隔＝表名；第一列沒數字、或全是欄位名稱（`GFX_LABEL`）＝表頭；12 字以內不換行）。只套用在多益和聽力題（英檢中級聽力 22 張也一起變表格），分不成整齊表格的照舊顯示。解析頁同一套（`questionReview(q, bank)`；原本選擇題的 box 在解析頁會重複出現兩次，已一起修掉）。
   - 口音：美、英、澳、加輪流（W／M、WB／MB、WA／MA、WC／MC），Part 2 回應用和問句不同性別的聲音。語音只做聽力（build_tts_jobs.mjs 的 `/^to(efl|eic)/`），頁面不顯示念題目／朗讀全文。
   - 只考一科（正式模擬卷分開考聽力或閱讀）時，成績卡標題加「只有聽力／閱讀」，上方說明這不是完整的多益、要再做模擬卷 N 的另一部分、總分 990＝兩科相加、網站不自動加總，總分欄顯示「—」（2026-12-15 Allen：只要清楚註明，不要自動合計）。
+  - **Part 7 文章排版**（2026-12-15 Allen：多篇題組被擠成一段）：app.js 的 `toeicP7HTML`（作答頁＋解析頁，`toeicP7Like` 判斷：多益 p7、kind article、有【Text n】或換行或 To／From 開頭）：每篇【Text n: X】一張小卡；To／From／Date／Subject 排成信頭；連續的「鍵: 值」（時刻表、日期表、表單、工單）排成表格，中間單獨一行的短字（Friday）當分段列；`*` 開頭排清單；聊天「名字 [時間]:」名字加粗。題庫文字沒改，新增題目照原本格式寫（每行一個資訊、空一行分段）就會自動排好。退回 tag `toeic-p7-before-20261215`。
+  - **手機、平板作答時底部按鈕往下捲會收起**（2026-12-15，app.js 最後、`.qbar-away`）：寬度 ≤ 1099 往下捲（在讀文章）時收起上一題／題號／下一題，往上捲、到頁底附近、點畫面就出現；只動 transform／opacity。
   - 成績：結果頁「多益成績（估算）」（scoring.js 的 `toeicHTML`／`toeicScale`，答對題數依常見換算表內插成 5～495，兩科加總 990）。
   - 產線（本機 `題庫產線/toeic/`，gitignore）：`ref/` 是 ETS 官方範例（Sample Test、Examinee Handbook、User Guide，只當難度與題型基準，不上網站）→ `gen.mjs`（Gemini 3.1 Pro 原創出題）→ `verify.mjs`／`runverify.mjs`（Gemini 2.5 Pro 盲作答＋估難度，同一套標準也給官方範例題打分當基準）→ `harden.mjs`（照基準加難、修照抄原文和兩個答案的題）→ `build.mjs`（產生兩個 js）；`photo.mjs`＋`photocheck.mjs`（Part 1 照片：Vertex 生圖，再讓 Gemini 只看圖作答，必須只有正解符合、圖中沒有字）；`dictmiss.mjs`＋`dictgen.mjs`（缺字→dict11）。
     交叉比對結果（2026-12-15）：350 題盲作答全對；難度（官方範例→模擬卷）Part 2 255→333、Part 3 250→258、Part 4 223→259、Part 5 324→356、Part 6 300→295、Part 7 278→301（ETS 說正式卷比範例難，所以刻意略高）。

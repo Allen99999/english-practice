@@ -936,6 +936,8 @@ function passageHTML(X, i) {
     });
   } else if (g.kind === "notice") {
     body = g.passage.map((l, k) => `<span class="dl" data-ctx ${k === 0 && !/—|\d/.test(l) ? 'style="font-weight:700"' : ""}>${wrapWords(l, m)}</span>`).join("");   // F37：第一行是資料（例如「Playing sports — 12 students」）就不加粗，免得剛好標出答案
+  } else if (toeicP7Like(g, X.bank)) {
+    body = insMarks(toeicP7HTML(g.passage, s => wrapWords(s, m, g.uline)), g, insShown(g));
   } else {
     body = insMarks(g.passage.map(p => `<p data-ctx>${wrapWords(p, m, g.uline)}</p>`).join(""), g, insShown(g));
   }
@@ -1004,6 +1006,60 @@ function bsFrameHTML(q, seq, all, locked) {
 }
 function bsFill(q, words) { let k = 0; return q.frame.replace(/_/g, () => words[k++] || "___").replace(/\s+([?.!,])/g, "$1"); }
 /* 句子插入題：把文章裡的 ■ 編號；show = 把句子放進正確的位置（練習答完、看解析時） */
+/* 多益 Part 7 文章排版（2026-12-15 Allen：多篇題組被擠成一段）：每篇【Text n: X】一張小卡；
+   To／From／Date／Subject 照信頭排；連續的「鍵: 值」（時刻表、日期表、表單欄位）排成表格，中間單獨一行的短字（Friday）當分段列；
+   * 開頭排清單；聊天「名字 [時間]: 內容」名字加粗；短行（簽名、問候）用換行，不另起一段。cell＝每段文字怎麼包（作答頁點字查詢、解析頁只跳脫） */
+const TP_HEAD = /^(To|From|Date|Sent|Cc|Subject|Re|Attachment|Attachments):\s+(.*)$/;
+const TP_KV = /^((?:\d{1,2}:\d{2}\s*[AP]\.?M\.?)|[A-Z][A-Za-z0-9 #&'’./()-]{0,28}?):\s+(.+)$/;
+function toeicP7Like(g, bank) { return !!(bank && /^toeic/.test(bank.id) && g.tag === "p7" && g.kind === "article" && g.passage.some(p => /【Text \d|\n|^(To|From|Date):\s/.test(p))); }
+function toeicP7HTML(passage, cell) {
+  const toks = [];   // {t: 文字} 或 {b: "hard"|"soft"}
+  passage.forEach((p, k) => { if (k) toks.push({ b: p.trim() ? "soft" : "hard" }); String(p).split("\n").forEach((l, j) => { if (j) toks.push({ b: l.trim() ? "line" : "hard" }); if (l.trim()) toks.push({ t: l.trim() }); }); });
+  const docs = []; let cur = { label: "", toks: [] };
+  for (const x of toks) { const mm = x.t && /^【Text \d+:\s*(.+?)】$/.exec(x.t); if (mm) { if (cur.toks.some(y => y.t) || cur.label) docs.push(cur); cur = { label: mm[1], toks: [] }; } else cur.toks.push(x); }
+  docs.push(cur);
+  const isKV = s => { if (!s) return false; const mm = TP_KV.exec(s); return !!mm && !/[.!?]$/.test(mm[1]) && !/^(Hello|Hi|Dear|Note|Thanks?)\b/.test(mm[1]); };
+  const short = s => s && s.length <= 22 && !/[.,:;!?]$/.test(s) && !/:\s/.test(s);
+  const one = d => {
+    const L = d.toks.filter(x => x.t !== undefined || x.b);
+    const lines = []; L.forEach(x => { if (x.t) lines.push({ t: x.t, br: lines.length ? (lines._b || "soft") : "hard" }), lines._b = null; else lines._b = x.b === "hard" || lines._b === "hard" ? "hard" : (x.b === "line" ? (lines._b || "line") : (lines._b || "soft")); });
+    const out = []; let k = 0, first = true;
+    while (k < lines.length) {
+      const l = lines[k].t;
+      if (TP_HEAD.test(l) && lines[k + 1] && TP_HEAD.test(lines[k + 1].t)) {
+        const rows = []; while (k < lines.length && TP_HEAD.test(lines[k].t)) { const mm = TP_HEAD.exec(lines[k].t); rows.push(`<div><b>${esc(mm[1])}:</b> <span data-ctx>${cell(mm[2])}</span></div>`); k++; }
+        out.push(`<div class="tp-mail">${rows.join("")}</div>`); first = false; continue;
+      }
+      const runAt = j => isKV(lines[j] && lines[j].t) || (short(lines[j] && lines[j].t) && isKV(lines[j + 1] && lines[j + 1].t) && isKV(lines[j + 2] && lines[j + 2].t));
+      if (runAt(k) && (isKV(l) ? (isKV(lines[k + 1] && lines[k + 1].t) || (short(lines[k + 1] && lines[k + 1].t) && runAt(k + 1))) : true)) {
+        const rows = [];
+        while (k < lines.length && runAt(k)) {
+          const s = lines[k].t;
+          if (isKV(s)) { const mm = TP_KV.exec(s); rows.push(`<tr><th data-ctx${mm[1].length <= 10 ? ' class="nw"' : ""}>${cell(mm[1])}</th><td data-ctx>${cell(mm[2])}</td></tr>`); }
+          else rows.push(`<tr class="tp-sec"><td colspan="2" data-ctx>${cell(s)}</td></tr>`);
+          k++;
+        }
+        out.push(`<div class="gtab tp-tab"><table>${rows.join("")}</table></div>`); first = false; continue;
+      }
+      if (/^[*•-]\s+/.test(l)) {
+        const items = []; while (k < lines.length && /^[*•-]\s+/.test(lines[k].t)) items.push(`<li data-ctx>${cell(lines[k++].t.replace(/^[*•-]\s+/, ""))}</li>`);
+        out.push(`<ul class="tp-ul">${items.join("")}</ul>`); first = false; continue;
+      }
+      const chat = /^(.+?) \[([^\]]+)\]:\s+(.*)$/.exec(l);
+      if (chat) { out.push(`<p class="tp-chat" data-ctx><b>${esc(chat[1])}</b> <span class="muted">[${esc(chat[2])}]</span> ${cell(chat[3])}</p>`); k++; first = false; continue; }
+      if (first && l.length <= 70 && !/[.!?,]$/.test(l) && !isKV(l)) { out.push(`<div class="tp-title" data-ctx>${cell(l)}</div>`); k++; first = false; continue; }
+      const para = [l]; k++;
+      while (k < lines.length && lines[k].br !== "hard" && !TP_HEAD.test(lines[k].t) && !runAt(k) && !/^[*•-]\s+/.test(lines[k].t)
+        && (lines[k].br === "line" || (para[para.length - 1].length <= 45 && lines[k].t.length <= 45))) para.push(lines[k++].t);
+      const kv = para.length === 1 && TP_KV.exec(l) && isKV(l) ? TP_KV.exec(l) : null;
+      out.push(kv ? `<p data-ctx><b>${cell(kv[1])}:</b> ${cell(kv[2])}</p>` : `<p data-ctx>${para.map(cell).join("<br>")}</p>`);
+      first = false;
+    }
+    return `<div class="tp-doc">${d.label ? `<div class="tp-label">${esc(d.label)}</div>` : ""}${out.join("")}</div>`;
+  };
+  const many = docs.filter(d => d.label).length > 1;
+  return `<div class="tp-docs${many ? " multi" : ""}">${docs.map(one).join("")}</div>`;
+}
 function insMarks(html, g, show) {
   if (!html.includes("■")) return html;
   const iq = g.qs.find(x => x.ins); let n = 0;
@@ -1600,7 +1656,7 @@ function reviewItem(att, i) {
   let body = "";
   if (X.group && X.group.kind === "listening") body += `<details class="pfold"><summary><span class="muted">聽力原文：${esc(X.group.title)}</span>${I.chevR.replace("<svg", '<svg width="16" height="16"')}</summary><div class="ptext dialogue" style="margin-top:8px;font-size:15.5px">${listenGroupScript(X.group).map(l => `<p>${esc(l)}</p>`).join("")}</div></details>`;
   else if (X.group && X.group.kind === "ctest") body += `<div class="ptext" style="font-size:15.5px">${esc(X.group.passage[0].replace(/\{([^}]*)\}/g, "$1"))}</div>`;
-  else if (X.group) body += `<details class="pfold"><summary><span class="muted">題組：${esc(X.group.title)}（展開文章）</span>${I.chevR.replace("<svg", '<svg width="16" height="16"')}</summary>${X.group.img ? `<div class="limg" style="max-width:${X.group.imgMode === "page" ? 760 : 520}px;margin-top:8px"><img src="${esc(X.group.img)}" alt="" onerror="this.parentNode.remove()"></div>` : ""}${X.group.imgMode === "page" ? "" : X.group.kind === "doc" ? docHTML(X.group.passage, {}) : `<div class="ptext ${X.group.kind}" style="margin-top:8px;font-size:15.5px">${insMarks(X.group.passage.map(p => `<p>${esc(p).replace(/\[\[(\d+)\]\]/g, '<span class="cz">$1</span>')}</p>`).join(""), X.group, true)}</div>`}</details>`;
+  else if (X.group) body += `<details class="pfold"><summary><span class="muted">題組：${esc(X.group.title)}（展開文章）</span>${I.chevR.replace("<svg", '<svg width="16" height="16"')}</summary>${X.group.img ? `<div class="limg" style="max-width:${X.group.imgMode === "page" ? 760 : 520}px;margin-top:8px"><img src="${esc(X.group.img)}" alt="" onerror="this.parentNode.remove()"></div>` : ""}${X.group.imgMode === "page" ? "" : X.group.kind === "doc" ? docHTML(X.group.passage, {}) : toeicP7Like(X.group, X.bank) ? `<div class="ptext" style="margin-top:8px;font-size:15.5px">${insMarks(toeicP7HTML(X.group.passage, esc), X.group, true)}</div>` : `<div class="ptext ${X.group.kind}" style="margin-top:8px;font-size:15.5px">${insMarks(X.group.passage.map(p => `<p>${esc(p).replace(/\[\[(\d+)\]\]/g, '<span class="cz">$1</span>')}</p>`).join(""), X.group, true)}</div>`}</details>`;
   body += `<div>${questionReview(q, X.bank)}</div>`;
   body += `<dl class="kv"><dt>你的答案</dt><dd class="${a && a.correct ? "ans-ok" : "ans-no"}" style="${a && a.correct ? "" : "text-decoration:none"}">${esc(respText(q, a))}${a && a.claim ? "（學生反應：我寫的也對）" : ""}${a && (a.self || a.tmark || rubricOf(q, X.bank) || q.pts) ? `（${a.tmark ? "老師評分" : a.resp && a.resp.ai ? "AI 評分" : a.self || q.type === "essay" || q.type === "speak" ? "自評" : "得分"} ${ptsOf(q, X.bank, a)} / ${maxPts(q, X.bank)}）` : ""}${a && a.hint ? ` <span class="tag">用了提示</span>` : ""}</dd>
   ${q.mail || (typeof isAiQ === "function" && isAiQ(q)) ? "" : `<dt>正確答案</dt><dd class="ans-ok">${esc(correctText(q))}</dd>`}
@@ -2104,3 +2160,21 @@ document.addEventListener("input", e => {
   t.style.height = "auto"; t.style.height = Math.max(240, t.scrollHeight + 4) + "px";
 });
 
+
+/* 手機、平板作答時，底部浮動的上一題／題號／下一題會蓋住正在讀的文章（2026-12-15 多益測試報告）：
+   往下捲（在讀）時收起，往上捲、停在頁底附近或點一下畫面時再出現。只動 transform。 */
+(function () {
+  let lastY = 0, ticking = false;
+  const bar = () => document.querySelector(".qbar");
+  const show = on => { const b = bar(); if (b) b.classList.toggle("qbar-away", !on); };
+  addEventListener("scroll", () => {
+    const app = document.getElementById("app"), y = scrollY;
+    if (!app || !app.classList.contains("is-quiz") || innerWidth > 1099) { if (!ticking) show(true); ticking = true; lastY = y; return; }
+    ticking = false;
+    const nearEnd = y + innerHeight >= document.documentElement.scrollHeight - 90;
+    if (nearEnd || y < 60 || y < lastY - 6) show(true);
+    else if (y > lastY + 6) show(false);
+    if (Math.abs(y - lastY) > 6) lastY = y;
+  }, { passive: true });
+  addEventListener("click", e => { if (!e.target.closest || !e.target.closest(".qbar")) show(true); }, true);
+})();
