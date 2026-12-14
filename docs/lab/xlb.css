@@ -1,0 +1,16 @@
+/* 小籠包（原型）的動作：只動 transform／opacity，播一次就停；待機的熱氣飄 4 次就停 */
+.av .xb-steam{animation:xbWisp 3.2s ease-in-out var(--d) 4 both}
+@keyframes xbWisp{0%,100%{opacity:0;transform:none}40%{opacity:.7}100%{transform:translateY(-14px)}}
+.av .xb-puff{opacity:0}
+.av.act-sig .xb-puff{animation:xbPuff 1.1s ease-out var(--d) both}
+@keyframes xbPuff{0%{opacity:0;transform:translateY(10px) scale(.6)}30%{opacity:1}100%{opacity:0;transform:translateY(-28px) scale(1.3)}}
+/* 1：七顆小籠包輪流跳起來 */
+.av.act-sig .c-xlb-1 .xb-dp{animation:xbHop .55s cubic-bezier(.3,1.6,.5,1) calc(.2s + var(--d) * 1.4) 2 both}
+@keyframes xbHop{0%,100%{transform:none}45%{transform:translateY(-22px) scale(.92,1.1)}75%{transform:scale(1.1,.88)}}
+.av.act-sig .c-xlb-1 .br-body{animation:xbSquash 2s ease}
+@keyframes xbSquash{0%,100%{transform:none}8%{transform:scale(1.05,.94)}18%{transform:none}}
+/* 2：蓋子往上彈開、熱氣噴出來，小籠包抖一抖 */
+.av.act-sig .c-xlb-2 .xb-lid{animation:xbLid 1.9s cubic-bezier(.3,1.4,.5,1)}
+@keyframes xbLid{0%,100%{transform:none}25%,65%{transform:translate(4px,-32px) rotate(18deg)}}
+.av.act-sig .c-xlb-2 .xb-dp{animation:xbJig .18s ease-in-out calc(.45s + var(--d)) 6 alternate both}
+@keyframes xbJig{from{transform:none}to{transform:translateY(-5px) scale(1.04,.96)}}
