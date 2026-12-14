@@ -1137,7 +1137,7 @@ function commit(resp, el) {
   if (S.blind) { S.ans[i] = { resp, correct, hint: false, t: Math.round(S.elapsed), sys: correct, punct }; S.ans[i].max = maxPts(q, X.bank); S.ans[i].pts = ptsOf(q, X.bank, S.ans[i]); S.tipSeen = true; save(); rerenderKeep();
     if (!correct && !punct && typeof isGeptSent === "function" && isGeptSent(X, S)) sentAiRun(S, i);   // 英檢單句寫作：背景請 AI 再判，畫面不顯示
     // 選擇題選完自動跳下一題（最後一題留著讓學生自己按交卷；補字母整段一頁的不跳）
-    if (isMC(q) && !X.group && !(typeof lAutoOn === "function" && lAutoOn(X)) && ctSpan(i)[1] + 1 < S.qs.length) setTimeout(() => { if (S && view === "quiz" && S.idx === i) gotoQ(i + 1); }, 420);
+    if (isMC(q) && !X.group && (store.settings.autoNext || "exam") !== "off" && !(typeof lAutoOn === "function" && lAutoOn(X)) && ctSpan(i)[1] + 1 < S.qs.length) setTimeout(() => { if (S && view === "quiz" && S.idx === i) gotoQ(i + 1); }, 420);
     return; }
   S.ans[i] = { resp, correct, hint: !!(S.work[i] && S.work[i].hint), t: Math.round(S.elapsed), punct };
   S.ans[i].max = maxPts(q, X.bank); S.ans[i].pts = ptsOf(q, X.bank, S.ans[i]); S.ans[i].sys = correct;
@@ -1150,6 +1150,7 @@ function commit(resp, el) {
   const card = $("#qcard");
   if (correct) {
     sfxGood(S.combo);
+    if (store.settings.autoNext === "all" && isMC(q) && !X.group && ctSpan(i)[1] + 1 < S.qs.length) setTimeout(() => { if (S && view === "quiz" && S.idx === i) gotoQ(i + 1); }, 1000);   // 設定「練習答對也跳」（2026-12-14）
     let target = card;
     if (isMC(q)) target = $(`.opt[data-k="${q.ans}"]`) || card;
     target.classList.add("pop");

@@ -5,6 +5,7 @@ function settingsHTML() {
   const users = typeof deviceUsers === "function" ? deviceUsers() : [];
   const unlimited = !!store.teacherCode, full = !unlimited && users.length >= MAX_USERS;
   const dark = curTheme() === "dark", n = (store.outbox || []).length;
+  const fsz = store.settings.fontSize || "m", rate = store.settings.rate || 0.9, an = store.settings.autoNext || "exam";
   const ver = ((document.querySelector('script[src*="app.js"]') || {}).src || "").split("v=")[1] || "";
   let h = `<section class="view"><div class="hero"><div><div class="eyebrow">Settings</div><h1 class="large-title">設定</h1></div></div>`;
   if (store.teacherCode) h += `<button class="glass card set-teacher" data-act="tab" data-v="teacher"><span><b>老師總覽</b><span class="muted" style="display:block;font-size:13.5px">全班成績、待批改、學生回報</span></span>${I.chevR || "›"}</button>`;
@@ -26,7 +27,13 @@ function settingsHTML() {
   /* 外觀與聲音 */
   h += `<div class="glass card set-card"><div class="set-h">外觀與聲音</div>
     <div class="set-row"><span>主題</span><div class="seg"><button data-act="set-theme" data-v="light" aria-pressed="${!dark}">淺色</button><button data-act="set-theme" data-v="dark" aria-pressed="${dark}">深色</button></div></div>
+    <div class="set-row"><span>字體大小</span><div class="seg">${[["s", "小"], ["m", "中"], ["l", "大"]].map(([v, t]) => `<button data-act="set-font" data-v="${v}" aria-pressed="${fsz === v}">${t}</button>`).join("")}</div></div>
     <div class="set-row"><span>音效（答對、答錯、Combo）</span><div class="seg"><button data-act="set-sound" data-v="1" aria-pressed="${!!store.settings.sound}">開</button><button data-act="set-sound" data-v="0" aria-pressed="${!store.settings.sound}">關</button></div></div></div>`;
+  /* 作答 */
+  h += `<div class="glass card set-card"><div class="set-h">作答</div>
+    <div class="set-row"><span>朗讀速度（聽力、朗讀全文、念題目）</span><div class="row" style="gap:8px"><div class="seg">${[[0.7, "慢"], [0.9, "中"], [1.1, "快"]].map(([v, t]) => `<button data-act="rate" data-v="${v}" aria-pressed="${rate === v}">${t}</button>`).join("")}</div><button class="btn sm" data-act="set-tryrate">${I.speaker}試聽</button></div></div>
+    <div class="set-row"><span>選完答案自動跳下一題</span><div class="seg">${[["off", "關"], ["exam", "只有正式考"], ["all", "練習答對也跳"]].map(([v, t]) => `<button data-act="set-autonext" data-v="${v}" aria-pressed="${an === v}">${t}</button>`).join("")}</div></div>
+    <div class="muted" style="font-size:12.5px">「正式考」＝交卷後才公布答案的卷子；題組（閱讀、克漏字、文意選填）和英檢正式卷聽力一律不自動跳。</div></div>`;
 
   /* 名片 */
   if (store.who && typeof CHARS !== "undefined") h += `<div class="glass card set-card"><div class="set-h">我的名片</div>
@@ -51,6 +58,13 @@ document.addEventListener("click", e => {
   const a = b.dataset.act;
   if (a === "set-theme") { store.settings.theme = b.dataset.v; save(true); applyTheme(); render(); }
   else if (a === "set-sound") { store.settings.sound = b.dataset.v === "1"; save(); render(); if (store.settings.sound && typeof tone === "function") tone(880, 0, .15); }
+  else if (a === "set-font") { store.settings.fontSize = b.dataset.v; save(true); applyFont(); render(); }
+  else if (a === "set-autonext") { store.settings.autoNext = b.dataset.v; save(true); render(); }
+  else if (a === "set-tryrate") {   // 試聽：用一句有 MP3 的課文，照現在的速度播
+    const g = BANKS.filter(x => !x.student && !/^toefl/.test(x.id)).flatMap(x => x.items).find(it => it.type === "group" && it.passage && it.passage.length);
+    const it = g && typeof passageSpeech === "function" && passageSpeech(g).find(x => /[A-Za-z]/.test(x.text) && x.text.split(" ").length >= 6);
+    if (it) playItems([it]); else toast("找不到試聽的句子");
+  }
   else if (a === "set-use") { store.who = b.dataset.n; store.histWho = ""; save(true); render(); toast(`現在的作答人是 ${b.dataset.n}`); }
   else if (a === "set-add") {
     const nm = canonName(($("#set-newname") || {}).value || ""); if (!nm) { toast("請輸入名字"); return; }
@@ -79,3 +93,7 @@ document.addEventListener("click", e => {
 
 /* 這台裝置已經有使用者（不是老師裝置）時，作答人一定是其中一位 */
 if (typeof deviceUsers === "function" && !store.teacherCode && deviceUsers().length && !deviceUsers().includes(store.who)) { store.who = deviceUsers()[0]; save(true); }
+
+/* 字體大小：放大縮小整個內容區（底部選單不變） */
+function applyFont() { const r = document.documentElement; r.classList.remove("fs-s", "fs-l"); const f = store.settings.fontSize; if (f === "s" || f === "l") r.classList.add("fs-" + f); }
+applyFont();

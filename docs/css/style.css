@@ -1310,3 +1310,6 @@ textarea.essay{min-height:240px;field-sizing:content;resize:vertical;font-family
 .set-teach>summary::-webkit-details-marker{display:none}
 .who-fixed{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .who-fixed .who-name{font-size:20px}
+/* 設定：字體大小（2026-12-14） */
+html.fs-s #app{zoom:.92}
+html.fs-l #app{zoom:1.12}

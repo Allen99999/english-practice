@@ -185,7 +185,7 @@ async function doSetCode(btn, name) {
 function syncHomeHTML() {
   if (!SYNC_ON) return "";
   const n = store.outbox.length;
-  return `<div class="muted" style="font-size:13px">${n ? `還有 ${n} 筆成績等待上傳 <button class="chip" data-act="sync-now">重新上傳</button>` : "交卷後成績會自動同步給老師"}・<button class="chip" data-act="login">換裝置？用代碼找回紀錄</button></div>`;
+  return `<div class="muted" style="font-size:13px">${n ? `還有 ${n} 筆成績等待上傳 <button class="chip" data-act="sync-now">重新上傳</button>` : "交卷後成績會自動同步給老師"}・換裝置找回紀錄、個人代碼都在<button class="chip" data-act="tab" data-v="settings">設定</button></div>`;
 }
 function syncHistHTML() {
   if (!SYNC_ON) return "";
