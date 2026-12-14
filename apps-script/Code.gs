@@ -110,7 +110,7 @@ function submit_(body) {
   if (ids.indexOf(a.id) === -1) {
     sh.appendRow([new Date(), a.id, a.who || "未署名", a.title || "", a.score, a.total,
       a.total ? Math.round(a.score / a.total * 100) : "", a.duration || 0, a.date ? new Date(a.date) : "", JSON.stringify(a)]);
-    const c = CacheService.getScriptCache(); c.remove("whos:" + (c.get("whogen") || "0") + ":" + key_(a.who));   // 名片、次數變了
+    const c = CacheService.getScriptCache(); c.remove("whos2:" + (c.get("whogen") || "0") + ":" + key_(a.who));   // 名片、次數變了
   }
   return json_({ ok: true });
 }
@@ -143,17 +143,18 @@ function whois_(body) {
     // 快取（2026-12-14）：名字索引和每個人的名片摘要放 CacheService，大多數查詢不用打開試算表（約 3 秒 → 1.5 秒）
     const c = CacheService.getScriptCache(), k = key_(name), idx = whoIdx_(c);
     if (!idx[k]) return json_({ ok: true, exists: false });
-    const sk = "whos:" + (c.get("whogen") || "0") + ":" + k, hit = c.get(sk);
+    const sk = "whos2:" + (c.get("whogen") || "0") + ":" + k, hit = c.get(sk);
     if (hit) return json_(Object.assign({ ok: true, exists: true }, JSON.parse(hit)));
     const st = findStudent_(name);
     if (!st) { c.remove("whoidx"); return json_({ ok: true, exists: false }); }   // 試算表被手動刪過：索引作廢
-    const sh = sheet_(); let card = cardGet_(st), count = 0, last = 0, lastRow = 0;
+    const sh = sheet_(); let card = cardGet_(st), count = 0, last = 0, lastRow = 0, xp = 0;
     if (sh.getLastRow() > 1) {
-      const whos = sh.getRange(2, 3, sh.getLastRow() - 1, 1).getValues(), kk = key_(st.name);
-      for (let i = 0; i < whos.length; i++) if (key_(whos[i][0]) === kk) { count++; lastRow = i + 2; }
+      /* 經驗值（2026-12-14）：和網站 card.js 的 playerStats 同一個算法（每份 20＋每得 1 分 10），新裝置的歡迎名片才顯示得出正確等級（每日任務的 XP 雲端沒有，不算） */
+      const rows = sh.getRange(2, 3, sh.getLastRow() - 1, 3).getValues(), kk = key_(st.name);   // C 名字、D 標題、E 分數（不讀 J 欄的整份 JSON，太大）
+      for (let i = 0; i < rows.length; i++) if (key_(rows[i][0]) === kk) { count++; lastRow = i + 2; xp += 20 + Math.round(Number(rows[i][2]) || 0) * 10; }
       if (lastRow) { try { const a = JSON.parse(sh.getRange(lastRow, 10).getValue()); card = card || a.card || null; last = a.date || 0; } catch (x) { } }
     }
-    const sum = { name: st.name, card: card, count: count, last: last };
+    const sum = { name: st.name, card: cardClean_(card), count: count, last: last, xp: xp };
     try { c.put(sk, JSON.stringify(sum), 21600); } catch (x) { }
     return json_(Object.assign({ ok: true, exists: true }, sum));
   } catch (err) { return json_({ ok: false, error: String(err) }); }
@@ -177,7 +178,7 @@ function cardSync_(body) {
   if (cli && cli.updated && (!srv || cli.updated > (srv.updated || 0))) {
     const sh = students_(); if (sh.getRange(1, 5).getValue() !== "card") sh.getRange(1, 5).setValue("card");
     sh.getRange(st.row, 5).setValue(JSON.stringify(cli)); srv = cli;
-    const c = CacheService.getScriptCache(); c.remove("whos:" + (c.get("whogen") || "0") + ":" + key_(st.name));
+    const c = CacheService.getScriptCache(); c.remove("whos2:" + (c.get("whogen") || "0") + ":" + key_(st.name));
   }
   return json_({ ok: true, card: srv });
 }

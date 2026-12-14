@@ -136,7 +136,7 @@ let whoisBusy = false;
 function welcomeSheet(info) {
   const who = info.name, cfg = info.card && info.card.char ? info.card : null;
   const card = typeof playerCardHTML === "function"
-    ? `<div class="wl-card">${playerCardHTML(who, cfg, { preview: { count: info.count, last: info.last } })}</div>` : "";
+    ? `<div class="wl-card">${playerCardHTML(who, cfg, { preview: { count: info.count, last: info.last, xp: info.xp } })}</div>` : "";
   sheet(`<div class="wl-head"><h3 style="margin:0">Welcome back, ${esc(who)}！</h3>
   <p class="muted" style="margin:6px 0 0">這個名字已經有人在用了。如果就是你，輸入你的個人代碼，就能把之前的紀錄、單字本和名片帶到這台裝置。</p></div>
   ${card}

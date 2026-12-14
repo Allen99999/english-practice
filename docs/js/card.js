@@ -113,12 +113,13 @@ function playerStats(who, atts) {
 /* ---------- 名片 ---------- */
 function playerCardHTML(who, cfg, opt = {}) {
   cfg = cfg && cfg.char ? cfg : (cardOf(who) || CARD_DEFAULT);
-  const ch = charOf(cfg.char), of = outfitOf(cfg.outfit), sc = sceneOf(CARD_DEFAULT.scene), st = opt.stats || playerStats(who, opt.atts), lv = st.lv, title = titleOf(lv.L);
-  /* 紙娃娃（2026-12-14 起取代手繪角色圖）：cfg.av → 同名預設角色；沒有 avatar.js 時才用舊的手繪圖 */
+  const ch = charOf(cfg.char), of = outfitOf(cfg.outfit), sc = sceneOf(CARD_DEFAULT.scene), st = opt.stats || (opt.preview && opt.preview.xp != null ? { lv: levelOf(opt.preview.xp) } : playerStats(who, opt.atts)), lv = st.lv, title = titleOf(lv.L);
+  /* 背景（2026-12-14 Allen）：場景圖拿掉，改成素色漸層＋角色後面一圈柔光。新裝置的歡迎名片用雲端算好的 xp（opt.preview.xp）
+     紙娃娃（2026-12-14 起取代手繪角色圖）：cfg.av → 同名預設角色；沒有 avatar.js 時才用舊的手繪圖 */
   const avc = typeof avatarSVG === "function" ? (cfg.av || (AV_PRESETS.find(p => p.name.toLowerCase() === String(cfg.char || "").toLowerCase()) || AV_PRESETS[0]).cfg) : null;
   const img = avatarSrc(ch.id, of.id), mask = `-webkit-mask-image:url(${img});mask-image:url(${img})`;
   return `<div class="pcard rd-${sc.rd} g-${ch.g}" data-scene="${sc.id}" style="--pc-bg:${sc.bg};--pc-tint:${sc.tint};--pc-rim:${sc.rim};--cx:${sc.x}%" role="img" aria-label="${esc(who)} 的名片：${esc(ch.name)}・${esc(of.name)}造型，Lv ${lv.L} ${esc(title[1])}">
-    <img class="pc-scene" src="${sceneSrc(sc.id)}" alt="" decoding="async">
+    <i class="pc-spot"></i>
     <i class="pc-ground"></i>
     ${avc ? `<div class="pc-char pc-av av" data-expr="idle">${avatarSVG(avc)}</div>` : `<div class="pc-char"><img src="${img}" alt="" decoding="async"><i class="pc-tint" style="${mask}"></i><i class="pc-rim" style="${mask}"></i></div>`}
     <i class="pc-vig"></i>
