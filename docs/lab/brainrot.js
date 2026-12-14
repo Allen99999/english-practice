@@ -483,6 +483,9 @@ const BR_CHARS = [
 }
 ];
 
+/* 目前先做這 5 隻（2026-12-14 Allen：先設計 3～5 個，不用全系列）；其他的畫法留著，之後要加再列進來 */
+const BR_PICK = ["tung", "bal", "ass", "chi", "lir"];
+
 /* ================= 播放 ================= */
 const BR_ACT = { correct: ["happy", 1000], wrong: ["sad", 1500], level: ["star", 1900], wave: ["happy", 1700], hop: ["happy", 1100] };
 function brPlay(el, act) {

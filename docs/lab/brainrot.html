@@ -11,13 +11,13 @@
   @media (prefers-color-scheme:dark){:root{--bg:#08080a;--ink:#f5f5f7;--ink2:rgba(245,245,247,.6);--card:#16171b;--line:rgba(255,255,255,.09)}}
   *{box-sizing:border-box}
   body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"PingFang TC",sans-serif;padding:24px 16px 60px}
-  .top{max-width:1240px;margin:0 auto 18px}
+  .top{max-width:1400px;margin:0 auto 18px}
   h1{font-size:26px;margin:0 0 6px} .lead{color:var(--ink2);margin:0 0 12px;font-size:14.5px;max-width:820px;line-height:1.6}
   .bar{display:flex;flex-wrap:wrap;gap:8px}
   button{font:inherit;border:0;border-radius:12px;padding:9px 12px;background:var(--line);color:var(--ink);cursor:pointer;font-size:14px}
   button:active{transform:scale(.97)}
   button.sig{background:var(--ink);color:var(--bg);font-weight:650}
-  .grid{max-width:1240px;margin:0 auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:14px}
+  .grid{max-width:1400px;margin:0 auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}
   .card{background:var(--card);border-radius:22px;padding:12px 12px 14px;min-width:0}
   .stage{position:relative;border-radius:16px;height:300px;display:flex;align-items:flex-end;justify-content:center;overflow:hidden;
     background:radial-gradient(120% 80% at 50% 110%,rgba(255,255,255,.55),transparent 60%),linear-gradient(180deg,var(--s1),var(--s2))}
@@ -30,21 +30,20 @@
   .acts{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
   .acts button{padding:7px 2px;font-size:12.5px}
   .acts .sig{grid-column:1/-1;margin-top:2px}
-  .note{max-width:1240px;margin:22px auto 0;background:var(--card);border-radius:18px;padding:14px 18px;font-size:14px;line-height:1.7;color:var(--ink2)}
+  .note{max-width:1400px;margin:22px auto 0;background:var(--card);border-radius:18px;padding:14px 18px;font-size:14px;line-height:1.7;color:var(--ink2)}
   .note b{color:var(--ink)}
 </style>
 </head>
 <body>
 <div class="top">
   <h1>Italian Brainrot 系列（原型）</h1>
-  <p class="lead">15 隻角色，用和紙娃娃相同的畫法與座標（可以直接放上首頁站台）。每隻都有 5 個共用動作（答對、答錯、升級、揮手、跳跳）＋待機呼吸眨眼，和一個<b>專屬動作</b>。點角色本身也會播專屬動作。這個系列先不做造型。</p>
+  <p class="lead">先做 5 隻（Tung Tung Tung Sahur、Ballerina Cappuccina、Cappuccino Assassino、Chimpanzini Bananini、Lirilì Larilà），用和紙娃娃相同的畫法與座標（可以直接放上首頁站台）。每隻都有 5 個共用動作（答對、答錯、升級、揮手、跳跳）＋待機呼吸眨眼，和一個<b>專屬動作</b>。點角色本身也會播專屬動作。這個系列先不做造型。</p>
   <div class="bar"><button class="sig" data-all="sig">全部播專屬動作</button><button data-all="correct">全部答對</button><button data-all="wrong">全部答錯</button><button data-all="level">全部升級</button><button data-all="wave">全部揮手</button></div>
 </div>
 <div class="grid" id="grid"></div>
 <div class="note">
   <b>版權狀態（2026-12）：</b>義大利法院認定 Tung Tung Tung Sahur 不受著作權保護；美國法院 12/7 駁回 Mementum 的商標主張，但美國的著作權部分還沒判，官司還在進行。這頁只在 lab（不公開索引），要放上正式網站前再確認一次判決。<br>
-  <b>內容：</b>Tralalero Tralala、Bombardiro Crocodilo 的原始配音不適合國中生（髒話、轟炸），這裡只畫外型、沒有聲音；轟炸鱷魚的專屬動作改成空中翻圈，沒有炸彈。鯊魚的球鞋畫成一般藍色球鞋，沒有品牌標誌。<br>
-  <b>沒有畫的：</b>Hotspot Bro（骷髏）、Los Tralaleritos（鯊魚寶寶版）、以及只有名字、沒有可靠外型描述的角色（Espressona Signora、Glorbo Fruttodrillo…）。
+  <b>為什麼挑這 5 隻：</b>知名度高、內容乾淨（Tralalero Tralala、Bombardiro Crocodilo 的原始配音有髒話和轟炸，不適合國中生），而且動作好發揮。其他 10 隻（鯊魚、轟炸鱷魚、Patapim、貓頭蝦、貓魚、輪胎青蛙、冰箱駱駝、土星乳牛、肌肉柳橙、噴射鵝）已經畫好、先不顯示，要換哪隻進來說一聲就好。
 </div>
 <script src="brainrot.js"></script>
 <script>
@@ -52,7 +51,7 @@ const BG = { tung: ["#ffe2b8", "#f2b27a"], tral: ["#c9ecff", "#7fc1ea"], bomb: [
   lir: ["#fff0c9", "#eac27a"], pat: ["#dff0cf", "#9fcb7f"], chi: ["#fff6c4", "#f1d56a"], tri: ["#ffe0cf", "#f3a77f"], tru: ["#d3f4f6", "#86d0d8"],
   bon: ["#e2f3d3", "#a7d68a"], fri: ["#e3f1ff", "#b5d2f2"], vac: ["#e7ddff", "#b4a2ec"], udi: ["#ffe6c8", "#f7b66a"], goo: ["#e6ecf3", "#b2c0d2"] };
 const ACTS = [["correct", "答對"], ["wrong", "答錯"], ["level", "升級"], ["wave", "揮手"], ["hop", "跳跳"]];
-document.getElementById("grid").innerHTML = BR_CHARS.map((c, i) => `<div class="card">
+document.getElementById("grid").innerHTML = BR_CHARS.filter(c => BR_PICK.includes(c.id)).map((c, i) => `<div class="card">
   <div class="stage" style="--s1:${BG[c.id][0]};--s2:${BG[c.id][1]}"><span class="no">No.${String(i + 1).padStart(2, "0")}</span>${brHTML(c)}</div>
   <h2>${c.name}</h2><p class="zh">${c.zh}</p><p class="what">${c.what}</p>
   <div class="acts" data-id="${c.id}">${ACTS.map(([a, t]) => `<button data-act="${a}">${t}</button>`).join("")}<button class="sig" data-act="sig">★ 專屬動作：${c.sig}</button></div>
