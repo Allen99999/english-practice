@@ -413,7 +413,7 @@ gh api -X POST "repos/<帳號>/english-practice/pages" -f "source[branch]=main" 
 - **限時**：所有限時的卷子（學生專區、模擬卷）**時間到都不會自動交卷**，只把計時器改成「超時 X:XX」（紅色）並跳一次提示，學生可以寫完再自己交卷（app.js 的 `timeText`／`startTick`）。
   唯一例外是托福／英檢**正式模擬卷的寫作題**（aigrade.js），那是照正式考試規則，時間到會自動送出。
 - **改完之後**：`node tools/build_tts_jobs.mjs && .venv/bin/python tools/gen_audio.py`，再 `git add -A && git commit && git push`
-- 單選題的選項順序會在載入時自動平衡（照順序作答的整卷＝`fixed` 模擬卷、學生專區 `balance` 卷，正解每 n 題一輪、輪內打亂，不再 A→B→C→D 輪流；`OPTV` 3，optv 2 的舊紀錄用 `q.v2` 顯示當時順序），新增題目請加在每份題庫的最後面，已存在的題目不要改 id 或移動位置（舊紀錄靠 id 對應）。
+- 單選題的選項順序會在載入時自動平衡（照順序作答的整卷＝`fixed` 模擬卷、學生專區 `balance` 卷，正解每 n 題一輪、輪內打亂，不再 A→B→C→D 輪流；`OPTV` 3，optv 2 的舊紀錄用 `q.ov2` 顯示當時順序；**不能叫 `v2`**：聽力題的 `v2` 是「換一組聲音」，2026-12-14 撞名讓 8 題英檢模擬卷聽力找不到 MP3），新增題目請加在每份題庫的最後面，已存在的題目不要改 id 或移動位置（舊紀錄靠 id 對應）。
 - **不打斷其他 App 的音樂（2026-12-14）**：`navigator.audioSession.type = "ambient"`（app.js 音效區），網站的 MP3、音效和音樂 App 混音、不會讓音樂暫停；代價是 iPhone 靜音開關打開時網站也靜音。
   以前是 `playback`＋每次點畫面播一段無聲音效「解鎖」，開站一點就搶走音樂、出現「正在播放」。現在 AudioContext 只在真的要響時建立，響完 1.5 秒就 `suspend()`（`acSleepSoon`）；口說錄音（麥克風）期間 iOS 一定會切換音訊，錄完 `gsRelease` 會讓出。**不要改回 playback、不要加回點畫面解鎖。**
 - **不要用瀏覽器即時語音念題目**（Allen 覺得聲音很怪）：tts.js 有 MP3 的句子只播 MP3（失敗重試一次就跳過），MP3 清單還沒載入時先等；只有沒有 MP3 的字（托福 dict7／dict8 單字）才用瀏覽器語音。新增題目後一定要跑 `build_tts_jobs.mjs`＋`gen_audio.py`，而且要等語音產生完再測試。
@@ -427,6 +427,7 @@ gh api -X POST "repos/<帳號>/english-practice/pages" -f "source[branch]=main" 
   - 字典題改成字典條目（H7）：`D(...)` 最後多一個參數 `{ ans, senses: [[詞性, 英文解釋, 例句], …] }`，選項變成「第 n 個解釋」、照順序不打亂（`fixedOrder`）；畫面在 app.js 的 `q.entry`（`.dict-entry`）。
   - 英檢中級寫作正式卷：作答時沒有「交給 AI 批改」鈕，交卷時兩題一起送 AI（aigrade.js 的 `giMockSubmitAll`，接在 askFinish 的等待批改前面）（I4）。中級閱讀加長、段落填空誘答交給 Test Bank（I1、I2）。
   - 英檢正式模擬卷聽力（初級、中級都是）自動連播（tts.js 的 `lAutoTick`）：進題 1 秒後播放 → 播完在題號旁顯示作答倒數（初級 part 1／2／3／4＝10／8／12／12 秒，中級各加 2 秒）→ 時間到自動下一題；這些題選完不會 0.42 秒自動跳（I7）。
+    **可以回到前面的聽力題改答案（2026-12-14 Allen：英檢是紙本考試）**，但錄音只播一遍：`S.lMax`＝播到第幾題，比它前面的題目或已經離開過的題目（`w.lDone`，app.js 的 `geptListenLeave`）顯示「錄音已播過／已跳過」，不播、不倒數、不自動跳。用題號往後跳過還沒播的題目會先提醒。播放中換題時 `stopReading` 會清掉 `LPLAYING`（以前沒清，下一題會一直卡在「播放中」）；瀏覽器語音備援有保險時間，不會卡住。
   - 正式考模式選完答案自動跳下一題，**題組裡不跳**；文意選填（同組共用 8 個以上選項）別格選過的選項變淡、標「第 n 格已用」（S7、K1）。
   - 首頁題庫說明預設收起（`.bnote`）；開始作答鈕不在畫面上時底部浮出「開始作答・N 題」（`.start-float`，`startFloatSync`）。開場動畫維持每次都播。
   - **底部「總覽」改成「設定」**（2026-12-14，`docs/js/settings.js` 的 `settingsHTML`，view `settings`）：使用者（切換、新增、個人代碼遮住／顯示、修改、從這台裝置移除、用代碼找回）、主題、字體大小（`fontSize` s／m／l＝#app zoom）、音效、朗讀速度（`store.settings.rate`，旁邊「試聽」播一句有 MP3 的課文）、選完自動跳題（`autoNext`：off／exam（預設，只有正式考）／all（練習答對 1 秒後也跳））、名片、成績同步、關於；首頁的「換裝置找回紀錄」也收進設定；最下面收起來的「老師專用」輸入老師代碼才解鎖「老師總覽」（原本的總覽，view `teacher`）。首頁不再有深淺模式、音效鈕；紀錄頁不再顯示代碼。

@@ -60,7 +60,7 @@ const wcount = s => (String(s || "").match(/[A-Za-z]+(?:['’-][A-Za-z]+)*/g) ||
 /* 選項順序平衡：每份題庫的單選正解平均落在 A/B/C/D，其餘選項以題號為種子固定打散；
    解析裡的 (A)（B 錯）等字母會跟著換。舊紀錄（沒有 optv）仍用原始順序顯示。
    OPTV 3（2026-12-13）：照順序作答的整份卷子（fixed 模擬卷、學生專區 balance 卷）原本正解照 A→B→C→D 輪流，看得出規律；
-   改成每 n 題一輪、輪內順序用種子打亂（還是平均）。其他題庫的排法不變。optv 2 的舊紀錄用 q.v2 保留當時的順序。 */
+   改成每 n 題一輪、輪內順序用種子打亂（還是平均）。其他題庫的排法不變。optv 2 的舊紀錄用 q.ov2 保留當時的順序。 */
 const OPTV = 3;
 function seeded(str) { let h = 2166136261; for (const c of str) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return () => { h ^= h << 13; h ^= h >>> 17; h ^= h << 5; return ((h >>> 0) % 100000) / 100000; }; }
 BANKS.forEach(b => {
@@ -79,7 +79,7 @@ BANKS.forEach(b => {
     let t3 = t2;
     if (seq) { if (!round.length || round.n !== n) { round = shuffle([...Array(n).keys()], rr); round.n = n; } t3 = round.shift(); }
     q.orig = { opts: q.opts, ans: q.ans, exp: q.exp, hint: q.hint };
-    if (t3 !== t2) q.v2 = apply(q.orig, permOf(q, n, t2));   // optv 2 舊紀錄用
+    if (t3 !== t2) q.ov2 = apply(q.orig, permOf(q, n, t2));   // optv 2 舊紀錄用（不能叫 v2：聽力題的 v2 是「換一組聲音」，撞名會找不到 MP3）
     Object.assign(q, apply(q.orig, permOf(q, n, t3)));
   }));
 });
@@ -337,7 +337,7 @@ function getQ(i, sess = S) {
     const x = QX[r]; if (!x) return null;
     const y = Object.assign({ ref: r }, x);
     if (!sess.optv && x.q.orig) y.q = Object.assign({}, x.q, x.q.orig);
-    else if (sess.optv === 2 && x.q.v2) y.q = Object.assign({}, x.q, x.q.v2);
+    else if (sess.optv === 2 && x.q.ov2) y.q = Object.assign({}, x.q, x.q.ov2);
     return y;
   }
   return { ref: r.id, q: r, bank: null, group: null, ftype: "vocab" };
@@ -817,7 +817,7 @@ function qbarHTML() {
   const bare = S.blind || (S.mock && ["speak", "essay", "trans", "rewrite"].includes(getQ(S.idx).q.type));   // 正式考模式、口說／寫作模擬卷：不顯示提示、生字（2026-12-13 I4）
   const hintOK = !bare || !!((getQ(S.idx).bank || {}).hints && getQ(S.idx).q.hint);   // hints 的考卷（學生專區）正式考模式也留著提示鍵，但只在這題真的有提示時才出現
   const last = ctSpan(S.idx)[1] === S.qs.length - 1 && !(typeof adaptPending === "function" && adaptPending());
-  return `<button class="nav" data-act="prev" ${S.idx === 0 || geptListenLock(S.idx - 1) || (typeof toeflNoBack === "function" && toeflNoBack()) ? "disabled" : ""} aria-label="上一題">${I.chevL}<span>上一題</span></button>
+  return `<button class="nav" data-act="prev" ${S.idx === 0 || (typeof toeflNoBack === "function" && toeflNoBack()) ? "disabled" : ""} aria-label="上一題">${I.chevL}<span>上一題</span></button>
   ${hintOK ? `<button class="tb ${showHint ? "on" : ""}" data-act="hint" aria-pressed="${!!showHint}">${I.bulb}提示</button>` : ""}
   <button class="tb" data-act="grid">${I.grid}題號</button>
   ${bare ? "" : `<button class="tb ${wordMode ? "on" : ""}" data-act="wordmode" aria-pressed="${!!wordMode}" aria-label="生字模式：點選項裡的字加入生字">${I.aa}生字</button>`}
@@ -1225,31 +1225,31 @@ function autoSave(i) {
   a.sys = a.correct; a.pts = ptsOf(q, X.bank, a); S.ans[i] = a; save();
   if (!a.correct && !punct && typeof isGeptSent === "function" && isGeptSent(X, S)) sentAiRun(S, i);
 }
-/* 英檢正式模擬卷的聽力照正式考試：題目只播一遍、一路往下，不能回到前面改答案（2026-12-13） */
-function geptListenLock(n) {
-  if (!S || !S.mock || n >= S.idx) return false;
-  const isL = k => { const g = getQ(k); return !!g && /^gept/.test(g.bank && g.bank.id || "") && g.q.type === "listen"; };
-  return isL(S.idx) || isL(n);
+/* 英檢正式模擬卷的聽力：英檢是紙本考試，可以回到前面的題目改答案，但錄音只播一遍（2026-12-14 Allen，原本 12-13 是不能回去）。
+   S.lMax＝聽力目前播到第幾題；比它前面的題目、或已經離開過的題目（w.lDone）不再播放、不再倒數（tts.js 的 lAutoTick）。 */
+function geptListenIsL(k) { const g = getQ(k); return !!g && /^gept/.test(g.bank && g.bank.id || "") && g.q.type === "listen"; }
+function geptListenLeave(i) {
+  if (!S || !S.mock || !geptListenIsL(i)) return;
+  const w = work(i); if (w.played) w.lDone = true;
 }
 /* 英檢正式模擬卷：聽力進行中用題號往後跳，跳過的聽力題就回不來了，先提醒（2026-12-13 複測） */
 function geptListenSkip(n) {
   if (!S || !S.mock || n <= ctSpan(S.idx)[1] + 1) return [];
-  const isL = k => { const g = getQ(k); return !!g && /^gept/.test(g.bank && g.bank.id || "") && g.q.type === "listen"; };
+  const isL = geptListenIsL;
   if (!isL(S.idx)) return [];
   const out = [];
-  for (let k = S.idx; k < n; k++) if (isL(k) && !S.ans[k]) out.push(k);
+  for (let k = S.idx; k < n; k++) if (isL(k) && !S.ans[k] && k >= (S.lMax ?? -1) && !work(k).played) out.push(k);
   return out;
 }
 function gotoQ(n, force) {
-  if (geptListenLock(n)) { toast("聽力照正式考試規定，不能回到前面的題目"); return; }
   const skip = force ? [] : geptListenSkip(n);
   if (skip.length) {
     const toL = (() => { const g = getQ(n); return g && g.q.type === "listen"; })();
-    sheet(`<h3>確定要跳到第 ${n + 1} 題嗎？</h3><p class="muted" style="margin:0 0 16px">聽力照正式考試規定不能回到前面的題目。跳過去之後，還沒作答的 <b>${skip.length} 題聽力</b>（第 ${skip.length > 2 && skip.at(-1) - skip[0] === skip.length - 1 ? `${skip[0] + 1}～${skip.at(-1) + 1}` : skip.map(k => k + 1).join("、")} 題）就不能再作答，會算錯${toL ? "" : "，而且之後就回不到聽力"}。</p>
+    sheet(`<h3>確定要跳到第 ${n + 1} 題嗎？</h3><p class="muted" style="margin:0 0 16px">聽力錄音只播一遍。跳過去之後，還沒播的 <b>${skip.length} 題聽力</b>（第 ${skip.length > 2 && skip.at(-1) - skip[0] === skip.length - 1 ? `${skip[0] + 1}～${skip.at(-1) + 1}` : skip.map(k => k + 1).join("、")} 題）就不會再播放錄音；之後還是可以回來作答，但聽不到題目。</p>
     <div class="row" style="justify-content:flex-end"><button class="btn primary" data-act="close-sheet">繼續作答聽力</button><button class="btn danger" data-act="goto-force" data-i="${n}">還是跳過去</button></div>`);
     return;
   }
-  autoSave(S.idx);
+  autoSave(S.idx); geptListenLeave(S.idx);
   if (n === S.idx + 1) n = ctSpan(S.idx)[1] + 1;        // 補字母整段算一頁：下一題跳過這一段
   else if (n === S.idx - 1 && n >= 0) n = ctSpan(n)[0]; // 上一題回到那一段的開頭
   if (typeof adaptAdvance === "function" && n > S.idx) adaptAdvance(n);

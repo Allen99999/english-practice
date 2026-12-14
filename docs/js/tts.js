@@ -5,10 +5,13 @@ const PLAYER = new Audio(); PLAYER.preload = "auto";
 let playToken = 0;
 function audioRate() { const r = store.settings.rate || 0.9; return r <= 0.7 ? 0.8 : r >= 1.1 ? 1.15 : 1; }
 function fallbackSpeak(text, done) {
+  // 瀏覽器語音偶爾不回報播完（iPhone 尤其常見），設一個保險時間，不能讓聽力卡在「播放中」
+  let fin = false; const end = () => { if (fin) return; fin = true; clearTimeout(t); done(); };
+  const t = setTimeout(end, 3000 + String(text).split(/\s+/).length * 600);
   try {
     const u = new SpeechSynthesisUtterance(text); u.lang = "en-US"; u.rate = store.settings.rate || 0.9;
-    u.onend = done; u.onerror = done; speechSynthesis.speak(u);
-  } catch (e) { done(); }
+    u.onend = end; u.onerror = end; speechSynthesis.speak(u);
+  } catch (e) { end(); }
 }
 /* items: [{text, voice, el?, gap?}] 依序播放；gap = 播完這句後停幾毫秒 */
 function playItems(items, onEnd) {
@@ -56,7 +59,7 @@ function playFile(src, onEnd) {
   PLAYER.src = src; attempt(0);
 }
 function stopReading() {
-  playToken++;
+  playToken++; LPLAYING = false;   // 播放中換題：舊的播放不會再回報播完，要在這裡清掉，否則下一題會一直卡在「播放中」
   try { speechSynthesis.cancel(); } catch (e) { }
   try { PLAYER.pause(); } catch (e) { }
   reading = null;
@@ -101,7 +104,7 @@ function playListen() {
 }
 document.addEventListener("click", e => { const b = e.target.closest('[data-act="listen-play"]'); if (b && !b.disabled) playListen(); });
 
-/* 英檢正式模擬卷聽力：照正式考試自動連播（2026-12-14 I7）。
+/* 英檢正式模擬卷聽力：照正式考試自動連播（2026-12-14 I7）。回到前面的題目可以改答案，但不再播放（見 app.js 的 geptListenLeave）。
    進到題目 1 秒後自動播放 → 播完開始作答倒數（題目旁的小圖示）→ 時間到自動跳下一題。學生也可以自己先按「下一題」。 */
 const LAUTO = { key: "", end: 0, wait: 0 };
 const LAUTO_SECS = { 1: 10, 2: 8, 3: 12, 4: 12 };
@@ -113,6 +116,11 @@ function lAutoTick() {
   if (LAUTO.key !== key) { LAUTO.key = key; LAUTO.end = 0; LAUTO.wait = now + 1000; }
   let el = document.querySelector(".qhead .lcount");
   if (!el) { const hd = document.querySelector(".qhead"); if (!hd) return; el = document.createElement("span"); el.className = "lcount"; el.setAttribute("aria-live", "off"); hd.appendChild(el); }
+  if (S.lMax == null) S.lMax = -1;
+  if (i < S.lMax || w.lDone) {   // 回到前面的題目：可以改答案，但錄音不再播、不倒數、不自動跳
+    el.classList.remove("low"); el.innerHTML = `${I.speaker}<b>${w.played ? "錄音已播過" : "錄音已跳過"}</b>`; return;
+  }
+  if (i > S.lMax) { S.lMax = i; save(true); }
   if (!w.played && !LPLAYING) { if (now >= LAUTO.wait) playListen(); el.innerHTML = `${I.speaker}<b>準備播放</b>`; return; }
   if (!w.heard) { el.innerHTML = `${I.speaker}<b>播放中</b>`; return; }
   const secs = LAUTO_SECS[X.q.part] + (/^gept-i/.test(X.bank.id) ? 2 : 0);
