@@ -18,19 +18,41 @@ function aiUsageWarn_(P, bucket, count, max) {
   } catch (x) { try { aiLog_("line", "", "usage warn " + x); } catch (y) { } }
 }
 
-/* 「用量」：三種 AI 的全站時段用量＋這 5 小時用最多的名字 */
+/* 每小時一格的用量紀錄（2026-12-14 Allen：「用量」要看過去 12 小時，至少每小時更新）
+   Script Properties「aiu:<小時序號>」＝{ essay: { n: 總數, by: { 名字: 次數 } }, sent: …, speak: … }；只留最近 14 格。
+   每格每種最多記 150 個名字，再多的併進「（其他）」，避免有人用大量名字把格子撐爆（單一屬性上限 9KB）。 */
+function aiUsageRecord_(P, bucket, name) {
+  const H = 3600000, h = Math.floor(Date.now() / H), k = "aiu:" + h;
+  let o = {}; try { o = JSON.parse(P.getProperty(k) || "{}"); } catch (x) { }
+  const b = o[bucket] || (o[bucket] = { n: 0, by: {} }); b.n++;
+  let nm = String(name || "").toLowerCase().slice(0, 20) || "（老師）";
+  if (!(nm in b.by) && Object.keys(b.by).length >= 150) nm = "（其他）";
+  b.by[nm] = (b.by[nm] || 0) + 1;
+  let js = JSON.stringify(o); if (js.length > 8500) { b.by = {}; js = JSON.stringify(o); }   // 保險：太大就只留總數
+  P.setProperty(k, js);
+  [14, 15, 16].forEach(d => P.deleteProperty("aiu:" + (h - d)));
+}
+
+/* 「用量」：過去 12 小時（以整點為格，最新一格是這個小時到現在）三種 AI 的用量＋用最多的名字，另附上限時段的用量 */
 function aiUsageText_() {
-  const P = PropertiesService.getScriptProperties(), all = P.getProperties(), now = Date.now(), H = 3600000;
-  const tz = "Asia/Taipei", s12 = Math.floor(now / (12 * H)), s5 = Math.floor(now / (5 * H));
-  const fmt = t => Utilities.formatDate(new Date(t), tz, "M/d HH:mm");
+  const P = PropertiesService.getScriptProperties(), all = P.getProperties(), now = Date.now(), H = 3600000, tz = "Asia/Taipei";
+  const h = Math.floor(now / H), hm = t => Utilities.formatDate(new Date(t), tz, "HH:mm");
+  const sum = { essay: { n: 0, by: {} }, sent: { n: 0, by: {} }, speak: { n: 0, by: {} } };
+  for (let i = h - 11; i <= h; i++) {
+    let o = {}; try { o = JSON.parse(all["aiu:" + i] || "{}"); } catch (x) { }
+    Object.keys(sum).forEach(b => { if (!o[b]) return; sum[b].n += o[b].n || 0; Object.keys(o[b].by || {}).forEach(n => { sum[b].by[n] = (sum[b].by[n] || 0) + o[b].by[n]; }); });
+  }
+  const L = ["📊 AI 用量・過去 12 小時（" + hm((h - 11) * H) + "～現在 " + hm(now) + "，每小時更新）"];
   const rows = [["essay", "ai:", AI_TOTAL], ["sent", "ai:s:", SENT_TOTAL], ["speak", "ai:k:", SPEAK_TOTAL]];
-  const L = ["📊 AI 用量（時段 " + fmt(s12 * 12 * H) + "～" + Utilities.formatDate(new Date((s12 + 1) * 12 * H), tz, "HH:mm") + "）"];
-  rows.forEach(([b, pre, tot]) => {
-    const n = Number(all[pre + "all:" + tot[1] + "h:" + Math.floor(now / (tot[1] * H))] || 0);
-    const top = Object.keys(all).map(k => { const m = k.match(new RegExp("^" + pre.replace(/:/g, "\\:") + "n:(.+):5h:(\\d+)$")); return m && Number(m[2]) === s5 ? [m[1], Number(all[k])] : null; })
-      .filter(Boolean).sort((a, b) => b[1] - a[1]).slice(0, 5);
-    L.push(AIU_NAMES[b] + "：" + n + " / " + tot[0] + "（" + Math.round(n / tot[0] * 100) + "%）" + (top.length ? "\n  近 5 小時最多：" + top.map(x => x[0] + " " + x[1]).join("、") : ""));
+  rows.forEach(([b]) => {
+    const top = Object.keys(sum[b].by).map(n => [n, sum[b].by[n]]).sort((x, y) => y[1] - x[1]).slice(0, 5);
+    L.push(AIU_NAMES[b] + "：" + sum[b].n + (top.length ? "\n  用最多：" + top.map(x => x[0] + " " + x[1]).join("、") : ""));
   });
+  const s12 = Math.floor(now / (12 * H));
+  L.push("", "上限（" + hm(s12 * 12 * H) + " 起算，" + hm((s12 + 1) * 12 * H) + " 歸零）：" + rows.map(([b, pre, tot]) => {
+    const n = Number(all[pre + "all:" + tot[1] + "h:" + Math.floor(now / (tot[1] * H))] || 0);
+    return AIU_NAMES[b] + " " + n + "/" + tot[0] + "（" + Math.round(n / tot[0] * 100) + "%）";
+  }).join("、"));
   if (P.getProperty("aiPaused") === "1") L.push("", "⏸ 目前 AI 批改暫停中（回「恢復AI」恢復）");
   return L.join("\n");
 }

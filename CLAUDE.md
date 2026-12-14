@@ -288,8 +288,8 @@ gh api -X POST "repos/<帳號>/english-practice/pages" -f "source[branch]=main" 
   - 頂層只放字面常數，不要引用別的 .gs 檔的常數（檔案載入順序不一定），和 `AiGeptISpeak.gs` 同一條規則。
   - **`.claspignore` 是白名單**：新增 .gs 檔一定要加一行 `!檔名.gs`，否則 `clasp push` 不會推上去，部署出來的版本會少檔案（2026-12-12 的 @28 就是這樣漏掉 AiGen.gs，補白名單後重新部署成 @29）。
   - 部署後請逐一確認既有端點沒壞：ping、list、drive、audio、unknown（GET／POST）、submit、whois、myaudio、audio 上傳、aigrade（email／bad kind）、gept-speak、toefl-speak、gepti-speak、myreviews，共 16 項，部署前後各跑一次比對回應是否逐字相同（這些請求都不寫入資料）。
-- **AI 用量警報（2026-12-14，`apps-script/AiUsage.gs`，部署 @38）**：作文、單句、口說的全站 12 小時上限用到 80% 和用完時推 LINE（每時段每等級一次，Script Properties `aiWarn`）；每天 10:00 的回報摘要最後附上 AI 用量。
-  Allen 在 LINE 回「用量」看三種 AI 這個時段的用量和近 5 小時用最多的名字；「暫停AI」＝學生的 AI 批改全部回 busy（老師代碼照常，Script Properties `aiPaused`），「恢復AI」恢復（`aiUsageLine_`，在 `bugLineHandle_` 最前面處理）。
+- **AI 用量警報（2026-12-14，`apps-script/AiUsage.gs`，部署 @38、@39）**：作文、單句、口說的全站 12 小時上限用到 80% 和用完時推 LINE（每時段每等級一次，Script Properties `aiWarn`）；每天 10:00 的回報摘要最後附上 AI 用量。
+  Allen 在 LINE 回「用量」看三種 AI **過去 12 小時**的用量和用最多的名字（每小時一格：`aiUsageRecord_` 存 Script Properties `aiu:<小時序號>`，留 14 格，每格每種最多 150 個名字；部署 @39），最後一行是上限時段（固定 12 小時一段）的用量；「暫停AI」＝學生的 AI 批改全部回 busy（老師代碼照常，Script Properties `aiPaused`），「恢復AI」恢復（`aiUsageLine_`，在 `bugLineHandle_` 最前面處理）。
 - **回報問題（2026-12-13 加入）**：底部選單第 3 欄「回報問題」。由「Bug 回報與修復」session 負責，之後的回報處理也在那裡做。
   - **工作流與分工**（2026-12-13 Allen 定案）：
     1. 學生送出 → Apps Script 存進試算表 `bugs` 工作表 → Gemini 分流 → 狀態變成「待確認」、「不是問題」或「功能建議」。嚴重的程式錯誤會立刻推 LINE。

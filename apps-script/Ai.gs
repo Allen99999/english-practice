@@ -269,6 +269,7 @@ function aiQuota_(name, exempt, bucket) {
     if (!exempt) userLimits.forEach(([n, h]) => keys.push([pre + "n:" + name.toLowerCase() + ":" + h + "h:" + slot(h), n, (sent ? "slimit-" : speak ? "klimit-" : "limit-") + h + "h"]));
     for (const [k, max, err] of keys) if (Number(P.getProperty(k) || 0) >= max) return err;
     keys.forEach(([k]) => P.setProperty(k, String(Number(P.getProperty(k) || 0) + 1)));
+    try { aiUsageRecord_(P, bucket === "sent" || bucket === "speak" ? bucket : "essay", exempt && !name ? "" : name); } catch (x) { }   // 每小時用量（AiUsage.gs）
     try { aiUsageWarn_(P, bucket === "sent" || bucket === "speak" ? bucket : "essay", Number(P.getProperty(keys[0][0]) || 0), total[0]); } catch (x) { }   // 全站用量到 80%／100% 推 LINE
     if (Math.random() < .05) {   // 偶爾清掉已經過期時段的計數
       const cur = new Set(keys.map(x => x[0])), all = P.getProperties();
