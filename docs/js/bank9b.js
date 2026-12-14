@@ -4,15 +4,15 @@ BANKS.push({
   title: "九下 全冊",
   range: "翰林版 Unit 1 ~ Unit 4（國三下）",
   added: "2026-10-17",
-  note: "So do I / Neither do I、neither…nor / either…or / both…and、動名詞與 It is…to V、片語動詞與總複習；主題：生涯、專注力、AI、公民參與",
+  note: "So do I / Neither do I、neither…nor / either…or / not only…but also、被動語態、副詞子句與 when / while 配過去進行式、片語動詞、where / whose、名詞子句；主題：生涯、專注力、AI、公民參與",
   exams: [
     { name: "第一次段考", tags: ["c1", "c2"] },
     { name: "第二次段考", tags: ["c3", "c4"] }
   ],
   tags: {
     c1: "U1 So do I / Neither do I・生涯",
-    c2: "U2 neither…nor / either…or / both…and",
-    c3: "U3 副詞子句・片語動詞・動名詞主詞・AI",
+    c2: "U2 neither…nor / either…or / not only…but also・被動語態",
+    c3: "U3 副詞子句・when / while 配過去進行式・片語動詞・AI",
     c4: "U4 關係副詞 where・whose・名詞子句・公民"
   },
   items: [
@@ -34,7 +34,7 @@ BANKS.push({
   /* U2 */
   M("cb1","c2","I can focus neither in the morning ___ at night.",["nor","or","and","but"],0,"neither 的搭配。","neither A nor B（既不 A 也不 B）。"),
   M("cb2","c2","You can either study now ___ study after dinner.",["or","nor","and","but"],0,"either 的搭配。","either A or B（不是 A 就是 B）。"),
-  M("cb3","c2","Both Amy ___ her brother are good at math.",["and","or","nor","but"],0,"both 的搭配。","both … and …（兩者都）：Both Amy and her brother（艾美和她哥哥都）。"),
+  M("cb3","c2","Not only Amy ___ her brother is good at math.",["but also","and","or","nor"],0,"not only 的搭配。","not only … but also …（不但…而且…）：Not only Amy but also her brother（不只艾美，她哥哥也）。"),
   M("cb4","c2","Not only Tom but also his friends ___ going to the concert.",["are","is","am","be"],0,"動詞跟最靠近的主詞 his friends。","not only A but also B：動詞跟 B → his friends are。"),
   M("cb5","c2","Neither my parents nor my sister ___ at home now.",["is","are","am","be"],0,"動詞跟 nor 後面的主詞。","neither A nor B：動詞跟 B（my sister）→ is。"),
   M("cb6","c2","Either you or Ken ___ to clean the classroom today.",["has","have","are","having"],0,"動詞跟 or 後面的 Ken。","either A or B：動詞跟 B → has。"),
@@ -61,11 +61,11 @@ BANKS.push({
     Q("cg1c","What does Ms. Lin suggest?",["Ethan should stop fixing things.","Ethan should talk with his parents and visit schools.","Ethan should study physics every night.","Ethan should choose a school today."],1,"Ms. Lin 最後說的話。","Then talk with them. You can either visit some schools together or join an open house." )
   ]),
   /* U3 */
-  M("cc1","c3","___ AI to do your homework is not a good idea.",["Using","Use","Used","Uses"],0,"動詞當主詞要變形。","動名詞 Using... 當主詞。"),
+  M("cc1","c3","I ___ my homework when my phone rang.",["was doing","am doing","do","have done"],0,"手機響的那一刻，正在做什麼？","過去某個動作（phone rang）發生時正在進行的事 → 過去進行式 was doing。"),
   M("cc2","c3","It is important ___ students to think for themselves.",["for","of","to","with"],0,"It is + adj. + ___ + 人 + to V。","It is important for sb to V。"),
   M("cc3","c3","It's easy ___ a chatbot questions.",["to ask","asking","ask","asked"],0,"It is + adj. + to V。","It's easy to ask...（虛主詞 it）。"),
-  M("cc4","c3","Learning English with AI ___ fun.",["is","are","be","were"],0,"動名詞主詞視為單數。","Learning... is fun。"),
-  M("cc5","c3","AI ___ by many students to check their writing these days.",["is used","uses","is using","used"],0,"AI 是「被使用」。","被動：is used by...。"),
+  M("cc4","c3","___ Mom was cooking dinner, Dad was cleaning the living room.",["While","Because","Although","Unless"],0,"兩件事同時在進行。","While + 過去進行式：兩個動作同時在進行。Because 是因為、Although 是雖然、Unless 是除非，意思都不通。"),
+  M("cc5","c2","AI ___ by many students to check their writing these days.",["is used","uses","is using","used"],0,"AI 是「被使用」。","被動：is used by...。"),
   M("cc6","c3","You should check the answer ___ AI gives you. It may be wrong.",["that","who","what","whom"],0,"先行詞 the answer 是物。","the answer that AI gives you。"),
   M("cc7","c3","AI has changed the way we ___.",["learn","learns","learning","learned to"],0,"the way (that) we + 動詞。","主詞 we → learn。"),
   M("cc8","c3","Don't copy the answers. You should ___ the problem yourself.",["solve","solves","solving","solved"],0,"should + 原形。","should solve。"),
@@ -73,15 +73,15 @@ BANKS.push({
   SP("cs8","c3","Always check the ___ before you believe what AI says.","facts","事實（複數）","facts（事實）。"),
   SP("cs9","c3","AI can help you, but you need to ___ for yourself.","think","思考","think for yourself（自己思考）。"),
   T("ct3","c3","對學生來說，自己思考很重要。",["It is important for students to think for themselves.","Thinking for themselves is important for students."],"It is + adj. + for + 人 + to V。","It is important for students to think for themselves." ),
-  R("cr3","c3","用 AI 學英文很有趣。",["using","AI","to","learn","English","is","very","interesting"],"動名詞片語當主詞。","Using AI to learn English is very interesting.",undefined,"Using AI to learn English is very interesting."),
-  E("ce3","c3","Read books every day is a good habit.","Read",["Reading","To read"],"動詞當主詞要怎麼變？","動名詞當主詞 → Reading（最常用）；不定詞 To read 當主詞也合文法。"),
+  R("cr3","c3","我在讀書的時候，弟弟正在看電視。",["while","I","was","studying","my","brother","was","watching","TV"],"While + 過去進行式，兩個動作同時進行。","While I was studying, my brother was watching TV.",["My brother was watching TV while I was studying."],"While I was studying, my brother was watching TV."),
+  E("ce3","c3","When the teacher came in, the students were talk loudly.","talk",["talking"],"were 後面接什麼？","過去進行式：were + V-ing → were talking。"),
   /* U4 */
   M("cd1","c3","Please fill ___ this form before you vote.",["out","on","off","up"],0,"填寫表格。","fill out（填寫）。"),
   M("cd2","c3","The meeting was put ___ because of the typhoon.",["off","on","up","out"],0,"因為颱風而延後。","put off（延期）。"),
   M("cd3","c3","Don't give ___. Keep trying!",["up","in","out","off"],0,"不要放棄。","give up（放棄）。"),
   M("cd4","c4","In Taiwan, people who are 20 or older can vote ___ the president.",["for","to","with","on"],0,"投票「給」某人。","vote for（投票給）。"),
   M("cd5","c3","We should look ___ information about each candidate before we vote.",["up","after","like","at"],0,"查詢資料。","look up（查詢）。"),
-  M("cd6","c4","The class leader ___ by all the students last week.",["was chosen","chose","is choosing","choose"],0,"班長是「被選出」。","過去被動：was chosen。"),
+  M("cd6","c2","The class leader ___ by all the students last week.",["was chosen","chose","is choosing","choose"],0,"班長是「被選出」。","過去被動：was chosen。"),
   M("cd7","c4","Do you know ___ the vote will be held?",["when","when will","will when","when does"],0,"間接問句。","Do you know when the vote will be held?（直述句順序）"),
   M("cd8","c4","Ann: Who did you vote for?\nBen: Sorry, I'd rather not say. Voting is ___.",["secret","public","loud","noisy"],0,"不想說 → 投票是…","secret（祕密的）。秘密投票是民主選舉的原則。"),
   SP("cs10","c4","Every student can ___ for the class leader.","vote","投票","vote（投票）。"),
@@ -100,7 +100,7 @@ BANKS.push({
     O("cg2b","Put the steps in the order they appear.",["Check what AI says with your textbook.","Ask AI for hints.","Write the answer in your own words.","Try to solve the problem by yourself."],[3,1,0,2],"First, Then, After that, Finally。","先自己解（d）→ 問 AI 提示（b）→ 對照課本（a）→ 用自己的話寫（c）。"),
     Q("cg2c","What does the writer think?",["Students should never use AI.","AI can help, but students should still think for themselves.","AI is always better than teachers.","Students should let AI do their homework."],1,"整篇的結論。","作者認為 AI 有好處也有壞處，要用對方法、自己思考。")
   ]),
-  X("cx1","c2","把句子的前半配對到正確的後半。",["Both Ann","Either you","Neither he","Not only Tom"],["and Ben like music.","or I will go.","nor she is here.","but also Joe is tall."],"看連接詞的搭配。","both...and、either...or、neither...nor、not only...but also。"),
+  X("cx1","c2","把句子的前半配對到正確的後半。",["Ann likes not only cats","Either you","Neither he","Not only Tom"],["but also dogs.","or I will go.","nor she is here.","but also Joe is tall."],"看連接詞的搭配，再看意思通不通。","not only...but also、either...or、neither...nor。Ann likes not only cats but also dogs.（安不只喜歡貓，也喜歡狗）"),
   X("cx2","c3","把片語動詞配對到中文意思。",["give up","fill out","put off","look up","take care of","turn down"],["放棄","填寫","延期","查詢","照顧","拒絕；調小聲"],"想想每個片語的例句。","give up 放棄、fill out 填寫、put off 延期、look up 查詢、take care of 照顧、turn down 拒絕／調小聲。"),
   D("cq1","c1","Ray","major",["In college, my cousin's major is computer science.","She wants to make games in the future."],["Very important.","The main subject you study in college.","An officer in the army.","Bigger than others."],1,"在大學裡讀的是…","在大學讀的「主修科目」是第 1 個解釋。major 當形容詞是「重大的」（第 2 個）、「主要的、較大的」（第 4 個），第 3 個是軍隊裡的「少校」。",{"ans": 0, "senses": [["n.", "the main subject that you study in college.", "\"What's your major?\" \"History.\""], ["adj.", "very important or serious.", "Air pollution is a major problem in big cities."], ["n.", "an officer in the army.", "Major Lin gave orders to the soldiers."], ["adj.", "bigger or more than the others.", "The major part of the money was given to the school."]]}),
   D("cq2","c3","Mia","smart",["A smart TV can connect to the Internet,","so we can watch videos on it."],["Clever and quick to learn.","Connected to the Internet and able to do many things.","Wearing nice clothes.","Feeling pain."],1,"smart TV 指的是哪一種電視？","smart TV 是「智慧電視」，能連上網路，用的是第 4 個解釋（機器連上網路、能做很多事）。第 1 個是「聰明的」，第 2 個是「穿著體面的」，第 3 個是動詞「刺痛」。",{"ans": 3, "senses": [["adj.", "clever and quick to learn.", "Amy is a smart girl. She learns everything fast."], ["adj.", "wearing clean and nice clothes.", "You look smart in that new suit."], ["v.", "to feel a sharp pain.", "The smoke made my eyes smart."], ["adj.", "(of a machine) connected to the Internet and able to do many things.", "My smart watch can tell me how far I walk."]]})
@@ -115,5 +115,11 @@ BANKS.push({
   T("ct5","c4","這是我出生的城市。",["This is the city where I was born.","This is the city {that |which |}I was born in."],"the city where + 子句。","This is the city where I was born."),
   E("ce5","c4","The boy who bike was stolen is very sad.","who","whose","「他的」腳踏車被偷了。","後面接名詞 bike，表示「他的」→ whose bike。"),
   R("cr5","c4","我不知道他住在哪裡。",["I","don't","know","where","he","lives"],"名詞子句用直述句的順序。","I don't know where he lives.",undefined,"I don't know where he lives.")
+  ,
+  /* U2 被動語態、U3 when / while + 過去進行式（2026-12-15 補） */
+  M("cb9","c2","These phones ___ in Taiwan.",["are made","make","are making","made"],0,"手機是「被製造」。","被動語態：be + p.p. → are made。"),
+  T("ct6","c2","這本書是我叔叔寫的。",["{This|The} book was written by my uncle."],"被動：was + p.p. + by ...","This book was written by my uncle."),
+  M("cc12","c3","It started to rain ___ we were walking home.",["while","until","so","because of"],0,"走路回家「的時候」下起雨。","while + 過去進行式：正在走路回家時，開始下雨。"),
+  E("ce6","c3","My sister was play the piano while I was reading.","play",["playing"],"was 後面接什麼？","過去進行式：was + V-ing → was playing。")
   ]
 });
