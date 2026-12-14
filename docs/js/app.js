@@ -382,6 +382,7 @@ function diffHTML(q, resp) {
   return `<div class="diff"><div><span class="muted">你寫的：</span>${mine || "（空白）"}</div><div><span class="muted">對照：</span>${ref}</div></div>`;
 }
 function spellParts(ans, full) { if (full) return { first: "", last: "", mid: Math.max(8, ans.length + 2) }; const show = ans.length >= 4; return { first: ans[0], last: show ? ans[ans.length - 1] : "", mid: ans.length - 1 - (show ? 1 : 0) }; }   // full：不給提示字母（學生專區）
+function spellBlank(q) { const p = spellParts(q.ans, q.full); return q.full ? "____" : Array(Math.max(1, p.mid)).fill("_").join(" "); }   // 缺幾個字母就幾條底線（以前一律 4 條）
 function spellFull(q, typed) {
   const p = spellParts(q.ans, q.full); const t = String(typed || "").trim();
   if (t.toLowerCase() === q.ans.toLowerCase()) return t;
@@ -1070,7 +1071,7 @@ function questionBody(X, i, a, review) {
   }
   else if (q.type === "spell") {
     const p = spellParts(q.ans, q.full); const val = locked ? a.resp : (st.val || "");
-    const inp = `<span class="spellwrap"><span class="fixed">${esc(p.first)}</span><input id="spellin" style="--n:${p.mid}" autocomplete="off" autocapitalize="off" spellcheck="false" inputmode="latin" value="${esc(val)}" ${locked ? `readonly class="${a.correct ? "ok" : "no"}"` : ""} aria-label="填入單字中間的字母"><span class="fixed">${esc(p.last)}</span></span>`;
+    const inp = `<span class="spellwrap"><span class="fixed">${esc(p.first)}</span><input id="spellin" style="--n:${p.mid}" autocomplete="off" autocapitalize="off" spellcheck="false" inputmode="latin" ${q.full ? "" : `placeholder="${spellBlank(q)}"`} value="${esc(val)}" ${locked ? `readonly class="${a.correct ? "ok" : "no"}"` : ""} aria-label="填入單字中間的字母"><span class="fixed">${esc(p.last)}</span></span>`;
     if (q.dictation) { const pl = (S.work[i] || {}).played;
       h += `<div class="listen-bar"><button class="btn ${pl ? "" : "primary"}" data-act="listen-play">${I.speaker}<span>${pl ? "再聽一次" : "播放單字"}</span></button>
       <span class="muted" style="font-size:13.5px">${esc(q.plabel || "聽單字，把它拼出來")}</span></div>`; }
@@ -1681,7 +1682,7 @@ function questionReview(q, bank) {
   if (q.type === "listen") return `${q.box ? gt ? `<div style="max-width:420px">${gt}</div>` : `<div class="boxed ltab" style="max-width:420px">${q.box.map(l => `<div>${esc(l)}</div>`).join("")}</div>` : ""}${q.img ? `<div class="limg ${q.part === 4 ? "tri" : ""}" style="max-width:420px"><img src="${esc(q.img)}" alt="${q.part === 4 ? "選項圖片 A、B、C" : "題目圖片"}" onerror="this.parentNode.remove()">${q.part === 4 ? "<span>A</span><span>B</span><span>C</span>" : ""}</div>` : ""}${q.plabel ? `<div class="muted" style="font-size:13.5px;margin-bottom:6px">${esc(q.plabel)}</div>` : ""}<div class="script">${listenScript(q).map(l => `<div>${esc(l)}</div>`).join("")}</div>${q.part === 1 ? "" : opts}`;
   if (isMC(q)) return `${q.blank ? `<b>第 ${q.blank} 格</b>` : [].concat(q.stem).map(l => `<div>${esc(l)}</div>`).join("")}${q.img ? figHTML(q.img, "題目附圖", 420) : ""}${gt ? `<div style="max-width:520px">${gt}</div>` : q.box ? `<div class="boxed ltab">${q.box.map(l => `<div>${esc(l)}</div>`).join("")}</div>` : ""}${q.doc ? `<div class="boxed doc-q">${docHTML(q.doc, {})}</div>` : ""}${q.post ? `<div>${esc(q.post)}</div>` : ""}${opts}`;
   if (q.type === "order") return `<div>${esc(q.stem)}</div><div style="margin-top:6px">${q.items.map((t, k) => `<div><b>${"abcd"[k]}.</b> ${esc(t)}</div>`).join("")}</div>`;
-  if (q.type === "spell") return `${q.dictation ? `<div class="muted" style="font-size:13.5px">${esc(q.plabel || "聽單字，把它拼出來")}${q.dictSent ? `（例句：${esc(q.dictSent)}）` : ""}</div>` : ""}${q.zhPrompt ? `<div>${esc(q.zhPrompt)}</div>` : ""}<div>${esc(q.stem).replace("___", `<b>${esc(spellParts(q.ans, q.full).first)}____${esc(spellParts(q.ans, q.full).last)}</b>`)}</div>`;
+  if (q.type === "spell") return `${q.dictation ? `<div class="muted" style="font-size:13.5px">${esc(q.plabel || "聽單字，把它拼出來")}${q.dictSent ? `（例句：${esc(q.dictSent)}）` : ""}</div>` : ""}${q.zhPrompt ? `<div>${esc(q.zhPrompt)}</div>` : ""}<div>${esc(q.stem).replace("___", `<b>${esc(spellParts(q.ans, q.full).first)} ${spellBlank(q)} ${esc(spellParts(q.ans, q.full).last)}</b>`)}</div>`;
   if (q.type === "trans") return `<div style="font-weight:650">${esc(q.zh)}</div>`;
   if (q.type === "gap") return `${q.instr ? `<div class="muted" style="font-size:14px">${esc(q.instr)}</div>` : ""}<div style="font-weight:650">${esc(q.stem)}</div>`;
   if (q.type === "msel") return `<div style="font-weight:650">${esc(q.stem)}</div><ol type="A" style="margin:6px 0 0;padding-left:26px">${q.opts.map((o, k) => `<li style="${q.ans.includes(k) ? "color:var(--good);font-weight:700" : ""}">${esc(o)}</li>`).join("")}</ol>`;

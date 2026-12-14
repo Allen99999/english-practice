@@ -1680,3 +1680,4 @@ html.ae-open{overflow:hidden}
 /* 結果頁大圓圈：檢定分數的說明字（多益總分 / 990…）在圓圈內換行，不貼邊 */
 .ring-score .small{padding:4px 20px 0;line-height:1.35;font-size:12px}
 .ring-score .big.sm{font-size:38px}
+.spellwrap input::placeholder{color:var(--ink-3);font-weight:600}
