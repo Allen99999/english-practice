@@ -15,12 +15,53 @@ async function postSync(payload, timeout) {
   } finally { clearTimeout(tm); }
 }
 const CODE_ERR = { "wrong code": "名字或代碼不對，請確認和之前輸入的一模一樣（代碼有分大小寫）", "locked": "輸錯太多次，請 10 分鐘後再試", "no such name": "名字或代碼不對，請確認和之前輸入的一模一樣（代碼有分大小寫）", "bad code": "代碼要 6～12 個英文字母或數字（有分大小寫）", "reserved": "這個名字不能使用，請換一個名字" };
-/* 保留名字（官方、老師、APX…）：後端 claim／whois 回 reserved 時顯示，按鈕清掉名字回輸入框 */
-function reservedSheet(name) {
-  lastWelcome = { name };
-  sheet(`<h3>這個名字不能使用</h3><p class="muted" style="margin:0 0 14px">「${esc(name)}」是保留給網站官方的名字，請換一個名字。</p>
-  <div class="row" style="justify-content:flex-end"><button class="btn primary" data-act="not-me">換個名字</button></div>`);
+/* 保留名字（官方、老師、APX…）：後端 claim／whois 回 reserved 時，直接顯示建議名字 */
+function reservedSheet(name) { suggestSheet(name, true); }
+/* 名字建議（2026-12-15，仿 IG）：撞名按「不是我」、或碰到保留名字時，同一個 sheet 換成「試試這些」＋自己輸入。
+   被拒絕的名字先清掉（不留在 store.who、名字清單）；點建議＝直接用（接新名字流程：選角色，開始作答時登記代碼）；
+   自己輸入要按確定或 Enter 才檢查（不邊打邊查），又撞名或是保留名字就換一組新建議。 */
+function forgetName(nm) {
+  if (nm) store.names = (store.names || []).filter(n => nameKey(n) !== nameKey(nm) || knownHere(n));
+  if (!knownHere(store.who)) store.who = "";
+  const f = $("#who"); if (f && !knownHere(f.value)) f.value = store.who || "";
+  save();
+}
+let nsSeq = 0;
+function suggestSheet(name, reserved) {
+  forgetName(name); lastWelcome = null;
+  const seq = ++nsSeq;
+  sheet(`<div class="ns"><h3 style="margin:0 0 6px">${reserved ? "這個名字不能使用" : `「${esc(name)}」已經有人使用了`}</h3>
+  <p class="muted" style="margin:0 0 10px">${reserved ? "這是保留給網站官方的名字。" : "每個名字只能有一個人用。"}試試這些：</p>
+  <div class="ns-list" id="ns-list"><span class="muted" style="font-size:14px">產生中…</span></div>
+  <div class="ns-own"><span class="muted" style="font-size:14px;white-space:nowrap">或自己輸入：</span><input id="ns-in" class="field" maxlength="20" autocomplete="off" enterkeyhint="done" placeholder="新名字"><button class="btn primary" data-act="ns-go">確定</button></div></div>`);
   const sc = $("#scrim"); if (sc) sc.onDismiss = notMe;
+  postSync({ action: "namesuggest", name }, 8000).then(j => {
+    const el = $("#ns-list"); if (!el || seq !== nsSeq) return;
+    const list = (j.names || []).filter(n => !knownHere(n));
+    el.innerHTML = list.length ? list.map(n => `<button class="chip ns-pick" data-act="ns-pick" data-n="${esc(n)}">${esc(n)}</button>`).join("") : `<span class="muted" style="font-size:14px">請自己輸入一個新名字。</span>`;
+  }).catch(() => { const el = $("#ns-list"); if (el && seq === nsSeq) el.innerHTML = `<span class="muted" style="font-size:14px">暫時想不出建議，請自己輸入一個新名字。</span>`; });
+}
+/* 用一個新名字：和在首頁輸入新名字一樣（還沒有名片就打開選角色） */
+function useNewName(n) {
+  closeSheet();
+  store.who = n; save();
+  if (view !== "home") go("home"); else rerenderKeep();
+  setTimeout(() => {
+    const f = $("#who"); if (f) f.value = n;
+    if (typeof cardOf === "function" && !cardOf(n) && typeof openCardEditor === "function") openCardEditor(n, true);
+  }, 30);
+}
+async function nsTry(raw) {
+  const n = String(raw || "").trim().replace(/\s+/g, " ");
+  if (!n) { toast("請輸入名字"); return; }
+  const fix = canonName(n);
+  if (knownHere(fix)) { useNewName(fix); return; }
+  const btn = $('[data-act="ns-go"]'); if (btn) { btn.disabled = true; btn.textContent = "確認中…"; }
+  let j = null;
+  try { j = await postSync({ action: "whois", name: fix }, 8000); } catch (e) { }   // 離線：當作新名字，交卷登記時再確認
+  if (j && j.reserved && !store.teacherCode) { suggestSheet(fix, true); return; }
+  if (j && j.exists) { suggestSheet(j.name || fix, false); return; }
+  useNewName(fix);
 }
 
 /* 名字不分大小寫（Ayden / ayden / AYDEN 是同一個人）：回傳這台裝置上已經有的那個寫法 */
@@ -303,10 +344,13 @@ document.addEventListener("click", e => {
   const b = e.target.closest("[data-act]"); if (!b) return;
   if (b.dataset.act === "code-help") codeHelpSheet();
   if (b.dataset.act === "back-welcome") { if (lastWelcome) welcomeSheet(lastWelcome); else closeSheet(); }
-  if (b.dataset.act === "not-me") notMe();
+  if (b.dataset.act === "not-me") { const nm = lastWelcome && lastWelcome.name; if (nm && $(".wl-head")) suggestSheet(nm, false); else notMe(); }   // 撞名「不是我」→ 建議其他名字
+  if (b.dataset.act === "ns-pick") useNewName(b.dataset.n);
+  if (b.dataset.act === "ns-go") nsTry(($("#ns-in") || {}).value);
 });
 document.addEventListener("keydown", e => {
   if (e.key !== "Enter") return;
+  if (e.target.id === "ns-in") { nsTry(e.target.value); return; }
   if (e.target.id === "lg-code" || e.target.id === "lg-name") { const b = document.querySelector('[data-act="do-login"]'); if (b) b.click(); }
   if (e.target.id === "cd-new") { const b = document.querySelector('[data-act="do-setcode"]'); if (b) b.click(); }
 });

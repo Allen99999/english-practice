@@ -1709,3 +1709,9 @@ html.ae-open{overflow:hidden}
 @media (max-width:480px){.tp-tab th.nw{white-space:nowrap}}
 /* 多益閱讀題組整組一頁（app.js 的 rgPage，2026-12-15）：右欄小題直排、分隔線 */
 .qlayout.rgp>.qcard>.rsub+.rsub{padding-top:20px;margin-top:8px}
+
+/* 名字建議（sync.js 的 suggestSheet，2026-12-15） */
+.ns-list { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 14px; }
+.ns-list .ns-pick { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 15px; padding: 8px 14px; border-radius: 999px; }
+.ns-own { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.ns-own .field { flex: 1 1 140px; min-width: 0; }

@@ -84,7 +84,8 @@ function doPost(e) {
     if (body.action === "aigrade") return aiGrade_(body);
     if (body.action === "aileft") return aiLeft_(body);   // 作文 AI 批改剩幾篇（只讀）
     if (body.action === "aigen") return aiGen_(body);   // 老師用的 AI 出題／生圖（AiGen.gs；網站前端不呼叫）
-    if (body.action === "whois") return whois_(body);   // 只讀：查名字有沒有人用、拿他的名片（新裝置的歡迎畫面）
+    if (body.action === "whois") return whois_(body);
+    if (body.action === "namesuggest") return nameSuggest_(body);   // 只讀：名字被用了／是保留名字時，建議 3 個可以用的名字   // 只讀：查名字有沒有人用、拿他的名片（新裝置的歡迎畫面）
     if (body.action === "myaudio") return myAudio_(body);   // 學生重聽自己的錄音（只讀，不佔用鎖）   // AI 批改要跑幾十秒，不佔用鎖（見 Ai.gs）
     if (/^(bug|mybugs$)/.test(String(body.action || ""))) { const r = bugRoute_(body); if (r) return r; }   // 回報問題（Bugs.gs），不佔用鎖
     if (body.action === "audio") return audioUpload_(body);   // 上傳錄音不佔用鎖（檔名各不相同）：寫雲端硬碟要好幾秒，佔著鎖會讓同時送出的 AI 批改等不到而失敗
@@ -179,6 +180,30 @@ function whois_(body) {
     const sum = { name: st.name, card: cardClean_(card), count: count, last: last, xp: xp };
     try { c.put(sk, JSON.stringify(sum), 21600); } catch (x) { }
     return json_(Object.assign({ ok: true, exists: true }, sum));
+  } catch (err) { return json_({ ok: false, error: String(err) }); }
+}
+/* 名字建議（2026-12-15，仿 IG）：回傳 3 個沒人用、也不是保留名字的名字。只讀名字索引快取，不讀整張表；全站每 10 分鐘 600 次 */
+const NAME_MAX = 20;   // 和網站名字輸入框的 maxlength 一樣
+function nameSuggest_(body) {
+  try {
+    if (rateLimited_("namesuggest", 600)) return json_({ ok: false, error: "busy" });
+    let base = name_(body.name).replace(/[^\p{L}\p{N} _.-]/gu, "").trim();
+    base = base.replace(/apx|apex|官方|老[師师]|管理[員员]|客服|站[長长]/gi, "").replace(/^[\s_.-]+|[\s_.-]+$/g, "").replace(/\s+/g, "");
+    if (!base || reserved_(base)) base = "Student";
+    const idx = whoIdx_(CacheService.getScriptCache()), rnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+    const cut = suf => base.slice(0, NAME_MAX - suf.length) + suf;
+    const make = {
+      num: () => cut(String(rnd(1, 99))),
+      under: () => cut("_" + rnd(10, 99)),
+      suffix: () => cut(Math.random() < 0.5 ? ".English" : ".APX")
+    };
+    const types = Object.keys(make).sort(() => Math.random() - 0.5), out = [], keys = {};
+    for (let tries = 0; out.length < 3 && tries < 60; tries++) {
+      const t = types[(out.length + Math.floor(tries / 6)) % types.length], n = make[t](), k = key_(n);
+      if (keys[k] || idx[k] || reserved_(n)) continue;
+      keys[k] = 1; out.push(n);
+    }
+    return json_({ ok: true, names: out });
   } catch (err) { return json_({ ok: false, error: String(err) }); }
 }
 /* 角色外觀（students 的 E 欄）：只收 char／outfit／scene／av／updated，值只能是短的英數字或色碼（會直接畫進 SVG，擋掉 HTML） */
