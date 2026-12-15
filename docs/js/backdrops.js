@@ -39,6 +39,8 @@ function applyBackdrop() {
   root.style.setProperty("--bd-pos", b.pos || "50% 50%");
 }
 
+/* 沒解鎖的背景：中間一個鎖頭（2026-12-16 Allen：畫面不要變暗、不要 emoji） */
+const BD_LOCK = `<span class="bd-lock" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="10.5" width="14" height="10" rx="2.6"/><path d="M8.2 10.5V7.6a3.8 3.8 0 0 1 7.6 0v2.9"/><path d="M12 14.6v2.2"/></svg></span>`;
 const BD_CK = `<svg class="bd-ck" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>`;
 /* 一格的資料：b＝背景庫的圖；沒有 b＝那個深淺的液態玻璃 */
 function bdItem(b, tone) {
@@ -57,13 +59,13 @@ function backdropRowHTML() {
 function bdTile(it, lv) {
   const cur = bdNow(), on = cur.v === it.v && cur.tone === it.tone, need = bdNeed(BACKDROPS.find(b => b.id === it.v), lv);
   return `<button class="bd-tile${on ? " on" : ""}${need ? " lk" : ""}" data-act="bd-pick" data-v="${it.v}" data-t="${it.tone}" aria-pressed="${on}"${need ? ` aria-label="${esc(it.name)}，Lv ${need} 解鎖"` : ""}>
-    <span class="bd-img"><img src="${it.img}" alt="" loading="lazy">${on ? BD_CK : ""}${need ? `<i class="bd-lv">Lv ${need}<em> 解鎖</em></i>` : ""}</span>
+    <span class="bd-img"><img src="${it.img}" alt="" loading="lazy">${on ? BD_CK : ""}${need ? `${BD_LOCK}<i class="bd-lv">Lv ${need}<em> 解鎖</em></i>` : ""}</span>
     <span class="bd-name">${esc(it.name)}<small>${esc(it.from)}</small></span></button>`;
 }
 function backdropSheet() {
   const lv = bdLv();
   let h = `<div class="bd-lib"><div class="bd-head"><h3>背景庫</h3><button class="btn sm ghost" data-act="bd-close">完成</button></div>
-    <div class="muted bd-tip">依圖本身的顏色分成淺色、深色；選哪一張，網站就跟著用那種深淺。變暗的背景升到該等級就能用（你現在 Lv ${lv}）。</div>`;
+    <div class="muted bd-tip">依圖本身的顏色分成淺色、深色；選哪一張，網站就跟著用那種深淺。有鎖頭的背景升到該等級就能用（你現在 Lv ${lv}）。</div>`;
   BD_TONES.forEach(t => {   // 免費的在前，要解鎖的照等級低到高
     const list = [bdItem(null, t.id), ...BACKDROPS.filter(b => b.tone === t.id).map((b, i) => [b, i]).sort((x, y) => (x[0].lv || 0) - (y[0].lv || 0) || x[1] - y[1]).map(x => bdItem(x[0]))];
     h += `<div class="bd-sec"><div class="bd-sh">${t.name}<span>${list.length}</span></div><div class="bd-grid">${list.map(it => bdTile(it, lv)).join("")}</div></div>`;
