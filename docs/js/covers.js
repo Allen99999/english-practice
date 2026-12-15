@@ -18,8 +18,8 @@ const COVERS = [
     art: "starry", ink: "#f6e6b0", vert: "left", credit: "Vincent van Gogh, The Starry Night, 1889" },
   { id: "toeic", en: "TOEIC", zh: "多益", sub: "Listening & Reading", foot: "Listening · Reading", no: "07", match: b => /toeic/i.test(b.id),
     art: "ruysch", cut: true, ink: "#f3ead8", vert: "left", credit: "Rachel Ruysch, Summer Flowers in a Vase, c. 1685" },
-  /* 統測（2026-12-15）：封面圖 Allen 之後處理，先用透明一塊（clear） */
-  { id: "tcte", zhMain: true, clear: true, ink: "var(--text)", en: "TVE Joint Exam", zh: "統測", zh2: "四技二專", sub: "Technological & Vocational Colleges", foot: "官方試題・111～115 學年度", no: "08", match: b => b.id === "tcte" }
+  /* 統測（2026-12-15）：Allen 選備用封面庫的博斯查特《窗邊花瓶》 */
+  { id: "tcte", zhMain: true, art: "window", ink: "#2b2a2c", dark: true, credit: "Ambrosius Bosschaert the Elder, Vase of Flowers in a Window, c. 1618", en: "TVE Joint Exam", zh: "統測", zh2: "四技二專", sub: "Technological & Vocational Colleges", foot: "官方試題・111～115 學年度", no: "08", match: b => b.id === "tcte" }
 ];
 /* 這個題庫屬於哪一張封面（沒有對應的自己一張） */
 function coverOf(b) { return COVERS.find(c => c.match(b)) || null; }

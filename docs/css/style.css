@@ -1487,6 +1487,8 @@ html.ae-open{overflow:hidden}
 .cv.clear .cv-zhm,.cv.clear .cv-zhm2,.cv.clear .cv-enm,.cv.clear .cv-no,.cv.clear .cv-foot{text-shadow:none}
 .cv-back,.cv-front{position:absolute;inset:0;pointer-events:none}
 .cv-cut{z-index:1}.cv-front{z-index:2}
+/* 統測《窗邊花瓶》：花束一路長到畫面上方，字直接疊上去看不清楚 → 上半部加一層和石窗同色的淡霧，字放在霧上（只有這張） */
+.cv-tcte .cv-front{background:linear-gradient(180deg,rgba(226,214,184,.92) 0%,rgba(226,214,184,.86) 36%,rgba(226,214,184,.45) 50%,rgba(226,214,184,0) 62%),linear-gradient(0deg,rgba(226,214,184,.9) 0%,rgba(226,214,184,.75) 7%,rgba(226,214,184,0) 15%)}
 .cv-en{position:absolute;left:0;right:0;top:11cqw;text-align:center;font-family:"Bodoni Moda",Didot,"Bodoni 72",serif;font-weight:900;font-optical-sizing:auto;
   font-size:23.5cqw;line-height:.84;letter-spacing:-.01em;color:var(--ink);text-shadow:0 .4cqw 1.6cqw rgba(0,0,0,.35)}
 .cv-en.long{font-size:17cqw;letter-spacing:.01em}
@@ -1540,8 +1542,8 @@ html.ae-open{overflow:hidden}
   .cv-mob{display:flex;flex-direction:column;gap:12px;order:-1}
   .cv-stage{display:block;padding:0;height:auto}
   .cv-panel{max-height:none;overflow:visible;padding:0}
-  .cv-strip{display:flex;justify-content:center;gap:10px;flex-wrap:wrap}
-  .cv-mini{width:40px;padding:0;border:0;background:none;opacity:.45;transition:opacity .3s,transform .3s;border-radius:5px}
+  .cv-strip{display:flex;justify-content:center;gap:clamp(4px,1.8vw,10px);flex-wrap:nowrap}   /* 封面變多（8 張）時縮小、不換行（2026-12-15：換行後第二排的小封面跑到中間，看起來像多一個字） */
+  .cv-mini{flex:0 1 40px;min-width:0;padding:0;border:0;background:none;opacity:.45;transition:opacity .3s,transform .3s;border-radius:5px}
   .cv-mini .cv{border-radius:5px;box-shadow:0 4px 10px -4px rgba(0,0,0,.5)}
   .cv-mini.on{opacity:1;transform:translateY(-3px)}
   .cv-mini .cv-front>*:not(.cv-zhb),.cv-mini .cv-zhb>*:not(.cv-zhm),.cv-mini .cv-zh,.cv-mini .cv-grain{display:none}
