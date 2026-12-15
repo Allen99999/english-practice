@@ -70,9 +70,7 @@ document.addEventListener("click", e => {
   else if (a === "set-use") { store.who = b.dataset.n; store.histWho = ""; save(true); render(); toast(`現在的作答人是 ${b.dataset.n}`); }
   else if (a === "set-add") {
     const nm = canonName(($("#set-newname") || {}).value || ""); if (!nm) { toast("請輸入名字"); return; }
-    if (userLimitHit(nm)) { userLimitSheet(); return; }
-    b.disabled = true;
-    ensureCode(nm).then(ok => { b.disabled = false; if (!ok) return; store.who = nm; store.names = [nm, ...store.names.filter(x => nameKey(x) !== nameKey(nm))].slice(0, 8); save(true); render(); });
+    addUserFlow(nm, b);   // sync.js：撞名、保留名字、格式不對都走同一套（不是我 → 建議名字）
   }
   else if (a === "set-remove") {
     const n = b.dataset.n, code = store.codes[n] || "";

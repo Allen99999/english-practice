@@ -33,6 +33,7 @@ function forgetName(nm) {
   if (nm) store.names = (store.names || []).filter(n => nameKey(n) !== nameKey(nm) || knownHere(n));
   if (!knownHere(store.who)) store.who = "";
   const f = $("#who"); if (f && !knownHere(f.value)) f.value = store.who || "";
+  const g = $("#set-newname"); if (g) g.value = "";   // 設定頁新增使用者的輸入框
   save();
 }
 let nsSeq = 0;
@@ -50,8 +51,23 @@ function suggestSheet(name, reserved) {
     el.innerHTML = list.length ? list.map(n => `<button class="chip ns-pick" data-act="ns-pick" data-n="${esc(n)}">${esc(n)}</button>`).join("") : `<span class="muted" style="font-size:14px">請自己輸入一個新名字。</span>`;
   }).catch(() => { const el = $("#ns-list"); if (el && seq === nsSeq) el.innerHTML = `<span class="muted" style="font-size:14px">暫時想不出建議，請自己輸入一個新名字。</span>`; });
 }
-/* 用一個新名字：和在首頁輸入新名字一樣（還沒有名片就打開選角色） */
+/* 名字是從哪裡輸入的（2026-12-15 修：設定頁「新增使用者」撞名按「不是我」會直接跳回首頁）：
+   "settings"＝設定頁新增使用者（換名字後要完成新增、留在設定頁），"home"＝首頁作答人／開始作答 */
+let nameCtx = "home";
+/* 設定頁新增使用者：登記代碼 → 設成作答人 → 還沒有名片就選角色 */
+function addUserFlow(nm, btn) {
+  nameCtx = "settings";
+  if (userLimitHit(nm)) { userLimitSheet(); return; }
+  if (btn) btn.disabled = true;
+  ensureCode(nm).then(ok => {
+    if (btn) btn.disabled = false; if (!ok) return;
+    store.who = nm; store.names = [nm, ...(store.names || []).filter(x => nameKey(x) !== nameKey(nm))].slice(0, 8); save(true); render();
+    if (typeof cardOf === "function" && !cardOf(nm) && typeof openCardEditor === "function") setTimeout(() => openCardEditor(nm, true), 30);
+  });
+}
+/* 用一個新名字：和在首頁輸入新名字一樣（還沒有名片就打開選角色）；從設定頁來的就完成新增使用者 */
 function useNewName(n) {
+  if (nameCtx === "settings" && view === "settings") { closeSheet(); addUserFlow(n); return; }
   closeSheet();
   store.who = n; save();
   if (view !== "home") go("home"); else rerenderKeep();
@@ -195,6 +211,7 @@ function restoreCard(who) {
 /* 新裝置輸入了已經有人用的名字：Welcome 畫面（名片＋輸入代碼＋教學） */
 let whoisBusy = false;
 function welcomeSheet(info) {
+  lastWelcome = info;   // 「不是我」要知道是哪個名字（ensureCode 撞名時也會從這裡進來）
   const who = info.name, cfg = info.card && info.card.char ? info.card : null;
   const card = typeof playerCardHTML === "function"
     ? `<div class="wl-card">${playerCardHTML(who, cfg, { preview: { count: info.count, last: info.last, xp: info.xp } })}</div>` : "";
@@ -220,6 +237,9 @@ function notMe() {
   if (nm) store.names = (store.names || []).filter(n => nameKey(n) !== nameKey(nm) || knownHere(n));
   if (!knownHere(store.who)) store.who = "";
   save();
+  if (nameCtx === "settings" && view === "settings") {   // 設定頁新增使用者：留在設定頁、清掉輸入框
+    rerenderKeep(); setTimeout(() => { const f = $("#set-newname"); if (f) { f.value = ""; f.focus(); } }, 30); return;
+  }
   if (view !== "home") go("home"); else rerenderKeep();
   setTimeout(() => { const f = $("#who"); if (f) { f.value = ""; f.scrollIntoView({ block: "center", behavior: "smooth" }); f.focus(); } }, 30);
 }
@@ -331,6 +351,7 @@ document.addEventListener("click", e => {
 });
 let lastWelcome = null;
 async function checkName(raw) {
+  nameCtx = "home";
   const typed = String(raw || "").trim().replace(/\s+/g, " ");
   if (!typed) return;
   const fix = canonName(typed);
