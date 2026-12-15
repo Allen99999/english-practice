@@ -84,6 +84,7 @@ function doPost(e) {
         case "appeal": return appeal_(body);   // 學生申訴一題（只有申訴的才會進老師的待批改）
         case "delete": return deleteAttempt_(body);
         case "delstudent": return deleteStudent_(body);
+        case "roster": return roster_(body);   // 老師：學生名單（列出／加入／移出）
         case "myreviews": if (rateLimited_("myreviews", 400)) return json_({ ok: false, error: "busy" }); return myReviews_(body);
       }
       return json_({ ok: false, error: "unknown action" });
@@ -258,14 +259,21 @@ function doGet(e) {
   }
   if (p.action !== "list") return json_({ ok: false, error: "unknown action" });
   const terr = teacherErr_(p.teacherCode); if (terr) return json_({ ok: false, error: terr });   // 連續輸錯 10 次鎖 15 分鐘
+  /* 2026-12-15 網站對外公開：老師總覽只看「學生名單」（roster）上的人，過濾在後端做（公開用戶的資料照樣存，只是不回傳） */
+  const ros = rosterKeys_(), on = n => !!ros[key_(n)];
   const sh = sheet_(), st = students_();
-  const students = st.getLastRow() < 2 ? [] : st.getRange(2, 1, st.getLastRow() - 1, 2).getValues().map(r => ({ name: name_(r[0]), code: code_(r[1]) }));
-  const reviews = reviewMap_();
-  const appeals = appealList_();
-  if (sh.getLastRow() < 2) return json_({ ok: true, attempts: [], students: students, reviews: reviews, appeals: appeals });
-  const rows = sh.getRange(2, 1, sh.getLastRow() - 1, HEADERS.length).getValues();
-  const attempts = rows.map(r => { try { return JSON.parse(r[9]); } catch (x) { return null; } }).filter(Boolean);
-  return json_({ ok: true, attempts: attempts, students: students, reviews: reviews, appeals: appeals });
+  const students = st.getLastRow() < 2 ? [] : st.getRange(2, 1, st.getLastRow() - 1, 2).getValues().map(r => ({ name: name_(r[0]), code: code_(r[1]) })).filter(s => on(s.name));
+  const appeals = appealList_(a => on(a.who));
+  const roster = rosterNames_();
+  let attempts = [], ids = {};
+  if (sh.getLastRow() > 1) {
+    const rows = sh.getRange(2, 1, sh.getLastRow() - 1, HEADERS.length).getValues();
+    attempts = rows.filter(r => on(r[2])).map(r => { try { return JSON.parse(r[9]); } catch (x) { return null; } }).filter(Boolean);
+    attempts.forEach(a => { ids[a.id] = 1; });
+  }
+  const all = reviewMap_(), reviews = {};
+  Object.keys(all).forEach(id => { if (ids[id]) reviews[id] = all[id]; });
+  return json_({ ok: true, attempts: attempts, students: students, reviews: reviews, appeals: appeals, roster: roster });
 }
 
 /* 老師代碼檢查（連續輸錯 10 次鎖 15 分鐘）；回傳錯誤字串或 "" */
@@ -334,6 +342,7 @@ function appeal_(body) {
   if (rateLimited_("appeal", 300)) return json_({ ok: false, error: "busy" });
   const name = name_(body.name), err = check_(name, code_(body.code));
   if (err) return json_({ ok: false, error: err });
+  if (!rosterKeys_()[key_(name)]) return json_({ ok: false, error: "not in roster" });   // 申訴只給學生名單上的人（公開用戶沒有老師批改）
   const id = String(body.attemptId || ""); if (!/^[A-Za-z0-9_-]{4,40}$/.test(id)) return json_({ ok: false, error: "bad id" });
   const i = Math.round(Number(body.idx)); if (!(i >= 0 && i < 400)) return json_({ ok: false, error: "bad idx" });
   const reason = String(body.reason || "").slice(0, 500);
@@ -363,7 +372,7 @@ function myReviews_(body) {
   if (sh.getLastRow() > 1) sh.getRange(2, 2, sh.getLastRow() - 1, 2).getValues().forEach(r => { if (name_(r[1]) === name) ids[r[0]] = 1; });
   const all = reviewMap_(), out = {};
   Object.keys(all).forEach(id => { if (ids[id]) out[id] = all[id]; });
-  return json_({ ok: true, reviews: out, appeals: appealList_(a => key_(a.who) === key_(name)) });
+  return json_({ ok: true, reviews: out, appeals: appealList_(a => key_(a.who) === key_(name)), roster: !!rosterKeys_()[key_(name)] });   // roster：在不在學生名單上（前端決定要不要顯示申訴鍵）
 }
 /* 刪除一位學生：作答紀錄、批改紀錄、錄音、個人代碼全部刪掉 */
 function deleteStudent_(body) {
@@ -380,6 +389,56 @@ function deleteStudent_(body) {
   return json_({ ok: true, attempts: ids.length, students: removed });
 }
 
+/* ================= 學生名單（roster，2026-12-15） =================
+   網站對外公開後，老師總覽只顯示名單上的人。名單只是「要不要顯示」，移出名單不刪任何資料。
+   第一次用到時建立工作表，並放入當時所有已存在的名字（students＋attempts，只做一次，記在 Script Properties rosterSeeded）。 */
+function rosterSheet_() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let sh = ss.getSheetByName("roster");
+  if (!sh) { sh = ss.insertSheet("roster"); sh.appendRow(["name", "addedAt"]); sh.setFrozenRows(1); sh.getRange("A:A").setNumberFormat("@"); }
+  const props = PropertiesService.getScriptProperties();
+  if (!props.getProperty("rosterSeeded")) {
+    const seen = {}, out = [], now = new Date();
+    const add = n => { n = name_(n); if (!n || n === "未署名" || seen[key_(n)]) return; seen[key_(n)] = 1; out.push([n, now]); };
+    if (sh.getLastRow() > 1) sh.getRange(2, 1, sh.getLastRow() - 1, 1).getValues().forEach(r => { seen[key_(r[0])] = 1; });
+    const st = students_(); if (st.getLastRow() > 1) st.getRange(2, 1, st.getLastRow() - 1, 1).getValues().forEach(r => add(r[0]));
+    const at = sheet_(); if (at.getLastRow() > 1) at.getRange(2, 3, at.getLastRow() - 1, 1).getValues().forEach(r => add(r[0]));
+    if (out.length) sh.getRange(sh.getLastRow() + 1, 1, out.length, 2).setValues(out);
+    props.setProperty("rosterSeeded", String(Date.now()));
+  }
+  return sh;
+}
+function rosterNames_() {
+  const sh = rosterSheet_(); if (sh.getLastRow() < 2) return [];
+  return sh.getRange(2, 1, sh.getLastRow() - 1, 1).getValues().map(r => name_(r[0])).filter(Boolean);
+}
+/* { 小寫名字: 1 }，快取 6 小時；加入、移出時清掉 */
+function rosterKeys_() {
+  const c = CacheService.getScriptCache(), hit = c.get("roster");
+  if (hit) return JSON.parse(hit);
+  const out = {}; rosterNames_().forEach(n => { out[key_(n)] = 1; });
+  try { c.put("roster", JSON.stringify(out), 21600); } catch (x) { }
+  return out;
+}
+/* 老師：op＝list／add／remove（名字不分大小寫；加入時用 students 登記的寫法） */
+function roster_(body) {
+  const err = teacherErr_(body.teacherCode); if (err) return json_({ ok: false, error: err });
+  const op = String(body.op || "list"), sh = rosterSheet_();
+  if (op === "add" || op === "remove") {
+    let name = name_(body.name);
+    if (!name || name.length > 30) return json_({ ok: false, error: "missing name" });
+    const k = key_(name), last = sh.getLastRow();
+    const v = last > 1 ? sh.getRange(2, 1, last - 1, 1).getValues() : [];
+    if (op === "add") {
+      if (!v.some(r => key_(r[0]) === k)) { const st = findStudent_(name); if (st) name = st.name; sh.appendRow([name, new Date()]); }
+    } else {
+      for (let r = v.length - 1; r >= 0; r--) if (key_(v[r][0]) === k) sh.deleteRow(r + 2);
+    }
+    CacheService.getScriptCache().remove("roster");
+  }
+  return json_({ ok: true, roster: rosterNames_() });
+}
+
 /* 全站流量限制：同一種動作每 10 分鐘最多 max 次（擋掉灌爆試算表的行為） */
 function rateLimited_(key, max) {
   const c = CacheService.getScriptCache(), k = "rl:" + key, n = Number(c.get(k) || 0);
@@ -388,4 +447,4 @@ function rateLimited_(key, max) {
 }
 
 /* 在編輯器裡手動執行一次，用來授權並建立工作表 */
-function setup() { sheet_(); students_(); reviews_(); appeals_(); recFolder_(); Logger.log("ok: sheet ready"); }
+function setup() { sheet_(); students_(); reviews_(); appeals_(); rosterSheet_(); recFolder_(); Logger.log("ok: sheet ready"); }

@@ -167,7 +167,7 @@ function bugTeacherHTML() {
   if (!list.length) return h + `<div class="glass card muted" style="font-size:14px">${tBugFilter === "all" ? "還沒有任何回報。" : "沒有這類回報。"}</div>`;
   return h + `<div class="bug-list">${list.slice(0, 60).map(b => `<details class="glass card bug-t" ${store.ui && store.ui["bug:" + b.id] ? "open" : ""} data-bug="${esc(b.id)}">
     <summary>${bugTag(b.status, true)}${b.category ? `<span class="tag">${esc(BUG_CAT[b.category] || b.category)}</span>` : ""}${b.severity && b.valid ? `<span class="tag ${b.severity === "high" ? "warn" : ""}">${esc(BUG_SEV[b.severity] || "")}</span>` : ""}
-      <span class="bug-sum"><b>${esc(b.summary || b.text.slice(0, 50))}</b><br><span class="muted" style="font-size:12.5px">${esc(b.name)}・${fmtDate(b.createdAt)}${b.dupOf ? `・重複 ${esc(b.dupOf)}` : ""}</span></span>${I.chevR}</summary>
+      <span class="bug-sum"><b>${esc(b.summary || b.text.slice(0, 50))}</b><br><span class="muted" style="font-size:12.5px">回報人 <b style="color:var(--fg,inherit)">${esc(b.name || "（沒有名字）")}</b>・${fmtDate(b.createdAt)}${b.dupOf ? `・重複 ${esc(b.dupOf)}` : ""}</span></span>${I.chevR}</summary>
     <dl class="kv">
       <dt>學生寫的</dt><dd class="bug-text">${esc(b.text)}</dd>
       ${b.qref ? `<dt>題目</dt><dd>${esc(b.qref)}・${esc(b.page)}</dd>` : `<dt>畫面</dt><dd>${esc(b.page)}</dd>`}

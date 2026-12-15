@@ -1692,6 +1692,7 @@ function reviewItem(att, i) {
 function myAppeal(attId, i) { return (store.myAppeals || []).find(a => a.id === attId && a.i === i) || null; }
 function appealHTML(att, i) {
   if (store.teacherCode) return "";
+  if (!(store.rosterOk || {})[nameKey(att.who || "")]) return "";   // 申訴只給學生名單上的人（公開用戶沒有老師批改；myreviews 回傳 roster，2026-12-15）
   const X = getQ(i, att), a = att.ans && att.ans[i];
   if (!X || !a) return "";
   const ap = myAppeal(att.id, i);

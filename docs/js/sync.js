@@ -216,7 +216,25 @@ function syncTeacherHTML() {
   <div class="row"><input id="tcodein" class="field" type="password" placeholder="老師代碼" value="${esc(store.teacherCode || "")}" style="max-width:220px"><button class="btn primary" data-act="sync-pull">${store.remoteAt ? "更新" : "載入"}全班成績</button></div>
   <div class="muted" style="font-size:13px">${store.remoteAt ? `上次更新 ${fmtDate(store.remoteAt)}，共 ${store.remoteCount || 0} 筆` : "輸入老師代碼就能看到所有學生交卷的紀錄"}</div>
   ${st.length ? `<details><summary style="cursor:pointer;font-size:14px">學生個人代碼（${st.length} 人，學生忘記時可以查）</summary>
-  <div style="display:grid;grid-template-columns:auto auto;gap:4px 16px;justify-content:start;margin-top:8px;font-size:14px">${st.map(s => `<span>${esc(s.name)}</span><b style="font-family:ui-monospace,Menlo,monospace">${esc(s.code)}</b>`).join("")}</div></details>` : ""}</div>`;
+  <div style="display:grid;grid-template-columns:auto auto;gap:4px 16px;justify-content:start;margin-top:8px;font-size:14px">${st.map(s => `<span>${esc(s.name)}</span><b style="font-family:ui-monospace,Menlo,monospace">${esc(s.code)}</b>`).join("")}</div></details>` : ""}
+  ${rosterHTML()}</div>`;
+}
+/* 學生名單（2026-12-15 網站對外公開）：老師總覽只顯示名單上的人；移出名單只是不顯示，不刪資料 */
+function rosterHTML() {
+  if (!store.teacherCode || !store.tRoster) return "";
+  const r = store.tRoster.slice().sort((a, b) => a.localeCompare(b));
+  return `<details ${store.ui && store.ui.rosterOpen ? "open" : ""}><summary style="cursor:pointer;font-size:14px">學生名單（${r.length} 人，只有名單上的人會出現在總覽）</summary>
+  <div class="row" style="margin-top:8px;gap:8px"><input id="rosterin" class="field" placeholder="輸入名字" maxlength="30" style="max-width:200px"><button class="btn primary sm" data-act="t-roster-add">加入學生名單</button></div>
+  <div class="muted" style="font-size:12.5px;margin-top:4px">加入後，這個人過去的紀錄會一起出現；移出名單只是不顯示，資料不會刪掉。網站公開的其他使用者不會出現在這裡。</div>
+  <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px">${r.map(n => `<span class="chip" style="display:inline-flex;gap:6px;align-items:center">${esc(n)}<button class="btn ghost sm" data-act="t-roster-rm" data-n="${esc(n)}" title="移出名單" aria-label="把 ${esc(n)} 移出名單" style="padding:0 6px;min-height:0">✕</button></span>`).join("")}</div></details>`;
+}
+async function rosterOp(op, name) {
+  name = String(name || "").trim().replace(/\s+/g, " ");
+  if (!name) { toast("請輸入名字"); return; }
+  if (typeof teacherPost !== "function") return;
+  store.ui = store.ui || {}; store.ui.rosterOpen = true;
+  const j = await teacherPost({ action: "roster", op, name }, op === "add" ? `已把 ${name} 加入學生名單` : `已把 ${name} 移出名單（資料沒有刪）`);
+  if (j) pullRemote();   // 重新載入：加入的人過去的紀錄一起出現，移出的人從總覽消失
 }
 async function pullRemote() {
   const code = ($("#tcodein") || {}).value || store.teacherCode;
@@ -228,7 +246,7 @@ async function pullRemote() {
     const imp = store.imported || (store.imported = { attempts: [], vocab: {}, at: 0 });
     imp.attempts = j.attempts;   // 以雲端為準：老師刪掉的紀錄也會從這裡消失
     store.reviews = j.reviews || {}; store.tAppeals = j.appeals || []; applyReviews();   // 申訴清單＝老師的待批改來源
-    imp.at = store.remoteAt = Date.now(); store.remoteCount = j.attempts.length; store.remoteStudents = j.students || [];
+    imp.at = store.remoteAt = Date.now(); store.remoteCount = j.attempts.length; store.remoteStudents = j.students || []; store.tRoster = j.roster || null;   // 後端只回傳學生名單上的人（2026-12-15）
     save(true); render(); toast(`載入 ${j.attempts.length} 筆雲端紀錄`);
   } catch (e) { toast(String(e.message).includes("teacher") ? "老師代碼不對" : String(e.message).includes("locked") ? "老師代碼輸錯太多次，請 15 分鐘後再試" : "載入失敗，請檢查網路"); }
 }
@@ -237,6 +255,9 @@ document.addEventListener("click", e => {
   const a = act.dataset.act;
   if (a === "sync-now") flushOutbox();
   if (a === "sync-pull") pullRemote();
+  if (a === "t-roster-add") rosterOp("add", ($("#rosterin") || {}).value);
+  if (a === "t-roster-rm") { const n = act.dataset.n; sheet(`<h3>把 ${esc(n)} 移出學生名單？</h3><p class="muted" style="margin:0 0 16px">只是不在老師總覽顯示，作答紀錄、代碼、錄音都不會刪除，之後可以再加回來。</p><div class="row" style="justify-content:flex-end"><button class="btn" data-act="close-sheet">取消</button><button class="btn primary" data-act="t-roster-rm-ok" data-n="${esc(n)}">移出名單</button></div>`); }
+  if (a === "t-roster-rm-ok") { if (typeof closeSheet === "function") closeSheet(); rosterOp("remove", act.dataset.n); }
   if (a === "tab" && act.dataset.v === "teacher" && store.teacherCode) setTimeout(pullRemote, 0);
   if (a === "login") loginSheet(store.who);
   if (a === "do-login") doLogin(act);
@@ -283,12 +304,14 @@ document.addEventListener("keydown", e => {
 let myRvBusy = false;
 async function pullMyReviews(silent) {
   if (!SYNC_ON || myRvBusy) return; myRvBusy = true;
-  let changed = 0;
+  let changed = 0, rosChanged = false;
   try {
     for (const who of Object.keys(store.codes || {})) {
       const mine = store.attempts.filter(a => (a.who || "未署名") === who); if (!mine.length) continue;
       let j; try { j = await postSync({ action: "myreviews", name: who, code: store.codes[who] }, 20000); } catch (e) { continue; }   // 一個名字出錯（例如被老師刪掉）不影響其他名字
       store.myAppeals = (store.myAppeals || []).filter(x => String(x.who || "").toLowerCase() !== String(who).toLowerCase()).concat(j.appeals || []);   // 自己送出的申訴與處理狀態
+      const ros = store.rosterOk || (store.rosterOk = {}), rk = nameKey(who);   // 在不在學生名單上（決定解析頁要不要有「申訴這題」，2026-12-15）
+      if (ros[rk] !== !!j.roster) { ros[rk] = !!j.roster; rosChanged = true; }
       mine.forEach(att => {
         const r = (j.reviews || {})[att.id]; if (!r) return;
         const before = JSON.stringify(att.regrade || []);
@@ -299,6 +322,7 @@ async function pullMyReviews(silent) {
   } catch (e) { }
   myRvBusy = false;
   if (changed) { save(true); if (!silent || view === "hist" || view === "home") rerenderKeep(); toast(`老師批改了 ${changed} 份作答，成績已更新`); }
+  else if (rosChanged) { save(true); if (view === "result") rerenderKeep(); }
 }
 document.addEventListener("click", e => { const t = e.target.closest('[data-act="tab"][data-v="hist"]'); if (t) setTimeout(() => pullMyReviews(true), 0); });
 setTimeout(() => pullMyReviews(true), 2500);

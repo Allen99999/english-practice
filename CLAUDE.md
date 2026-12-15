@@ -479,6 +479,13 @@ gh api -X POST "repos/<帳號>/english-practice/pages" -f "source[branch]=main" 
   後端 `apps-script/Ai.gs` 的 `JH_SENT_SYSTEM`（和英檢單句寫作共用 `gept-sent` 端點，前端多送 `mode: "jh"`）；0／1／2 分，同義句型、不同用字、大小寫與句尾標點都不扣分，時態／動詞形式／拼字這類真正的錯誤才扣到 1，意思不符或看不懂才 0。
   前端 `aigrade.js` 的 `sentMode(X)` 判斷走哪一套：題庫 id 開頭是 `gept` → 英檢官方標準，其他（翰林、學生專區）→ 合理性。學測的中譯英、作文是 `essay` 型，不走這裡。
   校準：10 個案例（同義句型、時態錯、拼字錯、沒大寫沒句點、意思不符、改寫沒做轉換…）AI 給的分和預期完全一致（2026-12-14）。
+- **學生名單 roster（2026-12-15，部署 @43；網站 12-16 對外公開）**：老師總覽只顯示試算表 `roster` 工作表（name、addedAt）上的人。公開用戶的作答、代碼、名片、錄音照樣存在原本的工作表，流程不變，只是不出現在總覽。
+  - 第一次用到時自動建立 roster，放入當時所有名字（students＋attempts，共 19 人，含 Test、Allen），只做一次（Script Properties `rosterSeeded`；刪掉工作表也不會再自動放入全部名字）。名字比對不分大小寫（`key_`），名單快取在 CacheService `roster`（6 小時，加入／移出時清掉）。
+  - 後端過濾（Code.gs）：GET `list` 只回傳名單上的人的 attempts、students（代碼）、reviews、appeals，另回 `roster`（名字陣列）。POST `roster`（老師代碼，`op`＝list／add／remove，`name`）：加入用 students 登記的寫法；移出只刪 roster 那一列，不刪資料。`delstudent` 不會動 roster。
+  - 老師總覽：雲端成績卡裡的「學生名單（N 人）」（sync.js 的 `rosterHTML`／`rosterOp`）：輸入名字「加入學生名單」、每個名字旁 ✕ 移出（會先確認），做完自動重新載入全班成績。
+  - 申訴只給名單上的人：`myreviews` 回傳 `roster` 布林值，前端存在 `store.rosterOk[nameKey]`，解析頁的「🙋 申訴這題」只有 true 才顯示（app.js 的 `appealHTML`）；後端 `appeal` 也擋，不在名單回 `not in roster`。
+  - 回報問題（bugs）不過濾，老師總覽回報區每則顯示「回報人 名字」。AI 額度、LINE 用量摘要照舊算所有人。
+  - 設定頁「關於」有隱私說明（記錄名字、作答、錄音；用途；想刪資料用「回報問題」告知）。
 - **待批改只收學生申訴（2026-12-14）**：寫作、口說、翻譯、改寫現在全部由 AI 批改，所以**不再自動進老師的待批改**。
   學生在解析裡每一題（沒拿滿分的）都有「🙋 申訴這題」，寫一句理由送出，那一題才會出現在老師的待批改；老師按「批改完成」時申訴一併標成處理完，學生那邊顯示「老師看過你的申訴了，這題現在是 X 分」。
   後端：`appeals` 工作表（attemptId、idx、who、reason、createdAt、resolvedAt）、`appeal` 端點（名字＋個人代碼，而且這筆紀錄必須是本人的；同一題再按＝更新理由，`undo` 取消），`list` 和 `myreviews` 都會回傳申訴清單；刪紀錄、刪學生會一併刪掉申訴。

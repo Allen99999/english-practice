@@ -45,7 +45,8 @@ function settingsHTML() {
     <div class="muted" style="font-size:14px">${n ? `還有 ${n} 筆成績等待上傳（網路恢復後會自動重試） <button class="chip" data-act="sync-now">重新上傳</button>` : "交卷後成績會自動同步給老師，不用另外傳。"}</div></div>`;
 
   /* 關於 */
-  h += `<div class="glass card set-card"><div class="set-h">關於</div><div class="muted" style="font-size:14px">APX English${ver ? `・版本 ${esc(ver)}` : ""}・apxenglish.com<br>發現問題或有建議，可以到底部的「回報問題」告訴我們。</div></div>`;
+  h += `<div class="glass card set-card"><div class="set-h">關於</div><div class="muted" style="font-size:14px">APX English${ver ? `・版本 ${esc(ver)}` : ""}・apxenglish.com<br>發現問題或有建議，可以到底部的「回報問題」告訴我們。</div>
+  <div class="muted" style="font-size:14px;margin-top:8px"><b>隱私</b>：網站會記錄你輸入的名字、作答內容和口說錄音，只用來計算成績、批改和改善網站。想刪除自己的資料，可以透過底部的「回報問題」告訴我們。</div></div>`;
 
   /* 老師專用：收起來、放最下面 */
   h += `<details class="set-teach"${store.teacherCode ? " open" : ""}><summary>老師專用</summary><div class="glass card set-card">
@@ -89,7 +90,7 @@ document.addEventListener("click", e => {
     store.histWho = ""; save(true); closeSheet(); render(); toast(`已從這台裝置移除 ${n}`);
   }
   else if (a === "set-tlogout") {
-    delete store.teacherCode; delete store.imported; delete store.remoteStudents; delete store.reviews; delete store.tBugs; store.remoteAt = 0;
+    delete store.teacherCode; delete store.imported; delete store.remoteStudents; delete store.tRoster; delete store.reviews; delete store.tBugs; store.remoteAt = 0;
     save(true); render(); toast("已在這台裝置登出老師");
   }
 });
