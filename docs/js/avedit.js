@@ -39,6 +39,9 @@ function aeNeed(slot, key, cfg) {   // 能用回 null，不能用回需求（數
 const aeLocks = cfg => cfg.br ? [] : Object.keys(AV_LV).map(s => [s, cfg[s], aeNeed(s, cfg[s], cfg)]).filter(x => x[2] != null);
 const AE_PARTS = () => ({ hair: AV_HAIR, top: AV_TOPS, bottom: AV_BOTTOMS, shoes: AV_SHOES, acc: AV_ACCS });
 const aePartName = (slot, key) => ((AE_PARTS()[slot] || {})[key] || {}).name || key;
+/* 選項排序（2026-12-16 Allen）：不用解鎖的照原本順序放前面，要等級解鎖的放後面、等級低到高，課程限定款最後 */
+const aeRank = (slot, key) => { const r = (AV_LV[slot] || {})[key]; return r == null ? 0 : typeof r === "number" ? r : 99; };
+const aeSorted = (slot, list) => list.map((x, i) => [x, i]).sort((a, b) => aeRank(slot, a[0][0]) - aeRank(slot, b[0][0]) || a[1] - b[1]).map(x => x[0]);
 const aeLvTxt = r => r === "pp" ? "正向心理學課程限定" : `Lv ${r} 解鎖`;
 /* 把還不能用的換回原本的（或免費的），「先用這樣」、隨機用 */
 const AE_FREE = { hair: "short", top: "tee", bottom: "jeans", shoes: "sneakers", acc: "none" };
@@ -114,7 +117,7 @@ function aeDraw(all, act) {
     }).join("") + (br ? `<p class="ae-note muted">這個系列是整隻角色，不能換衣服；想換裝就選「APX 原創角色」。</p>` : `<p class="ae-note muted">選好原創角色後，可以在上面的分頁換膚色、髮型和衣服。</p>`);
   } else {
     const tab = AE_TABS.find(t => t[0] === AE.tab), [k, , opts, col, bust] = tab;
-    body = `<div class="ae-opts ${bust ? "bust" : "full"}">${opts().map(([v, name]) => {
+    body = `<div class="ae-opts ${bust ? "bust" : "full"}">${aeSorted(k, opts()).map(([v, name]) => {
       const on = cfg[k] === v, pv = Object.assign({}, cfg, { [k]: v }), need = AV_LV[k] ? aeNeed(k, v, pv) : null, ltd = AV_LV[k] && AV_LV[k][v] === "pp";
       const badge = need == null ? (ltd ? `<i class="ae-lv pp">限定款</i>` : "") : `<i class="ae-lv${ltd ? " pp" : ""}">${ltd ? "課程限定" : `Lv ${need}<em> 解鎖</em>`}</i>`;
       return `<button class="ae-opt ${on ? "on" : ""}${need != null ? " lk" : ""}${ltd ? " ltd" : ""}" aria-pressed="${on}" data-act="ae-set" data-k="${k}" data-v="${v}"${need != null ? ` aria-label="${esc(name)}，${aeLvTxt(need)}"` : ""}>${badge}<span class="av" data-expr="idle">${avatarSVG(pv, { bust })}</span><b>${esc(name || AE_SKIN_NAME[v] || v)}</b></button>`;
