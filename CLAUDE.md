@@ -335,7 +335,7 @@ gh api -X POST "repos/<帳號>/english-practice/pages" -f "source[branch]=main" 
   - 計數在寫入時累加（不讀整張 attempts）：Code.gs `submit_` 一行 `statSubmit_`；`aigrade` 路由改成 `statAiWrap_`（照常 aiGrade_，看回應記次數、失敗、費用；額度用完、代碼錯、暫停不算失敗）；`gemini_`（Ai.gs）、`gsGemini_`（AiSpeak.gs）用了備用模型時 `statFallback_`。當天數字在 Script Properties `sd:yyyyMMdd`（留 40 天），不重複交卷人數用名字雜湊 `sdu:yyyyMMdd`（只留 3 天、不回傳）。
   - 試算表 `daily` 工作表（每天一列：交卷、人數、新註冊、總人數、三種 AI 次數、失敗、備用、費用、各考試 JSON）：排程 `statsNightly` 每天 00:05（台北）寫前一天（第一次打開狀態頁時自動建立排程；建立失敗頁面會提示在編輯器執行 `statsSetupTrigger`）。第一次打開時從 attempts 補回過去每天的交卷數、人數、考試（`statsBackfill`）；AI 次數與費用從 @50 開始記。
   - **費用單價**：Stats.gs 的 `STATS_COST`（新台幣／次，key＝kind 或 kind:sub，找不到用該種 default），改完重新部署，之後的呼叫照新價格算。考試分組在 `STATS_GROUPS`（新題庫 id 開頭不在裡面就算「其他」）。
-  - **第二階段（2026-12-15，後端 @51、`?v=179`）**：線上人數、活躍使用者、新使用者回訪。只算有登入的人（名字已登記、代碼對）：交卷、角色同步、取回批改成功時（Code.gs 這三個 case 改成 `statSeenRoute_(body, 原函式)`）、AI 批改成功、作答中每 3 分鐘的心跳 POST `hb`（sync.js 最後，分頁在背景或沒有個人代碼不送；後端 `statHb_` 不進鎖，全站每 10 分鐘 6000 次）。
+  - **第二階段（2026-12-15，後端 @51、`?v=181`）**：線上人數、活躍使用者、新使用者回訪。只算有登入的人（名字已登記、代碼對）：交卷、角色同步、取回批改成功時（Code.gs 這三個 case 改成 `statSeenRoute_(body, 原函式)`）、AI 批改成功、作答中每 3 分鐘的心跳 POST `hb`（sync.js 最後，分頁在背景或沒有個人代碼不送；後端 `statHb_` 不進鎖，全站每 10 分鐘 6000 次）。
     - 線上＝最近 5 分鐘有動作（CacheService `online`；學生名單上的人存名字，其他人只存雜湊）。每天有動作的人存 Script Properties `sda:yyyyMMdd`（雜湊，留 3 天），每天寫進 daily 的 `active`／`pplHashes`／`actHashes` 三欄（舊的日子從 attempts 補回，`statsBackfill2_`）。
     - 活躍＝當天有交卷或登入動作的不重複人數，7 天內／30 天內用 daily 的雜湊聯集算；回訪：註冊那天＝第 1 天，第 2 天＝隔天、第 7 天＝註冊後第 6 天、一週內＝第 2～7 天任一天，只算已經過完的日子。
   - **隱私（2026-12-15 Allen）**：stats 只回統計數字，不回公開使用者的名字、作答或分數；最近 AI 錯誤裡不在學生名單上的名字顯示「（公開使用者）」（後端過濾）。第二階段（線上人數、每日活躍趨勢、第 2／7 天回訪）列名字時也只列學生名單上的人，公開使用者只給人數。
@@ -435,6 +435,8 @@ gh api -X POST "repos/<帳號>/english-practice/pages" -f "source[branch]=main" 
 - **正向心理學專屬測驗（2026-12-14，Allen 的正向心理學期末報告課堂演示，12/16 上台）**：`docs/js/ppdemo.js`＋`docs/css/ppdemo.css`。首頁「考試範圍」最上面一列淡粉色流動入口（`ppRowHTML`，流動動畫 4 輪約 32 秒後停），點了開全螢幕覆蓋層，不進作答紀錄、不給經驗值、不上傳（結果只存 localStorage `pp-demo`；之後可能改成上傳到另一個工作表，從 `ppSave` 改）。
   題庫 5 級 × 8 題全原創（Lv1 國中基礎～Lv5 托福，選項第一個是正解、出題時打亂），從 Lv3 開始、連對 2 題升一級、錯 1 題降一級、共 10 題；沒有語音、沒有點字查詢（課堂上全班同時用手機，不放聲音）。
   演示點與理論標籤：難度調整 bar（心流，手機上 sticky 在頂端）、Combo＋經驗值飄字（拓展建構）、結果頁難度軌跡（自我效能）。Allen 決定不放開場信心問題、不放自主選擇與成長心態演示點。網址加 `?pp`（課堂 QR code 用 https://apxenglish.com/?pp）會在開場動畫收起後直接打開測驗。課程結束後可以拿掉首頁那一行。
+- **加到主畫面教學（2026-12-15，`docs/js/howto.js`＋`docs/css/howto.css`）**：首頁正向心理學那一列下面一列淺藍色流動入口（`howtoRowHTML`，和 pp-row 同一套樣式、流動 4 輪就停），點了開全螢幕教學（`#ht`，分頁 iPhone・iPad／Mac，Mac 電腦預設開 Mac 分頁）。iPhone 五步的截圖在 `docs/img/howto/ios-1～5.webp`（Allen 提供的 iOS 26 Safari 截圖，裁切、其他部分模糊變暗、藍框和編號標示；分享畫面的聯絡人照片與名字已糊到認不出來）；Mac 三步的截圖在 `mac-1～3.webp`（Safari 分享鈕 →「加入 Dock 中」→「加入」）。
+  - **偵測從主畫面開啟**：`apxStandalone()`（iPhone／iPad 的 `navigator.standalone`、Mac Dock 與其他的 `display-mode: standalone`），第一次偵測到就記在 localStorage `apx-install`（{first, last, n, plat}），`apxInstall()` 讀取，並發 `apx-installed` 事件；入口列變成「✓ 已完成」。**之後的金幣獎勵用這個**（角色與經濟 session 負責），但它只存在這台裝置、可以被竄改，發獎勵要在後端限每人一次。
 - **功能介紹影片**：製作工具和完整風格規範在 `video-tools/README.md`（本機資料夾，不上傳 GitHub）。做新影片前先讀它。
 - **聽說讀寫進度條**（app.js 的 `skillBarsHTML`）：有正式模擬卷的題庫（托福、英檢）＋它的模擬卷算一組，依 tag 名稱開頭（Reading／閱讀、Listening／聽力…）分成聽說讀寫。
   長條＝這個學生做過的題目佔該部分總題數（同一題只算一次），顏色＝最近一次的得分率，最弱的部分標「建議加強」。

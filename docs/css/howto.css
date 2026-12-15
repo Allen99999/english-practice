@@ -1,0 +1,44 @@
+/* 加到主畫面教學（js/howto.js）；入口列和正向心理學那一列同一套樣式，換成淺藍。流動 4 輪約 32 秒後停 */
+:root{--ht-b1:#e3f1ff;--ht-b2:#c6e2ff;--ht-b3:#a3cfff;--ht-ink:#123a66;--ht-br:#1f6fd1}
+:root[data-theme="dark"]{--ht-br:#7fb6ff}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--ht-br:#7fb6ff}}
+
+.ht-row{position:relative;overflow:hidden;isolation:isolate;display:flex;align-items:center;gap:14px;padding:18px 20px;border-radius:var(--r-lg);cursor:pointer;
+  background:var(--ht-b1);box-shadow:inset 0 0 0 1.5px var(--ht-b3),0 6px 20px rgba(31,111,209,.16);color:var(--ht-ink);transition:transform .35s var(--spring)}
+.ht-row:active{transform:scale(.98)}
+@media (hover:hover){.ht-row:hover{transform:translateY(-2px)}}
+.ht-row-flow{position:absolute;top:0;bottom:0;left:0;width:200%;z-index:-1;pointer-events:none;
+  background:linear-gradient(100deg,var(--ht-b1) 0%,var(--ht-b2) 18%,var(--ht-b3) 30%,var(--ht-b2) 42%,var(--ht-b1) 50%,var(--ht-b2) 68%,var(--ht-b3) 80%,var(--ht-b2) 92%,var(--ht-b1) 100%);
+  animation:htFlow 8s linear 4;will-change:transform}
+@keyframes htFlow{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+.ht-row-in{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1}
+.ht-row-badge{align-self:flex-start;font-size:12px;font-weight:700;letter-spacing:.04em;padding:2px 10px;border-radius:999px;background:rgba(255,255,255,.75);color:#1f6fd1}
+.ht-row.done .ht-row-badge{color:#178553}
+.ht-row-title{font-size:20px;font-weight:800;letter-spacing:.01em}
+.ht-row-sub{font-size:13.5px;opacity:.82}
+.ht-row-go{flex:none;background:#1f6fd1!important;color:#fff!important}
+html.low-perf .ht-row-flow{animation:none}
+@media (max-width:600px){.ht-row{padding:14px 16px}.ht-row-title{font-size:17px}.ht-row-sub{font-size:12.5px}}
+
+/* 覆蓋層 */
+html.ht-on,html.ht-on body{overflow:hidden}
+#ht{position:fixed;inset:0;z-index:200;background:var(--bg);overflow-y:auto;-webkit-overflow-scrolling:touch;color:var(--ink)}
+.ht-wrap{max-width:620px;margin:0 auto;padding:max(14px,env(safe-area-inset-top)) 16px calc(40px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:16px}
+.ht-top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.ht-brand{font-weight:800;font-size:15px;color:var(--ht-br);letter-spacing:.02em}
+.ht-x{font-size:18px}
+.ht-hero{display:flex;gap:14px;align-items:center;padding:16px 18px;border-radius:var(--r-lg);background:linear-gradient(120deg,var(--ht-b1),var(--ht-b2));color:var(--ht-ink)}
+.ht-hero img{width:64px;height:64px;border-radius:15px;flex:none;box-shadow:0 4px 14px rgba(18,58,102,.25)}
+.ht-hero h2{margin:0 0 4px;font-size:20px}
+.ht-hero p{margin:0;font-size:13.5px;opacity:.85;line-height:1.5}
+.ht-done{padding:12px 16px;border-radius:14px;background:rgba(23,133,83,.14);color:#2fbf78;font-weight:700;font-size:14.5px}
+.ht-seg{align-self:center}
+.ht-steps{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:22px}
+.ht-step{display:flex;flex-direction:column;gap:8px}
+.ht-step-h{display:flex;gap:10px;align-items:flex-start;font-size:16px;line-height:1.45}
+.ht-n{flex:none;width:28px;height:28px;border-radius:50%;background:#1f6fd1;color:#fff;font-weight:800;font-size:14px;display:grid;place-items:center;margin-top:-1px}
+.ht-note{margin:0 0 0 38px;color:var(--ink-2);font-size:13.5px;line-height:1.5}
+.ht-img{display:block;width:100%;max-width:440px;margin:2px auto 0;border-radius:18px;box-shadow:inset 0 0 0 1px var(--edge),0 8px 24px var(--shadow);background:#111}
+.ht-img.mac{max-width:560px}
+.ht-foot{margin:0;color:var(--ink-2);font-size:13px;line-height:1.55}
+.ht-ok{width:100%}
