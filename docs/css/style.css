@@ -463,7 +463,8 @@ textarea.essay{min-height:180px;font-size:17px;line-height:1.6}
 .ck{display:flex;gap:10px;align-items:center;font-size:15px;cursor:pointer}
 .ck input{width:20px;height:20px;accent-color:var(--accent)}
 
-.instr{font-size:15.5px;font-weight:700;color:var(--ink-2)}
+.instr{font-size:15.5px;font-weight:700;color:var(--ink-2);white-space:pre-line}
+.sec-instr{font-size:14px;line-height:1.55;color:var(--ink-2);margin:0 0 10px;padding:7px 11px;border-left:3px solid color-mix(in srgb,currentColor 30%,transparent);white-space:pre-line}
 
 .tbar-track{height:4px;border-radius:999px;background:var(--glass-lo);overflow:hidden}
 .tbar-track i{display:block;height:100%;border-radius:inherit;background:var(--gold);transition:width 1s linear}

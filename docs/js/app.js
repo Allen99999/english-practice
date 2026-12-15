@@ -952,8 +952,9 @@ function passageHTML(X, i) {
     body = insMarks(g.passage.map(p => `<p data-ctx>${wrapWords(p, m, g.uline)}</p>`).join(""), g, insShown(g));
   }
   const toefl = X.bank && /^toefl/.test(X.bank.id);
-  return `<div class="glass card passage"><div class="eyebrow">${toefl || /^(gsat|cap)/.test((X.bank || {}).id || "") ? esc(tagName(X.bank, X.q.tag)) : "題組・" + { dialogue: "對話", article: "短文", cloze: "克漏字", notice: "公告", doc: "圖文" }[g.kind]}</div>
+  return `<div class="glass card passage"><div class="eyebrow">${toefl || /^(gsat|cap|tcte)/.test((X.bank || {}).id || "") ? esc(tagName(X.bank, X.q.tag)) : "題組・" + { dialogue: "對話", article: "短文", cloze: "克漏字", notice: "公告", doc: "圖文" }[g.kind]}</div>
   <h3 class="ptitle" data-ctx>${wrapWords(g.title, m)}</h3>
+  ${g.sec ? `<div class="sec-instr">${esc(g.sec)}</div>` : ""}
   ${S.blind || (X.bank && /^to(efl|eic)/.test(X.bank.id)) ? "" : `<div class="read-bar"><button class="btn sm" data-act="read-all">${reading ? `${I.stop}<span>停止</span>` : `${I.speaker}<span>朗讀全文</span>`}</button>
   <div class="seg sm">${[0.7, 0.9, 1.1].map(r => `<button data-act="rate" data-v="${r}" aria-pressed="${(store.settings.rate || 0.9) === r}">${r === 0.7 ? "慢" : r === 0.9 ? "中" : "快"}</button>`).join("")}</div></div>`}
   ${g.img && g.imgMode === "page" ? `${figHTML(g.img, "題組原卷圖", 0, "full page")}<details class="ofig txtv"><summary>文字版（點單字查字典）</summary><div class="ptext ${g.kind}">${body}</div></details></div>` : ""}
@@ -1102,6 +1103,7 @@ function questionBody(X, i, a, review) {
   const q = X.q, m = review ? (review.words || {}) : S.words, locked = !!a;
   const st = review ? {} : (S.work[i] || {});
   let h = "";
+  if (q.sec && !review) h += `<div class="sec-instr">${esc(q.sec)}</div>`;   // 原卷的大題作答說明（統測，2026-12-15）
   if (isMC(q)) {
     const fills = fillsFor(q, a);
     if (q.type === "listen") h += listenHTML(q, i, a, review);
