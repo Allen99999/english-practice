@@ -62,8 +62,8 @@ function homeQuestsHTML(who, atts) {
 
 function homeHeroHTML() {
   const { who, logged } = homeUser(), atts = logged ? attsOf(who) : [];
-  /* 已登錄：自己的角色；還沒登錄：三位角色輪流站上站台（每位 3 秒） */
-  const cfgs = logged ? [avCfgOf(who)] : HH_GUESTS.map(n => AV_PRESETS.find(p => p.name === n).cfg);
+  /* 已登錄：自己的角色；還沒登錄：四位角色輪流站上站台，每位做完自己的動作（系列角色是專屬動作）才換下一位 */
+  const cfgs = logged ? [avCfgOf(who)] : HH_GUESTS.map(g => g.br ? { br: g.br } : AV_PRESETS.find(p => p.name === g.name).cfg);
   const logo = `<div class="hh-logo"><h1 class="large-title brand hh-brand" aria-label="APX English">${APX_BRAND.logo({ dot: true })}</h1><span class="byline hh-by">Created and designed by Allen L.</span></div>`;
   const edit = logged ? `<button class="chip hh-edit" data-act="card-edit" data-who="${esc(who)}" ${cardOf(who) ? "" : 'data-welcome="1"'}>${cardOf(who) ? "換角色・造型" : "選一位角色"}</button>` : "";
   const stage = `<div class="hh-stage"><div class="hh-figure">${podiumSVG()}${cfgs.map((c, k) => `<div class="av hh-av${k ? "" : " on"}" data-expr="idle">${avatarSVG(c)}</div>`).join("")}</div>${edit}</div>`;
@@ -103,7 +103,11 @@ document.addEventListener("click", e => {
   const t = document.querySelector(".hh-next"); if (t) t.scrollIntoView({ behavior: "smooth", block: "start" });
 });
 /* 首頁出現時角色揮手一次（之後只剩約 40 秒的待機） */
-const HH_GUESTS = ["Kai", "Yuna", "Priya"];
+/* 還沒登錄時輪流上站台的角色（2026-12-15 Allen）：APX 原創只留 Yuna（一般動作），加上小王子、灰姑娘、Tung Tung（各做專屬動作）。
+   每位停留＝進場 0.4 秒＋動作長度（系列角色照 svg 的 data-sm，灰姑娘變身 3.6 秒）＋做完再站 1 秒，動作不會播到一半被換掉 */
+const HH_GUESTS = [{ name: "Yuna", act: "wave" }, { br: "prince" }, { br: "cin" }, { br: "tung" }];
+const HH_ENTER = 420, HH_REST = 1000;
+let hhBusy = 0;                                                // 目前這個動作做完的時間（分頁切回來時不打斷）
 /* 角色一直循環的小動作（2026-12-14 Allen 要求一直循環）：只動 transform／opacity；第一屏不在畫面上或分頁在背景時暫停 */
 const HH_ACTS = ["wave", "look", "hop", "nod", "correct", "look", "wave", "stretch", "level"];
 let hhIO = null, hhVis = false, hhT = null, hhN = 0;
@@ -129,12 +133,18 @@ function hhTick() {
   const avs = [...document.querySelectorAll(".hh-av")];
   if (!avs.length) return;                                     // 離開首頁：停
   if (!hhVis || document.hidden || matchMedia("(prefers-reduced-motion: reduce)").matches) { hhT = setTimeout(hhTick, 1000); return; }
+  const left = hhBusy - Date.now(); if (left > 0) { hhT = setTimeout(hhTick, left); return; }   // 動作還沒做完：等它
   let cur = avs.find(a => a.classList.contains("on")) || avs[0];
-  if (avs.length > 1) {                                        // 沒登錄：換下一位
-    const nx = avs[(avs.indexOf(cur) + 1) % avs.length];
-    cur.classList.remove("on", "loop"); nx.classList.add("on", "loop"); cur = nx;
-    setTimeout(() => avPlay(cur, ["wave", "hop", "correct"][hhN++ % 3]), 380);
-    hhT = setTimeout(hhTick, 3000); return;
+  if (avs.length > 1) {                                        // 沒登錄：這位做完動作就換下一位
+    if (cur.dataset.done) {
+      const nx = avs[(avs.indexOf(cur) + 1) % avs.length];
+      delete cur.dataset.done; cur.classList.remove("on", "loop"); nx.classList.add("on", "loop");
+      hhT = setTimeout(hhTick, HH_ENTER); return;               // 等進場淡入完再做動作
+    }
+    const g = HH_GUESTS[avs.indexOf(cur)] || {}, sv = cur.querySelector(".br-svg"), act = sv ? "sig" : g.act || "wave";
+    const ms = sv ? +sv.dataset.sm || 2000 : (AV_ACT[act] || [0, 1600])[1];
+    avPlay(cur, act); cur.dataset.done = "1"; hhBusy = Date.now() + ms;
+    hhT = setTimeout(hhTick, ms + HH_REST); return;
   }
   /* 系列角色（brainrot）每三個動作裡有一次是專屬動作 */
   const act = cur.querySelector(".br-svg") && hhN % 3 === 2 ? "sig" : HH_ACTS[hhN % HH_ACTS.length]; hhN++;
@@ -145,7 +155,7 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden && do
 function homeHeroIn() {
   /* 第一屏在畫面上時，不出現底部浮動的「開始作答」（保持簡潔） */
   if (hhIO) { hhIO.disconnect(); hhIO = null; } document.documentElement.classList.remove("hh-on");
-  clearTimeout(hhT); hhVis = false;
+  clearTimeout(hhT); hhVis = false; hhBusy = 0;
   hhFit();
   const main = document.querySelector(".hh-main"), first = document.querySelector(".hh-av.on");
   if (first) first.classList.add("loop");
