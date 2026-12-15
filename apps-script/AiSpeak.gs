@@ -220,7 +220,7 @@ function speakGrade_(body) {
     if (!/^[A-Za-z0-9+/=]{100,}$/.test(String(body.audio || "")) || String(body.audio).length > 2800000) return json_({ ok: false, error: "bad audio" });
     if (m.speech !== undefined && metrics.speech < 0.3) return json_({ ok: true, result: gsSilent_(sub), model: "none" });   // 沒有人聲：0 分，不用 AI
   }
-  const quota = aiQuota_(name, teacher || AI_NO_LIMIT.includes(name.toLowerCase()), "speak"); if (quota) return json_({ ok: false, error: quota });
+  const quota = aiQuota_(name, teacher || AI_NO_LIMIT.includes(name.toLowerCase()), "speak", teacher); if (quota) return json_({ ok: false, error: quota });
   if (sub === "report") {
     const items = [].concat(body.items || []).slice(0, 20).map(x => JSON.stringify(x).slice(0, 1500)).join("\n");
     const est = body.est || {};

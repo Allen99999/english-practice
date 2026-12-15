@@ -25,7 +25,7 @@ const gsTwice = q => q.gept || q.gi;                            // 英檢（初�
 const gsKey = i => S.id + ":" + ctSpan(i)[0];
 const gsCur = i => GSP && GSP.key === gsKey(i) ? GSP : null;
 const gsMock = () => !!(S && S.mock);
-const gsAI = () => typeof gsaOn === "function" && gsaOn();
+const gsAI = () => typeof gsaOn === "function" && gsaOn() && !(typeof aiPausedNow === "function" && aiPausedNow());   // AI 維護中：按鈕只寫「送出」
 function gsAnswered(i) { const [a, b] = ctSpan(i); for (let k = a; k <= b; k++) if (!S.ans[k]) return false; return true; }
 const gsAlive = G => GSP === G && view === "quiz" && S && gsKey(S.idx) === G.key;
 function gsRender() { if (view === "quiz") rerenderKeep(); }

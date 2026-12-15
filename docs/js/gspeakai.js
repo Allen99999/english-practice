@@ -41,6 +41,7 @@ function gsaRun(sess, i, blob) {
   const job = (async () => {
     await null;   // 先登記「批改中」再更新畫面（不然畫面要等批完才出現狀態）
     try {
+      if (typeof aiPausedNow === "function" && aiPausedNow()) { const e = new Error("ai paused"); e.server = true; throw e; }   // AI 維護中：不送出、不重試（aipause.js）
       if (!gsaOn()) { const e = new Error("offline"); e.server = true; throw e; }
       const metrics = await gsaMetrics(blob);
       const payload = { action: "aigrade", kind: q.gept ? "gept-speak" : q.gi ? "gepti-speak" : "toefl-speak", sub, name: sess.who, code: store.codes[sess.who] || "", mime: blob.type || "audio/webm", audio: await gsaB64(blob),
@@ -50,7 +51,7 @@ function gsaRun(sess, i, blob) {
       if (!payload.code && !payload.teacherCode && typeof ensureCode === "function") { await ensureCode(sess.who); payload.code = store.codes[sess.who] || ""; }
       const tmo = sub === "read" || sub === "iv" || sub === "pic" ? 150000 : 60000;
       let r; try { r = await postSync(payload, tmo); }
-      catch (e) { if (/klimit|limit-|wrong code|locked|no such name|bad /.test(e.message || "") || e.message === "offline") throw e; await new Promise(ok => setTimeout(ok, 2500)); r = await postSync(payload, tmo); }   // 網路或伺服器一時失敗：自動再送一次（同一組模型，不會換成比較差的）
+      catch (e) { if (/klimit|limit-|wrong code|locked|no such name|bad |ai paused/.test(e.message || "") || e.message === "offline") throw e; await new Promise(ok => setTimeout(ok, 2500)); r = await postSync(payload, tmo); }   // 網路或伺服器一時失敗：自動再送一次（同一組模型，不會換成比較差的）
       const ai = r.result;
       ai.m = metrics || {};
       const lv = Math.max(0, Math.min(5, Math.round(Number(ai.level)) || 0));
@@ -60,7 +61,7 @@ function gsaRun(sess, i, blob) {
         delete ans.pts; ans.correct = grade(Y.q, resp); ans.sys = ans.correct; ans.pts = ptsOf(Y.q, Y.bank, ans); sess.ans[k] = ans;
       });
       if (S === sess && span.includes(sess.idx) && !sess.mock) sfxGood(1);
-    } catch (e) { w.gsaErr = e.server ? e.message : e.name === "AbortError" ? "timeout" : "error"; }
+    } catch (e) { w.gsaErr = e.server ? e.message : e.name === "AbortError" ? "timeout" : "error"; if (w.gsaErr === "ai paused" && typeof aiPausedSet === "function") aiPausedSet(true); }
     GSA_BUSY.delete(key); refresh();
   })();
   GSA_BUSY.set(key, job); refresh();
@@ -69,6 +70,7 @@ function gsaRun(sess, i, blob) {
 const gsaBusy = (sess, i) => GSA_BUSY.has(sess.id + ":" + gsaSpan(sess, i)[0]);
 const gsaPending = sess => [...GSA_BUSY.keys()].filter(k => k.startsWith(sess.id + ":")).length;
 function gsaErrText(e) {
+  if (e === "ai paused") return "🛠️ AI 批改系統維護中，暫時無法使用。錄音已經保留（老師也聽得到），" + (S && S.mock ? "直接繼續作答、交卷就可以。" : "先對照下面的原句／參考回答自評。");
   return e === "klimit-1h" ? "AI 口說批改每小時最多 60 題，先用自評，老師也會再批改。" : e === "klimit-5h" ? "AI 口說批改每 5 小時最多 150 題，先用自評。" : e === "busy" ? "AI 批改的人太多，請稍後再試，或先自評。"
     : e === "offline" ? "目前沒有連線到批改伺服器，請先自評。" : e === "timeout" ? "AI 批改等太久了，可以再試一次或先自評。" : "AI 批改沒有完成，可以再試一次或先自評。";
 }
@@ -138,7 +140,7 @@ function gsaQuizHTML(q, i) {
   const span = gsaSpan(S, i), a = S.ans[span[0]], w = S.work[span[0]] || {};
   if (gsaBusy(S, i)) return `<div class="ai-busy glass"><span class="ai-spin"></span><div><b>AI 正在聽你的錄音…</b><div class="muted" style="font-size:13px">${q.mode === "g-read" || q.mode === "i-read" ? "朗讀會逐句檢查，大約 15～35 秒" : q.mode === "interview" || q.mode === "i-pic" ? "依 ETS 官方量表詳細批改，大約 15～30 秒" : "大約 3～5 秒"}</div></div></div>`;
   if (a && a.resp && a.resp.ai) return gsaRudeHTML(a.resp.ai) + (!q.gept && !q.gi ? tsaHTML(q, a.resp.ai) : q.mode === "i-pic" ? tsaIvHTML(q, a.resp.ai, GIA_PIC) : gsRead(q) ? gsaReadHTML(getQ(i).group, a.resp.ai, span[0], q.gi) : gsaShortHTML(q, a.resp.ai));
-  if (w.gsaErr) return `<div class="sp-err">${esc(gsaErrText(w.gsaErr))}${w.gsaErr !== "offline" && GSP && GSP.blob ? ` <button class="btn sm" data-act="gsa-retry">再試一次</button>` : ""}</div>`;
+  if (w.gsaErr) return `<div class="sp-err">${esc(gsaErrText(w.gsaErr))}${w.gsaErr !== "offline" && w.gsaErr !== "ai paused" && GSP && GSP.blob ? ` <button class="btn sm" data-act="gsa-retry">再試一次</button>` : ""}</div>`;
   return "";
 }
 /* 錄音裡有髒話、歧視字眼（後端判斷，rude）：這題 0 分 */
@@ -173,6 +175,7 @@ function gsaEstimate(items) {
 }
 /* 交卷前：等背景批改完，再請 AI 寫總回饋（存在第一題口說的答案裡，跟著成績上傳） */
 async function gsaReport(sess) {
+  if (typeof aiPausedNow === "function" && aiPausedNow()) return;   // AI 維護中：不寫總回饋
   const items = gsaItems(sess); if (!items.length || items.some(x => !x.done)) return;
   const first = sess.ans[items[0].i]; if (!first || first.resp.report) return;
   const est = gsaEstimate(items); if (!est) return;

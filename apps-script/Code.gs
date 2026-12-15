@@ -302,6 +302,7 @@ function myAudio_(body) {
 function doGet(e) {
   const p = (e && e.parameter) || {};
   if (p.action === "ping") return json_({ ok: true });
+  if (p.action === "aistatus") return aiStatus_();   // 公開唯讀：AI 批改是否暫停（AiUsage.gs；網站開站時問）
   if (p.action === "audio") {   // 老師播放錄音
     const terr = teacherErr_(p.teacherCode); if (terr) return json_({ ok: false, error: terr });
     const it = recFolder_().getFilesByName(recName_(p.att, p.i));

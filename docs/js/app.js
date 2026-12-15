@@ -1437,11 +1437,13 @@ function draftIdx() {
   });
 }
 /* 交卷時把草稿存起來：客觀題照常判分，作文存文字、0 分並進「待批改」讓老師補給分 */
+/* AI 維護中（aipause.js）按了送出、沒有 AI 結果的作文：不擋交卷，存成「還沒評分」（blindPend），解析看參考答案、可申訴 */
+const aiHeld = i => { const w = (S.work || {})[i] || {}; return !!(w.submitted && w.aiErr === "ai paused"); };
 function saveDrafts() {
   draftIdx().forEach(i => {
     const X = getQ(i), q = X.q, txt = String((S.work[i] || {}).val || "").trim();
     const max = maxPts(q, X.bank);
-    if (q.type === "essay") S.ans[i] = { resp: { text: txt }, correct: false, hint: false, t: Math.round(S.elapsed), unsent: true, max, pts: 0, ...(S.blind ? { blindPend: true } : {}) };
+    if (q.type === "essay") S.ans[i] = { resp: { text: txt }, correct: false, hint: false, t: Math.round(S.elapsed), unsent: true, max, pts: 0, ...(S.blind || aiHeld(i) ? { blindPend: true } : {}) };
     else { const correct = grade(q, txt, X.bank); const a = { resp: txt, correct, hint: !!(S.work[i] || {}).hint, t: Math.round(S.elapsed), unsent: true, max };
       a.pts = ptsOf(q, X.bank, a); S.ans[i] = a; }
   });
@@ -1449,7 +1451,7 @@ function saveDrafts() {
 function askFinish() {
   autoSave(S.idx);   // 最後一題寫完直接按交卷也要存
   if (typeof adaptPending === "function" && adaptPending()) { gotoQ(S.qs.length); return; }
-  const dr = draftIdx();
+  const dr = draftIdx().filter(i => !aiHeld(i));   // AI 維護中已按送出的作文不擋（交卷時照樣存成「還沒評分」）
   if (dr.length) {   // 先擋這個：有寫字但沒送出，直接交卷會拿 0 分
     const act = i => { const q = getQ(i).q; return q.type !== "essay" ? "確認" : typeof isAiQ === "function" && isAiQ(q) ? (S.blind ? "再試一次" : "送出批改") : "寫好了，看範文和檢查表"; };
     const acts = [...new Set(dr.map(act))].map(t => `「${t}」`).join("或");
@@ -1461,7 +1463,7 @@ function askFinish() {
     <div class="row" style="justify-content:flex-end;margin-top:8px"><button class="btn" data-act="close-sheet">繼續作答</button><button class="btn danger" data-act="finish-now">還是交卷</button></div>`);
     return;
   }
-  const left = S.qs.length - Object.keys(S.ans).length;
+  const left = S.qs.length - Object.keys(S.ans).length - S.qs.filter((_, i) => !S.ans[i] && aiHeld(i)).length;   // AI 維護中保留的作文不算沒作答
   if (!left) return finish();
   sheet(`<h3>還有 ${left} 題沒作答</h3><p class="muted" style="margin:0 0 16px">沒作答的題目會算錯。要現在交卷嗎？</p>
   <div class="row" style="justify-content:flex-end"><button class="btn" data-act="close-sheet">繼續作答</button><button class="btn primary" data-act="finish-now">交卷</button></div>`);

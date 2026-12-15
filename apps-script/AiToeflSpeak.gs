@@ -136,7 +136,7 @@ function toeflSpeakGrade_(body) {
     if (!/^[A-Za-z0-9+/=]{100,}$/.test(String(body.audio || "")) || String(body.audio).length > 2800000) return json_({ ok: false, error: "bad audio" });
     if (m.speech !== undefined && metrics.speech < 0.3) return json_({ ok: true, result: tsSilent_(sub, t), model: "none" });
   }
-  const quota = aiQuota_(name, teacher || AI_NO_LIMIT.includes(name.toLowerCase()), "speak"); if (quota) return json_({ ok: false, error: quota });
+  const quota = aiQuota_(name, teacher || AI_NO_LIMIT.includes(name.toLowerCase()), "speak", teacher); if (quota) return json_({ ok: false, error: quota });
   if (sub === "report") {
     const items = [].concat(body.items || []).slice(0, 12).map(x => JSON.stringify(x).slice(0, 1500)).join("\n"), est = body.est || {};
     const r = gsGemini_(TS_REPORT_SYSTEM, [{ text: "ESTIMATED: raw " + est.raw + "/55, band " + est.band + " (1-6)\n\nITEM RESULTS:\n" + items }], TS_REPORT_SCHEMA, GS_REPORT_MODELS);

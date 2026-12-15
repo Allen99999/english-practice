@@ -325,6 +325,10 @@ gh api -X POST "repos/<帳號>/english-practice/pages" -f "source[branch]=main" 
   - 部署後請逐一確認既有端點沒壞：ping、list、drive、audio、unknown（GET／POST）、submit、whois、myaudio、audio 上傳、aigrade（email／bad kind）、gept-speak、toefl-speak、gepti-speak、myreviews，共 16 項，部署前後各跑一次比對回應是否逐字相同（這些請求都不寫入資料）。
 - **AI 用量警報（2026-12-14，`apps-script/AiUsage.gs`，部署 @38、@39）**：作文、單句、口說的全站 12 小時上限用到 80% 和用完時推 LINE（每時段每等級一次，Script Properties `aiWarn`）；每天 10:00 的回報摘要最後附上 AI 用量。
   Allen 在 LINE 回「用量」看三種 AI **過去 12 小時**的用量和用最多的名字（每小時一格：`aiUsageRecord_` 存 Script Properties `aiu:<小時序號>`，留 14 格，每格每種最多 150 個名字；部署 @39），最後一行是上限時段（固定 12 小時一段）的用量；「暫停AI」＝學生的 AI 批改全部回 busy（老師代碼照常，Script Properties `aiPaused`），「恢復AI」恢復（`aiUsageLine_`，在 `bugLineHandle_` 最前面處理）。
+- **AI 維護模式（2026-12-15，`?v=178`、後端 @49）**：Script Property `aiPaused`＝"1"（LINE「暫停AI」、狀態頁開關）時學生的 AI 批改全部暫停，只有老師代碼照常（Test、Allen 也會被暫停）。
+  - 後端：`aiQuota_(name, exempt, bucket, teacher)` 最前面檢查 `aiPausedNow_()`，暫停時回 **`ai paused`**（不是 busy、不計數）；GET `?action=aistatus`（公開唯讀，`aiStatus_`，快取 30 秒＝CacheService `aiPausedC`，改屬性的地方要一起清掉這個快取）。都在 AiUsage.gs。
+  - 前端 `docs/js/aipause.js`（sync.js 後面載入）：開站問 aistatus、切回分頁最多每分鐘再問一次；暫停中在開場動畫結束後跳一次提示（sessionStorage `apx-aipause-seen`，作答中延後）。`aiPausedNow()` 為 true 時作文（aiRun）、單句（sentAiRun）、口說（gsaRun）、整份口說總回饋（gsaReport／giaReport／tsaReport）都不送出、不重試，直接走 AI 不能用的路：作文看範文自評（正式卷顯示「直接交卷」），單句依系統判定，口說自評（錄音照樣上傳）。後端回 `ai paused` 時也會切成暫停。
+  - 交卷：暫停中按過送出的作文（`aiHeld`）不擋交卷、不算「沒作答」，存成 `blindPend`（還沒評分、解析看參考答案、可申訴）。
 - **回報問題（2026-12-13 加入）**：底部選單第 3 欄「回報問題」。由「Bug 回報與修復」session 負責，之後的回報處理也在那裡做。
   - **工作流與分工**（2026-12-13 Allen 定案）：
     1. 學生送出 → Apps Script 存進試算表 `bugs` 工作表 → Gemini 分流 → 狀態變成「待確認」、「不是問題」或「功能建議」。嚴重的程式錯誤會立刻推 LINE。
