@@ -297,7 +297,7 @@ gh api -X POST "repos/<帳號>/english-practice/pages" -f "source[branch]=main" 
     AI 原創題（會考 89、學測 59）是 2026-12-12 第一波量產（三層審題，長度、生字比例對照 115 年官方題的 P25～P75）。新增題目一律加在 items 最後。
 - **四技二專統測 英文（2026-12-15 上線，`?v=162`）**：`docs/js/banktcte.js`（題庫 `tcte`＝隨機組卷，從 111～115 官方試題抽；正式卷 `tcte-111`～`tcte-115`，`hidden`、`fixed`、`blind`，整卷 100 分鐘），字典 `dict12.js`（統測用到、前面字典沒有的字，Gemini 3.1 Pro 寫中文）。
   - 依著作權法第 9 條第 1 項第 5 款收錄（和會考、學測同一原則），只從技專校院入學測驗中心網站取得（https://web1.tcte.edu.tw/EXAM/<年>_4y/，下載連結是該資料夾下的 `downloader.php?obj=<檔名 base64>`）。題目卡顯示「115 年統測・官方試題」（`srcTagHTML` 的 exam `tcte`），題號照原卷（`offNo`：`u<年>-<題號>`；非選擇題顯示「非選 Ⅰ①」「非選 Ⅱ」「非選 Ⅲ」）。
-  - 題型（111～115 都一樣，100 分）：選擇題 42 題各 2 分（tag v 字彙題 1～10、d 對話題 11～20、c 綜合測驗、r 閱讀測驗；字彙題 9～10 的畫底線字用 `q.uline`，單選題題幹現在也支援 uline）；**非選擇題 16 分**：f 填充（兩格各 2 分，`gap`＋`strict`＝拼對才給分，`pre`＝題目已印的字首，只寫後面的字母也算對）、o 句子重組（`scramble`＋`pts: 6`，scoring.js 的 `scrPts` 依字卡順序的最長正確序列給 0～4 級分×1.5）、t 中譯英（essay `tcte: true`，RUBRICS `vt`＝測驗中心評閱等級 0～4 級分換成 6 分，寫完看參考答案自評，**還沒有 AI 批改**）。
+  - 題型（111～115 都一樣，100 分）：選擇題 42 題各 2 分（tag v 字彙題 1～10、d 對話題 11～20、c 綜合測驗、r 閱讀測驗；字彙題 9～10 的畫底線字用 `q.uline`，單選題題幹現在也支援 uline）；**非選擇題 16 分**：f 填充（兩格各 2 分，`gap`＋`strict`＝拼對才給分，`pre`＝題目已印的字首，只寫後面的字母也算對）、o 句子重組（`scramble`＋`pts: 6`，scoring.js 的 `scrPts` 依字卡順序的最長正確序列給 0～4 級分×1.5）、t 中譯英（essay `tcte: true`，RUBRICS `vt`＝測驗中心評閱等級 0～4 級分換成 6 分，寫完看參考答案自評（正式卷交卷時才看，見下方），**還沒有 AI 批改**）。
   - 答案：選擇題照「公告答案」（`-e-standard.pdf`）；非選擇題：113～115 照「試題學習指引」（`-e-guide.pdf`）的「公告答案」，111、112 照「試題研討會」英文科簡報的參考答案（評閱等級也在簡報裡）；解析最後一行寫明是哪一份文件。
   - **原卷大題說明（2026-12-15，網站檢查回報）**：每題（`q.sec`）或題組（`g.sec`）顯示原卷的大題標題與作答說明（字彙題 1～8／9～10 分開，113 年是 1～7／8～10），文字取自原卷、只去掉「作答於答案卷…」這類紙本用語；畫在 app.js 的 `questionBody`／`passageHTML`（`.sec-instr`）。產線 `sec_raw.json`。
   - 原卷排版留下的多餘空格由 build.mjs 的 `tidy` 整理（「( 艾菲爾鐵塔 ) ,」→「(艾菲爾鐵塔),」、「NT$ 500」、「50 %」）；文字版裡圖示的「[圖]」佔位拿掉。113 第 38 題選項 c「one of the most 100 influential people」原卷就是這樣印（多了 100），照原卷不改。114 第 35 題（選項是圖）的解析人工寫在 build.mjs。
@@ -307,6 +307,13 @@ gh api -X POST "repos/<帳號>/english-practice/pages" -f "source[branch]=main" 
   - 封面：covers.js 的 `tcte`（`clear: true`＝透明一塊、虛線框，只有字），**封面畫 Allen 之後自己處理**；換畫時把 `clear` 拿掉、加 `art`。
   - 產線（本機 `題庫產線/tcte/`）：`src/` 官方檔 → `docx2txt.py`（docx 轉文字，畫底線的字標 `__x__`）→ `extract.mjs`（Gemini 3.1 Pro 切題）→ `check.mjs`（每個字串逐字對回原卷＋反向覆蓋檢查，五年都 0 漏）→ `answers.json`／`grade.json` → `crop.py`（裁題組圖）→ `explain.mjs`（Gemini 3.1 Pro 依公告答案寫提示與解析，有圖的題組附圖）→ `build.mjs`（`DOCS=<worktree>/docs/` 產生 banktcte.js）。上線前五份正式卷都照公告答案作答一遍，選擇題＋填充＋重組 94/94。
   - 退回：`git checkout tcte-before-20261215 -- docs/index.html docs/js docs/css` 再把 `?v=` 加一（只退回大題說明與文字整理：tag `tcte-sec-before-20261215`）。
+  - **統測測試報告修正（2026-12-15，`?v=175`，退回 tag `tcte-fix-before-20261215`）**：
+    - 中譯英：正式卷（`S.blind`）作答時不顯示範文、沒有「看範文」鍵；交卷時跳「交卷前最後一步」對照參考譯文自評（app.js 的 `finalEssayIdx`／`finalEssaySheet`，一打開這題就鎖住 `w.finalSeen`，關掉也不能再改）。所有正式考模式、沒有 AI 批改的作文都走這條；有 AI 的（托福、英檢、學測）不受影響。隨機組卷照舊寫完馬上看範文自評。
+    - 自評照測驗中心 0～4 級分（換算 0／1.5／3／4.5／6 分）五個按鈕、附官方描述（RUBRICS `vt` 的 `selfFull`，scoring.js 的 `selfButtonsHTML`）；其他題型的自評維持三個選項。
+    - 句子重組要選句尾標點（`. ? !`，app.js 的 `scrPQ`／`scrEndP`；答案陣列最後一個元素是標點字串，`scrSeq`／`scrMark` 拆開，舊紀錄沒有標點照舊）。部分給分照 111 研討會評閱等級（scoring.js 的 `scrPts`）：字卡「組合正確」用相鄰銜接算（句首、段與段、句尾共 6 個），全對 4、過半 3、一半 2、少數 1，標點錯降一級；兩張相鄰字卡對調＝3 分（以前 4.5）。
+    - 填充同一句兩格一起抽（`unitsFor` 的 `pair`）；隨機組卷題號用這次的順序、旁邊標「原 113 年第 9 題」（`offNo` 只給 `fixed` 卷，`offOrig`；學測、會考一樣）；題型標籤用官方大題名稱（`offTag`）。
+    - 正式卷和隨機組卷是同一題（id 相同）：`canonRef` 把 `tcte-115:u115-01` 當成 `tcte:u115-01`，首頁進度、「還有幾題沒做過」都算正式卷作答，題數不重複算（學測、會考也是）；聽說讀寫的「讀」加上字彙題、對話題，「寫」加上非選。
+    - 結果頁細項：有部分給分的題型（作文、口說、重組、填充、多選）顯示得分「3/6 分」。底部浮動作答列往下捲就收起，所有寬度都一樣（原本只有手機、平板）。
 - **AI 出題／生圖端點 `aigen`（2026-12-12 加入）**：後端 `apps-script/AiGen.gs`，`Code.gs` 只多一行路由。**網站前端不呼叫這支**，是給本機出題工具（`tools/`）用的，所以前端一樣沒有任何金鑰。
   - 用途：量產題庫（國中會考、高中學測）時呼叫 Vertex 出題與生插圖。`body.sub` = `text`（出題）或 `image`（生圖）。
   - 授權與計費：和 `Ai.gs` 同一個模式，用部署者帳號的 `ScriptApp.getOAuthToken()` 呼叫 Vertex，費用記在 `Secrets.gs` 的 `VERTEX_PROJECT`。沒有任何金鑰寫在程式裡。

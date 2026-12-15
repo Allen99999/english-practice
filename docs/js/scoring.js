@@ -61,7 +61,7 @@ const RUBRICS = {
     [1, "劣（1～4 分）：幾乎沒有內容或文意難辨；毫無重點、前後不連貫；文法、拼字幾乎全錯"],
     [0, "0 分：空白、完全文不對題或離題、完全抄襲選文、文句完全錯誤或文字不足成句"]] },
   /* 統測（技專校院入學測驗中心 111、112 年試題研討會「評閱等級」：中譯英 0～4 級分，得分＝級分 ÷ 4 × 6） */
-  vt: { name: "統測中譯英評分（測驗中心：0～4 級分，換算成 6 分）", max: 6, pass: 4.5, levels: [
+  vt: { name: "統測中譯英評分（測驗中心：0～4 級分，換算成 6 分）", max: 6, pass: 4.5, selfFull: true, levels: [
     [6, "4 級分：能充分表達原文題意，文法、標點正確，用字遣詞沒有不當之處。"], [4.5, "3 級分：能適切表達原文題意，文法、標點、用字遣詞僅有少數不當之處。"],
     [3, "2 級分：僅能部分表達原文題意，文法、標點、用字遣詞有多處失當之處。"], [1.5, "1 級分：無法表達原文題意，文法、標點、用字遣詞僅有少數正確之處。"],
     [0, "0 級分：空白、文字瑣碎形同未答、只抄題目或其他試題、內容完全離題或錯誤。"]] },
@@ -114,10 +114,16 @@ function gapPts(q, resp) {
 /* 統測句子重組（測驗中心評閱等級）：字詞組合全對 4 級分；多數 3、半數 2、少數 1、全錯 0，得分＝級分 ÷ 4 × 6。
    網站用字卡作答（沒有拼字、增減字的錯），「組合正確」的數量＝和標準順序相同的最長子序列 */
 function scrPts(q, resp) {
-  const r = resp || [], n = q.tiles.length; if (r.length !== n || r.includes(null)) return 0;
-  const want = q.tiles.map((_, k) => k), pos = r.map(i => want.indexOf(i)); const L = [];
-  pos.forEach(p => { const k = L.findIndex(v => v >= p); if (k < 0) L.push(p); else L[k] = p; });
-  const ok = L.length, lv = ok >= n ? 4 : ok >= n - 1 ? 3 : ok >= Math.ceil(n / 2) ? 2 : ok >= 2 ? 1 : 0;
+  /* 統測句子重組（測驗中心 111 研討會「評閱等級」）：4＝所有字詞組合正確且拼字、大小寫、標點無誤；3＝全部組合正確但標點錯，或多數組合正確且標點對；
+     2＝多數正確但標點錯，或半數正確；1＝半數正確但標點錯，或少數正確；0＝少數正確但標點錯、全部錯、空白。
+     「組合正確」用相鄰銜接算：句首→第一段、每兩段之間、最後一段→句尾，共 n＋1 個銜接，接對幾個（5 段＝6 個）。
+     2026-12-15 統測測試：以前用最長正確子序列，兩張相鄰字卡對調還拿 3 級分（4.5 分），偏寬；現在拿 2 級分（3 分）。 */
+  const r = scrSeq(resp), n = q.tiles.length; if (r.length !== n || r.includes(null)) return 0;
+  const want = q.tiles.map((_, k) => k), path = [-1].concat(r.map(i => want.indexOf(i)), [n]);
+  let ok = 0; for (let k = 1; k < path.length; k++) if (path[k] === path[k - 1] + 1) ok++;
+  const J = n + 1, tier = ok >= J ? 4 : ok * 2 > J ? 3 : ok * 2 === J ? 2 : ok > 0 ? 1 : 0;
+  const punctOk = !scrPQ(q) || scrMark(resp) === scrEndP(q);
+  const lv = Math.max(0, tier - (punctOk ? 0 : 1));
   return lv / 4 * (q.pts || 6);
 }
 /* 學測多選題（大考中心）：n 個選項各自判定，答錯 k 個選項得 (n－2k)/n × 配分；全未作答或答錯多於 n/2 個得 0 分 */
@@ -259,7 +265,10 @@ function geptIWritingHTML(att) {
 /* 學生自評：簡化成三個選項（老師批改才用完整的官方量表） */
 function selfLevels(max) { if (max === 20) return [[7, "還需加強"], [12, "中等"], [17, "達到要求"]]; if (max === 4) return [[1, "還需加強"], [2, "中等"], [4, "達到要求"]]; return max >= 5 ? [[1, "還需加強"], [3, "中等"], [5, "達到要求"]] : [[0, "還需加強"], [1, "中等"], [max, "達到要求"]]; }
 function selfButtonsHTML(q, bank, act) {
-  const m = maxPts(q, bank);
+  const m = maxPts(q, bank), r = rubricOf(q, bank);
+  // 統測中譯英：自評照測驗中心 0～4 級分（換成 0～6 分），每一級附官方描述，按鈕的分數和描述一致（2026-12-15 統測測試：以前只有 1／3／5 分）
+  if (r && r.selfFull) return `<div class="self-rate full">${r.levels.map(([lv, t]) => { const k = t.indexOf("："), h = k > 0 ? t.slice(0, k) : "", d = k > 0 ? t.slice(k + 1) : t;
+    return `<button class="btn ${lv === m ? "primary" : ""}" data-act="${act}" data-v="${lv}"><b>${esc(h)}・${lv} 分</b><span class="muted">${esc(d)}</span></button>`; }).join("")}</div>`;
   return `<div class="row self-rate">${selfLevels(m).map(([lv, t]) => `<button class="btn ${lv === m ? "primary" : ""}" data-act="${act}" data-v="${lv}">${t}<span class="muted" style="font-size:12px;margin-left:4px">${lv} 分</span></button>`).join("")}</div>`;
 }
 /* 系統原本判錯嗎（判對的就不用老師批改） */
