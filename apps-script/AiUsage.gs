@@ -61,7 +61,17 @@ function aiUsageText_() {
 function aiUsageLine_(text) {
   const t = String(text).replace(/\s+/g, "").toLowerCase();
   if (/^(用量|ai用量|額度|ai額度)$/.test(t)) return aiUsageText_();
-  if (/^(暫停ai|停止ai|關閉ai)$/.test(t)) { PropertiesService.getScriptProperties().setProperty("aiPaused", "1"); return "⏸ 已暫停學生的 AI 批改（老師代碼照常可用）。回「恢復AI」恢復。"; }
-  if (/^(恢復ai|開啟ai|啟用ai)$/.test(t)) { PropertiesService.getScriptProperties().deleteProperty("aiPaused"); return "▶️ AI 批改已恢復。"; }
+  if (/^(暫停ai|停止ai|關閉ai)$/.test(t)) { PropertiesService.getScriptProperties().setProperty("aiPaused", "1"); CacheService.getScriptCache().remove("aiPausedC"); return "⏸ 已暫停學生的 AI 批改（老師代碼照常可用）。回「恢復AI」恢復。"; }
+  if (/^(恢復ai|開啟ai|啟用ai)$/.test(t)) { PropertiesService.getScriptProperties().deleteProperty("aiPaused"); CacheService.getScriptCache().remove("aiPausedC"); return "▶️ AI 批改已恢復。"; }
   return null;
+}
+
+/* AI 維護模式（2026-12-15）：Script Property「aiPaused」＝"1" 時暫停學生的 AI 批改（LINE「暫停AI」、狀態頁的開關都改這個屬性）。
+   aiPausedNow_：批改前檢查，直接讀屬性（不快取，切換立刻生效）。
+   aiStatus_：GET ?action=aistatus，公開唯讀、不用代碼，網站開站時問一次；快取 30 秒（別處改屬性最慢 30 秒反映在開站彈窗，批改本身立刻生效）。 */
+function aiPausedNow_() { return PropertiesService.getScriptProperties().getProperty("aiPaused") === "1"; }
+function aiStatus_() {
+  const c = CacheService.getScriptCache(); let v = c.get("aiPausedC");
+  if (v === null) { v = aiPausedNow_() ? "1" : "0"; c.put("aiPausedC", v, 30); }
+  return json_({ ok: true, paused: v === "1" });
 }

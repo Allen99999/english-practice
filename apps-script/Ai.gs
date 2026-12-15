@@ -257,14 +257,14 @@ const GEPT_SENT_SCHEMA = { type: "OBJECT", properties: { score: { type: "INTEGER
 
 /* 檢查並登記一次 AI 使用：回傳 "" 表示可以，或錯誤代碼（limit-1h、limit-5h、busy）。
    計數存在 Script Properties（快取最多只能存 6 小時，存不了 12 小時的全站計數），用短暫的鎖避免同時寫入算錯。 */
-function aiQuota_(name, exempt, bucket) {
+function aiQuota_(name, exempt, bucket, teacher) {
+  if (!teacher && aiPausedNow_()) return "ai paused";   // Allen 暫停 AI（LINE「暫停AI」／狀態頁）：只有老師代碼照常；專用錯誤讓網站直接改用自評，不重試、不計數（AiUsage.gs）
   const sent = bucket === "sent", speak = bucket === "speak";
   const userLimits = sent ? SENT_USER_LIMITS : speak ? SPEAK_USER_LIMITS : AI_USER_LIMITS, total = sent ? SENT_TOTAL : speak ? SPEAK_TOTAL : AI_TOTAL, pre = sent ? "ai:s:" : speak ? "ai:k:" : "ai:";
   const lock = LockService.getScriptLock(); if (!lock.tryLock(20000)) { aiLog_(bucket, name, "quota lock timeout (allowed)"); return ""; }   // 等不到鎖（例如別人正在上傳錄音）就不計數直接放行，不讓批改失敗
   try {
     const P = PropertiesService.getScriptProperties(), now = Date.now(), H = 3600000;
     const slot = h => Math.floor(now / (h * H));
-    if (!exempt && P.getProperty("aiPaused") === "1") return "busy";   // Allen 在 LINE 回「暫停AI」（AiUsage.gs）
     const keys = [[pre + "all:" + total[1] + "h:" + slot(total[1]), total[0], "busy"]];
     if (!exempt) userLimits.forEach(([n, h]) => keys.push([pre + "n:" + name.toLowerCase() + ":" + h + "h:" + slot(h), n, (sent ? "slimit-" : speak ? "klimit-" : "limit-") + h + "h"]));
     for (const [k, max, err] of keys) if (Number(P.getProperty(k) || 0) >= max) return err;
@@ -299,7 +299,7 @@ function aiGrade_(body) {
   const t = body.task || {}, essay = String(body.essay || "").slice(0, 5000);
   if (body.kind === "tcte" && /^u11[1-9]-t$/.test(String(body.qid || "")) && (essay.match(/[A-Za-z]+/g) || []).length < 3 && essay.trim()) return json_({ ok: true, result: tcteTransFinal_({ parts: [], errors: [], zero: { isZero: false }, level: 0 }, essay), model: "rule" });   // 統測：只寫一兩個字＝0 級分（形同未答），不送 AI
   if ((essay.match(/[A-Za-z]+/g) || []).length < 3) return json_({ ok: false, error: "empty" });
-  const quota = aiQuota_(name, teacher || AI_NO_LIMIT.includes(name.toLowerCase()), body.kind === "gept-sent" || (body.kind === "gsat" && body.sub === "trans") || body.kind === "tcte" ? "sent" : "essay"); if (quota) return json_({ ok: false, error: quota });
+  const quota = aiQuota_(name, teacher || AI_NO_LIMIT.includes(name.toLowerCase()), body.kind === "gept-sent" || (body.kind === "gsat" && body.sub === "trans") || body.kind === "tcte" ? "sent" : "essay", teacher); if (quota) return json_({ ok: false, error: quota });
   const clip = (s, n) => String(s || "").slice(0, n);
   if (body.kind === "gept-i") return geptIGrade_(body, essay, clip);
   if (body.kind === "tcte") return tcteGrade_(body, essay, clip);   // 四技二專統測：中譯英（6 分）（AiGsat.gs）

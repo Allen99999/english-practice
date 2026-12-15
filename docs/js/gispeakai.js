@@ -28,6 +28,7 @@ function giaEstimate(items) {
 }
 /* 模擬卷交卷前：等背景批改完，再請 AI 寫整份總回饋（存在第一題口說的答案裡，跟著成績上傳） */
 async function giaReport(sess) {
+  if (typeof aiPausedNow === "function" && aiPausedNow()) return;
   const items = giaItems(sess); if (!items.length || items.some(x => !x.done)) return;
   const first = sess.ans[items[0].i]; if (!first || first.resp.report) return;
   const est = giaEstimate(items); if (!est) return;

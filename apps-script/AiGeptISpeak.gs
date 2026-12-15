@@ -122,7 +122,7 @@ function geptISpeakGrade_(body) {
     if (!/^[A-Za-z0-9+/=]{100,}$/.test(String(body.audio || "")) || String(body.audio).length > 4200000) return json_({ ok: false, error: "bad audio" });
     if (m.speech !== undefined && metrics.speech < 0.3) return json_({ ok: true, result: gisSilent_(sub), model: "none" });
   }
-  const quota = aiQuota_(name, teacher || AI_NO_LIMIT.includes(name.toLowerCase()), "speak"); if (quota) return json_({ ok: false, error: quota });
+  const quota = aiQuota_(name, teacher || AI_NO_LIMIT.includes(name.toLowerCase()), "speak", teacher); if (quota) return json_({ ok: false, error: quota });
   if (sub === "report") {
     const items = [].concat(body.items || []).slice(0, 16).map(x => JSON.stringify(x).slice(0, 1500)).join("\n"), est = body.est || {};
     const r = gsGemini_(GIS_REPORT_SYSTEM, [{ text: "ESTIMATED HOLISTIC LEVEL: " + est.level + " (score " + est.score + "/100, pass 80); part averages: read " + est.read + ", answer " + est.answer + ", picture " + est.pic + "\n\nPART RESULTS:\n" + items }], GIS_REPORT_SCHEMA, GS_REPORT_MODELS);

@@ -111,6 +111,7 @@ function tsaEstimate(items) {
   return { raw: items.length === 11 ? raw : Math.round(ratio * 55), band, cefr: TSA_CEFR(band), lr: avg("lr"), iv: avg("iv"), full: items.length === 11 };
 }
 async function tsaReport(sess) {
+  if (typeof aiPausedNow === "function" && aiPausedNow()) return;
   const items = tsaItems(sess); if (!items.length || items.some(x => !x.done)) return;
   const first = sess.ans[items[0].i]; if (!first || first.resp.report) return;
   const est = tsaEstimate(items);

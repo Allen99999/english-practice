@@ -60,13 +60,17 @@ function emailHTML(X, i, a, st, m) {
   if (!sub) h += `<div class="etimer ${mock && left < 60 ? "low" : !mock && secs > K.limit ? "over" : ""}" id="etime">${emailTimerText(secs, mock, K)}</div>`;
   h += `<textarea class="field essay" id="essayin" spellcheck="false" autocorrect="off" autocapitalize="sentences" placeholder="${isGsatQ(q) ? (q.part === "trans" ? "Write your translation…" : "Write your essay (two paragraphs)…") : q.gi ? (q.part === "trans" ? "Write your translation…" : "Write your essay…") : isGeptQ(q) ? "Write your paragraph…" : isDiscQ(q) ? "Write your post…" : "Dear …,"}" ${sub ? "readonly" : ""}>${esc(txt)}</textarea>
   <div class="muted tnum" id="wc" style="font-size:13.5px">${wcText(q, txt)}</div>`;
+  if (!sub && typeof aiPausedNow === "function" && aiPausedNow()) h += `<div class="muted" style="font-size:13px;margin-top:4px">🛠️ AI 批改系統維護中：${mock && (q.gi || q.gsat || q.tcte) ? "寫完直接做下一題，交卷時不會送 AI，你寫的內容會保留下來" : "按下送出後會保留你寫的內容，改用範文自評"}。</div>`;
   if (!sub && q.gi && mock) return h + `<div class="muted" style="font-size:13px">正式考：寫完直接做下一題，<b>交卷時兩題會一起交給 AI 批改</b>（依全民英檢官方 0～5 級分，約需 1～2 分鐘）。</div>`;   // 2026-12-14 I4
   if (!sub && q.gsat && mock) return h + `<div class="muted" style="font-size:13px">正式考：寫完直接做下一題，<b>交卷時中譯英和英文作文會一起交給 AI 批改</b>（依大考中心評分原則，約需 1～2 分鐘）。</div>`;
   if (!sub && q.tcte && mock) return h + `<div class="muted" style="font-size:13px">正式考：寫完直接做下一題，<b>交卷時會自動交給 AI 批改</b>（依測驗中心評閱等級 0～4 級分，換算成 6 分，約需 10～30 秒）。</div>`;
-  if (!sub) return h + `<div class="row"><button class="btn primary" data-act="ai-submit">${I.check}寫好了，交給 AI 批改</button><span class="muted ai-left" style="font-size:13px">${aiLeftText()}</span></div>
+  if (!sub) return h + `<div class="row"><button class="btn primary" data-act="ai-submit">${I.check}${typeof aiPausedNow === "function" && aiPausedNow() ? "寫好了，送出" : "寫好了，交給 AI 批改"}</button><span class="muted ai-left" style="font-size:13px">${aiLeftText()}</span></div>
     <div class="muted" style="font-size:12.5px">${q.tcte ? "AI 依測驗中心評閱等級批改（0～4 級分，每級 1.5 分，滿分 6 分）" : q.gsat ? (q.part === "trans" ? "AI 依大考中心評分原則批改（每題 4 分，每個錯誤扣 0.5 分）" : "AI 依大考中心評分原則批改（20 分）") : isGeptQ(q) ? "AI 依全民英檢官方 0～5 級分標準批改" : "AI 依 ETS 官方 0～5 分標準批改"}，約需 ${isGsatQ(q) && q.part === "trans" ? "10～30" : "30～90"} 秒；覺得分數不對，可以在解析按「申訴這題」。練習時建議關掉自動校正。</div>`;
   if (st.aiBusy && !a && !AI_LIVE.has(S.id + ":" + i + ":first")) { st.aiBusy = false; st.aiErr = "interrupted"; }   // 暫存裡的「批改中」，但這次開網頁沒有送出過＝請求已經斷了
   if (st.aiBusy && !a) return h + aiBusyHTML(`AI 正在依${q.tcte ? "測驗中心評閱等級" : q.gsat ? "大考中心評分原則" : isGeptQ(q) ? "全民英檢官方標準" : " ETS 標準"}批改你的${K.what}…`, st.aiT0);
+  if (!a && st.aiErr === "ai paused" && S && S.blind) return h + `<div class="feedback"><span class="fb-ic">🛠️</span><div><b>AI 批改系統維護中</b><p>你寫的內容已經保留下來，<b>直接交卷就可以</b>，不用等。交卷後在解析看參考答案；維護結束後要評分，按「申訴這題」請老師批改。</p></div></div>`;
+  if (!a && st.aiErr === "ai paused") return h + `<div class="feedback"><span class="fb-ic">🛠️</span><div><b>AI 批改系統維護中</b><p>${esc(aiErrText(st.aiErr))}</p></div></div>
+    <div class="muted" style="font-size:13px">先看範文自評：</div>${modelsHTML(q)}${selfButtonsHTML(q, X.bank, "essay-rate")}`;
   if (!a) return h + `<div class="feedback no"><span class="fb-ic">${I.x}</span><div><b>AI 批改沒有完成</b><p>${esc(aiErrText(st.aiErr))}</p></div></div>
     <div class="row"><button class="btn primary" data-act="ai-retry">再試一次</button></div>
     ${S && S.blind ? `<div class="muted" style="font-size:13px">正式考不顯示參考答案。一直失敗的話可以直接交卷，交卷後在解析看參考答案、按「申訴這題」請老師批改。</div>` : `<div class="muted" style="font-size:13px">也可以先看範文自評；覺得分數不對，交卷後可以在解析按「申訴這題」：</div>${modelsHTML(q)}${selfButtonsHTML(q, X.bank, "essay-rate")}`}`;
@@ -91,7 +95,7 @@ function aiWaitTick() {
   el.textContent = `（已等 ${fmtTime(s)}${s > 120 ? "，這次比較慢，可以先做其他題" : ""}）`;
 }
 function aiErrText(e) {
-  return { interrupted: "批改中斷了（網頁重新整理或離開過），請按「再試一次」重新送出。", timeout: "AI 批改超過 4 分鐘沒有回應，請按「再試一次」。", busy: "現在批改的人太多，請稍後再試。", "limit-1h": "AI 批改每小時最多 5 篇，請到下一個整點再試（可以先看範文自評）。", "limit-5h": "AI 批改每 5 小時最多 10 篇，請稍後再試（可以先看範文自評）。", empty: "內容太短，AI 無法批改。", "wrong code": "個人代碼不對，請到「設定」確認代碼（代碼有分大小寫）。", locked: "代碼輸錯太多次，請 15 分鐘後再試（代碼有分大小寫）。", "no such name": "這個名字還沒登記，請先完成一次作答讓系統產生代碼。", offline: "沒有網路連線。" }[e] || "連線逾時或發生錯誤，請再試一次。";
+  return { interrupted: "批改中斷了（網頁重新整理或離開過），請按「再試一次」重新送出。", timeout: "AI 批改超過 4 分鐘沒有回應，請按「再試一次」。", busy: "現在批改的人太多，請稍後再試。", "limit-1h": "AI 批改每小時最多 5 篇，請到下一個整點再試（可以先看範文自評）。", "limit-5h": "AI 批改每 5 小時最多 10 篇，請稍後再試（可以先看範文自評）。", empty: "內容太短，AI 無法批改。", "wrong code": "個人代碼不對，請到「設定」確認代碼（代碼有分大小寫）。", locked: "代碼輸錯太多次，請 15 分鐘後再試（代碼有分大小寫）。", "no such name": "這個名字還沒登記，請先完成一次作答讓系統產生代碼。", offline: "沒有網路連線。", "ai paused": "AI 批改系統維護中，暫時無法使用。你寫的內容已經保留下來，先看範文自評；維護結束後覺得分數不對，可以在解析按「申訴這題」。" }[e] || "連線逾時或發生錯誤，請再試一次。";
 }
 function modelsHTML(q) {
   if (!q.models) return q.model ? `<div class="model"><div class="step-label">${q.part === "trans" ? "參考譯文" : "參考範文"}</div><div class="ptext" style="font-size:16px">${esc(q.model)}</div>${q.gi && q.exp ? `<div class="muted" style="font-size:13.5px;margin-top:6px">💡 ${esc(q.exp)}</div>` : ""}</div>` : "";
@@ -243,6 +247,7 @@ async function aiRun(sess, i, mode) {
     task: q.tcte ? { zh: q.prompt, refs: tcteRefs(q), accept: tcteAccept(q) } : q.gsat ? (q.part === "trans" ? { zh: q.prompt, refs: gsatRefs(q) } : { prompt: q.prompt }) : q.gi ? { zh: q.scenario } : isGeptQ(q) ? { prompt: q.prompt, scenes: q.scenes, keywords: q.keywords } : isDiscQ(q) ? { prompt: q.prompt, posts: q.posts } : { scenario: q.scenario, bullets: q.bullets, to: q.mail.to, subject: q.mail.subject } };
   if (!payload.code && store.teacherCode) payload.teacherCode = store.teacherCode;
   try {
+    if (typeof aiPausedNow === "function" && aiPausedNow()) { const e = new Error("ai paused"); e.server = true; throw e; }   // AI 維護中：不送出、不重試（aipause.js）
     if (typeof SYNC_ON === "undefined" || !SYNC_ON) { const e = new Error("offline"); e.server = true; throw e; }
     if (!payload.code && !payload.teacherCode && typeof ensureCode === "function") { await ensureCode(sess.who); payload.code = store.codes[sess.who] || ""; }
     const r = await postSync(payload, 240000), ai = aiNorm(r.result);
@@ -261,6 +266,7 @@ async function aiRun(sess, i, mode) {
     }
   } catch (e) {
     const msg = e.server ? e.message : e.name === "AbortError" ? "timeout" : "error";
+    if (msg === "ai paused" && typeof aiPausedSet === "function") aiPausedSet(true);
     if (rw) { if (w.rw) { w.rw.busy = false; w.rw.err = msg; } } else { w.aiBusy = false; w.aiErr = msg; }
   }
   AI_LIVE.delete(key);
@@ -368,12 +374,13 @@ async function sentAiRun(sess, i) {
   const payload = { action: "aigrade", kind: "gept-sent", mode, name: sess.who, code: store.codes[sess.who] || "", essay: String(a.resp || ""), task };
   if (!payload.code && store.teacherCode) payload.teacherCode = store.teacherCode;
   try {
+    if (typeof aiPausedNow === "function" && aiPausedNow()) { const e = new Error("ai paused"); e.server = true; throw e; }   // AI 維護中：不送出、不重試（aipause.js）
     if (typeof SYNC_ON === "undefined" || !SYNC_ON) { const e = new Error("offline"); e.server = true; throw e; }
     if (!payload.code && !payload.teacherCode && typeof ensureCode === "function") { await ensureCode(sess.who); payload.code = store.codes[sess.who] || ""; }
     const r = await postSync(payload, 120000), res = r.result, sc = Math.max(0, Math.min(2, Math.round(Number(res.score)) || 0));
     a.aiSent = { score: sc, point: res.point || "", reason: res.reason || "", corrected: res.corrected || "", model: r.model };
     if (!a.claim && !a.self && !a.tmark) { a.pts = sc; a.correct = sc >= 2; }
-  } catch (e) { w.sentErr = e.server ? e.message : "error"; }
+  } catch (e) { w.sentErr = e.server ? e.message : "error"; if (w.sentErr === "ai paused" && typeof aiPausedSet === "function") aiPausedSet(true); }
   w.sentBusy = false; refresh();
 }
 function sentAiHTML(X, a, w) {
@@ -381,7 +388,7 @@ function sentAiHTML(X, a, w) {
   const jh = sentMode(X) === "jh", std = jh ? "合理性" : "英檢標準";
   if (w && w.sentBusy) return `<div class="gx-sent busy"><span class="ai-spin"></span>AI 正在依${std}評分（0～2 分）…</div>`;
   const s = a.aiSent;
-  if (!s) return w && w.sentErr ? `<div class="gx-sent"><span class="muted">${esc(w.sentErr === "slimit-1h" ? "AI 單句評分每小時最多 40 句，先依系統判定，你可以在解析裡按「申訴這題」請老師看。" : w.sentErr === "slimit-5h" ? "AI 單句評分每 5 小時最多 120 句，先依系統判定，你可以在解析裡按「申訴這題」請老師看。" : "AI 評分沒有完成，先依系統判定；覺得自己寫的對，可以在解析裡按「申訴這題」。")}</span></div>` : "";
+  if (!s) return w && w.sentErr ? `<div class="gx-sent"><span class="muted">${esc(w.sentErr === "slimit-1h" ? "AI 單句評分每小時最多 40 句，先依系統判定，你可以在解析裡按「申訴這題」請老師看。" : w.sentErr === "slimit-5h" ? "AI 單句評分每 5 小時最多 120 句，先依系統判定，你可以在解析裡按「申訴這題」請老師看。" : w.sentErr === "ai paused" ? "🛠️ AI 批改系統維護中，先依系統判定；覺得自己寫的對，可以在解析裡按「申訴這題」。" : "AI 評分沒有完成，先依系統判定；覺得自己寫的對，可以在解析裡按「申訴這題」。")}</span></div>` : "";
   const col = s.score === 2 ? "var(--good)" : s.score === 1 ? "var(--gold)" : "var(--bad)";
   return `<div class="gx-sent"><div class="gx-sent-h"><b style="color:${col}">🤖 AI 依${std}：${s.score} / 2 分</b><span class="tag">${s.score === 2 ? "正確無誤" : s.score === 1 ? "重點對了，有小錯" : "重點結構有誤"}</span></div>
   ${s.point ? `<div class="muted" style="font-size:13px">考點：${esc(s.point)}</div>` : ""}<div style="font-size:14px">${esc(s.reason)}</div>
@@ -424,6 +431,7 @@ document.addEventListener("click", e => { if (!e.target.closest('[data-act="aiw-
 /* 送出作文前顯示「這小時還能批改幾篇」（後端 aileft 只讀，不計數；60 秒內用快取）。2026-12-13 */
 const AI_LEFT = { who: "", t: 0, txt: "", busy: false };
 function aiLeftText() {
+  if (typeof aiPausedNow === "function" && aiPausedNow()) return "";
   const who = S && S.who;
   if (who && (AI_LEFT.who !== who || Date.now() - AI_LEFT.t > 60000)) setTimeout(aiLeftFetch, 0);
   return AI_LEFT.who === who ? AI_LEFT.txt : "";
