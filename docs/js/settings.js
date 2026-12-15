@@ -28,6 +28,7 @@ function settingsHTML() {
   /* 外觀與聲音 */
   h += `<div class="glass card set-card"><div class="set-h">外觀與聲音</div>
     <div class="set-row"><span>主題</span><div class="seg"><button data-act="set-theme" data-v="light" aria-pressed="${!dark}">淺色</button><button data-act="set-theme" data-v="dark" aria-pressed="${dark}">深色</button></div></div>
+    ${typeof backdropRowHTML === "function" ? backdropRowHTML() : ""}
     <div class="set-row"><span>字體大小</span><div class="seg">${[["s", "小"], ["m", "中"], ["l", "大"]].map(([v, t]) => `<button data-act="set-font" data-v="${v}" aria-pressed="${fsz === v}">${t}</button>`).join("")}</div></div>
     <div class="set-row"><span>音效（答對、答錯、Combo）</span><div class="seg"><button data-act="set-sound" data-v="1" aria-pressed="${!!store.settings.sound}">開</button><button data-act="set-sound" data-v="0" aria-pressed="${!store.settings.sound}">關</button></div></div></div>`;
   /* 作答 */

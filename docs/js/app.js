@@ -2188,6 +2188,7 @@ function applyTheme() {
   document.documentElement.dataset.theme = t;
   document.documentElement.style.colorScheme = t;
   document.querySelectorAll('meta[name="theme-color"]').forEach(m => m.setAttribute("content", t === "dark" ? "#08080a" : "#f3f0fa"));
+  if (typeof applyBackdrop === "function") applyBackdrop();   // 背景庫（backdrops.js）：主題和背景深淺不同時加深遮罩
 }
 applyTheme();
 document.addEventListener("click", e => {

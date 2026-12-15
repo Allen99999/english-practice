@@ -443,6 +443,11 @@ gh api -X POST "repos/<帳號>/english-practice/pages" -f "source[branch]=main" 
 - **加到主畫面教學（2026-12-15，`docs/js/howto.js`＋`docs/css/howto.css`）**：首頁正向心理學那一列下面一列淺藍色流動入口（`howtoRowHTML`，和 pp-row 同一套樣式、流動 4 輪就停），點了開全螢幕教學（`#ht`，分頁 iPhone・iPad／Mac，Mac 電腦預設開 Mac 分頁）。iPhone 五步的截圖在 `docs/img/howto/ios-1～5.webp`（Allen 提供的 iOS 26 Safari 截圖，裁切、其他部分模糊變暗、藍框和編號標示；分享畫面的聯絡人照片與名字已糊到認不出來）；Mac 三步的截圖在 `mac-1～3.webp`（Safari 分享鈕 →「加入 Dock 中」→「加入」）。
   - **偵測從主畫面開啟**：`apxStandalone()`（iPhone／iPad 的 `navigator.standalone`、Mac Dock 與其他的 `display-mode: standalone`），第一次偵測到就記在 localStorage `apx-install`（{first, last, n, plat}），`apxInstall()` 讀取，並發 `apx-installed` 事件；入口列變成「✓ 已完成」。**之後的金幣獎勵用這個**（角色與經濟 session 負責），但它只存在這台裝置、可以被竄改，發獎勵要在後端限每人一次。
 - **追蹤社群列（2026-12-15，`docs/js/social.js`＋`docs/css/social.css`）**：首頁「加到主畫面」下面一列，深色模式白底黑字、淺色模式黑底白字（光澤掃 3 次就停）；IG `https://www.instagram.com/apx.english/`、Threads `https://www.threads.com/@apx.english`、LINE 官方帳號加好友 `https://line.me/R/ti/p/@743wnymr`（2026-12-16 加；就是收回報摘要的那個帳號，只當作未來主動推播的名單：不綁定、不驗證；webhook 只回覆 Allen 的 userId、推播只發給 Allen，學生加好友或傳訊息都不會觸發摘要；LINE 官方帳號管理後台的「自動回應訊息」要關閉）（`SOC_LINKS`，IG 原本網址後面的分享追蹤參數已拿掉），新分頁開啟。點了記在 localStorage `apx-follow`（{ig, th: 時間}，`apxFollowed()`），按鈕變「已前往」。四個標籤的圖示是自己畫的線條 SVG（`SOC_PERK`，各一個主色），**網站一律不用 emoji**（Allen：很 AI slop），✓、↗ 也改成 SVG。**只代表點過、不代表真的追蹤**：IG／Threads 沒有可以查某人是否追蹤的 API，金幣獎勵只能算點擊。
+- **網站背景庫（2026-12-16，`docs/js/backdrops.js`＋`docs/css/backdrops.css`）**：設定頁「外觀與聲音」：主題（淺色／深色）照舊直接按；下面一列「背景」只顯示目前這張的縮圖＋名字＋「更換」，按了開背景庫（sheet，依系列分組的縮圖格子），因為之後背景會越來越多（也可能進商店），不全部攤開在設定頁。
+  - 「預設」＝原本的液態玻璃（跟著主題換深淺）。目前另有 2 張，取自品牌素材「3 Logo 背景圖／只有背景」的 04：`boat` 紙船出航（復古油畫，淺）、`letters` 字母與元素（黑白科技，深）。存在 `store.settings.backdrop`（id 上線後不可改）。
+  - 每張背景有 `tone`（圖本身亮或暗）：選了會自動把主題換成同深淺；學生之後自己改主題也可以，遮罩會加深（`html.bd-off-tone`）。
+  - 新增背景：`BACKDROPS` 最後加一筆（系列在 `BD_SERIES`），圖放 `img/backdrop/<id>-2560.webp`、`-1440.webp`（手機橫式／平板）、`-p.webp`（手機直式 1080×1920，裁切時對準畫面重點，例如紙船）、`-t.webp`（縮圖 480×270）。
+  - 圖的網址放在 html 的 CSS 變數 `--bd-l／--bd-m／--bd-p`（要用完整網址：CSS 變數裡的相對路徑會以 css/ 資料夾為準），index.html 開頭的小 script 也會先設好，載入時不會先閃一下預設背景。那段 script 要包在 function 裡，不可以宣告全域變數（會和網站的 `S`、`R` 撞名，整站壞掉）。
 - **功能介紹影片**：製作工具和完整風格規範在 `video-tools/README.md`（本機資料夾，不上傳 GitHub）。做新影片前先讀它。
 - **聽說讀寫進度條**（app.js 的 `skillBarsHTML`）：有正式模擬卷的題庫（托福、英檢）＋它的模擬卷算一組，依 tag 名稱開頭（Reading／閱讀、Listening／聽力…）分成聽說讀寫。
   長條＝這個學生做過的題目佔該部分總題數（同一題只算一次），顏色＝最近一次的得分率，最弱的部分標「建議加強」。

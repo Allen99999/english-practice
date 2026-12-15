@@ -1,0 +1,47 @@
+/* ===== 網站背景庫（backdrops.js）===== */
+/* 換背景：圖由 html 上的 --bd-l／--bd-m／--bd-p 決定（電腦大圖／中圖／手機直式） */
+html.bd-on .bg-photo{background-image:var(--bd-l)!important;background-position:var(--bd-pos,50% 50%)}
+@media (max-width:900px){html.bd-on .bg-photo{background-image:var(--bd-m)!important}}
+@media (max-width:900px) and (orientation:portrait){html.bd-on .bg-photo{background-image:var(--bd-p)!important;background-position:50% 50%}}
+html.bd-on .bg-sheen{display:none}
+/* 遮罩：圖本身和主題同深淺時輕一點，保留畫面；不同時加深，文字才看得清楚 */
+html.bd-on .aurora::before{background:linear-gradient(180deg,rgba(0,0,0,.34),rgba(0,0,0,.14) 40%,rgba(0,0,0,.28))}
+:root[data-theme="light"].bd-on .aurora::before{background:linear-gradient(180deg,rgba(255,255,255,.4),rgba(255,255,255,.12) 40%,rgba(255,255,255,.26))}
+html.bd-on.bd-off-tone .aurora::before{background:rgba(6,8,14,.62)}
+:root[data-theme="light"].bd-on.bd-off-tone .aurora::before{background:rgba(246,244,250,.7)}
+
+/* 設定頁：目前背景一列 */
+.bd-row{align-items:center}
+.bd-now{display:flex;align-items:center;gap:12px;padding:6px 12px 6px 6px;border-radius:14px;border:0;cursor:pointer;font:inherit;color:inherit;
+  background:color-mix(in srgb,var(--ink) 6%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ink) 12%,transparent);min-width:0}
+.bd-now img{width:72px;height:40.5px;border-radius:9px;object-fit:cover;flex:none;box-shadow:0 0 0 1px color-mix(in srgb,var(--ink) 14%,transparent)}
+.bd-now-t{display:flex;flex-direction:column;align-items:flex-start;line-height:1.25;text-align:left;min-width:0}
+.bd-now-t b{font-size:14.5px;font-weight:650}
+.bd-now-t small{font-size:12px;color:var(--ink-3);white-space:nowrap}
+.bd-go{margin-left:6px;font-size:13px;font-weight:600;color:var(--accent,#0a84ff);white-space:nowrap}
+.bd-now:hover{background:color-mix(in srgb,var(--ink) 10%,transparent)}
+
+/* 背景庫 sheet：依系列分組、縮圖格子，之後背景再多也只是往下捲 */
+.bd-lib{display:flex;flex-direction:column;gap:14px;max-height:min(78vh,720px)}
+.bd-head{display:flex;align-items:center;justify-content:space-between}
+.bd-head h3{margin:0;font-size:19px}
+.bd-tip{font-size:13px;margin-top:-6px}
+.bd-lib{overflow:auto;-webkit-overflow-scrolling:touch}
+.bd-sh{font-size:13px;font-weight:650;color:var(--ink-2);margin:0 0 8px;display:flex;align-items:center;gap:8px;letter-spacing:.02em}
+.bd-sh span{font-size:11.5px;font-weight:600;color:var(--ink-3);padding:1px 7px;border-radius:99px;background:color-mix(in srgb,var(--ink) 8%,transparent)}
+.bd-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.bd-tile{display:flex;flex-direction:column;gap:6px;padding:0;border:0;background:none;cursor:pointer;font:inherit;color:inherit;text-align:left}
+.bd-img{position:relative;display:block;aspect-ratio:16/9;border-radius:12px;overflow:hidden;
+  box-shadow:0 0 0 1px color-mix(in srgb,var(--ink) 14%,transparent);transition:box-shadow .2s,transform .2s}
+.bd-img img{width:100%;height:100%;object-fit:cover;display:block}
+.bd-tile:hover .bd-img{transform:translateY(-2px)}
+.bd-tile.on .bd-img{box-shadow:0 0 0 2.5px var(--accent,#0a84ff),0 6px 18px rgba(0,0,0,.25)}
+.bd-ck{position:absolute;right:7px;top:7px;width:22px;height:22px;padding:3px;border-radius:50%;color:var(--bg);background:var(--accent,#0a84ff)}
+.bd-name{font-size:14px;font-weight:600;display:flex;align-items:baseline;gap:6px;padding-left:2px}
+.bd-name small{font-size:11.5px;font-weight:500;color:var(--ink-3)}
+@media (max-width:600px){
+  .bd-row{flex-wrap:wrap;gap:8px}
+  .bd-now{width:100%}
+  .bd-go{margin-left:auto}
+  .bd-grid{grid-template-columns:repeat(2,1fr);gap:10px}
+}
