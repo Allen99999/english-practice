@@ -40,6 +40,13 @@ function name_(s) { return String(s || "").trim().replace(/\s+/g, " "); }
 /* 名字比對一律不分大小寫：Ayden / ayden / AYDEN 是同一個人。顯示時用最早登記的那個寫法 */
 function key_(s) { return name_(s).toLowerCase(); }
 function code_(s) { return String(s || "").trim(); }   // 代碼分大小寫（2026-12-15）：只去掉前後空白，精確比對
+/* 名字格式（2026-12-15，只擋新登記；舊名字含空格或符號照樣能用）：英文字母、數字、中文（任何文字的字母）、底線 _、點 .；
+   點不能在頭尾、不能連續兩個；最長 NAME_MAX。名字是不是同一個照舊只看不分大小寫（key_），_ 和 . 的有無與位置都算不同名字 */
+function nameOk_(name) {
+  const n = name_(name);
+  return !!n && n.length <= NAME_MAX && /^[\p{L}\p{N}_.]+$/u.test(n) && !/^\.|\.$|\.\./.test(n);
+}
+/* 保留名字的比對去掉空白與所有標點（含 _ 和 .），所以 A.P.X、Ad_min 也算保留名字 */
 function reserved_(name) {
   const n = name_(name).toLowerCase().replace(/[\s\p{P}\p{S}]/gu, "");
   if (!n) return false;
@@ -122,6 +129,7 @@ function submit_(body) {
     const st = findStudent_(name);
     if (st) { const e = verify_(st, code); if (e) return json_({ ok: false, error: e }); a.who = st.name; }   // 統一存成登記時的寫法
     else if (reserved_(name)) return json_({ ok: false, error: "reserved" });   // 保留名字不能自動登記（也不收紀錄）
+    else if (!nameOk_(name)) return json_({ ok: false, error: "bad name" });   // 新名字格式不對
     else if (CODE_RE.test(code)) register_(name, code);
   }
   const sh = sheet_();
@@ -140,6 +148,7 @@ function claim_(body) {
   if (!CODE_RE.test(code)) return json_({ ok: false, error: "bad code" });
   const st = findStudent_(name);
   if (st) return json_({ ok: false, error: "taken", name: st.name }); // 不透露代碼對不對，避免被拿來猜代碼
+  if (!nameOk_(name)) return json_({ ok: false, error: "bad name" });   // 新名字格式（舊名字已登記，上面就回 taken，不受影響）
   if (reserved_(name)) {   // 保留名字：只有帶老師代碼才能登記
     if (!body.teacherCode) return json_({ ok: false, error: "reserved" });
     const terr = teacherErr_(body.teacherCode); if (terr) return json_({ ok: false, error: terr });
@@ -187,8 +196,8 @@ const NAME_MAX = 20;   // 和網站名字輸入框的 maxlength 一樣
 function nameSuggest_(body) {
   try {
     if (rateLimited_("namesuggest", 600)) return json_({ ok: false, error: "busy" });
-    let base = name_(body.name).replace(/[^\p{L}\p{N} _.-]/gu, "").trim();
-    base = base.replace(/apx|apex|官方|老[師师]|管理[員员]|客服|站[長长]/gi, "").replace(/^[\s_.-]+|[\s_.-]+$/g, "").replace(/\s+/g, "");
+    let base = name_(body.name).replace(/[^\p{L}\p{N}_.]/gu, "");   // 只留格式允許的字（空格、連字號等拿掉）
+    base = base.replace(/apx|apex|官方|老[師师]|管理[員员]|客服|站[長长]/gi, "").replace(/\.{2,}/g, ".").replace(/^[_.]+|[_.]+$/g, "");
     if (!base || reserved_(base)) base = "Student";
     const idx = whoIdx_(CacheService.getScriptCache()), rnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
     const cut = suf => base.slice(0, NAME_MAX - suf.length) + suf;
@@ -200,7 +209,7 @@ function nameSuggest_(body) {
     const types = Object.keys(make).sort(() => Math.random() - 0.5), out = [], keys = {};
     for (let tries = 0; out.length < 3 && tries < 60; tries++) {
       const t = types[(out.length + Math.floor(tries / 6)) % types.length], n = make[t](), k = key_(n);
-      if (keys[k] || idx[k] || reserved_(n)) continue;
+      if (keys[k] || idx[k] || reserved_(n) || !nameOk_(n)) continue;
       keys[k] = 1; out.push(n);
     }
     return json_({ ok: true, names: out });

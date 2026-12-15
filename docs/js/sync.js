@@ -17,6 +17,15 @@ async function postSync(payload, timeout) {
 const CODE_ERR = { "wrong code": "名字或代碼不對，請確認和之前輸入的一模一樣（代碼有分大小寫）", "locked": "輸錯太多次，請 10 分鐘後再試", "no such name": "名字或代碼不對，請確認和之前輸入的一模一樣（代碼有分大小寫）", "bad code": "代碼要 6～12 個英文字母或數字（有分大小寫）", "reserved": "這個名字不能使用，請換一個名字" };
 /* 保留名字（官方、老師、APX…）：後端 claim／whois 回 reserved 時，直接顯示建議名字 */
 function reservedSheet(name) { suggestSheet(name, true); }
+/* 名字格式（2026-12-15）：只檢查新名字（雲端已經有的舊名字含空格或符號照樣能用、能找回） */
+const NAME_FMT_MSG = "名字只能用英文、數字、中文、底線 _ 和點 .，不能有空格或其他符號（點不能放在開頭、結尾，也不能連續兩個）";
+function nameFmtOk(n) { n = String(n || "").trim(); return !!n && n.length <= 20 && /^[\p{L}\p{N}_.]+$/u.test(n) && !/^\.|\.$|\.\./.test(n); }
+function badNameSheet(name) {
+  forgetName(name); lastWelcome = null;
+  sheet(`<h3>這個名字不能用</h3><p class="muted" style="margin:0 0 14px">「${esc(name)}」：${NAME_FMT_MSG}。</p>
+  <div class="row" style="justify-content:flex-end"><button class="btn primary" data-act="not-me">換個名字</button></div>`);
+  const sc = $("#scrim"); if (sc) sc.onDismiss = notMe;
+}
 /* 名字建議（2026-12-15，仿 IG）：撞名按「不是我」、或碰到保留名字時，同一個 sheet 換成「試試這些」＋自己輸入。
    被拒絕的名字先清掉（不留在 store.who、名字清單）；點建議＝直接用（接新名字流程：選角色，開始作答時登記代碼）；
    自己輸入要按確定或 Enter 才檢查（不邊打邊查），又撞名或是保留名字就換一組新建議。 */
@@ -61,6 +70,7 @@ async function nsTry(raw) {
   try { j = await postSync({ action: "whois", name: fix }, 8000); } catch (e) { }   // 離線：當作新名字，交卷登記時再確認
   if (j && j.reserved && !store.teacherCode) { suggestSheet(fix, true); return; }
   if (j && j.exists) { suggestSheet(j.name || fix, false); return; }
+  if (!nameFmtOk(fix)) { if (btn) { btn.disabled = false; btn.textContent = "確定"; } toast(NAME_FMT_MSG); return; }
   useNewName(fix);
 }
 
@@ -106,6 +116,7 @@ async function ensureCode(name) {
   catch (e) {
     if (e.server && e.message === "taken") { welcomeSheet({ name: e.data && e.data.name || name }); return false; }
     if (e.server && e.message === "reserved") { reservedSheet(name); return false; }
+    if (e.server && e.message === "bad name") { badNameSheet(name); return false; }
     // 離線或逾時：先用新代碼，交卷同步時會再登記
   }
   store.codes[name] = code; save(true);
@@ -337,6 +348,7 @@ async function checkName(raw) {
     return;
   }
   if (waiting) closeSheet();
+  if (!(j && j.exists) && !nameFmtOk(fix) && view === "home" && still()) { badNameSheet(fix); return; }   // 新名字格式不對（雲端已有的舊名字不擋）
   if (view === "home" && still() && typeof cardOf === "function" && !cardOf(fix) && !document.querySelector(".scrim,.cm-scrim")) openCardEditor(fix, true);
 }
 document.addEventListener("change", e => { if (e.target && e.target.id === "who") checkName(e.target.value); });
