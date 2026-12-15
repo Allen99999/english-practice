@@ -24,32 +24,31 @@ const aeBr = () => aeIsBr() ? BR_CHARS.find(c => c.id === AE.cfg.br) : null;
 let AE = null;
 /* ---------- 等級解鎖（2026-12-16 Allen）：髮型、配件有一部分要等級（avatar.js 的 AV_LV），其他全部開放 ----------
    沒解鎖的選項變暗、標「Lv N 解鎖」，點了一樣可以試穿，但不能按完成。
-   例外（照舊能用）：① APX 原創 6 位本身：髮型、上衣、下身、鞋子、配件「整套」和某位原創角色一樣（顏色可以換）；只要換掉其中一件就照等級
-   ② 等級鎖上線前就穿著的（AE.orig）。選項上的鎖只看等級和 ②，不管現在穿什麼，每個角色看到的都一樣（2026-12-16 Allen）。
+   例外（照舊能用）：① APX 原創角色預設的搭配：髮型＋配件的組合和某位原創角色一樣（例如 Jaylen 的捲髮＋發光耳機）就直接解鎖
+   （2026-12-16 Allen：維持這樣，不要改成只認整套）② 等級鎖上線前就穿著的（AE.orig）。
    等級照 card.js 的 playerStats（目前在瀏覽器裡算）。 */
 const aeLv = who => { try { return typeof playerStats === "function" ? playerStats(who).lv.L : 1; } catch (e) { return 1; } };
 const aePP = () => { try { return typeof ppBest === "function" && ppBest() > 0; } catch (e) { return false; } };
 function aeNeed(slot, key, cfg) {   // 能用回 null，不能用回需求（數字＝等級、"pp"＝正向心理學課程限定）
   const r = (AV_LV[slot] || {})[key]; if (r == null) return null;
   if (r === "pp" ? aePP() : AE.lv >= r) return null;
-  if (AE.orig && AE.orig[slot] === key && !AE.origPreset) return null;   // 原本穿的是整套原創角色：照「整套」規則，單件不算已解鎖
+  if (AE.orig && AE.orig[slot] === key) return null;
+  if ((slot === "hair" || slot === "acc") && AV_PRESETS.some(p => (p.cfg.hair || AV_DEFAULT.hair) === cfg.hair && (p.cfg.acc || "none") === (cfg.acc || "none"))) return null;
   return r;
 }
-const AE_KINDS = ["hair", "top", "bottom", "shoes", "acc"];
-const aeIsPreset = cfg => !!cfg && AV_PRESETS.some(p => AE_KINDS.every(k => (p.cfg[k] || AV_DEFAULT[k]) === (cfg[k] || AV_DEFAULT[k])));
-const aeLocks = cfg => cfg.br || aeIsPreset(cfg) ? [] : Object.keys(AV_LV).map(s => [s, cfg[s], aeNeed(s, cfg[s], cfg)]).filter(x => x[2] != null);
+const aeLocks = cfg => cfg.br ? [] : Object.keys(AV_LV).map(s => [s, cfg[s], aeNeed(s, cfg[s], cfg)]).filter(x => x[2] != null);
 const AE_PARTS = () => ({ hair: AV_HAIR, top: AV_TOPS, bottom: AV_BOTTOMS, shoes: AV_SHOES, acc: AV_ACCS });
 const aePartName = (slot, key) => ((AE_PARTS()[slot] || {})[key] || {}).name || key;
 const aeLvTxt = r => r === "pp" ? "正向心理學課程限定" : `Lv ${r} 解鎖`;
 /* 把還不能用的換回原本的（或免費的），「先用這樣」、隨機用 */
 const AE_FREE = { hair: "short", top: "tee", bottom: "jeans", shoes: "sneakers", acc: "none" };
-function aeFixLocks(cfg) { aeLocks(cfg).forEach(([s]) => { cfg[s] = AE.orig && !aeNeed(s, AE.orig[s], cfg) ? AE.orig[s] : AE_FREE[s]; }); return cfg; }
+function aeFixLocks(cfg) { aeLocks(cfg).forEach(([s]) => { cfg[s] = AE.orig && !aeNeed(s, AE.orig[s], Object.assign({}, cfg, { [s]: AE.orig[s] })) ? AE.orig[s] : AE_FREE[s]; }); return cfg; }
 
 function openAvEditor(who, welcome) {
   if (!who || document.querySelector(".ae-scrim")) return;
   const c = typeof cardOf === "function" ? cardOf(who) : null;
   AE = { who, welcome: !!welcome, tab: "role", lv: aeLv(who), cfg: Object.assign({}, AV_DEFAULT, c ? avCfgOf(who) : AV_PRESETS[Math.floor(Math.random() * AV_PRESETS.length)].cfg) };
-  AE.orig = c ? Object.assign({}, AE.cfg) : null; AE.origPreset = aeIsPreset(AE.orig);
+  AE.orig = c ? Object.assign({}, AE.cfg) : null;
   const se0 = aeIsBr() && AE_SERIES.find(x => !x.doll && x.ids().includes(AE.cfg.br));   // 一開始打開目前角色所在的系列
   AE.open = { [se0 ? se0.id : "apx"]: true };
   const sc = document.createElement("div");
