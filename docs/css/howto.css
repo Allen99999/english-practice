@@ -42,3 +42,4 @@ html.ht-on,html.ht-on body{overflow:hidden}
 .ht-img.mac{max-width:560px}
 .ht-foot{margin:0;color:var(--ink-2);font-size:13px;line-height:1.55}
 .ht-ok{width:100%}
+.ht-ck{width:1em;height:1em;vertical-align:-.15em;margin-right:4px}

@@ -18,11 +18,12 @@ function apxInstall() { try { return JSON.parse(localStorage.getItem("apx-instal
   } catch (e) {}
 })();
 
+const HT_CK = `<svg class="ht-ck" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>`;
 function howtoRowHTML() {
   const done = apxStandalone() || !!apxInstall();
   return `<div class="ht-row card${done ? " done" : ""}" data-ht="open" role="button" tabindex="0" aria-label="教學：把 APX English 加到主畫面">
     <div class="ht-row-flow" aria-hidden="true"></div>
-    <div class="ht-row-in"><span class="ht-row-badge">${done ? "✓ 已完成" : "使用教學"}</span>
+    <div class="ht-row-in"><span class="ht-row-badge">${done ? HT_CK + "已完成" : "使用教學"}</span>
       <span class="ht-row-title">把 APX English 加到主畫面</span>
       <span class="ht-row-sub">${done ? "你已經從主畫面開啟過 APX English，之後一點就能練習" : "iPhone・iPad・Mac 都可以，像 App 一樣一點就開"}</span></div>
     <span class="btn primary ht-row-go">看教學</span></div>`;
@@ -65,7 +66,7 @@ function howtoRender() {
     <div class="ht-top"><div class="ht-brand">加到主畫面</div><button class="icon-btn ht-x" data-ht="close" aria-label="關閉教學">✕</button></div>
     <div class="ht-hero"><img src="apple-touch-icon-v2.png" alt="" width="64" height="64"><div><h2>像 App 一樣，一點就開</h2>
       <p>加到主畫面（Mac 是 Dock）之後，不用每次打開瀏覽器、輸入網址，畫面也比較大。</p></div></div>
-    ${done ? `<div class="ht-done">✓ 你現在就是從主畫面開啟的，已經完成了！</div>` : ""}
+    ${done ? `<div class="ht-done">${HT_CK}你現在就是從主畫面開啟的，已經完成了！</div>` : ""}
     <div class="seg ht-seg" role="tablist"><button data-ht="tab" data-v="ios" aria-pressed="${ios}">iPhone・iPad</button><button data-ht="tab" data-v="mac" aria-pressed="${!ios}">Mac</button></div>
     <ol class="ht-steps">${list.map(([t, note], i) => `<li class="ht-step">
       <div class="ht-step-h"><span class="ht-n">${i + 1}</span><b>${t}</b></div>
