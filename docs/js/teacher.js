@@ -88,7 +88,9 @@ function teacherHTML() {
   const exams = mine.filter(a => a.kind !== "vocab");
   const best = exams.length ? Math.max(...exams.map(a => pct(a.score, a.total))) : 0;
   const avg = exams.length ? Math.round(exams.reduce((s, a) => s + attPct(a), 0) / exams.length * 100) : 0;
-  const cardCfg = (mine.slice().sort((a, b) => (b.date || 0) - (a.date || 0)).find(a => a.card && a.card.char) || {}).card;   // 學生交卷時附上的名片
+  /* 名片：先用雲端的角色設定（students E 欄，學生改角色時就同步，whois 回傳），還沒拿到時才用最後一次交卷附上的（2026-12-15：交卷後改的角色以前不會更新） */
+  const tc = tCardGet(who);
+  const cardCfg = tc || (mine.slice().sort((a, b) => (b.date || 0) - (a.date || 0)).find(a => a.card && a.card.char) || {}).card;
   h += `<div class="section-h"><h2>${esc(who)} 的學習狀況</h2></div>
   ${typeof dashboardHTML === "function" ? dashboardHTML(who, mine, { cfg: cardCfg, readonly: true }) : ""}
   <div class="stats" ${typeof dashboardHTML === "function" ? "hidden" : ""}><div class="stat glass"><div class="k">練習次數</div><div class="v">${mine.length}</div></div>
@@ -391,3 +393,16 @@ document.addEventListener("click", async e => {
 });
 /* 待批改的學生卡片：記住展開狀態 */
 document.addEventListener("toggle", e => { const p = e.target; if (p.classList && p.classList.contains("pend")) { store.ui = store.ui || {}; store.ui["pend:" + p.dataset.who] = p.open; save(); } }, true);
+
+/* 老師總覽：向後端拿學生目前的角色外觀（每個名字這次開站只拿一次，拿到就重畫） */
+const T_CARD = {};
+function tCardGet(who) {
+  const k = nameKey(who), hit = T_CARD[k];
+  if (hit !== undefined) return hit && hit.char ? hit : null;
+  T_CARD[k] = null;
+  if (typeof SYNC_ON !== "undefined" && SYNC_ON && typeof postSync === "function")
+    postSync({ action: "whois", name: who }, 8000).then(j => {
+      if (j && j.card && j.card.char) { T_CARD[k] = j.card; if (view === "teacher" && nameKey(store.tWho || "") === k) rerenderKeep(); }
+    }).catch(() => {});
+  return null;
+}
