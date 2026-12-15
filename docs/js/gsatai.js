@@ -10,7 +10,34 @@ const gsatFold = (key, title, body) => `<details class="pfold" data-key="${key}"
 const gsatErrsHTML = errs => errs.length ? `<ol class="ai-errs">${errs.map((e, k) => `<li><span class="ai-sev"><b class="tnum">${k + 1}</b>${(AI_SEV[e.severity] || AI_SEV.yellow)[0]}</span><div><div>${typeof tsaDiff === "function" ? tsaDiff(e.original, e.corrected) : `<s>${esc(e.original)}</s> → <b>${esc(e.corrected)}</b>`}<span class="tag gx-code">${esc(GEPT_CODE[e.code] || e.code || "")}</span>${e.cost === 0.5 ? `<span class="tag warn">−0.5</span>` : e.repeat ? `<span class="tag">同一個錯誤，不重扣</span>` : ""}</div><div class="muted" style="font-size:13px">${esc(e.why || "")}</div></div></li>`).join("")}</ol>` : `<div class="muted">沒有找到錯誤，很棒！</div>`;
 
 function gsatFeedbackHTML(q, res, opt = {}) {
-  return q.part === "trans" ? gsatTransHTML(q, res, opt) : gsatCompHTML(q, res, opt);
+  return q.tcte ? tcteTransHTML(q, res, opt) : q.part === "trans" ? gsatTransHTML(q, res, opt) : gsatCompHTML(q, res, opt);
+}
+
+/* 統測中譯英（2026-12-15）：測驗中心評閱等級 0～4 級分 × 1.5＝6 分；兩位委員平均（規則判讀＋AI 整體判讀），後端 AiGsat.gs 的 tcteTransFinal_ */
+const TCTE_LV = ["0 級分：空白、文字瑣碎形同未答、只抄題目、內容完全離題或錯誤。", "1 級分：無法表達原文題意，文法、標點、用字遣詞僅有少數正確之處。",
+  "2 級分：僅能部分表達原文題意，文法、標點、用字遣詞有多處失當之處。", "3 級分：能適切表達原文題意，文法、標點、用字遣詞僅有少數不當之處。", "4 級分：能充分表達原文題意，文法、標點正確，用字遣詞沒有不當之處。"];
+function tcteTransHTML(q, res, opt) {
+  const ai = res.ai, sc = Number(ai.score) || 0, errs = ai.errors || [], parts = ai.parts || [];
+  const lv = typeof ai.level === "number" ? ai.level : Math.round(sc / 1.5 * 2) / 2, A = ai.levelA, B = ai.levelB;
+  const lvName = lv % 1 ? `${Math.floor(lv)}～${Math.ceil(lv)} 級分之間` : `${lv} 級分`;
+  let h = `<div class="ai-card glass gx">
+  <div class="ai-score"><div class="ai-big" style="color:${scoreColor(sc / 6)}">${sc}<span style="white-space:nowrap">/ 6 分</span></div><div style="min-width:0"><div class="eyebrow">📊 AI 估分・統測中譯英</div>
+    <b style="font-size:16px">${lvName}（每 1 級分＝1.5 分）</b>
+    <div style="font-size:13.5px;margin-top:4px">${esc(TCTE_LV[Math.floor(lv)] || "")}</div>
+    <div class="row" style="gap:6px;margin-top:6px"><span class="tag">${wcount(res.text)} 字</span>${res.secs ? `<span class="tag">⏱️ 用時 ${fmtTime(res.secs)}</span>` : ""}</div></div></div>
+  ${typeof A === "number" && typeof B === "number" ? `<div class="muted" style="font-size:12.5px">統測由兩位閱卷委員各給 0～4 級分再平均，網站也用兩種判讀平均：照錯誤數判 <b>${A}</b> 級分、AI 整體判斷 <b>${B}</b> 級分${A !== B ? `，平均 ${lv} 級分` : ""}。</div>` : ""}
+  ${(ai.zero || {}).isZero ? `<div class="gx-cap">⚠️ 0 級分：${esc(ai.zero.reason || "")}</div>` : ""}
+  ${ai.diagnosis ? `<div class="ai-diag">🎯 <b>一句話診斷：</b>${esc(ai.diagnosis)}</div>` : ""}
+  ${ai.levelReason && !(ai.zero || {}).isZero ? `<div class="muted" style="font-size:13.5px">🏛️ ${esc(ai.levelReason)}</div>` : ""}</div>`;
+  if (parts.length) h += `<div class="ai-sec"><h4>🧩 原文的每個意思有沒有譯到</h4><div class="gx-reqs">${parts.map(p => { const st = GSAT_PART[p.status] || GSAT_PART.error;
+    return `<div class="gx-req ${st[1]}"><span class="gx-ric">${st[0]}</span><div style="min-width:0"><b>${esc(p.zh)}</b>${p.learner ? `<div class="ai-quote">「${esc(p.learner)}」</div>` : `<div class="ai-quote muted">（沒有譯出來）</div>`}${p.note ? `<div class="muted" style="font-size:13px">${esc(p.note)}</div>` : ""}</div></div>`; }).join("")}</div></div>`;
+  h += `<div class="ai-sec"><h4>🔍 原文標註與錯誤（${errs.length} 個）</h4><div class="muted" style="font-size:12.5px">照錯誤數的判讀：沒有錯＝4 級分；意思都譯到、1～3 個錯＝3 級分；有意思沒譯到或譯錯（🔴）、或錯誤 4 個以上＝2 級分；一半以上的意思沒譯到＝1 級分</div>
+    <div class="ptext ai-essay">${markEssay(res.text, errs)}</div>${gsatErrsHTML(errs)}</div>`;
+  if (ai.corrected && lv < 4 && !(ai.zero || {}).isZero) h += gsatFold(`tc-fix-${opt.i ?? "x"}`, "✍️ 把你的譯文改到 4 級分（先自己改，再點開對照）", `<div class="ptext" style="font-size:16px;margin-top:8px">${esc(ai.corrected)}</div>`);
+  const refs = typeof tcteRefs === "function" ? tcteRefs(q) : [], acc = typeof tcteAccept === "function" ? tcteAccept(q) : "";
+  if (refs.length) h += gsatFold(`tc-ref-${opt.i ?? "x"}`, "📄 測驗中心參考答案", `<ul style="margin:8px 0 0;padding-left:22px">${refs.map(r => `<li style="font-size:15.5px">${esc(r)}</li>`).join("")}</ul>${acc ? `<div class="muted" style="font-size:13.5px;margin-top:6px">評閱說明可接受的用字：${esc(acc)}</div>` : ""}`);
+  h += gsatFold(`tc-rub-${opt.i ?? "x"}`, "🏛️ 測驗中心評閱等級", `<ul style="margin:8px 0 0;padding-left:22px;font-size:13.5px">${TCTE_LV.slice().reverse().map(t => `<li>${esc(t)}</li>`).join("")}</ul><div class="muted" style="font-size:12.5px;margin-top:6px">得分＝級分 × 1.5（滿分 6 分）。兩位委員平均，所以會有 0.75、2.25、3.75、5.25 分。</div>`);
+  return h;
 }
 
 /* 中譯英：分數、各部分扣分、錯誤清單、句首大寫與標點、改好的句子、大考中心參考答案 */
@@ -68,7 +95,7 @@ function gsatCompHTML(q, res, opt) {
 /* 學測寫作錯誤日誌與分數趨勢（只算學測，中譯英和作文分開畫趨勢） */
 function gsatLogHTML(who, atts) {
   const hist = [];
-  const take = (att, date) => (att.qs || []).forEach((r, i) => { const a = (att.ans || {})[i], X = a && getQ(i, att); if (X && isGsatQ(X.q) && a.resp && a.resp.ai) hist.push({ date, trans: X.q.part === "trans", ai: a.resp.ai }); });
+  const take = (att, date) => (att.qs || []).forEach((r, i) => { const a = (att.ans || {})[i], X = a && getQ(i, att); if (X && isGsatQ(X.q) && !X.q.tcte && a.resp && a.resp.ai) hist.push({ date, trans: X.q.part === "trans", ai: a.resp.ai }); });
   (atts || store.attempts.filter(x => (x.who || "未署名") === (who || "未署名"))).forEach(att => take(att, att.date || 0));
   if (!atts && S && S.who === who && !store.attempts.some(x => x.id === S.id)) take(S, Date.now());
   hist.sort((a, b) => a.date - b.date); if (!hist.length) return "";

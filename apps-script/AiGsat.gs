@@ -173,3 +173,74 @@ function gsatGrade_(body, essay, clip) {
   if (!r.ok) return json_({ ok: false, error: r.error });
   return json_({ ok: true, result: gsatCompFinal_(r.result, essay, year), model: r.model });
 }
+
+/* ===================== 四技二專統測英文：中譯英（6 分）AI 批改（2026-12-15） =====================
+ * POST {action:"aigrade", kind:"tcte", sub:"trans", qid:"u115-t", name, code, essay, secs, task:{zh, refs, accept}}
+ * 官方＝技專校院入學測驗中心「評閱等級」：0～4 級分（整體評分），得分＝級分 × 1.5；兩位委員平均，所以官方成績有 0.75 分的間隔。
+ * 網站模擬兩位委員：A＝程式依各部分與錯誤數判級分（tcteRuleLevel_），B＝AI 整體判級分（離 A 超過 1 級就拉回 A±1），兩者平均。
+ */
+const TCTE_RUBRIC = `「級分 4：能充分表達原文題意，文法、標點正確，用字遣詞沒有不當之處。
+級分 3：能適切表達原文題意，文法、標點、用字遣詞僅有少數不當之處。
+級分 2：僅能部分表達原文題意，文法、標點、用字遣詞有多處失當之處。
+級分 1：無法表達原文題意，文法、標點、用字遣詞僅有少數正確之處。
+級分 0：(1) 空白(未書寫文字)。(2) 文字瑣碎、形同未答。(3) 只抄題目或其他試題。(4) 內容完全離題或錯誤。」`;
+const TCTE_TRANS_SYSTEM = `You are a rater for Taiwan's 四技二專統一入學測驗 (統測) English, grading 中譯英 (one Chinese sentence translated into English). Official purpose: 評量考生運用適當詞彙及英文句型結構的翻譯能力，考生須將中文句子譯成正確、通順、達意的英文。
+
+## Official scoring guide (技專校院入學測驗中心「評閱等級」, quoted; do not change)
+${TCTE_RUBRIC}
+The score is level × 1.5 (full marks 6). Two raters grade independently and their scores are averaged.
+
+## Procedure
+1. Split the Chinese sentence into 3–5 MEANING PARTS (subject, each verb phrase, objects/modifiers, clause links). For each part copy the learner's English for it ("learner", "" if missing) and set status: ok (correct), error (translated but with a grammar/word/spelling error), missing (not translated, or the meaning is wrong).
+2. List every error with the part index (from 0). Include capitalization (M1) and punctuation (M2) errors too (they count in this rubric). The SAME error repeated: list once.
+   Do NOT count as errors: accurate alternative wording (the official acceptable words below are only examples; other correct wordings are fine), reasonable word order, contractions, British/American spelling.
+   severity: red = that part's meaning is wrong or unclear; orange = clear grammar/word error but meaning understood; yellow = small slip (spelling that keeps the word recognisable, punctuation, capitalization).
+3. level: YOUR holistic level 0–4 by the official guide above. zero.isZero only for the four official 0 conditions.
+4. corrected: the learner's OWN sentence with every error fixed (keep their wording when it is correct). diagnosis: one Chinese sentence naming the most important thing to fix (or praise if perfect). levelReason: one Chinese sentence explaining your level with the official wording.
+
+${GSAT_FEEDBACK}`;
+const TCTE_TRANS_SCHEMA = { type: "OBJECT", properties: {
+  parts: { type: "ARRAY", items: { type: "OBJECT", properties: { zh: { type: "STRING" }, learner: { type: "STRING" }, status: { type: "STRING", enum: ["ok", "error", "missing"] }, note: { type: "STRING" } }, required: ["zh", "learner", "status", "note"] } },
+  errors: { type: "ARRAY", items: { type: "OBJECT", properties: { part: { type: "INTEGER" }, severity: { type: "STRING", enum: ["red", "orange", "yellow"] }, code: { type: "STRING", enum: GSAT_CODES }, original: { type: "STRING" }, corrected: { type: "STRING" }, why: { type: "STRING" } }, required: ["part", "severity", "code", "original", "corrected", "why"] } },
+  zero: { type: "OBJECT", properties: { isZero: { type: "BOOLEAN" }, reason: { type: "STRING" } }, required: ["isZero", "reason"] },
+  level: { type: "INTEGER" }, levelReason: { type: "STRING" }, corrected: { type: "STRING" }, diagnosis: { type: "STRING" } },
+  required: ["parts", "errors", "zero", "level", "levelReason", "corrected", "diagnosis"], propertyOrdering: ["parts", "errors", "zero", "level", "levelReason", "corrected", "diagnosis"] };
+
+/* 規則判級分：沒有錯＝4；意思都到、錯誤 1～3 個且沒有看不懂的＝3；有部分意思沒譯出或錯誤 4 個以上＝2；一半以上的意思沒譯出＝1 */
+function tcteRuleLevel_(parts, errs) {
+  const n = parts.length || 1, badPart = parts.filter((p, k) => p.status === "missing" || errs.some(e => e.part === k && e.severity === "red")).length;
+  if (badPart === n && !parts.some(p => p.learner)) return 0;
+  if (badPart * 2 > n) return 1;
+  if (badPart >= 1 || errs.length >= 4) return 2;
+  if (errs.length >= 1) return 3;
+  return 4;
+}
+function tcteTransFinal_(r, essay) {
+  const text = String(essay).trim(), words = (text.match(/[A-Za-z]+(?:'[A-Za-z]+)?/g) || []).length;
+  const parts = (r.parts || []).slice(0, 6).map(p => ({ zh: String(p.zh || ""), learner: String(p.learner || ""), status: ["ok", "error", "missing"].indexOf(p.status) >= 0 ? p.status : "error", note: String(p.note || "") }));
+  const seen = {}, errs = (r.errors || []).slice(0, 20).map(e => Object.assign({}, e, { part: Math.max(0, Math.min(Math.max(0, parts.length - 1), Math.round(Number(e.part) || 0))) }))
+    .filter(e => { const key = String(e.code) + "|" + String(e.original || "").toLowerCase().trim(); if (seen[key]) return false; seen[key] = 1; return true; });
+  const first = (text.match(/[A-Za-z]/) || [""])[0];
+  if (first && first === first.toLowerCase() && !errs.some(e => e.code === "M1")) errs.push({ part: 0, severity: "yellow", code: "M1", original: text.split(/\s+/)[0], corrected: text.split(/\s+/)[0].replace(/[a-z]/, c => c.toUpperCase()), why: "句首第一個字母要大寫。" });
+  if (words && !/[.?!]["'”’)]?$/.test(text) && !errs.some(e => e.code === "M2")) { const last = text.split(/\s+/).pop(); errs.push({ part: Math.max(0, parts.length - 1), severity: "yellow", code: "M2", original: last, corrected: last + ".", why: "句尾要有句號。" }); }
+  const thin = words < 3 || (words <= 4 && parts.filter(p => p.status !== "missing").length <= 1);   // 官方 0 級分（2）文字瑣碎、形同未答
+  const zero = r.zero && r.zero.isZero ? { isZero: true, reason: String(r.zero.reason || "") } : thin ? { isZero: true, reason: "只寫了幾個字，文字瑣碎、形同未答。" } : { isZero: false, reason: "" };
+  if (zero.isZero && thin) errs.length = 0;
+  const A = zero.isZero ? 0 : tcteRuleLevel_(parts, errs);
+  let B = Math.max(0, Math.min(4, Math.round(Number(r.level) || 0)));
+  if (zero.isZero) B = 0; else B = Math.max(A - 1, Math.min(A + 1, Math.max(1, B)));
+  const level = (A + B) / 2, score = Math.round(level * 1.5 * 100) / 100;
+  return { score, level, levelA: A, levelB: B, max: 6, parts, errors: errs, zero, levelReason: String(r.levelReason || ""),
+    corrected: String(r.corrected || ""), diagnosis: String(r.diagnosis || ""), wordCount: words };
+}
+function tcteGrade_(body, essay, clip) {
+  const qid = String(body.qid || ""), t = body.task || {}, m = qid.match(/^u(11[1-9])-t$/);
+  if (String(body.sub || "") !== "trans" || !m) return json_({ ok: false, error: "bad kind" });
+  const p = "CHINESE SENTENCE (統測 " + m[1] + " 年中譯英):\n" + clip(t.zh, 300) +
+    "\n\nOFFICIAL REFERENCE ANSWER(S) (測驗中心參考答案):\n" + [].concat(t.refs || []).slice(0, 6).map(x => "- " + clip(x, 300)).join("\n") +
+    (t.accept ? "\n\nOFFICIAL ACCEPTABLE WORDS (測驗中心評閱說明可接受的用字):\n" + clip(t.accept, 600) : "") +
+    "\n\nLEARNER'S TRANSLATION:\n" + clip(essay, 800);
+  const r = gsGemini_(TCTE_TRANS_SYSTEM, [{ text: p }], TCTE_TRANS_SCHEMA, GSAT_CHAIN);
+  if (!r.ok) return json_({ ok: false, error: r.error });
+  return json_({ ok: true, result: tcteTransFinal_(r.result, essay), model: r.model });
+}

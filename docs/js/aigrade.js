@@ -10,7 +10,8 @@ const AI_SEV = { red: ["🔴", "影響理解，必改"], orange: ["🟠", "明�
 const isEmailQ = q => q && q.type === "essay" && !!q.mail;
 const isDiscQ = q => q && q.type === "essay" && !!q.posts && /Academic Discussion/.test(q.label || "");
 const isGeptQ = q => q && q.type === "essay" && !!(q.gept || q.gi);   // gi：英檢中級（中譯英、英文作文）
-const isGsatQ = q => q && q.type === "essay" && !!q.gsat;   // 高中學測：中譯英（4 分）、英文作文（20 分），依大考中心評分原則（gsatai.js 畫回饋）
+const isGsatQ = q => q && q.type === "essay" && !!(q.gsat || q.tcte);   // 高中學測：中譯英（4 分）、英文作文（20 分），依大考中心評分原則；統測中譯英（6 分），依測驗中心評閱等級（gsatai.js 畫回饋）
+const gsMax = q => q.tcte ? 6 : q.part === "trans" ? 4 : 20;
 const isAiQ = q => isEmailQ(q) || isDiscQ(q) || isGeptQ(q) || isGsatQ(q);
 const AI_CFG = {
   email: { kind: "email", name: "Email", tag: "E", limit: EMAIL_LIMIT, rw: REWRITE_LIMIT, dims: AI_DIMS, words: "100～130", what: "Email" },
@@ -20,9 +21,10 @@ const AI_CFG = {
   gtrans: { kind: "gept-i", sub: "trans", name: "中譯英", tag: "IT", limit: 0, rw: 0, words: "", what: "譯文", dims: [] },
   gcomp: { kind: "gept-i", sub: "comp", name: "英文作文", tag: "IC", limit: 0, rw: 0, words: "約 120", what: "作文", dims: [] },
   strans: { kind: "gsat", sub: "trans", name: "中譯英", tag: "ST", limit: 0, rw: 0, words: "", what: "譯文", dims: [] },
-  scomp: { kind: "gsat", sub: "comp", name: "英文作文", tag: "SC", limit: 0, rw: 0, words: "至少 120", what: "作文", dims: [] }
+  scomp: { kind: "gsat", sub: "comp", name: "英文作文", tag: "SC", limit: 0, rw: 0, words: "至少 120", what: "作文", dims: [] },
+  vtrans: { kind: "tcte", sub: "trans", name: "中譯英", tag: "VT", limit: 0, rw: 0, words: "", what: "譯文", dims: [] }
 };
-const aiCfg = q => q && q.gsat ? AI_CFG[q.part === "trans" ? "strans" : "scomp"] : q && q.gi ? AI_CFG[q.part === "trans" ? "gtrans" : "gcomp"] : isGeptQ(q) ? AI_CFG.gept : isDiscQ(q) ? AI_CFG.disc : AI_CFG.email;
+const aiCfg = q => q && q.tcte ? AI_CFG.vtrans : q && q.gsat ? AI_CFG[q.part === "trans" ? "strans" : "scomp"] : q && q.gi ? AI_CFG[q.part === "trans" ? "gtrans" : "gcomp"] : isGeptQ(q) ? AI_CFG.gept : isDiscQ(q) ? AI_CFG.disc : AI_CFG.email;
 /* 英檢錯誤代碼 → 國中生看得懂的名稱 */
 const GEPT_CODE = { G1: "動詞時間（時態）", G2: "主詞和動詞要搭配", G3: "be 動詞和一般動詞混用", G4: "單數、複數", G5: "a／an／the", G6: "介系詞", G7: "詞性用錯", G8: "句子不完整／逗號連接兩句",
   G9: "字的順序", G10: "比較級、最高級", G11: "助動詞與問句", G12: "連接詞句型", V1: "用字不恰當", V2: "中式英文", V3: "拼字", V4: "字的搭配", M1: "大小寫", M2: "標點", O1: "漏寫重點", O2: "順序混亂", O3: "缺少連接詞", O4: "離題、和圖不符", O5: "缺主題句或結論句", UP: "升級挑戰" };
@@ -34,15 +36,18 @@ const bodyWords = t => wcount(String(t || "").split("\n").filter((l, k, arr) => 
 const aiBand = s => s % 1 ? `介於「${AI_LEVEL[Math.ceil(s)]}」與「${AI_LEVEL[Math.floor(s)]}」之間` : AI_LEVEL[s] || "";
 
 /* 學測中譯英：大考中心滿分參考答案收在 exp 最後一段（用「／」分隔） */
+/* 統測中譯英：測驗中心參考答案、評閱說明可接受的用字收在 exp 最後幾行 */
+function tcteRefs(q) { const m = /(?:公告答案|參考答案)：(.*)/.exec(q.exp || ""); return m ? [m[1].trim()] : (q.model ? [q.model] : []); }
+function tcteAccept(q) { const m = /可以?接受的用字：(.*)/.exec(q.exp || ""); return m ? m[1].trim() : ""; }
 function gsatRefs(q) { const m = /大考中心滿分參考答案：([\s\S]*)$/.exec(q.exp || ""); return m ? m[1].split("／").map(x => x.trim()).filter(Boolean).slice(0, 8) : (q.model ? [q.model] : []); }
 const paraCount = t => String(t || "").replace(/\r/g, "").split(/\n/).filter(s => (s.match(/[A-Za-z]+/g) || []).length >= 3).length;
 /* ---------- 作答畫面 ---------- */
-const wcText = (q, t) => q && q.gsat ? (q.part === "trans" ? `${wcount(t)} 字` : `${wcount(t)} 字・${paraCount(t)} 段（至少 120 字、分兩段）`) : q && q.gi ? (q.part === "trans" ? `${wcount(t)} 字` : `${wcount(t)} 字（約 120 字、8～12 句）`) : isGeptQ(q) ? `${wcount(t)} 字（約 50 字）` : isDiscQ(q) ? `${wcount(t)} 字（建議 120～150 字，至少 100 字）` : `${wcount(t)} 字・本文約 ${bodyWords(t)} 字（建議 100～130 字）`;
+const wcText = (q, t) => q && q.tcte ? `${wcount(t)} 字` : q && q.gsat ? (q.part === "trans" ? `${wcount(t)} 字` : `${wcount(t)} 字・${paraCount(t)} 段（至少 120 字、分兩段）`) : q && q.gi ? (q.part === "trans" ? `${wcount(t)} 字` : `${wcount(t)} 字（約 120 字、8～12 句）`) : isGeptQ(q) ? `${wcount(t)} 字（約 50 字）` : isDiscQ(q) ? `${wcount(t)} 字（建議 120～150 字，至少 100 字）` : `${wcount(t)} 字・本文約 ${bodyWords(t)} 字（建議 100～130 字）`;
 function emailHTML(X, i, a, st, m) {
   const q = X.q, K = aiCfg(q), res = a && a.resp, sub = !!a || st.submitted, txt = res ? res.text : (st.val || "");
   const secs = res ? (res.secs || 0) : (st.secs || 0), mock = S.mock, left = K.limit - secs;
   let h = `<div class="eyebrow">${K.name === "Email" ? "Write an Email" : "Academic Discussion"}${mock ? `・限時 ${K.limit / 60} 分鐘` : ""}</div><div class="stem" style="font-size:17px">${esc(q.prompt)}</div>`;
-  if (q.gsat) h = `<div class="eyebrow">學測英文・${esc(q.label)}${q.part === "trans" ? "（4 分）" : "（20 分）"}</div><div class="stem" style="font-size:17px">${esc(q.prompt)}</div>
+  if (q.gsat || q.tcte) h = `<div class="eyebrow">${q.tcte ? "統測英文" : "學測英文"}・${esc(q.label)}（${gsMax(q)} 分）</div><div class="stem" style="font-size:17px">${esc(q.prompt)}</div>
     ${q.img ? `<img class="essay-img" src="${esc(q.img)}" alt="英文作文題目的圖片" onerror="this.remove()">` : ""}`;
   else if (q.gi) h = `<div class="eyebrow">全民英檢中級・${esc(q.label)}</div><div class="stem" style="font-size:17px">${esc(q.prompt)}</div><div class="boxed" style="font-size:16.5px;line-height:1.8">${esc(q.scenario)}</div>`;
   else if (isGeptQ(q)) h = `<div class="eyebrow">段落寫作・看圖寫約 50 字</div><div class="stem" style="font-size:17px">${esc(q.prompt)}</div>
@@ -53,19 +58,20 @@ function emailHTML(X, i, a, st, m) {
   else h += `<div class="boxed" style="font-size:16px" data-ctx>${wrapWords(q.scenario, m)}<ul style="margin:8px 0 0;padding-left:22px">${q.bullets.map(b => `<li data-ctx>${wrapWords(b, m)}</li>`).join("")}</ul></div>
   <div class="mailhead"><div><span>To</span>${esc(q.mail.to)}</div><div><span>Subject</span>${esc(q.mail.subject)}</div></div>`;
   if (!sub) h += `<div class="etimer ${mock && left < 60 ? "low" : !mock && secs > K.limit ? "over" : ""}" id="etime">${emailTimerText(secs, mock, K)}</div>`;
-  h += `<textarea class="field essay" id="essayin" spellcheck="false" autocorrect="off" autocapitalize="sentences" placeholder="${q.gsat ? (q.part === "trans" ? "Write your translation…" : "Write your essay (two paragraphs)…") : q.gi ? (q.part === "trans" ? "Write your translation…" : "Write your essay…") : isGeptQ(q) ? "Write your paragraph…" : isDiscQ(q) ? "Write your post…" : "Dear …,"}" ${sub ? "readonly" : ""}>${esc(txt)}</textarea>
+  h += `<textarea class="field essay" id="essayin" spellcheck="false" autocorrect="off" autocapitalize="sentences" placeholder="${isGsatQ(q) ? (q.part === "trans" ? "Write your translation…" : "Write your essay (two paragraphs)…") : q.gi ? (q.part === "trans" ? "Write your translation…" : "Write your essay…") : isGeptQ(q) ? "Write your paragraph…" : isDiscQ(q) ? "Write your post…" : "Dear …,"}" ${sub ? "readonly" : ""}>${esc(txt)}</textarea>
   <div class="muted tnum" id="wc" style="font-size:13.5px">${wcText(q, txt)}</div>`;
   if (!sub && q.gi && mock) return h + `<div class="muted" style="font-size:13px">正式考：寫完直接做下一題，<b>交卷時兩題會一起交給 AI 批改</b>（依全民英檢官方 0～5 級分，約需 1～2 分鐘）。</div>`;   // 2026-12-14 I4
   if (!sub && q.gsat && mock) return h + `<div class="muted" style="font-size:13px">正式考：寫完直接做下一題，<b>交卷時中譯英和英文作文會一起交給 AI 批改</b>（依大考中心評分原則，約需 1～2 分鐘）。</div>`;
+  if (!sub && q.tcte && mock) return h + `<div class="muted" style="font-size:13px">正式考：寫完直接做下一題，<b>交卷時會自動交給 AI 批改</b>（依測驗中心評閱等級 0～4 級分，換算成 6 分，約需 10～30 秒）。</div>`;
   if (!sub) return h + `<div class="row"><button class="btn primary" data-act="ai-submit">${I.check}寫好了，交給 AI 批改</button><span class="muted ai-left" style="font-size:13px">${aiLeftText()}</span></div>
-    <div class="muted" style="font-size:12.5px">${q.gsat ? (q.part === "trans" ? "AI 依大考中心評分原則批改（每題 4 分，每個錯誤扣 0.5 分）" : "AI 依大考中心評分原則批改（20 分）") : isGeptQ(q) ? "AI 依全民英檢官方 0～5 級分標準批改" : "AI 依 ETS 官方 0～5 分標準批改"}，約需 ${q.gsat && q.part === "trans" ? "10～30" : "30～90"} 秒；覺得分數不對，可以在解析按「申訴這題」。練習時建議關掉自動校正。</div>`;
+    <div class="muted" style="font-size:12.5px">${q.tcte ? "AI 依測驗中心評閱等級批改（0～4 級分，每級 1.5 分，滿分 6 分）" : q.gsat ? (q.part === "trans" ? "AI 依大考中心評分原則批改（每題 4 分，每個錯誤扣 0.5 分）" : "AI 依大考中心評分原則批改（20 分）") : isGeptQ(q) ? "AI 依全民英檢官方 0～5 級分標準批改" : "AI 依 ETS 官方 0～5 分標準批改"}，約需 ${isGsatQ(q) && q.part === "trans" ? "10～30" : "30～90"} 秒；覺得分數不對，可以在解析按「申訴這題」。練習時建議關掉自動校正。</div>`;
   if (st.aiBusy && !a && !AI_LIVE.has(S.id + ":" + i + ":first")) { st.aiBusy = false; st.aiErr = "interrupted"; }   // 暫存裡的「批改中」，但這次開網頁沒有送出過＝請求已經斷了
-  if (st.aiBusy && !a) return h + aiBusyHTML(`AI 正在依${q.gsat ? "大考中心評分原則" : isGeptQ(q) ? "全民英檢官方標準" : " ETS 標準"}批改你的${K.what}…`, st.aiT0);
+  if (st.aiBusy && !a) return h + aiBusyHTML(`AI 正在依${q.tcte ? "測驗中心評閱等級" : q.gsat ? "大考中心評分原則" : isGeptQ(q) ? "全民英檢官方標準" : " ETS 標準"}批改你的${K.what}…`, st.aiT0);
   if (!a) return h + `<div class="feedback no"><span class="fb-ic">${I.x}</span><div><b>AI 批改沒有完成</b><p>${esc(aiErrText(st.aiErr))}</p></div></div>
     <div class="row"><button class="btn primary" data-act="ai-retry">再試一次</button></div>
     <div class="muted" style="font-size:13px">也可以先看範文自評；覺得分數不對，交卷後可以在解析按「申訴這題」：</div>${modelsHTML(q)}${selfButtonsHTML(q, X.bank, "essay-rate")}`;
   if (!res.ai) return h + modelsHTML(q);   // 舊紀錄或自評（沒有 AI 結果）
-  const fallback = () => `<div class="feedback"><span class="fb-ic">${I.check}</span><div><b>AI 給分：${esc(String(res.ai.score ?? res.level ?? "—"))} / ${q.gsat ? (q.part === "trans" ? 4 : 20) : 5}</b><p>詳細回饋這次無法顯示（批改結果的格式有問題），分數已經記錄；覺得不對可以在解析按「申訴這題」。</p></div></div>${modelsHTML(q)}`;
+  const fallback = () => `<div class="feedback"><span class="fb-ic">${I.check}</span><div><b>AI 給分：${esc(String(res.ai.score ?? res.level ?? "—"))} / ${isGsatQ(q) ? gsMax(q) : 5}</b><p>詳細回饋這次無法顯示（批改結果的格式有問題），分數已經記錄；覺得不對可以在解析按「申訴這題」。</p></div></div>${modelsHTML(q)}`;
   try {
     if (isGsatQ(q)) return h + gsatFeedbackHTML(q, res, { who: S.who, i });
     if (isGeptQ(q)) return h + geptFeedbackHTML(q, res, { who: S.who, i });
@@ -233,14 +239,15 @@ async function aiRun(sess, i, mode) {
   if (rw) { w.rw.busy = true; w.rw.err = ""; w.rw.t0 = Date.now(); } else { w.aiBusy = true; w.aiErr = ""; w.aiT0 = Date.now(); }
   refresh();
   const payload = { action: "aigrade", kind: aiCfg(q).kind, sub: aiCfg(q).sub, name: sess.who, code: store.codes[sess.who] || "", essay: text, secs,
-    qid: q.gsat ? q.id : undefined,
-    task: q.gsat ? (q.part === "trans" ? { zh: q.prompt, refs: gsatRefs(q) } : { prompt: q.prompt }) : q.gi ? { zh: q.scenario } : isGeptQ(q) ? { prompt: q.prompt, scenes: q.scenes, keywords: q.keywords } : isDiscQ(q) ? { prompt: q.prompt, posts: q.posts } : { scenario: q.scenario, bullets: q.bullets, to: q.mail.to, subject: q.mail.subject } };
+    qid: isGsatQ(q) ? q.id : undefined,
+    task: q.tcte ? { zh: q.prompt, refs: tcteRefs(q), accept: tcteAccept(q) } : q.gsat ? (q.part === "trans" ? { zh: q.prompt, refs: gsatRefs(q) } : { prompt: q.prompt }) : q.gi ? { zh: q.scenario } : isGeptQ(q) ? { prompt: q.prompt, scenes: q.scenes, keywords: q.keywords } : isDiscQ(q) ? { prompt: q.prompt, posts: q.posts } : { scenario: q.scenario, bullets: q.bullets, to: q.mail.to, subject: q.mail.subject } };
   if (!payload.code && store.teacherCode) payload.teacherCode = store.teacherCode;
   try {
     if (typeof SYNC_ON === "undefined" || !SYNC_ON) { const e = new Error("offline"); e.server = true; throw e; }
     if (!payload.code && !payload.teacherCode && typeof ensureCode === "function") { await ensureCode(sess.who); payload.code = store.codes[sess.who] || ""; }
     const r = await postSync(payload, 240000), ai = aiNorm(r.result);
-    if (isGsatQ(q)) { const mx = q.part === "trans" ? 4 : 20; ai.score = Math.max(0, Math.min(mx, Math.round(Number(ai.score) * 2) / 2 || 0)); }   // 學測：中譯英 0～4（0.5 為單位）、作文 0～20
+    if (q.tcte) ai.score = Math.max(0, Math.min(6, Math.round(Number(ai.score) * 4) / 4 || 0));   // 統測中譯英：0～6（兩位委員平均，0.75 為單位）
+    else if (isGsatQ(q)) { const mx = q.part === "trans" ? 4 : 20; ai.score = Math.max(0, Math.min(mx, Math.round(Number(ai.score) * 2) / 2 || 0)); }   // 學測：中譯英 0～4（0.5 為單位）、作文 0～20
     else {
       if (isGeptQ(q)) ai.score = Math.max(0, Math.min(5, Math.round(Number(ai.level)) || 0));
       ai.score = Math.max(0, Math.min(5, Math.round(Number(ai.score) * 2) / 2 || 0));
@@ -389,7 +396,7 @@ function aiWritePending(sess) {
 function giMockSubmitAll(sess) {
   if (view === "quiz" && S === sess) { const inp = $("#essayin"), w = sess.work[sess.idx]; if (inp && w && !inp.readOnly) w.val = inp.value; }
   sess.qs.forEach((_, i) => {
-    const X = getQ(i, sess); if (!X || !(X.q.gi || X.q.gsat) || X.q.type !== "essay" || sess.ans[i]) return;   // 英檢中級、學測正式卷
+    const X = getQ(i, sess); if (!X || !(X.q.gi || X.q.gsat || X.q.tcte) || X.q.type !== "essay" || sess.ans[i]) return;   // 英檢中級、學測、統測正式卷
     const w = sess.work[i]; if (!w || w.submitted || wcount(w.val || "") < 1) return;
     w.submitted = true; aiRun(sess, i, "first");
   });

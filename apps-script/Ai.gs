@@ -295,12 +295,14 @@ function aiGrade_(body) {
   const teacher = body.teacherCode && String(body.teacherCode) === TEACHER_CODE;
   const name = name_(body.name);
   if (!teacher) { const err = check_(name, code_(body.code)); if (err) return json_({ ok: false, error: err }); }
-  if (["email", "disc", "gept-para", "gept-sent", "gept-i", "gsat"].indexOf(body.kind) < 0) return json_({ ok: false, error: "bad kind" });
+  if (["email", "disc", "gept-para", "gept-sent", "gept-i", "gsat", "tcte"].indexOf(body.kind) < 0) return json_({ ok: false, error: "bad kind" });
   const t = body.task || {}, essay = String(body.essay || "").slice(0, 5000);
+  if (body.kind === "tcte" && /^u11[1-9]-t$/.test(String(body.qid || "")) && (essay.match(/[A-Za-z]+/g) || []).length < 3 && essay.trim()) return json_({ ok: true, result: tcteTransFinal_({ parts: [], errors: [], zero: { isZero: false }, level: 0 }, essay), model: "rule" });   // 統測：只寫一兩個字＝0 級分（形同未答），不送 AI
   if ((essay.match(/[A-Za-z]+/g) || []).length < 3) return json_({ ok: false, error: "empty" });
-  const quota = aiQuota_(name, teacher || AI_NO_LIMIT.includes(name.toLowerCase()), body.kind === "gept-sent" || (body.kind === "gsat" && body.sub === "trans") ? "sent" : "essay"); if (quota) return json_({ ok: false, error: quota });
+  const quota = aiQuota_(name, teacher || AI_NO_LIMIT.includes(name.toLowerCase()), body.kind === "gept-sent" || (body.kind === "gsat" && body.sub === "trans") || body.kind === "tcte" ? "sent" : "essay"); if (quota) return json_({ ok: false, error: quota });
   const clip = (s, n) => String(s || "").slice(0, n);
   if (body.kind === "gept-i") return geptIGrade_(body, essay, clip);
+  if (body.kind === "tcte") return tcteGrade_(body, essay, clip);   // 四技二專統測：中譯英（6 分）（AiGsat.gs）
   if (body.kind === "gsat") return gsatGrade_(body, essay, clip);   // 高中學測：中譯英（4 分）、英文作文（20 分）（AiGsat.gs）   // 英檢中級：中譯英、英文作文（AiGeptI.gs）
   if (body.kind === "gept-sent") {
     const jh = String(body.mode || "") === "jh";   // 國中翰林、學生專區：依合理性評分（沒有官方標準）
