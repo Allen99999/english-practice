@@ -6,8 +6,12 @@
    圖放 img/backdrop/<id>-2560.webp、-1440.webp、-p.webp（手機直式 1080×1920）、-t.webp（縮圖 480×270）。
    id 上線後不可改（存在學生的 store.settings.backdrop）。新背景不加遮罩，照原圖顯示。 */
 const BD_TONES = [{ id: "light", name: "淺色" }, { id: "dark", name: "深色" }];
-const BACKDROPS = [
+const BACKDROPS = [   // 背景庫裡照這個順序排；手機直式圖（-p）是另外構圖的（B 用程式重畫成直式，A 重新裁切），不是電腦版直接切中間
+  { id: "sky", from: "復古油畫", name: "雲海", tone: "light", pos: "50% 50%" },
+  { id: "summit", from: "復古油畫", name: "山頂黎明", tone: "light", pos: "50% 60%" },
   { id: "boat", from: "復古油畫", name: "紙船出航", tone: "light", pos: "64% 50%" },
+  { id: "grid", from: "黑白科技", name: "座標格線", tone: "dark", pos: "50% 50%" },
+  { id: "contour", from: "黑白科技", name: "等高線山頂", tone: "dark", pos: "50% 70%" },
   { id: "letters", from: "黑白科技", name: "字母與元素", tone: "dark", pos: "50% 50%" },
 ];
 function bdCur() { const id = (store.settings || {}).backdrop; return BACKDROPS.find(b => b.id === id) || null; }
