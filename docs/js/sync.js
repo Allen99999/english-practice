@@ -4,8 +4,8 @@ store.outbox = store.outbox || [];
 store.codes = store.codes || {};   // 名字 → 個人代碼（像密碼，換裝置時用來找回紀錄）
 const CODE_CHARS = "abcdefghjkmnpqrstuvwxyz23456789"; // 拿掉容易看錯的 i l o 0 1
 function newCode() { const r = crypto.getRandomValues(new Uint32Array(6)); return [...r].map(x => CODE_CHARS[x % CODE_CHARS.length]).join(""); }
-function normCode(s) { return String(s || "").trim().toLowerCase(); }
-function validCode(s) { return /^[a-z0-9]{4,12}$/.test(s); }
+function normCode(s) { return String(s || "").trim(); }   // 代碼分大小寫（2026-12-15）：只去掉前後空白；系統產生的代碼仍只用小寫
+function validCode(s) { return /^[A-Za-z0-9]{6,12}$/.test(s); }   // 新代碼 6～12 碼（舊的 4～5 碼照樣能登入）
 function compactAttempt(a) { return { id: a.id, optv: a.optv, who: a.who, kind: a.kind, title: a.title, banks: a.banks, date: a.date, duration: a.duration, qs: a.qs, ans: a.ans, words: a.words, maxCombo: a.maxCombo, score: a.score, total: a.total, hints: a.hints , card: typeof cardOf === "function" && cardOf(a.who) ? { char: cardOf(a.who).char, outfit: cardOf(a.who).outfit, scene: cardOf(a.who).scene, av: cardOf(a.who).av } : undefined }; }
 async function postSync(payload, timeout) {
   const ctl = timeout ? new AbortController() : null; const tm = ctl && setTimeout(() => ctl.abort(), timeout);
@@ -14,7 +14,14 @@ async function postSync(payload, timeout) {
     const j = await r.json(); if (!j.ok) { const e = new Error(j.error || "sync failed"); e.server = true; e.data = j; throw e; } return j;
   } finally { clearTimeout(tm); }
 }
-const CODE_ERR = { "wrong code": "名字或代碼不對，請確認和之前輸入的一模一樣", "locked": "輸錯太多次，請 10 分鐘後再試", "no such name": "名字或代碼不對，請確認和之前輸入的一模一樣", "bad code": "代碼要 4～12 個英文字母或數字" };
+const CODE_ERR = { "wrong code": "名字或代碼不對，請確認和之前輸入的一模一樣（代碼有分大小寫）", "locked": "輸錯太多次，請 10 分鐘後再試", "no such name": "名字或代碼不對，請確認和之前輸入的一模一樣（代碼有分大小寫）", "bad code": "代碼要 6～12 個英文字母或數字（有分大小寫）", "reserved": "這個名字不能使用，請換一個名字" };
+/* 保留名字（官方、老師、APX…）：後端 claim／whois 回 reserved 時顯示，按鈕清掉名字回輸入框 */
+function reservedSheet(name) {
+  lastWelcome = { name };
+  sheet(`<h3>這個名字不能使用</h3><p class="muted" style="margin:0 0 14px">「${esc(name)}」是保留給網站官方的名字，請換一個名字。</p>
+  <div class="row" style="justify-content:flex-end"><button class="btn primary" data-act="not-me">換個名字</button></div>`);
+  const sc = $("#scrim"); if (sc) sc.onDismiss = notMe;
+}
 
 /* 名字不分大小寫（Ayden / ayden / AYDEN 是同一個人）：回傳這台裝置上已經有的那個寫法 */
 const nameKey = s => String(s || "").trim().replace(/\s+/g, " ").toLowerCase();
@@ -57,6 +64,7 @@ async function ensureCode(name) {
   try { await postSync({ action: "claim", name, code }, 6000); }
   catch (e) {
     if (e.server && e.message === "taken") { welcomeSheet({ name: e.data && e.data.name || name }); return false; }
+    if (e.server && e.message === "reserved") { reservedSheet(name); return false; }
     // 離線或逾時：先用新代碼，交卷同步時會再登記
   }
   store.codes[name] = code; save(true);
@@ -76,6 +84,7 @@ async function flushOutbox() {
     }
     toast("成績已同步到老師那邊");
   } catch (e) {
+    if (e.server && e.message === "reserved") { store.outbox.shift(); save(true); flushing = false; toast("這個名字不能使用，這份成績只存在這台裝置"); return flushOutbox(); }
     if (e.server && e.message === "wrong code") { const who = store.outbox[0].who; flushing = false; loginSheet(who, `「${who}」的成績還沒上傳：這個名字已經登記過代碼，請輸入你的個人代碼。`); return; }
   }
   flushing = false; if (view === "home" || view === "hist") rerenderKeep();
@@ -104,7 +113,7 @@ function mergeAttempts(list) {
 function loginSheet(name, msg) {
   sheet(`<h3>用個人代碼找回紀錄</h3><p class="muted" style="margin:0 0 12px">${esc(msg || "在其他裝置做過練習？輸入當時的名字和個人代碼，就能把紀錄找回這台裝置。")}</p>
   <div style="display:flex;flex-direction:column;gap:10px"><input id="lg-name" class="field" placeholder="名字（要和之前一模一樣）" autocomplete="off" maxlength="20" value="${esc(name || "")}">
-  <input id="lg-code" class="field" placeholder="個人代碼" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="12"></div>
+  <input id="lg-code" class="field" placeholder="個人代碼（有分大小寫）" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="12"></div>
   <p class="muted" style="font-size:13px;margin:10px 0 0">忘記代碼的話，請問老師。</p>
   <div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn" data-act="close-sheet">取消</button><button class="btn primary" data-act="do-login">找回紀錄</button></div>`);
   setTimeout(() => { const f = $(name ? "#lg-code" : "#lg-name"); if (f) f.focus(); }, 50);
@@ -140,7 +149,7 @@ function welcomeSheet(info) {
   sheet(`<div class="wl-head"><h3 style="margin:0">Welcome back, ${esc(who)}！</h3>
   <p class="muted" style="margin:6px 0 0">這個名字已經有人在用了。如果就是你，輸入你的個人代碼，就能把之前的紀錄、單字本和名片帶到這台裝置。</p></div>
   ${card}
-  <input id="lg-code" class="field" placeholder="個人代碼（4～12 個英文字母或數字）" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="12" style="margin-top:12px">
+  <input id="lg-code" class="field" placeholder="個人代碼（有分大小寫）" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="12" style="margin-top:12px">
   <input id="lg-name" type="hidden" value="${esc(who)}">
   <div class="row" style="margin-top:12px"><button class="btn primary" data-act="do-login" style="flex:1">登錄</button></div>
   <div class="row" style="margin-top:8px"><button class="btn ghost sm" data-act="code-help">${I.bulb}怎麼找我的代碼？</button><button class="btn ghost sm" data-act="not-me">不是我，換個名字</button></div>`);
@@ -173,8 +182,8 @@ function codeHelpSheet() {
   const sc = $("#scrim"); if (sc) sc.onDismiss = () => lastWelcome ? welcomeSheet(lastWelcome) : notMe();
 }
 function codeEditSheet(name) {
-  sheet(`<h3>修改個人代碼</h3><p class="muted" style="margin:0 0 12px">「${esc(name)}」的新代碼：4～12 個英文字母或數字（不分大小寫）。改好之後，換裝置時要用新代碼找回紀錄。</p>
-  <input id="cd-new" class="field" placeholder="新代碼" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="12" value="${esc(store.codes[name] || "")}">
+  sheet(`<h3>修改個人代碼</h3><p class="muted" style="margin:0 0 12px">「${esc(name)}」的新代碼：6～12 個英文字母或數字（有分大小寫，大寫、小寫算不同字）。改好之後，換裝置時要用新代碼找回紀錄。</p>
+  <input id="cd-new" class="field" placeholder="新代碼" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="12" value="${esc(store.codes[name] || "")}">
   <div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn" data-act="close-sheet">取消</button><button class="btn primary" data-act="do-setcode" data-n="${esc(name)}">儲存</button></div>`);
   setTimeout(() => { const f = $("#cd-new"); if (f) { f.focus(); f.select(); } }, 50);
 }
@@ -279,6 +288,7 @@ async function checkName(raw) {
   try { j = await postSync({ action: "whois", name: fix }, 8000); } catch (e) { }   // 離線或逾時：當作新名字，照舊流程走
   whoisBusy = false;
   const waiting = !!document.querySelector(".nc-wait");
+  if (j && j.reserved && !store.teacherCode && view === "home" && still()) { reservedSheet(fix); return; }
   if (j && j.exists && !knownHere(j.name || fix) && view === "home" && still() && (waiting || !document.querySelector(".scrim,.cm-scrim"))) {
     const who = j.name || fix; const f = $("#who"); if (f) f.value = who;
     lastWelcome = { name: who, card: j.card, count: j.count, last: j.last };

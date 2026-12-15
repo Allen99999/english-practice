@@ -13,7 +13,14 @@ const SHEET_NAME = "attempts";
 const HEADERS = ["receivedAt", "attemptId", "who", "title", "score", "total", "percent", "durationSec", "date", "json"];
 const STUDENT_SHEET = "students";
 const STUDENT_HEADERS = ["name", "code", "createdAt", "updatedAt", "card"];   // card（E 欄）＝角色外觀 JSON（2026-12-14）
-const CODE_RE = /^[a-z0-9]{4,12}$/;
+const CODE_RE = /^[A-Za-z0-9]{6,12}$/;   // 新代碼 6～12 碼、分大小寫（2026-12-15）；已經存在的 4～5 碼舊代碼照樣能用（只在登記、修改時檢查）
+/* 保留名字（2026-12-15，防止冒充官方）：只擋新登記，已登記的名字不受影響；用老師代碼可以登記。
+   比對：不分大小寫、去掉空白與標點後 ① 完全等於 EXACT ② 開頭是 PREFIX ③ 含 CONTAINS（中文） */
+const RESERVED_NAMES = {
+  EXACT: ["apx", "apxenglish", "apex", "apexenglish", "admin", "administrator", "teacher", "official", "support", "staff", "system", "moderator", "owner", "ailun"],
+  PREFIX: ["apx", "apex"],
+  CONTAINS: ["官方", "老師", "老师", "管理員", "管理员", "客服", "站長", "站长"]
+};
 const MAX_FAILS = 10; // 同一個名字連續輸錯這麼多次，鎖 10 分鐘
 
 function sheet_() {
@@ -32,7 +39,12 @@ function json_(obj) { return ContentService.createTextOutput(JSON.stringify(obj)
 function name_(s) { return String(s || "").trim().replace(/\s+/g, " "); }
 /* 名字比對一律不分大小寫：Ayden / ayden / AYDEN 是同一個人。顯示時用最早登記的那個寫法 */
 function key_(s) { return name_(s).toLowerCase(); }
-function code_(s) { return String(s || "").trim().toLowerCase(); }
+function code_(s) { return String(s || "").trim(); }   // 代碼分大小寫（2026-12-15）：只去掉前後空白，精確比對
+function reserved_(name) {
+  const n = name_(name).toLowerCase().replace(/[\s\p{P}\p{S}]/gu, "");
+  if (!n) return false;
+  return RESERVED_NAMES.EXACT.indexOf(n) >= 0 || RESERVED_NAMES.PREFIX.some(p => n.indexOf(p) === 0) || RESERVED_NAMES.CONTAINS.some(w => n.indexOf(w) >= 0);
+}
 
 /* 找名字在 students 的哪一列（不分大小寫；回傳 {row, code, name＝登記時的寫法} 或 null） */
 function findStudent_(name) {
@@ -55,9 +67,13 @@ function okCode_(name) { CacheService.getScriptCache().remove("fail:" + key_(nam
 function check_(name, code) {
   const st = findStudent_(name);
   if (!st) return "no such name";
-  if (locked_(name)) return "locked";
-  if (st.code !== code) { fail_(name); return "wrong code"; }
-  okCode_(name); return "";
+  return verify_(st, code);
+}
+/* 已找到的學生＋代碼：所有比對學生代碼的地方都走這裡（輸錯計次、10 次鎖 10 分鐘），回傳錯誤字串或 "" */
+function verify_(st, code) {
+  if (locked_(st.name)) return "locked";
+  if (st.code !== code_(code)) { fail_(st.name); return "wrong code"; }
+  okCode_(st.name); return "";
 }
 
 function doPost(e) {
@@ -103,7 +119,8 @@ function submit_(body) {
   const name = name_(a.who), code = code_(body.code);
   if (name && name !== "未署名") {
     const st = findStudent_(name);
-    if (st) { if (st.code !== code) return json_({ ok: false, error: "wrong code" }); a.who = st.name; }   // 統一存成登記時的寫法
+    if (st) { const e = verify_(st, code); if (e) return json_({ ok: false, error: e }); a.who = st.name; }   // 統一存成登記時的寫法
+    else if (reserved_(name)) return json_({ ok: false, error: "reserved" });   // 保留名字不能自動登記（也不收紀錄）
     else if (CODE_RE.test(code)) register_(name, code);
   }
   const sh = sheet_();
@@ -122,6 +139,10 @@ function claim_(body) {
   if (!CODE_RE.test(code)) return json_({ ok: false, error: "bad code" });
   const st = findStudent_(name);
   if (st) return json_({ ok: false, error: "taken", name: st.name }); // 不透露代碼對不對，避免被拿來猜代碼
+  if (reserved_(name)) {   // 保留名字：只有帶老師代碼才能登記
+    if (!body.teacherCode) return json_({ ok: false, error: "reserved" });
+    const terr = teacherErr_(body.teacherCode); if (terr) return json_({ ok: false, error: terr });
+  }
   register_(name, code);
   return json_({ ok: true, created: true });
 }
@@ -143,7 +164,7 @@ function whois_(body) {
     if (!name || name.length > 30) return json_({ ok: false, error: "missing name" });
     // 快取（2026-12-14）：名字索引和每個人的名片摘要放 CacheService，大多數查詢不用打開試算表（約 3 秒 → 1.5 秒）
     const c = CacheService.getScriptCache(), k = key_(name), idx = whoIdx_(c);
-    if (!idx[k]) return json_({ ok: true, exists: false });
+    if (!idx[k]) return json_(reserved_(name) ? { ok: true, exists: false, reserved: true } : { ok: true, exists: false });   // 保留名字：前端直接說不能用
     const sk = "whos2:" + (c.get("whogen") || "0") + ":" + k, hit = c.get(sk);
     if (hit) return json_(Object.assign({ ok: true, exists: true }, JSON.parse(hit)));
     const st = findStudent_(name);
@@ -212,8 +233,9 @@ function recFolder_() {
 }
 function recName_(att, i) { return "rec_" + String(att).replace(/[^A-Za-z0-9_-]/g, "") + "_" + Number(i) + ".m4a"; }
 function audioUpload_(body) {
-  const name = name_(body.name), code = code_(body.code), st = findStudent_(name);
-  if (!st || st.code !== code) return json_({ ok: false, error: "wrong code" });   // 只收已登記代碼的學生
+  const name = name_(body.name), st = findStudent_(name);
+  if (!st) return json_({ ok: false, error: "wrong code" });   // 只收已登記代碼的學生
+  const verr = verify_(st, body.code); if (verr) return json_({ ok: false, error: verr });
   if (!/^[A-Za-z0-9_-]{4,40}$/.test(String(body.attemptId || ""))) return json_({ ok: false, error: "bad audio" });
   const data = String(body.data || "");
   if (!data || data.length > 4000000) return json_({ ok: false, error: "too large" });   // 約 3 MB 以內
@@ -228,8 +250,9 @@ function audioUpload_(body) {
 
 /* 學生拿回自己的錄音：名字＋個人代碼要對，而且檔案是這個名字上傳的（檔案說明開頭是名字） */
 function myAudio_(body) {
-  const name = name_(body.name), code = code_(body.code), st = findStudent_(name);
-  if (!st || st.code !== code) return json_({ ok: false, error: "wrong code" });
+  const name = name_(body.name), st = findStudent_(name);
+  if (!st) return json_({ ok: false, error: "wrong code" });
+  const verr = verify_(st, body.code); if (verr) return json_({ ok: false, error: verr });
   if (rateLimited_("myaudio", 300)) return json_({ ok: false, error: "busy" });
   const it = recFolder_().getFilesByName(recName_(body.att, body.i));
   while (it.hasNext()) {
