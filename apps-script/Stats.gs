@@ -7,11 +7,12 @@
  * - AI 批改（Code.gs 路由改成 statAiWrap_）→ 三種 AI 的次數、失敗、估算費用；gemini_／gsGemini_ 換備用模型時 statFallback_
  * - 當天的數字存在 Script Properties「sd:yyyyMMdd」（JSON，留 STATS_KEEP_DAYS 天），每天 00:05 的排程（statsNightly）把前一天寫進試算表 daily 工作表；
  *   排程還沒跑到的日子，打開狀態頁時也會補寫。
+ * 隱私（2026-12-15 Allen）：只回傳統計數字；唯一會出現名字的地方（最近的 AI 錯誤）只顯示學生名單上的名字，其他人寫「（公開使用者）」。
  * 頂層只放字面常數（檔案載入順序不一定，不能引用別的 .gs 檔的常數）。
  */
 
 /* 後端部署編號：每次 clasp deploy 後加一（狀態頁顯示用） */
-const STATS_DEPLOY = 49;
+const STATS_DEPLOY = 50;
 
 /* 每次 AI 呼叫的估算費用（新台幣）。key＝kind 或 kind:sub；找不到就用同一種 AI 的 default。
    來源：CLAUDE.md 記的實測（托福訪談 0.7＋發音檢查 0.4、Listen and Repeat 0.01、一份英檢初級口說模擬卷約 2 元、回報分流 0.1），其他是依模型與長度推估。
@@ -184,7 +185,7 @@ function statsBuild_() {
   let ailog = [];
   try {
     const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName("ailog");
-    if (sh && sh.getLastRow() > 1) { const n = Math.min(8, sh.getLastRow() - 1); ailog = sh.getRange(sh.getLastRow() - n + 1, 1, n, 4).getValues().reverse().map(r => ({ t: r[0] instanceof Date ? r[0].getTime() : 0, kind: String(r[1]), name: String(r[2]), err: String(r[3]).slice(0, 160) })); }
+    if (sh && sh.getLastRow() > 1) { const n = Math.min(8, sh.getLastRow() - 1); ailog = sh.getRange(sh.getLastRow() - n + 1, 1, n, 4).getValues().reverse().map(r => ({ t: r[0] instanceof Date ? r[0].getTime() : 0, kind: String(r[1]), name: !String(r[2]).trim() ? "" : roster[key_(r[2])] ? String(r[2]) : "（公開使用者）", err: String(r[3]).slice(0, 160) })); }
   } catch (e) { }
   return {
     ok: true, at: now, deploy: STATS_DEPLOY, trigger: trig, notes,

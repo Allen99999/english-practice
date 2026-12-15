@@ -211,7 +211,7 @@
       <div class="legend">${AI.map(([k, nm, c]) => `<span><i class="sw" style="background:var(${c})"></i>${nm}</span>`).join("")}</div><div class="chart" id="ch-ai"></div></div></details>`;
     const log = `<details class="st-card"><summary>最近的 AI 錯誤 <small>${(D.ailog || []).length ? "試算表 ailog 最後 " + D.ailog.length + " 筆" : "沒有紀錄"}</small></summary><div class="in"><div class="log">${(D.ailog || []).map(l => `<div><time>${new Date(l.t).toLocaleString("zh-TW", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit", hour12: false })}</time><span>${esc(l.kind)}${l.name ? "・" + esc(l.name) : ""}</span><code>${esc(l.err)}</code></div>`).join("") || `<p class="empty">沒有錯誤紀錄</p>`}</div></div></details>`;
     const about = `<details class="st-card"><summary>資料說明</summary><div class="in" style="font-size:13.5px;color:var(--ink-2);line-height:1.7">
-      <p style="margin-top:0">・交卷、AI 次數在寫入時就累加（Script Properties），每天 00:05 寫進試算表 <b>daily</b> 工作表；AI 次數、失敗、費用從後端 @49 部署那天開始記，之前的日子是 0。</p>
+      <p style="margin-top:0">・交卷、AI 次數在寫入時就累加（Script Properties），每天 00:05 寫進試算表 <b>daily</b> 工作表；AI 次數、失敗、費用從後端 @50 部署那天開始記，之前的日子是 0。</p>
       <p>・費用是估算：每次呼叫乘上 <b>apps-script/Stats.gs 的 STATS_COST</b> 單價表（新台幣），實際以 Google Cloud 帳單為準。</p>
       <p>・「換備用模型」＝主力模型失敗或限流，改用備用模型才成功的次數；失敗率只算真的批改失敗（額度用完、代碼錯不算）。</p>
       <p style="margin-bottom:0">・版本與 Pages 部署直接查正式網站和 GitHub；後端連線是這台裝置量的往返時間（Apps Script 冷啟動常在 1～3 秒）。</p></div></details>`;
