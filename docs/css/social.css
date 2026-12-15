@@ -24,6 +24,7 @@ html.low-perf .soc-sheen{animation:none;display:none}
 .soc-ic{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;flex:none;color:#fff}
 .soc-ic svg{width:21px;height:21px}
 .soc-ig .soc-ic{background:radial-gradient(circle at 30% 107%,#fdf497 0%,#fd5949 45%,#d6249f 62%,#285aeb 95%)}
+.soc-line .soc-ic{background:#06c755}
 .soc-th .soc-ic{background:#000;box-shadow:inset 0 0 0 1px rgba(255,255,255,.18)}
 .soc-bt{display:flex;flex-direction:column;line-height:1.2;flex:1;min-width:0}
 .soc-bt b{font-size:14.5px}
@@ -33,7 +34,9 @@ html.low-perf .soc-sheen{animation:none;display:none}
 @media (max-width:600px){
   .soc-row{flex-direction:column;align-items:stretch;gap:14px;padding:16px}
   .soc-title{font-size:17px}
-  .soc-btns{flex-direction:row;width:auto}
-  .soc-btn{flex:1}
+  .soc-btns{display:grid;grid-template-columns:repeat(3,1fr);width:auto}
+  .soc-btn{flex-direction:column;gap:6px;padding:10px 6px;text-align:center}
+  .soc-bt{align-items:center}
+  .soc-go{display:none}
 }
-@media (min-width:900px){.soc-btns{flex-direction:row;width:auto}.soc-btn{width:200px}}
+@media (min-width:900px){.soc-btns{flex-direction:row;width:auto}.soc-btn{width:180px}}
