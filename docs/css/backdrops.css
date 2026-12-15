@@ -4,11 +4,8 @@ html.bd-on .bg-photo{background-image:var(--bd-l)!important;background-position:
 @media (max-width:900px){html.bd-on .bg-photo{background-image:var(--bd-m)!important}}
 @media (max-width:900px) and (orientation:portrait){html.bd-on .bg-photo{background-image:var(--bd-p)!important;background-position:50% 50%}}
 html.bd-on .bg-sheen{display:none}
-/* 遮罩：圖本身和主題同深淺時輕一點，保留畫面；不同時加深，文字才看得清楚 */
-html.bd-on .aurora::before{background:linear-gradient(180deg,rgba(0,0,0,.34),rgba(0,0,0,.14) 40%,rgba(0,0,0,.28))}
-:root[data-theme="light"].bd-on .aurora::before{background:linear-gradient(180deg,rgba(255,255,255,.4),rgba(255,255,255,.12) 40%,rgba(255,255,255,.26))}
-html.bd-on.bd-off-tone .aurora::before{background:rgba(6,8,14,.62)}
-:root[data-theme="light"].bd-on.bd-off-tone .aurora::before{background:rgba(246,244,250,.7)}
+/* 背景庫的圖照原圖顯示：不加遮罩、不加光澤 */
+html.bd-on .aurora::before{display:none}
 
 /* 設定頁：目前背景一列 */
 .bd-row{align-items:center}

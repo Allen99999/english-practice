@@ -27,7 +27,7 @@ function settingsHTML() {
 
   /* 外觀與聲音 */
   h += `<div class="glass card set-card"><div class="set-h">外觀與聲音</div>
-    <div class="set-row"><span>主題</span><div class="seg"><button data-act="set-theme" data-v="light" aria-pressed="${!dark}">淺色</button><button data-act="set-theme" data-v="dark" aria-pressed="${dark}">深色</button></div></div>
+    <div class="set-row"><span>主題</span><div class="seg"><button data-act="set-theme" data-v="light" aria-pressed="${!dark && !store.settings.backdrop}">淺色</button><button data-act="set-theme" data-v="dark" aria-pressed="${dark && !store.settings.backdrop}">深色</button></div></div>
     ${typeof backdropRowHTML === "function" ? backdropRowHTML() : ""}
     <div class="set-row"><span>字體大小</span><div class="seg">${[["s", "小"], ["m", "中"], ["l", "大"]].map(([v, t]) => `<button data-act="set-font" data-v="${v}" aria-pressed="${fsz === v}">${t}</button>`).join("")}</div></div>
     <div class="set-row"><span>音效（答對、答錯、Combo）</span><div class="seg"><button data-act="set-sound" data-v="1" aria-pressed="${!!store.settings.sound}">開</button><button data-act="set-sound" data-v="0" aria-pressed="${!store.settings.sound}">關</button></div></div></div>`;
@@ -59,7 +59,7 @@ function settingsHTML() {
 document.addEventListener("click", e => {
   const b = e.target.closest("[data-act]"); if (!b) return;
   const a = b.dataset.act;
-  if (a === "set-theme") { store.settings.theme = b.dataset.v; save(true); applyTheme(); render(); }
+  if (a === "set-theme") { store.settings.theme = b.dataset.v; store.settings.backdrop = ""; save(true); applyTheme(); render(); }   // 淺色／深色＝原本的兩張液態玻璃，按了就清掉背景庫的圖
   else if (a === "set-sound") { store.settings.sound = b.dataset.v === "1"; save(); render(); if (store.settings.sound && typeof tone === "function") tone(880, 0, .15); }
   else if (a === "set-font") { store.settings.fontSize = b.dataset.v; save(true); applyFont(); render(); }
   else if (a === "set-autonext") { store.settings.autoNext = b.dataset.v; save(true); render(); }

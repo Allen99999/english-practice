@@ -2193,7 +2193,7 @@ function applyTheme() {
 applyTheme();
 document.addEventListener("click", e => {
   if (!e.target.closest('[data-act="theme"]')) return;
-  store.settings.theme = curTheme() === "dark" ? "light" : "dark"; save(true);
+  store.settings.theme = curTheme() === "dark" ? "light" : "dark"; store.settings.backdrop = ""; save(true);
   document.documentElement.classList.add("theme-anim"); applyTheme(); rerenderKeep();
   setTimeout(() => document.documentElement.classList.remove("theme-anim"), 700);
 });
