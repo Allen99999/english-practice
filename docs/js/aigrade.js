@@ -69,7 +69,7 @@ function emailHTML(X, i, a, st, m) {
   if (st.aiBusy && !a) return h + aiBusyHTML(`AI 正在依${q.tcte ? "測驗中心評閱等級" : q.gsat ? "大考中心評分原則" : isGeptQ(q) ? "全民英檢官方標準" : " ETS 標準"}批改你的${K.what}…`, st.aiT0);
   if (!a) return h + `<div class="feedback no"><span class="fb-ic">${I.x}</span><div><b>AI 批改沒有完成</b><p>${esc(aiErrText(st.aiErr))}</p></div></div>
     <div class="row"><button class="btn primary" data-act="ai-retry">再試一次</button></div>
-    <div class="muted" style="font-size:13px">也可以先看範文自評；覺得分數不對，交卷後可以在解析按「申訴這題」：</div>${modelsHTML(q)}${selfButtonsHTML(q, X.bank, "essay-rate")}`;
+    ${S && S.blind ? `<div class="muted" style="font-size:13px">正式考不顯示參考答案。一直失敗的話可以直接交卷，交卷後在解析看參考答案、按「申訴這題」請老師批改。</div>` : `<div class="muted" style="font-size:13px">也可以先看範文自評；覺得分數不對，交卷後可以在解析按「申訴這題」：</div>${modelsHTML(q)}${selfButtonsHTML(q, X.bank, "essay-rate")}`}`;
   if (!res.ai) return h + modelsHTML(q);   // 舊紀錄或自評（沒有 AI 結果）
   const fallback = () => `<div class="feedback"><span class="fb-ic">${I.check}</span><div><b>AI 給分：${esc(String(res.ai.score ?? res.level ?? "—"))} / ${isGsatQ(q) ? gsMax(q) : 5}</b><p>詳細回饋這次無法顯示（批改結果的格式有問題），分數已經記錄；覺得不對可以在解析按「申訴這題」。</p></div></div>${modelsHTML(q)}`;
   try {

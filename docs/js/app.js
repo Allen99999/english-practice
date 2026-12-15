@@ -494,7 +494,7 @@ function respText(q, a) {
     case "gap": return r || "（空白）";
     case "msel": return (r || []).length ? r.slice().sort((x, y) => x - y).map(k => `(${LETTERS[k]})`).join(" ") : "（未選）";
     case "trans": case "rewrite": return r || "（空白）";
-    case "essay": return `${r.text || "（空白）"}（${wcount(r.text)} 字・${typeof r.level === "number" ? `${r.ai ? "AI 評分" : "自評"} ${r.level} / ${maxPts(q)} 分` : `自評${r.rate === "ok" ? "達到要求" : "還需加強"}`}）`;
+    case "essay": return `${r.text || "（空白）"}（${wcount(r.text)} 字・${a.unsent && !a.tmark ? (a.blindPend ? "還沒評分，0 分" : "沒有送出，0 分") : typeof r.level === "number" ? `${r.ai ? "AI 評分" : "自評"} ${r.level} / ${maxPts(q)} 分` : `自評${r.rate === "ok" ? "達到要求" : "還需加強"}`}）`;
     case "speak": if (r.ai) return r.ai.transcript ? `「${r.ai.transcript.slice(0, 160)}」` : "（沒有聽到英文）";
       if (typeof r.level !== "number") return r.rec ? "已錄音（待批改）" : "沒有錄到音";
       return typeof r.level === "number" ? `自評 ${r.level} / ${maxPts(q)} 分${a.resp.rec ? "（有錄音）" : ""}` : `自評${r.rate === "ok" ? "達到要求" : "還需加強"}`;
@@ -1213,8 +1213,8 @@ function questionBody(X, i, a, review) {
   else if (q.type === "speak") h += speakHTML(q, i, a);
   else if (q.type === "essay" && typeof isAiQ === "function" && isAiQ(q)) h += emailHTML(X, i, a, st, m);   // 托福 Email、Academic Discussion：AI 批改
   else if (q.type === "essay") {
-    const fin = S && S.blind && !locked;   // 正式考模式：作答時不看範文，交卷時才對照參考答案自評（finalEssaySheet，2026-12-15 統測測試）
-    const sub = locked || st.submitted || (fin && st.finalSeen); const txt = locked ? a.resp.text : (st.val || "");
+    const fin = S && S.blind && !locked;   // 正式考模式：和正式考試一樣，作答到交卷都不顯示參考答案，交卷後才在解析看（2026-12-15 Allen）
+    const sub = locked || st.submitted; const txt = locked ? a.resp.text : (st.val || "");
     h += `<div class="eyebrow">${esc(q.label || "段落寫作")}</div><div class="stem" style="font-size:17px">${esc(q.prompt)}</div>
     ${q.scenario ? `<div class="boxed" style="font-size:16px">${esc(q.scenario)}${q.bullets ? `<ul style="margin:8px 0 0;padding-left:22px">${q.bullets.map(b => `<li>${esc(b)}</li>`).join("")}</ul>` : ""}</div>` : ""}
     ${q.mail ? `<div class="mailhead"><div><span>To</span>${esc(q.mail.to)}</div><div><span>Subject</span>${esc(q.mail.subject)}</div></div>` : ""}
@@ -1224,7 +1224,7 @@ function questionBody(X, i, a, review) {
     ${q.keywords ? `<div class="row" style="gap:6px"><span class="step-label">可以用的字：</span>${q.keywords.map(k => `<span class="tag">${esc(k)}</span>`).join("")}</div>` : ""}
     <textarea class="field essay" id="essayin" spellcheck="false" placeholder="${q.part === "trans" ? "在這裡寫你的英文譯文…" : "在這裡寫你的短文…"}" ${sub ? "readonly" : ""}>${esc(txt)}</textarea>
     <div class="muted tnum" id="wc" style="font-size:13.5px">${wcount(txt)} 字（建議 ${q.minWords || 50} 字以上）</div>
-    ${fin ? `<div class="muted" style="font-size:13.5px">${st.finalSeen ? "已經看過參考答案，這題不能再改。" : `正式卷作答時不顯示參考答案。寫好直接作答下一題；交卷時會請你對照參考${q.part === "trans" ? "譯文" : "範文"}自評（看過之後就不能再改）。`}</div>` : !sub ? `<div class="row"><button class="btn primary" data-act="essay-submit">寫好了，看範文和檢查表</button></div>` : `
+    ${fin ? `<div class="muted" style="font-size:13.5px">正式考：寫好直接作答下一題。和正式考試一樣，參考${q.part === "trans" ? "譯文" : "範文"}交卷後才能在解析看。</div>` : !sub ? `<div class="row"><button class="btn primary" data-act="essay-submit">寫好了，看範文和檢查表</button></div>` : `
     <div class="model"><div class="step-label">${q.part === "trans" ? "參考譯文" : "參考範文"}</div><div class="ptext" style="font-size:16px">${String(q.model).split(/\n+/).map(p => `<p>${esc(p)}</p>`).join("")}</div></div>
     ${q.exp && q.gi ? `<div class="muted" style="font-size:14px">${esc(q.exp)}</div>` : ""}
     <div class="step-label">自我檢查</div><div class="checklist">${essayCheck(q).map((c, k) => `<label class="ck"><input type="checkbox" id="ck${k}" ${locked ? "disabled" : ""}><span>${esc(c)}</span></label>`).join("")}</div>
@@ -1275,6 +1275,8 @@ function feedbackHTML(X, a) {
   const q = X.q;
   if (q.type === "essay" && typeof isAiQ === "function" && isAiQ(q) && a.resp && a.resp.ai) return "";   // AI 批改結果在題目卡裡
   if (q.type === "speak") return "";   // 英檢口說：狀態在題目卡裡（geptspeak.js）
+  if (a.unsent && a.blindPend && q.type === "essay") return `<div class="feedback no"><span class="fb-ic">${I.x}</span><div style="min-width:0">
+    <b>這題還沒有評分，暫時 0 分</b><p>${isAiQ(q) ? "AI 批改沒有完成（交卷時還在批改，或批改失敗）。" : "正式卷作答時不顯示參考答案，所以這題沒有自評。"}你寫的內容已經保留下來（${wcount(a.resp && a.resp.text)} 字），參考答案在下面；要評分請按「申訴這題」請老師批改。</p></div></div>`;
   if (a.unsent && q.type === "essay") return `<div class="feedback no"><span class="fb-ic">${I.x}</span><div style="min-width:0">
     <b>這篇沒有送出${isAiQ(q) ? "批改" : "自評"}，所以是 0 分</b><p>你寫的內容已經幫你保留下來（${wcount(a.resp && a.resp.text)} 字）。覺得要重新評分，可以按下面的「申訴這題」請老師看。</p>
     <p class="muted">下次寫完一定要先按「${isAiQ(q) ? "送出批改" : "寫好了，看範文和檢查表"}」，再按交卷。</p></div></div>`;
@@ -1430,7 +1432,7 @@ function draftIdx() {
     if (S.ans[i]) return false;
     const X = getQ(i); if (!X) return false;
     const t = X.q.type; if (!["essay", "trans", "rewrite", "spell", "gap"].includes(t)) return false;
-    if (t === "essay" && S.blind && !(typeof isAiQ === "function" && isAiQ(X.q))) return false;   // 正式卷不用 AI 的作文：交卷時自評（finalEssaySheet）
+    if (t === "essay" && S.blind && !(typeof isAiQ === "function" && isAiQ(X.q))) return false;   // 正式卷不用 AI 的作文：沒有送出鍵，交卷時直接存起來（saveDrafts）
     return wcount(((S.work[i] || {}).val) || "") >= 1;
   });
 }
@@ -1439,7 +1441,7 @@ function saveDrafts() {
   draftIdx().forEach(i => {
     const X = getQ(i), q = X.q, txt = String((S.work[i] || {}).val || "").trim();
     const max = maxPts(q, X.bank);
-    if (q.type === "essay") S.ans[i] = { resp: { text: txt }, correct: false, hint: false, t: Math.round(S.elapsed), unsent: true, max, pts: 0 };
+    if (q.type === "essay") S.ans[i] = { resp: { text: txt }, correct: false, hint: false, t: Math.round(S.elapsed), unsent: true, max, pts: 0, ...(S.blind ? { blindPend: true } : {}) };
     else { const correct = grade(q, txt, X.bank); const a = { resp: txt, correct, hint: !!(S.work[i] || {}).hint, t: Math.round(S.elapsed), unsent: true, max };
       a.pts = ptsOf(q, X.bank, a); S.ans[i] = a; }
   });
@@ -1449,7 +1451,7 @@ function askFinish() {
   if (typeof adaptPending === "function" && adaptPending()) { gotoQ(S.qs.length); return; }
   const dr = draftIdx();
   if (dr.length) {   // 先擋這個：有寫字但沒送出，直接交卷會拿 0 分
-    const act = i => { const q = getQ(i).q; return q.type !== "essay" ? "確認" : typeof isAiQ === "function" && isAiQ(q) ? "送出批改" : "寫好了，看範文和檢查表"; };
+    const act = i => { const q = getQ(i).q; return q.type !== "essay" ? "確認" : typeof isAiQ === "function" && isAiQ(q) ? (S.blind ? "再試一次" : "送出批改") : "寫好了，看範文和檢查表"; };
     const acts = [...new Set(dr.map(act))].map(t => `「${t}」`).join("或");
     const list = dr.map(i => { const q = getQ(i).q; return `<li>第 ${i + 1} 題（${esc(q.label || TYPE_LABEL[getQ(i).ftype] || "")}）：已經寫了 <b>${wcount((S.work[i] || {}).val)}</b> 字，<b style="color:var(--bad)">還沒送出</b></li>`; }).join("");
     sheet(`<h3>有 ${dr.length} 題寫了內容但還沒送出</h3>
@@ -1488,26 +1490,7 @@ function addMissedWords(sess) {
   });
 }
 let justFinished = null;   // 剛交卷的那份：結果頁才顯示經驗值、任務、解鎖（card.js）
-/* 正式考模式不用 AI 的作文（統測中譯英）：交卷時才對照參考答案自評，一打開答案就鎖住（2026-12-15 統測測試：以前交卷前就能看範文、看完還能改） */
-let finalEssayAt = -1;
-function finalEssayIdx() {
-  if (!S || !S.blind) return [];
-  return S.qs.map((_, i) => i).filter(i => { const X = getQ(i); return X && X.q.type === "essay" && !(typeof isAiQ === "function" && isAiQ(X.q)) && !S.ans[i] && wcount((S.work[i] || {}).val || "") >= 1; });
-}
-function finalEssaySheet(i) {
-  const X = getQ(i), q = X.q, w = work(i); w.finalSeen = true; finalEssayAt = i; save();
-  const tr = q.part === "trans", n = finalEssayIdx().length;
-  sheet(`<h3>交卷前最後一步：${esc(q.label || "寫作")}自評（${esc(offNo(i) || `第 ${i + 1} 題`)}）</h3>
-  <p class="muted" style="margin:0 0 12px">答案已經鎖定，不能再改。對照參考${tr ? "譯文" : "範文"}，選一個最接近的級分${n > 1 ? `（還有 ${n - 1} 題）` : ""}。</p>
-  <div class="zh">${esc(q.prompt)}</div>
-  <div class="step-label">你的${tr ? "譯文" : "短文"}</div><div class="boxed" style="font-size:16px;white-space:pre-wrap">${esc(w.val)}</div>
-  <div class="model"><div class="step-label">參考${tr ? "譯文" : "範文"}</div><div class="ptext" style="font-size:16px">${String(q.model).split(/\n+/).map(p => `<p>${esc(p)}</p>`).join("")}</div></div>
-  <div class="step-label">自我檢查</div><div class="checklist">${essayCheck(q).map(c => `<label class="ck"><input type="checkbox"><span>${esc(c)}</span></label>`).join("")}</div>
-  ${selfButtonsHTML(q, X.bank, "essay-final")}`);
-  const s = $("#scrim"); if (s) s.onDismiss = () => { closeSheet(); rerenderKeep(); };   // 關掉也不能回去改（這題已鎖），再按交卷會回到這裡
-}
 function finish() {
-  { const fe = finalEssayIdx(); if (fe.length) { autoSave(S.idx); return finalEssaySheet(fe[0]); } }
   autoSave(S.idx); saveDrafts();   // 保底：沒送出的草稿也要存進紀錄，不然文字會消失（2026-11-26）
   const P = attPoints(S), total = P.t, ok = P.s;   // 依官方配分：客觀題 1 分、單句寫作 2 分、作文與口說 5 分
   const att = {
@@ -1732,7 +1715,7 @@ function reviewItem(att, i) {
   else if (X.group && X.group.kind === "ctest") body += `<div class="ptext" style="font-size:15.5px">${esc(X.group.passage[0].replace(/\{([^}]*)\}/g, "$1"))}</div>`;
   else if (X.group) body += `<details class="pfold"><summary><span class="muted">題組：${esc(X.group.title)}（展開文章）</span>${I.chevR.replace("<svg", '<svg width="16" height="16"')}</summary>${X.group.img ? `<div class="limg" style="max-width:${X.group.imgMode === "page" ? 760 : 520}px;margin-top:8px"><img src="${esc(X.group.img)}" alt="" onerror="this.parentNode.remove()"></div>` : ""}${X.group.imgMode === "page" ? "" : X.group.kind === "doc" ? docHTML(X.group.passage, {}) : toeicP7Like(X.group, X.bank) ? `<div class="ptext" style="margin-top:8px;font-size:15.5px">${insMarks(toeicP7HTML(X.group.passage, esc), X.group, true)}</div>` : `<div class="ptext ${X.group.kind}" style="margin-top:8px;font-size:15.5px">${insMarks(X.group.passage.map(p => `<p>${esc(p).replace(/\[\[(\d+)\]\]/g, '<span class="cz">$1</span>')}</p>`).join(""), X.group, true)}</div>`}</details>`;
   body += `<div>${questionReview(q, X.bank)}</div>`;
-  body += `<dl class="kv"><dt>你的答案</dt><dd class="${a && a.correct ? "ans-ok" : "ans-no"}" style="${a && a.correct ? "" : "text-decoration:none"}">${esc(respText(q, a))}${a && a.claim ? "（學生反應：我寫的也對）" : ""}${a && (a.self || a.tmark || rubricOf(q, X.bank) || q.pts) && !(q.type === "essay" && a.resp && typeof a.resp.level === "number" && !a.tmark) ? `（${a.tmark ? "老師評分" : a.resp && a.resp.ai ? "AI 評分" : a.self || q.type === "essay" || q.type === "speak" ? "自評" : "得分"} ${ptsOf(q, X.bank, a)} / ${maxPts(q, X.bank)}）` : ""}${a && a.hint ? ` <span class="tag">用了提示</span>` : ""}</dd>
+  body += `<dl class="kv"><dt>你的答案</dt><dd class="${a && a.correct ? "ans-ok" : "ans-no"}" style="${a && a.correct ? "" : "text-decoration:none"}">${esc(respText(q, a))}${a && a.claim ? "（學生反應：我寫的也對）" : ""}${a && (a.self || a.tmark || rubricOf(q, X.bank) || q.pts) && !(q.type === "essay" && a.resp && typeof a.resp.level === "number" && !a.tmark) && !(q.type === "essay" && a.unsent && !a.tmark) ? `（${a.tmark ? "老師評分" : a.resp && a.resp.ai ? "AI 評分" : a.self || q.type === "essay" || q.type === "speak" ? "自評" : "得分"} ${ptsOf(q, X.bank, a)} / ${maxPts(q, X.bank)}）` : ""}${a && a.hint ? ` <span class="tag">用了提示</span>` : ""}</dd>
   ${q.mail || (typeof isAiQ === "function" && isAiQ(q)) ? "" : `<dt>正確答案</dt><dd class="ans-ok">${esc(correctText(q))}</dd>`}
   ${q.type === "trans" || q.type === "rewrite" ? `<dt>可接受</dt><dd class="muted" style="font-size:14px">${q.ans.map(x => esc(x).replace(/\{([^}]*)\}/g, (m, g) => `[${g.split("|").map(s => s || "∅").join(" / ")}]`)).join("<br>")}</dd>` : ""}
   ${a && a.aiSent && typeof sentAiHTML === "function" ? `<dt>AI 評分</dt><dd>${sentAiHTML(X, a, null)}</dd>` : ""}
@@ -2054,9 +2037,6 @@ document.addEventListener("click", e => {
     case "goto-draft": closeSheet(); gotoQ(+d.i); break;
     case "submit": submitCurrent(); break;
     case "essay-submit": { const w2 = work(S.idx); w2.val = $("#essayin").value; if (wcount(w2.val) < 5) { toast("先寫幾句再看範文"); break; } w2.submitted = true; save(); rerenderKeep(); break; }
-    case "essay-final": { const i = finalEssayAt, X = getQ(i), w2 = work(i), lv = +d.v; if (!X) break;
-      const a = { resp: { text: w2.val, level: lv }, correct: lv >= passPts(X.q, X.bank), hint: !!w2.hint, t: Math.round(S.elapsed), max: maxPts(X.q, X.bank) };
-      a.sys = a.correct; a.pts = ptsOf(X.q, X.bank, a); S.ans[i] = a; save(); closeSheet(); finish(); break; }
     case "essay-rate": { const w2 = work(S.idx); commit({ text: w2.val, level: +d.v }); break; }
     case "rv-jump": { const el = document.getElementById("rv-" + d.i); if (el) { el.open = true; el.scrollIntoView({ behavior: "smooth", block: "center" }); el.classList.add("pop"); } break; }
     case "claim": { const a = S.ans[S.idx], X = getQ(S.idx); a.claim = true; a.pts = maxPts(X.q, X.bank); a.correct = true; save(); rerenderKeep(); toast("已反應給老師，這題先給你分數"); break; }

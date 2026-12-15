@@ -308,7 +308,7 @@ gh api -X POST "repos/<帳號>/english-practice/pages" -f "source[branch]=main" 
   - 產線（本機 `題庫產線/tcte/`）：`src/` 官方檔 → `docx2txt.py`（docx 轉文字，畫底線的字標 `__x__`）→ `extract.mjs`（Gemini 3.1 Pro 切題）→ `check.mjs`（每個字串逐字對回原卷＋反向覆蓋檢查，五年都 0 漏）→ `answers.json`／`grade.json` → `crop.py`（裁題組圖）→ `explain.mjs`（Gemini 3.1 Pro 依公告答案寫提示與解析，有圖的題組附圖）→ `build.mjs`（`DOCS=<worktree>/docs/` 產生 banktcte.js）。上線前五份正式卷都照公告答案作答一遍，選擇題＋填充＋重組 94/94。
   - 退回：`git checkout tcte-before-20261215 -- docs/index.html docs/js docs/css` 再把 `?v=` 加一（只退回大題說明與文字整理：tag `tcte-sec-before-20261215`）。
   - **統測測試報告修正（2026-12-15，`?v=175`，退回 tag `tcte-fix-before-20261215`）**：
-    - 中譯英：正式卷（`S.blind`）作答時不顯示範文、沒有「看範文」鍵；交卷時跳「交卷前最後一步」對照參考譯文自評（app.js 的 `finalEssayIdx`／`finalEssaySheet`，一打開這題就鎖住 `w.finalSeen`，關掉也不能再改）。所有正式考模式、沒有 AI 批改的作文都走這條；有 AI 的（托福、英檢、學測）不受影響。隨機組卷照舊寫完馬上看範文自評。
+    - 中譯英：正式卷（`S.blind`）和正式考試一樣，作答到交卷都不顯示參考答案（2026-12-15 Allen：正式考試不能看範文；`?v=177` 拿掉原本「交卷前對照參考譯文自評」的 finalEssaySheet），交卷時一起送 AI 批改；AI 沒批完或失敗的作文存成 `unsent`＋`blindPend`（還沒評分、0 分），解析才顯示參考答案，要評分按「申訴這題」。正式卷 AI 失敗時只有「再試一次」，不顯示範文和自評鈕。隨機組卷照舊。
     - 自評照測驗中心 0～4 級分（換算 0／1.5／3／4.5／6 分）五個按鈕、附官方描述（RUBRICS `vt` 的 `selfFull`，scoring.js 的 `selfButtonsHTML`）；其他題型的自評維持三個選項。
     - 句子重組要選句尾標點（`. ? !`，app.js 的 `scrPQ`／`scrEndP`；答案陣列最後一個元素是標點字串，`scrSeq`／`scrMark` 拆開，舊紀錄沒有標點照舊）。部分給分照 111 研討會評閱等級（scoring.js 的 `scrPts`）：字卡「組合正確」用相鄰銜接算（句首、段與段、句尾共 6 個），全對 4、過半 3、一半 2、少數 1，標點錯降一級；兩張相鄰字卡對調＝3 分（以前 4.5）。
     - 填充同一句兩格一起抽（`unitsFor` 的 `pair`）；隨機組卷題號用這次的順序、旁邊標「原 113 年第 9 題」（`offNo` 只給 `fixed` 卷，`offOrig`；學測、會考一樣）；題型標籤用官方大題名稱（`offTag`）。

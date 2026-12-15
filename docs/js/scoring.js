@@ -364,7 +364,7 @@ function tcteHTML(att) {
   <div class="stats"><div class="stat"><div class="k">分數</div><div class="v">${g.full ? g.got : g.raw}<span class="muted" style="font-size:15px"> / 100</span></div><div class="muted" style="font-size:12.5px">${g.full ? "" : `原始得分 ${g.got} / ${g.max}・`}當年落在${pos}</div></div>
   <div class="stat"><div class="k">贏過的考生</div><div class="v">約 ${g.beat}%</div><div class="muted" style="font-size:12.5px">${g.y} 年到考 ${C.n.toLocaleString()} 人</div></div>
   <div class="stat"><div class="k">${g.y} 年三標</div><div class="v" style="font-size:16px;white-space:nowrap">${C.hi}・${C.mean}・${C.lo}</div><div class="muted" style="font-size:12.5px">前標・平均・後標</div></div></div>
-  <div class="muted" style="font-size:12.5px">統測英文滿分 100 分（選擇題 42 題 84 分、非選擇題 16 分），沒有級分；這裡照技專校院入學測驗中心 ${g.y} 學年度公布的「各單科原始成績組距」估算你贏過多少到考考生，前標、後標是第 75、25 百分位的考生成績。${g.full ? "" : "這次不是完整的一份（滿分不是 100），所以照得分率換算成 100 分，只能當參考。"}${g.exact ? "" : "這次的題目不是同一年的考卷，所以用最新一年的組距估算。"}句子重組依字卡順序部分給分，中譯英的分數是自評或老師批改的分數。</div></div>`;
+  <div class="muted" style="font-size:12.5px">統測英文滿分 100 分（選擇題 42 題 84 分、非選擇題 16 分），沒有級分；這裡照技專校院入學測驗中心 ${g.y} 學年度公布的「各單科原始成績組距」估算你贏過多少到考考生，前標、後標是第 75、25 百分位的考生成績。${g.full ? "" : "這次不是完整的一份（滿分不是 100），所以照得分率換算成 100 分，只能當參考。"}${g.exact ? "" : "這次的題目不是同一年的考卷，所以用最新一年的組距估算。"}句子重組依字卡順序部分給分，中譯英的分數是 AI 批改（老師改判後以老師為準）。</div></div>`;
 }
 function capCalc(att) {
   const P = { l: [0, 0], r: [0, 0] };
@@ -409,7 +409,7 @@ function gsatHTML(att) {
   <div class="stats"><div class="stat"><div class="k">級分</div><div class="v">${g.lv}<span class="muted" style="font-size:15px"> / 15</span></div><div class="muted" style="font-size:12.5px">當年落在${pos}</div></div>
   <div class="stat"><div class="k">原始分數</div><div class="v">${g.got}<span class="muted" style="font-size:15px"> / ${g.max}</span></div>${g.full ? "" : `<div class="muted" style="font-size:12.5px">換算成滿分 100 約 ${g.raw}</div>`}</div>
   <div class="stat"><div class="k">${g.y} 年五標</div><div class="v" style="font-size:16px;white-space:nowrap;letter-spacing:-.01em">${g.C.five.join(" ")}</div><div class="muted" style="font-size:12.5px">頂 前 均 後 底</div></div></div>
-  <div class="muted" style="font-size:12.5px">學測英文原始總分 100 分，照大考中心 ${g.y} 學年度公布的「原得總分與級分對照表」換成 0～15 級分。${g.full ? "" : "這次不是完整的一份（滿分不是 100），所以照得分率換算，只能當參考。"}${g.exact ? "" : "這次的題目不是同一年的考卷（含練習題），所以用最新一年的級距估算。"}中譯英、英文作文的分數是自評或老師批改的分數。</div></div>`;
+  <div class="muted" style="font-size:12.5px">學測英文原始總分 100 分，照大考中心 ${g.y} 學年度公布的「原得總分與級分對照表」換成 0～15 級分。${g.full ? "" : "這次不是完整的一份（滿分不是 100），所以照得分率換算，只能當參考。"}${g.exact ? "" : "這次的題目不是同一年的考卷（含練習題），所以用最新一年的級距估算。"}中譯英、英文作文的分數是 AI 批改（老師改判後以老師為準）。</div></div>`;
 }
 /* 結果頁大圓圈的大字與小字；不是檢定（或題數太少）就回傳 null，照舊顯示百分比 */
 function officialRing(att) {
