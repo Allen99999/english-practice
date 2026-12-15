@@ -541,7 +541,7 @@ const COMBO_MSG = { 2: "Nice!", 3: "Great!", 4: "Excellent!", 5: "太強了！",
 function comboFX(c, el) {
   const r = el ? el.getBoundingClientRect() : { left: innerWidth / 2, top: innerHeight / 2, width: 0, height: 0 };
   const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
-  const dark = document.documentElement.dataset.theme === "dark" || (document.documentElement.dataset.theme !== "light" && matchMedia("(prefers-color-scheme: dark)").matches);
+  const dark = document.documentElement.dataset.theme !== "light";
   const mono = dark ? ["#ffffff", "#c9ccd2", "#8d9199"] : ["#5d6169", "#9a9ea6", "#2a2c31"];
   const pal = c >= 5 ? mono.concat(dark ? ["#e0c38c", "#f3e2bd"] : ["#a07d45", "#c9a96e"]) : mono;
   burst(cx, cy, Math.min(14 + c * 3, 48), pal);
@@ -2124,16 +2124,15 @@ if ((navigator.deviceMemory && navigator.deviceMemory <= 4) || (navigator.hardwa
   addEventListener("deviceorientation", e => { if (e.gamma != null) go(Math.max(-1, Math.min(1, e.gamma / 30)) / 2, Math.max(-1, Math.min(1, (e.beta - 45) / 30)) / 2); }, { passive: true });
 })();
 
-/* 淺色／深色模式：沒手動選過就跟著系統；按右上角按鈕切換並記住 */
+/* 淺色／深色模式：沒手動選過一律深色（2026-12-15 Allen，不再跟著系統）；設定頁選了淺色才是淺色 */
 function curTheme() { return document.documentElement.dataset.theme === "dark" ? "dark" : "light"; }
 function applyTheme() {
-  const t = store.settings.theme || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+  const t = store.settings.theme === "light" ? "light" : "dark";
   document.documentElement.dataset.theme = t;
   document.documentElement.style.colorScheme = t;
-  document.querySelectorAll('meta[name="theme-color"]').forEach(m => m.setAttribute("content", t === "dark" ? "#000000" : "#f3f0fa"));
+  document.querySelectorAll('meta[name="theme-color"]').forEach(m => m.setAttribute("content", t === "dark" ? "#08080a" : "#f3f0fa"));
 }
 applyTheme();
-matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => { if (!store.settings.theme) { applyTheme(); if (view === "home") rerenderKeep(); } });
 document.addEventListener("click", e => {
   if (!e.target.closest('[data-act="theme"]')) return;
   store.settings.theme = curTheme() === "dark" ? "light" : "dark"; save(true);
