@@ -182,10 +182,25 @@ function questResultHTML(att) {
   const left = q1.qs.filter(x => !x.done);
   return `<div class="glass card q-result"><div class="q-gain"><b class="tnum">+${gain}</b><span>XP</span></div><div class="q-res">
     ${up ? `<div class="q-up">${CI.star}<span>升級了！Lv ${s1.lv.L}・${esc(titleOf(s1.lv.L)[1])}</span></div>` : ""}
+    ${up ? lvUnlockHTML(who, s0.lv.L, s1.lv.L) : ""}
     ${newly.map(({ q }) => `<div class="q-line">${CI.check}<span>任務完成：${esc(q.text)}</span><em>+${QUEST_XP}</em></div>`).join("")}
     ${q1.all && !q0.all ? `<div class="q-line">${CI.star}<span>今日任務全部完成</span><em>+${QUEST_BONUS}</em></div>` : ""}
     <div class="q-line muted">${left.length ? `今日任務還差 ${left.length} 個：${left.map(x => esc(x.q.text)).join("、")}` : "今日任務都完成了，明天見！"}・連續練習 ${s1.streak} 天</div>
   </div></div>`;
+}
+
+/* 升級時解鎖了哪些髮型、配件（avatar.js 的 AV_LV；2026-12-16）：附小頭像，點了打開角色編輯器的那個分頁 */
+function lvUnlocks(from, to) {
+  if (typeof AV_LV === "undefined") return [];
+  const out = [];
+  Object.keys(AV_LV).forEach(slot => Object.entries(AV_LV[slot]).forEach(([k, r]) => { if (typeof r === "number" && r > from && r <= to) out.push({ slot, k, r }); }));
+  return out.sort((a, b) => a.r - b.r);
+}
+function lvUnlockHTML(who, from, to) {
+  const list = lvUnlocks(from, to); if (!list.length) return "";
+  let base = typeof avCfgOf === "function" ? avCfgOf(who) : {}; if (!base || base.br) base = {};
+  const pv = it => avatarSVG(Object.assign({}, AV_DEFAULT, base, it.slot === "hair" ? { acc: "none" } : {}, { [it.slot]: it.k }), { bust: true });
+  return `<div class="q-unl"><span>這個等級解鎖了：</span>${list.map(it => `<button data-act="unl-open" data-slot="${it.slot}" data-who="${esc(who)}"><span class="av" data-expr="happy">${pv(it)}</span>${esc((it.slot === "hair" ? AV_HAIR : AV_ACCS)[it.k].name)}</button>`).join("")}</div>`;
 }
 
 /* ---------- 編輯器（彈出名片） ---------- */

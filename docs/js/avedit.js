@@ -22,11 +22,30 @@ const AE_SERIES = [
 const aeIsBr = () => !!(AE && AE.cfg.br && typeof BR_CHARS !== "undefined" && BR_CHARS.some(c => c.id === AE.cfg.br));
 const aeBr = () => aeIsBr() ? BR_CHARS.find(c => c.id === AE.cfg.br) : null;
 let AE = null;
+/* ---------- 等級解鎖（2026-12-16 Allen）：髮型、配件有一部分要等級（avatar.js 的 AV_LV），其他全部開放 ----------
+   沒解鎖的選項變暗、標「Lv N 解鎖」，點了一樣可以試穿，但不能按完成。
+   例外（照舊能用）：① APX 原創 6 位本身（髮型＋配件的組合和某位原創角色一樣）② 等級鎖上線前就穿著的（AE.orig）。
+   等級照 card.js 的 playerStats（目前在瀏覽器裡算）。 */
+const aeLv = who => { try { return typeof playerStats === "function" ? playerStats(who).lv.L : 1; } catch (e) { return 1; } };
+const aePP = () => { try { return typeof ppBest === "function" && ppBest() > 0; } catch (e) { return false; } };
+function aeNeed(slot, key, cfg) {   // 能用回 null，不能用回需求（數字＝等級、"pp"＝正向心理學課程限定）
+  const r = (AV_LV[slot] || {})[key]; if (r == null) return null;
+  if (r === "pp" ? aePP() : AE.lv >= r) return null;
+  if (AE.orig && AE.orig[slot] === key) return null;
+  if (AV_PRESETS.some(p => (p.cfg.hair || AV_DEFAULT.hair) === cfg.hair && (p.cfg.acc || "none") === (cfg.acc || "none"))) return null;
+  return r;
+}
+const aeLocks = cfg => cfg.br ? [] : ["hair", "acc"].map(s => [s, cfg[s], aeNeed(s, cfg[s], cfg)]).filter(x => x[2] != null);
+const aePartName = (slot, key) => ((slot === "hair" ? AV_HAIR : AV_ACCS)[key] || {}).name || key;
+const aeLvTxt = r => r === "pp" ? "正向心理學課程限定" : `Lv ${r} 解鎖`;
+/* 把還不能用的換回原本的（或免費的），「先用這樣」、隨機用 */
+function aeFixLocks(cfg) { aeLocks(cfg).forEach(([s]) => { cfg[s] = AE.orig && !aeNeed(s, AE.orig[s], Object.assign({}, cfg, { [s]: AE.orig[s] })) ? AE.orig[s] : s === "hair" ? "short" : "none"; }); return cfg; }
 
 function openAvEditor(who, welcome) {
   if (!who || document.querySelector(".ae-scrim")) return;
   const c = typeof cardOf === "function" ? cardOf(who) : null;
-  AE = { who, welcome: !!welcome, tab: "role", cfg: Object.assign({}, AV_DEFAULT, c ? avCfgOf(who) : AV_PRESETS[Math.floor(Math.random() * AV_PRESETS.length)].cfg) };
+  AE = { who, welcome: !!welcome, tab: "role", lv: aeLv(who), cfg: Object.assign({}, AV_DEFAULT, c ? avCfgOf(who) : AV_PRESETS[Math.floor(Math.random() * AV_PRESETS.length)].cfg) };
+  AE.orig = c ? Object.assign({}, AE.cfg) : null;
   const se0 = aeIsBr() && AE_SERIES.find(x => !x.doll && x.ids().includes(AE.cfg.br));   // 一開始打開目前角色所在的系列
   AE.open = { [se0 ? se0.id : "apx"]: true };
   const sc = document.createElement("div");
@@ -93,21 +112,28 @@ function aeDraw(all, act) {
   } else {
     const tab = AE_TABS.find(t => t[0] === AE.tab), [k, , opts, col, bust] = tab;
     body = `<div class="ae-opts ${bust ? "bust" : "full"}">${opts().map(([v, name]) => {
-      const on = cfg[k] === v, pv = Object.assign({}, cfg, { [k]: v });
-      return `<button class="ae-opt ${on ? "on" : ""}" aria-pressed="${on}" data-act="ae-set" data-k="${k}" data-v="${v}"><span class="av" data-expr="idle">${avatarSVG(pv, { bust })}</span><b>${esc(name || AE_SKIN_NAME[v] || v)}</b></button>`;
+      const on = cfg[k] === v, pv = Object.assign({}, cfg, { [k]: v }), need = AV_LV[k] ? aeNeed(k, v, pv) : null, ltd = AV_LV[k] && AV_LV[k][v] === "pp";
+      const badge = need == null ? (ltd ? `<i class="ae-lv pp">限定款</i>` : "") : `<i class="ae-lv${ltd ? " pp" : ""}">${ltd ? "課程限定" : `Lv ${need}<em> 解鎖</em>`}</i>`;
+      return `<button class="ae-opt ${on ? "on" : ""}${need != null ? " lk" : ""}${ltd ? " ltd" : ""}" aria-pressed="${on}" data-act="ae-set" data-k="${k}" data-v="${v}"${need != null ? ` aria-label="${esc(name)}，${aeLvTxt(need)}"` : ""}>${badge}<span class="av" data-expr="idle">${avatarSVG(pv, { bust })}</span><b>${esc(name || AE_SKIN_NAME[v] || v)}</b></button>`;
     }).join("")}</div>
-    ${col ? `<div class="ae-lbl">${col[2] || "顏色"}</div><div class="ae-sw">${col[1].map(c => `<button class="${(cfg[col[0]] || "").toLowerCase() === c ? "on" : ""}" aria-pressed="${(cfg[col[0]] || "").toLowerCase() === c}" data-act="ae-set" data-k="${col[0]}" data-v="${c}" style="background:${c}" aria-label="顏色 ${c}"></button>`).join("")}</div>` : ""}`;
+    ${k === "acc" ? `<p class="ae-ltd-note"><i></i>粉色學士帽是正向心理學課程限定款，上過課堂測驗的同學才能戴</p>` : ""}
+    ${AV_LV[k] ? `<p class="ae-note muted">你現在 Lv ${AE.lv}・變暗的${k === "hair" ? "髮型" : "配件"}可以先點來試穿，升到該等級就能用</p>` : ""}
+    ${col && !(k === "acc" && (AV_ACCS[cfg.acc] || {}).fixed) ? `<div class="ae-lbl">${col[2] || "顏色"}</div><div class="ae-sw">${col[1].map(c => `<button class="${(cfg[col[0]] || "").toLowerCase() === c ? "on" : ""}" aria-pressed="${(cfg[col[0]] || "").toLowerCase() === c}" data-act="ae-set" data-k="${col[0]}" data-v="${c}" style="background:${c}" aria-label="顏色 ${c}"></button>`).join("")}</div>` : ""}`;
   }
+  const locks = aeLocks(cfg);
   panel.innerHTML = `<div class="ae-scroll"><div class="ae-head"><h3>${AE.welcome ? `Welcome, ${esc(AE.who)}！選一位角色` : "換角色・造型"}</h3><span class="muted">之後隨時可以在首頁或「設定」再改</span></div>
   <div class="ae-tabs" role="tablist"${tabs.length < 2 ? " hidden" : ""}>${tabs.map(t => `<button role="tab" class="ae-tab ${t[0] === AE.tab ? "on" : ""}" aria-selected="${t[0] === AE.tab}" data-act="ae-tab" data-v="${t[0]}">${t[1]}</button>`).join("")}</div>
   ${body}</div>
+  ${locks.length ? `<div class="ae-lockmsg">${locks.map(([s, v, r]) => `「${esc(aePartName(s, v))}」${aeLvTxt(r)}`).join("、")}，現在只能試穿；換掉才能按完成</div>` : ""}
   <div class="row ae-actions"><button class="btn ghost" data-act="ae-rand">${I.shuffle || ""}隨機</button><span style="flex:1"></span>
-    <button class="btn ghost" data-act="ae-close">${AE.welcome ? "先用這樣" : "取消"}</button><button class="btn primary" data-act="ae-done">${I.check}完成</button></div>`;
+    <button class="btn ghost" data-act="ae-close">${AE.welcome ? "先用這樣" : "取消"}</button><button class="btn primary" data-act="ae-done"${locks.length ? " disabled aria-disabled=\"true\"" : ""}>${I.check}完成</button></div>`;
   panel.querySelector(".ae-scroll").scrollTop = y;   /* 底下「隨機／取消／完成」固定在面板最下面，只有上面這塊會捲（2026-12-14 Allen） */
   if (act) avPlay(av, act);
 }
 function closeAvEditor(saveIt) {
   const sc = document.querySelector(".ae-scrim"); if (!sc || !AE) return;
+  if (saveIt && aeLocks(AE.cfg).length) return;   // 還有沒解鎖的：不能完成
+  if (AE.welcome) aeFixLocks(AE.cfg);
   if (saveIt || AE.welcome) {
     const old = (store.cards || {})[AE.who] || {}, pre = AV_PRESETS.find(p => JSON.stringify(Object.assign({}, AV_DEFAULT, p.cfg)) === JSON.stringify(AE.cfg));
     (store.cards || (store.cards = {}))[AE.who] = { char: pre ? pre.name.toLowerCase() : (old.char || "kai"), outfit: old.outfit || "court", scene: old.scene || "court", av: Object.assign({}, AE.cfg), updated: Date.now() };
@@ -126,7 +152,11 @@ document.addEventListener("click", e => {
   const a = e.target.closest("[data-act^='ae-']"); if (!a) return;
   const act = a.dataset.act;
   if (act === "ae-tab") { AE.tab = a.dataset.v; aeDraw(false); const p = sc.querySelector(".ae-scroll"); if (p) p.scrollTop = 0; }
-  else if (act === "ae-set") { AE.cfg[a.dataset.k] = a.dataset.v; aeDraw(false, "hop"); }
+  else if (act === "ae-set") {
+    const k = a.dataset.k, v = a.dataset.v; AE.cfg[k] = v; aeDraw(false, "hop");
+    const need = AV_LV[k] ? aeNeed(k, v, AE.cfg) : null;
+    if (need != null && typeof toast === "function") toast(need === "pp" ? `「${aePartName(k, v)}」是正向心理學課程限定款，先試穿看看` : `「${aePartName(k, v)}」Lv ${need} 解鎖・你現在 Lv ${AE.lv}，先試穿看看`);
+  }
   else if (act === "ae-pre") { AE.cfg = Object.assign({}, AV_DEFAULT, AV_PRESETS[+a.dataset.i].cfg); aeDraw(false, "wave"); }
   else if (act === "ae-br") { const was = aeIsBr(); AE.cfg = Object.assign({}, AE.cfg, { br: a.dataset.v }); was ? aeLight(a, "sig") : aeDraw(false, "sig"); }
   else if (act === "ae-play") { const av = sc.querySelector(".ae-av"); if (av) avPlay(av, a.dataset.v); }
@@ -135,10 +165,17 @@ document.addEventListener("click", e => {
     delete AE.cfg.br;
     AE_TABS.forEach(([k, , opts, col]) => { AE.cfg[k] = pick(opts())[0]; if (col) AE.cfg[col[0]] = pick(col[1]); });
     if (Math.random() < .4) AE.cfg.acc = "none";
+    aeFixLocks(AE.cfg);
     aeDraw(false, "correct");
   }
   else if (act === "ae-close") closeAvEditor(false);
-  else if (act === "ae-done") closeAvEditor(true);
+  else if (act === "ae-done") { if (!aeLocks(AE.cfg).length) closeAvEditor(true); }
+});
+/* 交卷結算「這個等級解鎖了」的小頭像：打開角色編輯器，直接到那個分頁 */
+document.addEventListener("click", e => {
+  const b = e.target.closest("[data-act='unl-open']"); if (!b || AE) return;
+  openAvEditor(b.dataset.who);
+  if (AE) { delete AE.cfg.br; AE.tab = b.dataset.slot; aeDraw(false); }
 });
 /* 系列一次只開一個：開了一個，其他的自動收起（2026-12-14 Allen） */
 document.addEventListener("toggle", e => {

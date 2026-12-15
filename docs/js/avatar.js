@@ -30,7 +30,7 @@ const AV_HAIR = {
     front: "M55 92 Q50 46 100 42 Q150 46 145 92 Q140 70 126 64 Q112 74 96 66 Q80 74 66 70 Q58 78 55 92 Z" },
   spiky: { name: "刺蝟頭",
     front: "M55 90 Q53 56 68 50 L62 34 L82 44 L90 26 L102 42 L118 28 L120 46 L140 38 L134 56 Q147 66 145 90 Q136 70 120 66 Q104 76 88 68 Q72 76 60 80 Z" },
-  bob: { name: "鮑伯頭",
+  bob: { name: "短髮（女）",
     back: "M48 96 Q44 44 100 40 Q156 44 152 96 L154 130 Q140 138 128 130 L126 104 L74 104 L72 130 Q60 138 46 130 Z",
     front: "M55 92 Q53 48 100 44 Q147 48 145 92 Q141 74 131 68 L129 80 Q116 68 100 70 Q84 68 71 80 L69 68 Q59 74 55 92 Z" },
   long: { name: "長直髮",
@@ -42,8 +42,22 @@ const AV_HAIR = {
     extra: c => `<circle cx="143" cy="62" r="5" fill="${avShade(c, -0.45)}"/>` },
   curly: { name: "捲髮",
     back: "M50 98 Q42 40 100 36 Q158 40 150 98 Z",
-    front: "", curls: true }
+    front: "", curls: true },
+  /* 2026-12-16：瀏海長直髮（齊瀏海蓋住眉毛）、日式斜瀏海（從左上斜到右眼上方，髮尾到肩膀） */
+  bangs: { name: "瀏海長直髮",
+    back: "M48 92 Q44 42 100 40 Q156 42 152 92 L158 168 Q132 178 120 156 L120 112 L80 112 L80 156 Q68 178 42 168 Z",
+    front: "M53 100 Q50 44 100 42 Q150 44 147 100 L141 100 L140 84 Q128 87 118 84 Q109 87 100 85 Q91 87 82 84 Q72 87 60 84 L59 100 Z" },
+  side: { name: "日式斜瀏海",
+    back: "M47 94 Q43 42 100 40 Q157 42 153 94 L156 142 Q142 150 130 140 L128 110 L72 110 L70 140 Q58 150 44 142 Z",
+    front: "M53 102 Q48 44 100 42 Q152 44 147 102 L142 102 Q142 88 139 80 L127 96 Q120 82 104 76 Q84 70 64 70 Q59 82 58 102 Z" }
 };
+/* 等級解鎖（2026-12-16 Allen）：只鎖髮型和配件，其他（膚色、眼睛、上衣、下身、鞋子、顏色、APX 原創 6 位本身）全部開放。
+   數字＝要幾級；"pp"＝正向心理學課程限定（這台裝置做過正向心理學課堂測驗才能戴）。沒列在這裡的都免費。 */
+const AV_LV = {
+  hair: { pony: 2, spiky: 5, curly: 8, bangs: 8, side: 10 },
+  acc: { star: 2, glasses: 5, cap: 5, headphones: 10, pgrad: "pp" }
+};
+const AV_LV_SLOT = { hair: "髮型", acc: "配件" };
 function avCurls(c) {   // 捲髮：沿頭頂排一圈小圓
   let s = "";
   for (let i = 0; i <= 10; i++) {
@@ -106,7 +120,12 @@ const AV_ACCS = {
     <circle cx="100" cy="34" r="3.5" fill="${avShade(c, -0.3)}"/>
     <path d="M94 54 L100 44 L106 54 M96.5 50 H103.5" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>` },
   glasses: { name: "圓框眼鏡", draw: c => `<g fill="none" stroke="${c}" stroke-width="2.8"><circle cx="84" cy="95" r="11"/><circle cx="116" cy="95" r="11"/><path d="M95 94 Q100 90 105 94 M73 93 L58 89 M127 93 L142 89"/></g>` },
-  star: { name: "星星髮夾", draw: c => `<path d="m134 52 4 8.2 9 1.1-6.6 6.2 1.7 8.9-8.1-4.4-8.1 4.4 1.7-8.9-6.6-6.2 9-1.1z" fill="${c}" stroke="#fff" stroke-width="1.5"/>` }
+  star: { name: "星星髮夾", draw: c => `<path d="m134 52 4 8.2 9 1.1-6.6 6.2 1.7 8.9-8.1-4.4-8.1 4.4 1.7-8.9-6.6-6.2 9-1.1z" fill="${c}" stroke="#fff" stroke-width="1.5"/>` },
+  /* 粉色學士帽：正向心理學課程限定款（顏色固定粉紅，不跟 accColor） */
+  pgrad: { name: "粉色學士帽", fixed: true, draw: () => `<path d="M62 70 Q62 54 100 52 Q138 54 138 70 L136 80 Q100 70 64 80 Z" fill="#e2679e"/>
+    <path d="M100 26 L158 46 L100 66 L42 46 Z" fill="#ff8fc4"/><path d="M42 46 L100 66 L158 46 L158 50 L100 70 L42 50 Z" fill="#d85a92"/>
+    <circle cx="100" cy="46" r="4" fill="#fff2a8"/><path d="M100 46 Q132 48 146 54 L147 80" fill="none" stroke="#fff2a8" stroke-width="2.6" stroke-linecap="round"/>
+    <path d="M143 78 h8 l1.5 14 h-11 z" fill="#fff2a8"/>` }
 };
 
 /* ---------- 臉：五種表情都畫好，CSS 依 data-expr 只顯示一種 ---------- */

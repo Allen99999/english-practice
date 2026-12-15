@@ -90,3 +90,25 @@ html:not(.hh-on) .hh .av.loop .av-body,html:not(.hh-on) .hh .av.loop .av-eyes{an
 /* 低階裝置、減少動態效果：不跑待機，動作只換表情 */
 html.low-perf .av.idle .av-body,html.low-perf .av.idle .av-eyes,html.low-perf .av.loop .av-body,html.low-perf .av .av-glow{animation:none}
 @media (prefers-reduced-motion:reduce){.av *{animation:none!important}}
+
+/* ===== 角色編輯器：等級解鎖（2026-12-16，avedit.js 的 aeNeed） ===== */
+.ae-opt{position:relative}
+.ae-opt.lk .av{filter:brightness(.5) saturate(.35)}
+.ae-opt.lk b{opacity:.55}
+.ae-lv{position:absolute;top:4px;right:4px;z-index:1;font:750 10.5px/1 var(--round,system-ui);font-style:normal;padding:4px 6px;border-radius:99px;background:rgba(12,12,16,.82);color:#fff;letter-spacing:.02em;white-space:nowrap;pointer-events:none}
+.ae-lv em{font-style:normal}
+.ae-lv.pp{background:#ff8fc4;color:#5a1236}
+.ae-opt.ltd{box-shadow:inset 0 0 0 2px #ff8fc4;background:color-mix(in srgb,#ff8fc4 12%,var(--glass,transparent))}
+.ae-opt.ltd.on{box-shadow:inset 0 0 0 3px #ff5fa8}
+.ae-ltd-note{display:flex;align-items:center;gap:7px;margin:12px 2px 0;font-size:12.5px;color:color-mix(in srgb,#ff5fa8 75%,var(--ink,#fff))}
+.ae-ltd-note i{width:10px;height:10px;border-radius:3px;background:#ff8fc4;flex:none}
+.ae-ltd-note b{font-weight:750}
+.ae-lockmsg{flex:none;padding:10px 22px 0;font-size:13px;font-weight:600;color:color-mix(in srgb,#e8a33a 80%,var(--ink,#fff));background:var(--bg)}
+@media (max-width:600px){.ae-lv em{display:none}.ae-lockmsg{padding:8px 14px 0;font-size:12.5px}}
+
+/* ===== 交卷結算：升級解鎖了什麼（card.js 的 questResultHTML） ===== */
+.q-unl{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.q-unl>span{font-size:13px;font-weight:650;color:var(--ink2,inherit);opacity:.8;width:100%}
+.q-unl button{display:flex;align-items:center;gap:6px;border:0;font:inherit;font-size:13px;font-weight:650;color:var(--ink);background:var(--glass-hi);border-radius:12px;padding:3px 10px 3px 3px;cursor:pointer}
+.q-unl button .av{width:36px;height:36px;border-radius:9px;overflow:hidden;background:var(--glass)}
+.q-unl button .av svg{width:100%;height:100%}
