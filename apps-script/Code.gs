@@ -89,7 +89,8 @@ function doPost(e) {
     if (body.events && "destination" in body) return lineWebhook_(e, body);   // LINE webhook（Bugs.gs；網址要帶 ?line=暗號，而且只認 Allen 的 userId）
     if (CLASS_CODE && String(body.classCode || "").trim() !== CLASS_CODE) return json_({ ok: false, error: "wrong class code" });
     if (body.action === "aigrade") return statAiWrap_(body);   // 照常 aiGrade_，另外記次數與費用（Stats.gs）
-    if (body.action === "stats" || body.action === "aipause") return statsRoute_(body);   // 網站狀態總覽（Stats.gs，老師代碼）
+    if (body.action === "stats" || body.action === "aipause") return statsRoute_(body);
+    if (body.action === "hb") return statHb_(body);   // 作答中每 3 分鐘的心跳（Stats.gs 線上人數）   // 網站狀態總覽（Stats.gs，老師代碼）
     if (body.action === "aileft") return aiLeft_(body);   // 作文 AI 批改剩幾篇（只讀）
     if (body.action === "aigen") return aiGen_(body);   // 老師用的 AI 出題／生圖（AiGen.gs；網站前端不呼叫）
     if (body.action === "whois") return whois_(body);
@@ -100,18 +101,18 @@ function doPost(e) {
     const lock = LockService.getScriptLock(); lock.waitLock(10000);
     try {
       switch (body.action) {
-        case "submit": return submit_(body);
+        case "submit": return statSeenRoute_(body, submit_);   // statSeenRoute_：成功了記「有動作」（Stats.gs 線上人數）
         case "claim": return claim_(body);
         case "login": if (rateLimited_("login", 200)) return json_({ ok: false, error: "busy" }); return login_(body);
         case "setcode": return setcode_(body);
-        case "cardsync": if (rateLimited_("cardsync", 400)) return json_({ ok: false, error: "busy" }); return cardSync_(body);   // 角色外觀跨裝置同步
+        case "cardsync": if (rateLimited_("cardsync", 400)) return json_({ ok: false, error: "busy" }); return statSeenRoute_(body, cardSync_);   // 角色外觀跨裝置同步
         case "review": return review_(body);
         case "appeal": return appeal_(body);   // 學生申訴一題（只有申訴的才會進老師的待批改）
         case "delete": return deleteAttempt_(body);
         case "delstudent": return deleteStudent_(body);
         case "roster": return roster_(body);
         case "unlock": { const te = teacherErr_(body.teacherCode); if (te) return json_({ ok: false, error: te }); const nm = name_(body.name); if (!nm) return json_({ ok: false, error: "missing name" }); const was = locked_(nm); okCode_(nm); return json_({ ok: true, wasLocked: was }); }   // 老師：清掉某個名字的輸錯計數（有人故意輸錯讓同學被鎖時用）   // 老師：學生名單（列出／加入／移出）
-        case "myreviews": if (rateLimited_("myreviews", 400)) return json_({ ok: false, error: "busy" }); return myReviews_(body);
+        case "myreviews": if (rateLimited_("myreviews", 400)) return json_({ ok: false, error: "busy" }); return statSeenRoute_(body, myReviews_);
       }
       return json_({ ok: false, error: "unknown action" });
     } finally { lock.releaseLock(); }

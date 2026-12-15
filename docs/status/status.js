@@ -41,7 +41,7 @@
   }
 
   /* ===== 讀資料 ===== */
-  let DATA = null, EXTRA = {}, RANGE = "week";
+  let DATA = null, EXTRA = {}, RANGE = "week", ARANGE = 30;
   async function ping() {
     const t0 = performance.now();
     try { const r = await fetch(SITE_CONFIG.SYNC_URL + "?action=ping", { cache: "no-store" }); const j = await r.json(); return { ok: !!j.ok, ms: Math.round(performance.now() - t0) }; }
@@ -106,12 +106,12 @@
         s += isTop ? `<path d="M${x} ${bot - gap}V${top + r}Q${x} ${top} ${x + r} ${top}H${x + w - r}Q${x + w} ${top} ${x + w} ${top + r}V${bot - gap}Z" fill="${sr.color}"/>` : `<rect x="${x}" y="${top}" width="${w}" height="${hh}" fill="${sr.color}"/>`;
         acc += v;
       });
-      if (i % 7 === (n - 1) % 7) s += `<text class="ax" x="${x0 + bw / 2}" y="${H - 6}" text-anchor="middle">${i === n - 1 ? "今天" : md(d.d)}</text>`;
+      if (n <= 10 || i % 7 === (n - 1) % 7) s += `<text class="ax" x="${x0 + bw / 2}" y="${H - 6}" text-anchor="middle">${i === n - 1 ? "今天" : md(d.d)}</text>`;
     });
     if (line) {
       const pts = days.map((d, i) => [L + i * bw + bw / 2, y(line.get(d) || 0)]);
       s += `<path d="${pts.map((p, i) => (i ? "L" : "M") + p[0].toFixed(1) + " " + p[1].toFixed(1)).join("")}" fill="none" stroke="var(--ink)" stroke-width="2" stroke-linejoin="round"/>`;
-      if (bw >= 9) pts.forEach(p => { s += `<circle cx="${p[0]}" cy="${p[1]}" r="3" fill="var(--bg)" stroke="var(--ink)" stroke-width="2"/>`; });
+      if (bw >= 9 && !line.plain) pts.forEach(p => { s += `<circle cx="${p[0]}" cy="${p[1]}" r="3" fill="var(--bg)" stroke="var(--ink)" stroke-width="2"/>`; });
     }
     days.forEach((d, i) => { s += `<rect class="hit" data-i="${i}" x="${L + i * bw}" y="0" width="${bw}" height="${H}"/>`; });
     el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" height="${H}" role="img" aria-label="近 30 天">${s}</svg>`;
@@ -206,6 +206,26 @@
         <div class="kv" style="margin-top:12px"><span>還沒分流</span><b>${fmt(b.received)}</b><span>功能建議</span><b>${fmt(b.ideas)}</b></div></section>
     </div>`;
 
+    /* 第二階段：線上、活躍、回訪 */
+    const on = D.online || { total: 0, roster: [], public: 0 }, A = D.active, R = D.retention;
+    const onCard = `<section class="st-card"><h2>目前線上 <span class="pill ${on.total ? "ok" : "idle"}">${fmt(on.total)} 人</span></h2><p class="sub">最近 5 分鐘有動作、有登入的人（作答中每 3 分鐘回報一次）</p>
+      <div class="kv"><span><i class="sw" style="background:var(--ink)"></i>學生名單</span><b>${fmt(on.roster.length)}</b><span><i class="sw" style="background:var(--ink-3)"></i>公開使用者</span><b>${fmt(on.public)}</b></div>
+      <div class="st-chips">${on.roster.map(x => `<span class="st-chip">${esc(x.name)}<small>${esc(ago(x.t))}</small></span>`).join("") || `<p class="empty">學生名單上目前沒有人在線上</p>`}</div>
+      <p class="st-fine">公開使用者只顯示人數，不顯示名字。</p></section>`;
+    const actCard = A ? `<section class="st-card"><h2>活躍使用者</h2><p class="sub">每天有交卷或登入動作的不重複人數；線是 7 天平均</p>
+        <div class="st-trio"><div><b>${fmt(A.dau)}</b><span>今天</span></div><div><b>${fmt(A.wau)}</b><span>7 天內</span></div><div><b>${fmt(A.mau)}</b><span>30 天內</span></div></div>
+        <div class="seg" id="aseg">${[[7, "7 天"], [30, "30 天"]].map(([k, t]) => `<button type="button" data-a="${k}" class="${ARANGE === k ? "on" : ""}">${t}</button>`).join("")}</div>
+        <div class="legend"><span><i class="sw" style="background:var(--ink-3)"></i>當天人數</span><span><i class="ln"></i>7 天平均</span></div><div class="chart" id="ch-act"></div></section>` : "";
+    const ring = (lab, v, note) => { const f = v && v[1] ? v[0] / v[1] : null, C = 2 * Math.PI * 34;
+      return `<div class="rt-ring"><svg viewBox="0 0 80 80" width="88" height="88" role="img" aria-label="${lab} ${f === null ? "還沒有資料" : Math.round(f * 100) + "%"}"><circle cx="40" cy="40" r="34" fill="none" stroke="var(--grid)" stroke-width="7"/>${f === null ? "" : `<circle cx="40" cy="40" r="34" fill="none" stroke="var(--ink)" stroke-width="7" stroke-linecap="round" stroke-dasharray="${(f * C).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 40 40)"/>`}<text x="40" y="45" text-anchor="middle" font-size="17" font-weight="700" fill="var(--ink)">${f === null ? "—" : Math.round(f * 100) + "%"}</text></svg>
+        <div><b>${lab}</b><span>${v && v[1] ? fmt(v[0]) + " / " + fmt(v[1]) + " 人" : "還沒有過完的日子"}</span><small>${note}</small></div></div>`; };
+    const cell = (v, n) => v === null ? `<span class="muted">—</span>` : `${fmt(v)} <span class="muted">${n ? Math.round(v / n * 100) + "%" : ""}</span>`;
+    const retCard = R ? `<section class="st-card"><h2>新使用者回訪</h2><p class="sub">近 35 天註冊的人；註冊那天算第 1 天，只算已經過完的日子</p>
+        <div class="rt-rings">${ring("第 2 天回來", R.tot.d2, "註冊隔天有動作")}${ring("第 7 天回來", R.tot.d7, "註冊後第 7 天有動作")}${ring("一週內回來", R.tot.w, "第 2～7 天任一天")}</div>
+        <details class="inner"><summary>每天的註冊與回訪</summary><div class="tscroll"><table class="tbl"><thead><tr><th>註冊日</th><th>人數</th><th>第 2 天</th><th>第 7 天</th><th>一週內</th></tr></thead>
+        <tbody>${R.cohorts.slice(0, 14).map(c => `<tr><td>${md(c.d)}</td><td>${fmt(c.n)}</td><td>${cell(c.d2, c.n)}</td><td>${cell(c.d7, c.n)}</td><td>${c.w === null ? `<span class="muted">${fmt(c.w0)}（進行中）</span>` : cell(c.w, c.n)}</td></tr>`).join("") || `<tr><td colspan="5" class="muted">近 35 天沒有新註冊</td></tr>`}</tbody></table></div></details></section>` : "";
+    const phase2 = `<div class="st-row st-r2">${actCard}${onCard}</div>${retCard}`;
+
     /* 收起的區塊 */
     const aiDaily = `<details class="st-card" id="d-ai"><summary>AI 每日用量 <small>近 30 天，三種疊在一起</small></summary><div class="in">
       <div class="legend">${AI.map(([k, nm, c]) => `<span><i class="sw" style="background:var(${c})"></i>${nm}</span>`).join("")}</div><div class="chart" id="ch-ai"></div></div></details>`;
@@ -217,17 +237,20 @@
       <p style="margin-bottom:0">・版本與 Pages 部署直接查正式網站和 GitHub；後端連線是這台裝置量的往返時間（Apps Script 冷啟動常在 1～3 秒）。</p></div></details>`;
 
     main.innerHTML = (DEMO ? `<div class="st-demo">示範資料：只用來看版面，不是真的數字。</div>` : "") + (D.notes || []).map(n => `<div class="st-note">${esc(n)}</div>`).join("") +
-      health + kpis + pause + aiCard + trend + people + aiDaily + log + about;
+      health + kpis + pause + aiCard + trend + phase2 + people + aiDaily + log + about;
 
     const drawCharts = () => {
       barChart($("#ch-sub"), days, [{ name: "交卷份數", color: "var(--ink-3)", get: d => d.sub }], { name: "交卷人數", get: d => d.ppl });
+      if (A && $("#ch-act")) { const ad = A.days.map((d, i, a) => { const w = a.slice(Math.max(0, i - 6), i + 1); return Object.assign({ ma: Math.round(w.reduce((s, x) => s + x.act, 0) / w.length * 10) / 10 }, d); }).slice(-ARANGE);
+        barChart($("#ch-act"), ad, [{ name: "當天人數", color: "var(--ink-3)", get: d => d.act }], { name: "7 天平均", get: d => d.ma, plain: true }); }
       if ($("#d-ai").open) barChart($("#ch-ai"), days, AI.map(([k, nm, c]) => ({ name: nm, color: `var(${c})`, get: d => d.ai[k] })));
     };
     drawCharts(); drawRank();
     $("#d-ai").addEventListener("toggle", drawCharts);
     window.onresize = () => { clearTimeout(window.__rz); window.__rz = setTimeout(drawCharts, 150); };
-    document.querySelectorAll(".seg button").forEach(bt => bt.onclick = () => { RANGE = bt.dataset.r; document.querySelectorAll(".seg button").forEach(x => x.classList.toggle("on", x === bt)); drawRank(); });
+    document.querySelectorAll(".seg:not(#aseg) button").forEach(bt => bt.onclick = () => { RANGE = bt.dataset.r; document.querySelectorAll(".seg:not(#aseg) button").forEach(x => x.classList.toggle("on", x === bt)); drawRank(); });
     $("#pausebtn").onclick = togglePause;
+    document.querySelectorAll("#aseg button").forEach(bt => bt.onclick = () => { ARANGE = Number(bt.dataset.a); document.querySelectorAll("#aseg button").forEach(x => x.classList.toggle("on", x === bt)); drawCharts(); });
   }
   function drawRank() {
     const m = (DATA.banks || {})[RANGE] || {}, list = Object.keys(m).map(k => [k, m[k]]).sort((a, b) => b[1] - a[1]);
@@ -264,6 +287,9 @@
       ai: { essay: { today: { n: 19, fail: 1, fb: 2, cost: 23.1 }, week: { n: 70, fail: 3, fb: 6 }, monthCost: 182.4, quota: { used: 41, max: 300, hours: 12, resetAt: reset } },
         sent: { today: { n: 96, fail: 0, fb: 1, cost: 3.9 }, week: { n: 400, fail: 2, fb: 4 }, monthCost: 22.6, quota: { used: 3320, max: 4000, hours: 12, resetAt: reset } },
         speak: { today: { n: 128, fail: 3, fb: 5, cost: 41.7 }, week: { n: 610, fail: 9, fb: 12 }, monthCost: 251.3, quota: { used: 612, max: 3000, hours: 12, resetAt: reset } } },
+      online: { total: 7, roster: [{ name: "Ayden", t: now - 60000 }, { name: "Jovi", t: now - 150000 }], public: 5 },
+      active: { days: days.map(d => ({ d: d.d, act: d.ppl + Math.round(rnd() * 4), ppl: d.ppl })), dau: days[29].ppl + 3, wau: 141, mau: 236 },
+      retention: { tot: { d2: [38, 92], d7: [17, 61], w: [33, 61] }, cohorts: days.slice(-21).reverse().map((d, i) => { const n = d.newUsers + 1; return { d: d.d, n, d2: i ? Math.round(n * .4) : null, d7: i > 5 ? Math.round(n * .25) : null, w: i > 5 ? Math.round(n * .5) : null, w0: Math.round(n * .3) }; }) },
       aiPaused: false, bugs: { pending: 2, working: 1, fixedWeek: 5, received: 0, ideas: 3 },
       ailog: [{ t: now - 3 * H, kind: "gemini", name: "", err: "gemini-3.1-pro-preview: 429 RESOURCE_EXHAUSTED, gemini-2.5-pro: 200" }, { t: now - 20 * H, kind: "speak", name: "demo", err: "quota lock timeout (allowed)" }] });
   }

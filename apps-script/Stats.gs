@@ -12,7 +12,7 @@
  */
 
 /* 後端部署編號：每次 clasp deploy 後加一（狀態頁顯示用） */
-const STATS_DEPLOY = 50;
+const STATS_DEPLOY = 51;
 
 /* 每次 AI 呼叫的估算費用（新台幣）。key＝kind 或 kind:sub；找不到就用同一種 AI 的 default。
    來源：CLAUDE.md 記的實測（托福訪談 0.7＋發音檢查 0.4、Listen and Repeat 0.01、一份英檢初級口說模擬卷約 2 元、回報分流 0.1），其他是依模型與長度推估。
@@ -42,7 +42,7 @@ const STATS_GROUPS = [
   ["^(ayden|yuri|jovi|wei)", "學生專區"]
 ];
 const STATS_KEEP_DAYS = 40;
-const STATS_DAILY_HEADERS = ["date", "submissions", "people", "newUsers", "totalUsers", "aiEssay", "aiSent", "aiSpeak", "aiFail", "aiFallback", "costNT", "banks", "ai"];
+const STATS_DAILY_HEADERS = ["date", "submissions", "people", "newUsers", "totalUsers", "aiEssay", "aiSent", "aiSpeak", "aiFail", "aiFallback", "costNT", "banks", "ai", "active", "pplHashes", "actHashes"];   // active＝交卷或有登入動作的不重複人數；Hashes＝名字雜湊（算週活躍、回訪，不是名字）
 var STAT_CUR = "";   // 這次請求是哪一種 AI（statAiWrap_ 設定，statFallback_ 用）
 
 function statDay_(t) { return Utilities.formatDate(t ? new Date(t) : new Date(), "Asia/Taipei", "yyyyMMdd"); }
@@ -99,6 +99,7 @@ function statAiWrap_(body) {
   try {
     const r = JSON.parse(out.getContent());
     if (r.ok && r.model && !/^(none|rule)$/.test(r.model)) statAi_(bucket, ck, true);
+    if (r.ok && body.name && !body.teacherCode) statSeen_(body.name);
     else if (!r.ok && !/^(busy|s?limit-|klimit-|wrong |locked|no such|bad |empty|missing|not |reserved|ai paused)/.test(String(r.error || ""))) statAi_(bucket, ck, false);
   } catch (x) { }
   return out;
@@ -139,7 +140,8 @@ function statsBuild_() {
   const lock = LockService.getScriptLock();
   if (lock.tryLock(20000)) {
     try {
-      if (!P.getProperty("statsBackfill")) { statsBackfill_(); P.setProperty("statsBackfill", String(now)); }
+      if (!P.getProperty("statsBackfill")) { statsBackfill_(); P.setProperty("statsBackfill", String(now)); P.setProperty("statsBackfill2", String(now)); }
+      if (!P.getProperty("statsBackfill2")) { statsBackfill2_(); P.setProperty("statsBackfill2", String(now)); }
       statsCatchUp_(P);
     } catch (e) { notes.push("補資料失敗：" + e); } finally { lock.releaseLock(); }
   }
@@ -187,8 +189,11 @@ function statsBuild_() {
     const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName("ailog");
     if (sh && sh.getLastRow() > 1) { const n = Math.min(8, sh.getLastRow() - 1); ailog = sh.getRange(sh.getLastRow() - n + 1, 1, n, 4).getValues().reverse().map(r => ({ t: r[0] instanceof Date ? r[0].getTime() : 0, kind: String(r[1]), name: !String(r[2]).trim() ? "" : roster[key_(r[2])] ? String(r[2]) : "（公開使用者）", err: String(r[3]).slice(0, 160) })); }
   } catch (e) { }
+  let online = null, active = null, retention = null;
+  try { online = statsOnline_(); } catch (e) { notes.push("線上人數讀取失敗：" + e); }
+  try { const a = statsActive_(P); active = { days: a.days, dau: a.dau, wau: a.wau, mau: a.mau }; retention = statsRetention_(a.sets); } catch (e) { notes.push("活躍／回訪讀取失敗：" + e); }
   return {
-    ok: true, at: now, deploy: STATS_DEPLOY, trigger: trig, notes,
+    ok: true, at: now, deploy: STATS_DEPLOY, online, active, retention, trigger: trig, notes,
     users: { total: nSt, newToday, roster: inRoster, public: nSt - inRoster },
     today: { sub: days[29].sub, ppl: days[29].ppl },
     days: days.map(x => ({ d: x.d, sub: x.sub, ppl: x.ppl, newUsers: x.newUsers, ai: { essay: ((x.ai || {}).essay || {}).n || 0, sent: ((x.ai || {}).sent || {}).n || 0, speak: ((x.ai || {}).speak || {}).n || 0 } })),
@@ -198,8 +203,8 @@ function statsBuild_() {
 }
 
 /* 一次性：從 attempts、students 補回過去的數字（交卷數、人數、各考試；AI 用量沒有歷史，從部署這天開始算） */
-function statsBackfill_() {
-  const P = PropertiesService.getScriptProperties(), sh = sheet_(), n = sh.getLastRow() - 1, per = {};
+function statsAttemptsByDay_() {
+  const sh = sheet_(), n = sh.getLastRow() - 1, per = {};
   if (n > 0) {
     for (let s = 0; s < n; s += 300) {
       const m = Math.min(300, n - s), rows = sh.getRange(2 + s, 1, m, 10).getValues();
@@ -213,6 +218,10 @@ function statsBackfill_() {
       });
     }
   }
+  return per;
+}
+function statsBackfill_() {
+  const P = PropertiesService.getScriptProperties(), per = statsAttemptsByDay_();
   const keep = statDayAgo_(STATS_KEEP_DAYS), today = statDay_();
   Object.keys(per).forEach(d => {
     const x = per[d], ppl = Object.keys(x.who).length;
@@ -231,7 +240,8 @@ function statsBackfill_() {
     if (runTotal[d] !== undefined) lastTotal = runTotal[d];
     if (have[d]) return;
     const x = per[d] || { sub: 0, bank: {}, who: {} };
-    rows.push([statFmt_(d), x.sub, Object.keys(x.who).length, newByDay[d] || 0, lastTotal, 0, 0, 0, 0, 0, 0, JSON.stringify(x.bank), "{}"]);
+    const hs = Object.keys(x.who).map(statHash_).join(",");
+    rows.push([statFmt_(d), x.sub, Object.keys(x.who).length, newByDay[d] || 0, lastTotal, 0, 0, 0, 0, 0, 0, JSON.stringify(x.bank), "{}", Object.keys(x.who).length, hs, hs]);
   });
   if (rows.length) dsh.getRange(dsh.getLastRow() + 1, 1, rows.length, STATS_DAILY_HEADERS.length).setValues(rows);
   statsSortDaily_(dsh);
@@ -259,6 +269,9 @@ function statsSnap_(d, P, dsh, have, newByDay, totalUsers) {
   const o = statGet_(P, d), a = o.ai || {}, sum = f => ["essay", "sent", "speak", "other"].reduce((s, b) => s + ((a[b] || {})[f] || 0), 0);
   const row = [statFmt_(d), o.sub, o.ppl, newByDay[d] || 0, totalUsers, (a.essay || {}).n || 0, (a.sent || {}).n || 0, (a.speak || {}).n || 0,
     sum("fail"), sum("fb"), Math.round(sum("cost") * 100) / 100, JSON.stringify(o.bank || {}), JSON.stringify(a)];
+  const ppl = P.getProperty("sdu:" + d) || "", act = statUnion_([ppl, P.getProperty("sda:" + d) || ""]);
+  if (ppl || act.length || !have[d]) row.push(act.length, ppl, act.join(","));
+  else row.push(...dsh.getRange(have[d], 14, 1, 3).getValues()[0]);   // 雜湊已經過期（太久沒寫入）：保留原本的
   if (have[d]) dsh.getRange(have[d], 1, 1, row.length).setValues([row]);
   else { dsh.appendRow(row); have[d] = dsh.getLastRow(); }
 }
@@ -293,4 +306,116 @@ function statsEnsureTrigger_(P) {
 function statsSetupTrigger() {
   const P = PropertiesService.getScriptProperties(); P.deleteProperty("statsTrig");
   Logger.log(statsEnsureTrigger_(P) ? "ok: statsNightly 每天 00:05 執行" : "建立失敗");
+}
+
+/* ===== 第二階段（2026-12-15）：線上人數、活躍趨勢、新使用者回訪 =====
+   只算「有登入」的人（名字已登記、代碼對）：交卷、角色同步、取回批改、AI 批改成功、作答中每 3 分鐘的心跳（hb）。
+   線上＝最近 5 分鐘有動作；CacheService「online」＝{ id: 時間 }，學生名單上的人 id＝「n:名字」，其他人只存「h:雜湊」（不存名字）。
+   每天有動作的人：Script Properties「sda:yyyyMMdd」（名字雜湊，留 3 天），每天寫進 daily 的 actHashes。 */
+function statUnion_(lists) { const s = {}; lists.forEach(l => String(l || "").split(",").forEach(h => { if (h) s[h] = 1; })); return Object.keys(s); }
+function statSeen_(name) {
+  const nm = name_(name), k = key_(nm); if (!nm || nm === "未署名") return;
+  const c = CacheService.getScriptCache(), idx = whoIdx_(c); if (!idx[k]) return;   // 沒登記的名字不算
+  const h = statHash_(k), id = rosterKeys_()[k] ? "n:" + idx[k] : "h:" + h, now = Date.now(), day = statDay_();
+  const lock = LockService.getScriptLock(), had = lock.hasLock();
+  if (!had && !lock.tryLock(3000)) return;
+  try {
+    let on = {}; try { on = JSON.parse(c.get("online") || "{}"); } catch (x) { }
+    Object.keys(on).forEach(x => { if (now - on[x] > 600000) delete on[x]; });
+    on[id] = now; c.put("online", JSON.stringify(on), 3600);
+    const ck = "sda1:" + day + ":" + h;
+    if (!c.get(ck)) {
+      c.put(ck, "1", 21600);
+      statBump_((o, P) => {
+        const pk = "sda:" + day, set = P.getProperty(pk) || "";
+        if (("," + set + ",").indexOf("," + h + ",") >= 0) return;
+        o.act = (o.act || 0) + 1;
+        if (set.length < 8900) P.setProperty(pk, set ? set + "," + h : h);
+        P.deleteProperty("sda:" + statDayAgo_(3));
+      });
+    }
+  } catch (x) { } finally { if (!had) lock.releaseLock(); }
+}
+/* 交卷、角色同步、取回批改：照常執行，成功了才記「有動作」 */
+function statSeenRoute_(body, fn) {
+  const out = fn(body);
+  try { if (JSON.parse(out.getContent()).ok) statSeen_(body.name || (body.attempt || {}).who); } catch (x) { }
+  return out;
+}
+/* 心跳：網站作答中每 3 分鐘送一次 {action:"hb", name, code}（不佔 doPost 的鎖；全站每 10 分鐘最多 6000 次） */
+function statHb_(body) {
+  const c = CacheService.getScriptCache(), rk = "rl:hb:" + Math.floor(Date.now() / 600000), n = Number(c.get(rk) || 0);
+  if (n >= 6000) return json_({ ok: false, error: "busy" });
+  c.put(rk, String(n + 1), 1200);
+  const name = name_(body.name), err = check_(name, code_(body.code));
+  if (err) return json_({ ok: false, error: err });
+  statSeen_(name);
+  return json_({ ok: true });
+}
+/* 線上人數：名字只列學生名單上的人，公開使用者只給人數 */
+function statsOnline_() {
+  let on = {}; try { on = JSON.parse(CacheService.getScriptCache().get("online") || "{}"); } catch (x) { }
+  const now = Date.now(), names = [], seen = {}; let pub = 0;
+  const roster = rosterKeys_();
+  Object.keys(on).forEach(id => {
+    if (now - on[id] > 300000) return;
+    if (id.indexOf("n:") === 0 && roster[key_(id.slice(2))]) { if (!seen[key_(id.slice(2))]) { seen[key_(id.slice(2))] = 1; names.push([id.slice(2), on[id]]); } }
+    else pub++;
+  });
+  names.sort((a, b) => b[1] - a[1]);
+  return { total: names.length + pub, roster: names.map(x => ({ name: x[0], t: x[1] })), public: pub };
+}
+/* 每天有動作的人（雜湊集合）：今天、還沒寫進 daily 的日子用 Script Properties，其他從 daily 讀 */
+function statsActSets_(P, ndays) {
+  const sets = {}, dsh = statsDailySheet_(), n = dsh.getLastRow() - 1;
+  if (n > 0 && dsh.getLastColumn() >= 16) {
+    const m = Math.min(n, ndays + 5), rows = dsh.getRange(dsh.getLastRow() - m + 1, 1, m, 16).getValues();
+    rows.forEach(r => { sets[String(r[0]).replace(/-/g, "")] = { ppl: statUnion_([r[14]]), act: statUnion_([r[15]]) }; });
+  }
+  for (let i = 0; i < 3; i++) {
+    const d = statDayAgo_(i), ppl = P.getProperty("sdu:" + d), act = P.getProperty("sda:" + d);
+    if (ppl === null && act === null && sets[d]) continue;
+    sets[d] = { ppl: statUnion_([ppl]), act: statUnion_([ppl, act]) };
+  }
+  return sets;
+}
+function statsActive_(P) {
+  const sets = statsActSets_(P, 37), days = [];
+  for (let i = 29; i >= 0; i--) { const d = statDayAgo_(i), x = sets[d] || { ppl: [], act: [] }; days.push({ d, act: x.act.length, ppl: x.ppl.length }); }
+  const uniq = n => statUnion_(Array.from({ length: n }, (_, i) => ((sets[statDayAgo_(i)] || {}).act || []).join(","))).length;
+  return { days, dau: days[29].act, wau: uniq(7), mau: uniq(30), sets };
+}
+/* 新使用者回訪：註冊那天＝第 1 天；第 2 天（隔天）、第 7 天（註冊後第 6 天）、一週內（第 2～7 天任一天）有沒有動作。
+   只算已經過完的日子；公開使用者也算在內，但只回人數 */
+function statsRetention_(sets) {
+  const st = students_(), n = st.getLastRow() - 1, by = {}, today = statDay_(), keep = statDayAgo_(35);
+  if (n > 0) st.getRange(2, 1, n, 3).getValues().forEach(r => {
+    if (!(r[2] instanceof Date)) return; const d = statDay_(r[2]); if (d < keep || d >= today) return;
+    (by[d] = by[d] || []).push(statHash_(r[0]));
+  });
+  const has = (d, h) => { const x = sets[d]; return !!x && x.act.indexOf(h) >= 0; };
+  const after = (d, k) => statDay_(Date.UTC(+d.slice(0, 4), +d.slice(4, 6) - 1, +d.slice(6), 4) + k * 86400000);   // 台北中午附近，避免換日誤差
+  const cohorts = [], tot = { d2: [0, 0], d7: [0, 0], w: [0, 0] };
+  Object.keys(by).sort().reverse().forEach(d => {
+    const hs = by[d], d2 = after(d, 1), d7 = after(d, 6), m2 = d2 < today, m7 = d7 < today;
+    const back2 = hs.filter(h => has(d2, h)).length, back7 = hs.filter(h => has(d7, h)).length;
+    const backW = hs.filter(h => [1, 2, 3, 4, 5, 6].some(k => has(after(d, k), h))).length;
+    cohorts.push({ d, n: hs.length, d2: m2 ? back2 : null, d7: m7 ? back7 : null, w: m7 ? backW : null, w0: backW });
+    if (m2) { tot.d2[0] += back2; tot.d2[1] += hs.length; }
+    if (m7) { tot.d7[0] += back7; tot.d7[1] += hs.length; tot.w[0] += backW; tot.w[1] += hs.length; }
+  });
+  return { cohorts: cohorts.slice(0, 21), tot };
+}
+/* 一次性：daily 補上 active／pplHashes／actHashes（從 attempts 的交卷紀錄） */
+function statsBackfill2_() {
+  const dsh = statsDailySheet_();
+  dsh.getRange(1, 1, 1, STATS_DAILY_HEADERS.length).setValues([STATS_DAILY_HEADERS]);
+  const n = dsh.getLastRow() - 1; if (n < 1) return;
+  const per = statsAttemptsByDay_(), dates = dsh.getRange(2, 1, n, 1).getValues(), cur = dsh.getRange(2, 14, n, 3).getValues();
+  const out = dates.map((r, k) => {
+    if (cur[k][2] !== "" && cur[k][2] !== null) return cur[k];
+    const x = per[String(r[0]).replace(/-/g, "")], hs = x ? Object.keys(x.who).map(statHash_).join(",") : "";
+    return [x ? Object.keys(x.who).length : 0, hs, hs];
+  });
+  dsh.getRange(2, 14, n, 3).setValues(out);
 }

@@ -450,3 +450,13 @@ document.addEventListener("click", e => {
   el.textContent = on ? el.dataset.code : "●".repeat(el.dataset.code.length);
   b.setAttribute("aria-pressed", on); b.textContent = on ? "隱藏" : "顯示";
 });
+/* 線上人數（2026-12-15，網站狀態總覽）：作答中每 3 分鐘告訴後端「這個名字還在」（只送名字＋個人代碼，不送作答內容）；
+   分頁在背景、沒有個人代碼（沒登入）就不送。進入作答後 30 秒內送第一次 */
+let hbAt = 0;
+setInterval(() => {
+  if (!SYNC_ON || view !== "quiz" || document.hidden || Date.now() - hbAt < 175000) return;
+  const who = (S && S.who) || store.who, code = who && store.codes && store.codes[who];
+  if (!code) return;
+  hbAt = Date.now();
+  postSync({ action: "hb", name: who, code }, 15000).catch(() => { });
+}, 30000);
