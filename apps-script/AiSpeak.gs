@@ -264,7 +264,7 @@ function gsGemini_(system, parts, schema, chain) {
         payload: JSON.stringify({ systemInstruction: { parts: [{ text: system }] }, contents: [{ role: "user", parts }], generationConfig: gc }) });
       const code = res.getResponseCode();
       if (code === 200) {
-        try { const d = JSON.parse(res.getContentText()), txt = d.candidates[0].content.parts.filter(p => !p.thought).map(p => p.text || "").join(""), out = JSON.parse(txt); if (errs.length) aiLog_("gemini-retry", "", errs.join(", ")); return { ok: true, model: errs.length ? model + "（" + errs.join("、") + "）" : model, result: out }; }
+        try { const d = JSON.parse(res.getContentText()), txt = d.candidates[0].content.parts.filter(p => !p.thought).map(p => p.text || "").join(""), out = JSON.parse(txt); if (errs.length) aiLog_("gemini-retry", "", errs.join(", ")); if (model !== chain[0][0]) try { statFallback_(); } catch (x) { } return { ok: true, model: errs.length ? model + "（" + errs.join("、") + "）" : model, result: out }; }
         catch (e) { errs.push(model + ": no content"); continue; }
       }
       errs.push(model + ": " + code + " " + res.getContentText().slice(0, 120).replace(/\s+/g, " "));

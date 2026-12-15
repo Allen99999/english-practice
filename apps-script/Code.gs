@@ -88,7 +88,8 @@ function doPost(e) {
     const body = JSON.parse(e.postData.contents);
     if (body.events && "destination" in body) return lineWebhook_(e, body);   // LINE webhook（Bugs.gs；網址要帶 ?line=暗號，而且只認 Allen 的 userId）
     if (CLASS_CODE && String(body.classCode || "").trim() !== CLASS_CODE) return json_({ ok: false, error: "wrong class code" });
-    if (body.action === "aigrade") return aiGrade_(body);
+    if (body.action === "aigrade") return statAiWrap_(body);   // 照常 aiGrade_，另外記次數與費用（Stats.gs）
+    if (body.action === "stats" || body.action === "aipause") return statsRoute_(body);   // 網站狀態總覽（Stats.gs，老師代碼）
     if (body.action === "aileft") return aiLeft_(body);   // 作文 AI 批改剩幾篇（只讀）
     if (body.action === "aigen") return aiGen_(body);   // 老師用的 AI 出題／生圖（AiGen.gs；網站前端不呼叫）
     if (body.action === "whois") return whois_(body);
@@ -139,6 +140,7 @@ function submit_(body) {
     sh.appendRow([new Date(), a.id, a.who || "未署名", a.title || "", a.score, a.total,
       a.total ? Math.round(a.score / a.total * 100) : "", a.duration || 0, a.date ? new Date(a.date) : "", JSON.stringify(a)]);
     const c = CacheService.getScriptCache(); c.remove("whos2:" + (c.get("whogen") || "0") + ":" + key_(a.who));   // 名片、次數變了
+    try { statSubmit_(a); } catch (x) { }   // 狀態頁的每日計數（Stats.gs）
   }
   return json_({ ok: true });
 }

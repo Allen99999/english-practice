@@ -347,7 +347,7 @@ function gemini_(system, prompt, schema, models) {
         generationConfig: { temperature: 0.2, responseMimeType: "application/json", responseSchema: schema } }) });
     const code = res.getResponseCode();
     if (code === 200) {
-      try { const d = JSON.parse(res.getContentText()); return { ok: true, model, result: JSON.parse(d.candidates[0].content.parts[0].text) }; }
+      try { const d = JSON.parse(res.getContentText()), out = { ok: true, model, result: JSON.parse(d.candidates[0].content.parts[0].text) }; if (model !== (models || AI_MODELS)[0]) try { statFallback_(); } catch (x) { } return out; }
       catch (e) { errs.push(model + ": bad json"); continue; }
     }
     errs.push(model + ": " + code);
