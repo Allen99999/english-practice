@@ -502,10 +502,11 @@ function roster_(body) {
 }
 
 /* 全站流量限制：同一種動作每 10 分鐘最多 max 次（擋掉灌爆試算表的行為） */
+/* 全站限流：每個固定的 10 分鐘時段最多 max 次（2026-12-15 修正：以前每次都把 10 分鐘倒數重設，流量不斷時會一直累積、永遠擋住） */
 function rateLimited_(key, max) {
-  const c = CacheService.getScriptCache(), k = "rl:" + key, n = Number(c.get(k) || 0);
+  const c = CacheService.getScriptCache(), k = "rl:" + key + ":" + Math.floor(Date.now() / 600000), n = Number(c.get(k) || 0);
   if (n >= max) return true;
-  c.put(k, String(n + 1), 600); return false;
+  c.put(k, String(n + 1), 1200); return false;
 }
 
 /* 在編輯器裡手動執行一次，用來授權並建立工作表 */
