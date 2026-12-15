@@ -21,7 +21,7 @@ const RESERVED_NAMES = {
   PREFIX: ["apx", "apex"],
   CONTAINS: ["官方", "老師", "老师", "管理員", "管理员", "客服", "站長", "站长"]
 };
-const MAX_FAILS = 10; // 同一個名字連續輸錯這麼多次，鎖 10 分鐘
+const MAX_FAILS = 5, LOCK_SEC = 900; // 同一個名字連續輸錯 5 次鎖 15 分鐘（2026-12-15 Allen；老師總覽可以「解除鎖定」）
 
 function sheet_() {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
@@ -68,7 +68,7 @@ function register_(name, code) {
 }
 /* 輸錯次數（CacheService，10 分鐘後自動歸零） */
 function locked_(name) { return Number(CacheService.getScriptCache().get("fail:" + key_(name)) || 0) >= MAX_FAILS; }
-function fail_(name) { const c = CacheService.getScriptCache(), k = "fail:" + key_(name); c.put(k, String(Number(c.get(k) || 0) + 1), 600); }
+function fail_(name) { const c = CacheService.getScriptCache(), k = "fail:" + key_(name); c.put(k, String(Number(c.get(k) || 0) + 1), LOCK_SEC); }
 function okCode_(name) { CacheService.getScriptCache().remove("fail:" + key_(name)); }
 /* 檢查名字＋代碼；回傳錯誤字串或 "" */
 function check_(name, code) {
@@ -108,7 +108,8 @@ function doPost(e) {
         case "appeal": return appeal_(body);   // 學生申訴一題（只有申訴的才會進老師的待批改）
         case "delete": return deleteAttempt_(body);
         case "delstudent": return deleteStudent_(body);
-        case "roster": return roster_(body);   // 老師：學生名單（列出／加入／移出）
+        case "roster": return roster_(body);
+        case "unlock": { const te = teacherErr_(body.teacherCode); if (te) return json_({ ok: false, error: te }); const nm = name_(body.name); if (!nm) return json_({ ok: false, error: "missing name" }); const was = locked_(nm); okCode_(nm); return json_({ ok: true, wasLocked: was }); }   // 老師：清掉某個名字的輸錯計數（有人故意輸錯讓同學被鎖時用）   // 老師：學生名單（列出／加入／移出）
         case "myreviews": if (rateLimited_("myreviews", 400)) return json_({ ok: false, error: "busy" }); return myReviews_(body);
       }
       return json_({ ok: false, error: "unknown action" });

@@ -14,7 +14,7 @@ async function postSync(payload, timeout) {
     const j = await r.json(); if (!j.ok) { const e = new Error(j.error || "sync failed"); e.server = true; e.data = j; throw e; } return j;
   } finally { clearTimeout(tm); }
 }
-const CODE_ERR = { "wrong code": "名字或代碼不對，請確認和之前輸入的一模一樣（代碼有分大小寫）", "locked": "輸錯太多次，請 10 分鐘後再試", "no such name": "名字或代碼不對，請確認和之前輸入的一模一樣（代碼有分大小寫）", "bad code": "代碼要 6～12 個英文字母或數字（有分大小寫）", "reserved": "這個名字不能使用，請換一個名字" };
+const CODE_ERR = { "wrong code": "名字或代碼不對，請確認和之前輸入的一模一樣（代碼有分大小寫）", "locked": "代碼輸錯太多次，請 15 分鐘後再試（代碼有分大小寫）", "no such name": "名字或代碼不對，請確認和之前輸入的一模一樣（代碼有分大小寫）", "bad code": "代碼要 6～12 個英文字母或數字（有分大小寫）", "reserved": "這個名字不能使用，請換一個名字" };
 /* 保留名字（官方、老師、APX…）：後端 claim／whois 回 reserved 時，直接顯示建議名字 */
 function reservedSheet(name) { suggestSheet(name, true); }
 /* 名字格式（2026-12-15）：只檢查新名字（雲端已經有的舊名字含空格或符號照樣能用、能找回） */
@@ -278,7 +278,10 @@ function syncTeacherHTML() {
   <div class="muted" style="font-size:13px">${store.remoteAt ? `上次更新 ${fmtDate(store.remoteAt)}，共 ${store.remoteCount || 0} 筆` : "輸入老師代碼就能看到所有學生交卷的紀錄"}</div>
   ${st.length ? `<details><summary style="cursor:pointer;font-size:14px">學生個人代碼（${st.length} 人，學生忘記時可以查）</summary>
   <div style="display:grid;grid-template-columns:auto auto;gap:4px 16px;justify-content:start;margin-top:8px;font-size:14px">${st.map(s => `<span>${esc(s.name)}</span><b style="font-family:ui-monospace,Menlo,monospace">${esc(s.code)}</b>`).join("")}</div></details>` : ""}
-  ${rosterHTML()}</div>`;
+  ${rosterHTML()}
+  <details><summary style="cursor:pointer;font-size:14px">解除鎖定（學生代碼輸錯 5 次會鎖 15 分鐘）</summary>
+  <div class="row" style="margin-top:8px;gap:8px"><input id="unlockin" class="field" placeholder="學生名字" maxlength="30" style="max-width:200px"><button class="btn sm" data-act="t-unlock">解除鎖定</button></div>
+  <div class="muted" style="font-size:12.5px;margin-top:4px">鎖定是以名字為單位：有人故意輸錯讓同學被鎖時，在這裡輸入那位同學的名字就能馬上解開。</div></details></div>`;
 }
 /* 學生名單（2026-12-15 網站對外公開）：老師總覽只顯示名單上的人；移出名單只是不顯示，不刪資料 */
 function rosterHTML() {
@@ -316,6 +319,7 @@ document.addEventListener("click", e => {
   const a = act.dataset.act;
   if (a === "sync-now") flushOutbox();
   if (a === "sync-pull") pullRemote();
+  if (a === "t-unlock") { const n = String(($("#unlockin") || {}).value || "").trim(); if (!n) toast("請輸入名字"); else if (typeof teacherPost === "function") teacherPost({ action: "unlock", name: n }).then(j => { if (j) toast(j.wasLocked ? `已解除 ${n} 的鎖定` : `${n} 沒有被鎖，輸錯次數已歸零`); }); }
   if (a === "t-roster-add") rosterOp("add", ($("#rosterin") || {}).value);
   if (a === "t-roster-rm") { const n = act.dataset.n; sheet(`<h3>把 ${esc(n)} 移出學生名單？</h3><p class="muted" style="margin:0 0 16px">只是不在老師總覽顯示，作答紀錄、代碼、錄音都不會刪除，之後可以再加回來。</p><div class="row" style="justify-content:flex-end"><button class="btn" data-act="close-sheet">取消</button><button class="btn primary" data-act="t-roster-rm-ok" data-n="${esc(n)}">移出名單</button></div>`); }
   if (a === "t-roster-rm-ok") { if (typeof closeSheet === "function") closeSheet(); rosterOp("remove", act.dataset.n); }

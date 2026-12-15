@@ -486,6 +486,20 @@ gh api -X POST "repos/<帳號>/english-practice/pages" -f "source[branch]=main" 
   - 申訴只給名單上的人：`myreviews` 回傳 `roster` 布林值，前端存在 `store.rosterOk[nameKey]`，解析頁的「🙋 申訴這題」只有 true 才顯示（app.js 的 `appealHTML`）；後端 `appeal` 也擋，不在名單回 `not in roster`。
   - 回報問題（bugs）不過濾，老師總覽回報區每則顯示「回報人 名字」。AI 額度、LINE 用量摘要照舊算所有人。
   - 設定頁「關於」有隱私說明（記錄名字、作答、錄音；用途；想刪資料用「回報問題」告知）。
+- **個人代碼規則（2026-12-15，後端 @44、@47）**：
+  - 代碼分大小寫：後端 `code_()`、前端 `normCode` 只 trim、精確比對；自訂代碼可以有大寫。系統自動產生的代碼（`newCode`）仍只用小寫。
+  - 新代碼 6～12 碼（`CODE_RE`、`validCode`＝`[A-Za-z0-9]{6,12}`）；已經存在的 4～5 碼舊代碼照樣能用（只在登記、修改時檢查長度）。
+  - 所有比對學生代碼的地方都走 `check_`／`verify_`（交卷、上傳錄音、取回錄音、登入、AI 批改、回報、申訴…），輸錯計次以名字為單位：**錯 5 次鎖 15 分鐘**（`MAX_FAILS`、`LOCK_SEC`，CacheService `fail:<名字>`）。新增端點比對代碼時一律用 `verify_`，不要直接比 `st.code`。
+  - 老師總覽「雲端成績」卡的「解除鎖定」：POST `unlock`（老師代碼＋名字）清掉輸錯計數（有人故意輸錯讓同學被鎖時用）。
+  - 代碼輸入框都有 `autocapitalize="off"`、`autocorrect="off"`；錯誤提示寫「代碼有分大小寫」。老師代碼不在這套規則裡。
+- **保留名字（2026-12-15）**：Code.gs 的 `RESERVED_NAMES` 常數（之後增減改這裡）。比對：不分大小寫、去掉空白與所有標點（含 _ 和 .）後，① 完全等於 apx、apxenglish、apex、apexenglish、admin、administrator、teacher、official、support、staff、system、moderator、owner、ailun ② 開頭是 apx 或 apex ③ 含「官方、老師、管理員、客服、站長」（含簡體）。
+  - 只擋新登記（`claim` 回 `reserved`，交卷自動登記也擋）；已登記的名字不受影響；`claim` 帶老師代碼可以登記保留名字。`whois` 對沒登記的保留名字回 `reserved: true`，前端直接顯示建議名字。
+  - 已用老師代碼替 Allen 登記 15 個官方帳號並加進學生名單：APX、APXEnglish、Apex、ApexEnglish、Admin、Administrator、Teacher、Official、Support、Staff、System、Moderator、Owner、Ailun、Testing（代碼在本機 `secrets.local.md`）。
+- **名字格式（2026-12-15，後端 @46）**：新名字只能用英文字母、數字、中文（任何文字的字母）、底線 _、點 .；不能有空格和其他符號；點不能在頭尾、不能連續兩個；最長 20（`NAME_MAX`）。後端 `nameOk_`（`claim`、交卷自動登記回 `bad name`），前端 `nameFmtOk`／`badNameSheet`（whois 說沒人用時才檢查）。
+  - 名字是不是同一個照舊只看不分大小寫（`key_`／`nameKey`）：APX＝apx，但 A.P.X、A_P_X、AP_X 是不同名字，Kevin88 和 Kevin_88 也不同。保留名字另外去掉 _ 和 . 比對（見上）。
+  - **舊名字照舊能用**：已經登記、含空格或符號的名字可以登入、找回紀錄、交卷（2026-12-15 有 5 個：🐟、benjamin niggayahu、zz-probe、zz-selftest、Allen's BF）。
+- **名字建議（2026-12-15，仿 IG，後端 @45）**：新裝置輸入已有人用的名字，先跳歡迎畫面問「是你嗎？」（分不出換裝置和同名的人，所以保留）；按「不是我，換個名字」後同一個 sheet 換成「「Kevin」已經有人使用了」＋3 個可點的建議名字＋「或自己輸入」（按確定或 Enter 才檢查，不邊打邊查；又撞名或是保留名字就換一組）。碰到保留名字也是同一個畫面，標題「這個名字不能使用」。sync.js 的 `suggestSheet`、`nsTry`、`useNewName`（點建議＝走新名字流程：選角色，開始作答時 `ensureCode` 登記代碼）；被拒絕的名字用 `forgetName` 清掉（不留在 store.who、名字清單）。
+  - 後端 POST `namesuggest`（不用代碼，只讀名字索引快取 `whoIdx_`，全站每 10 分鐘 600 次）：原名加 1～2 位數字、加 _ 和 2 位數字、加 .English／.APX，隨機混合類型；原名只留格式允許的字，含保留字就拿掉（全是保留字改用 Student），過長截短原名；回傳的都沒人用、不是保留名字、格式合格。
 - **待批改只收學生申訴（2026-12-14）**：寫作、口說、翻譯、改寫現在全部由 AI 批改，所以**不再自動進老師的待批改**。
   學生在解析裡每一題（沒拿滿分的）都有「🙋 申訴這題」，寫一句理由送出，那一題才會出現在老師的待批改；老師按「批改完成」時申訴一併標成處理完，學生那邊顯示「老師看過你的申訴了，這題現在是 X 分」。
   後端：`appeals` 工作表（attemptId、idx、who、reason、createdAt、resolvedAt）、`appeal` 端點（名字＋個人代碼，而且這筆紀錄必須是本人的；同一題再按＝更新理由，`undo` 取消），`list` 和 `myreviews` 都會回傳申訴清單；刪紀錄、刪學生會一併刪掉申訴。

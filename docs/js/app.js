@@ -1733,7 +1733,7 @@ async function appealSend(attId, i, reason, undo) {
     toast(undo ? "已取消申訴" : "已送出申訴，老師會再看這題");
   } catch (e) {
     const m = String(e.message || "");
-    toast(m.includes("not yours") ? "這筆紀錄還沒同步到雲端，請稍後再試" : m.includes("wrong code") ? "個人代碼不對，請到「紀錄」頁確認" : m.includes("too many") ? "申訴太多了，等老師處理完再申訴" : "送不出去，請檢查網路");
+    toast(m.includes("not yours") ? "這筆紀錄還沒同步到雲端，請稍後再試" : m.includes("wrong code") ? "個人代碼不對，請到「設定」確認（代碼有分大小寫）" : m.includes("locked") ? "代碼輸錯太多次，請 15 分鐘後再試（代碼有分大小寫）" : m.includes("too many") ? "申訴太多了，等老師處理完再申訴" : "送不出去，請檢查網路");
   }
 }
 document.addEventListener("click", e => {
