@@ -329,6 +329,13 @@ gh api -X POST "repos/<帳號>/english-practice/pages" -f "source[branch]=main" 
   - 後端：`aiQuota_(name, exempt, bucket, teacher)` 最前面檢查 `aiPausedNow_()`，暫停時回 **`ai paused`**（不是 busy、不計數）；GET `?action=aistatus`（公開唯讀，`aiStatus_`，快取 30 秒＝CacheService `aiPausedC`，改屬性的地方要一起清掉這個快取）。都在 AiUsage.gs。
   - 前端 `docs/js/aipause.js`（sync.js 後面載入）：開站問 aistatus、切回分頁最多每分鐘再問一次；暫停中在開場動畫結束後跳一次提示（sessionStorage `apx-aipause-seen`，作答中延後）。`aiPausedNow()` 為 true 時作文（aiRun）、單句（sentAiRun）、口說（gsaRun）、整份口說總回饋（gsaReport／giaReport／tsaReport）都不送出、不重試，直接走 AI 不能用的路：作文看範文自評（正式卷顯示「直接交卷」），單句依系統判定，口說自評（錄音照樣上傳）。後端回 `ai paused` 時也會切成暫停。
   - 交卷：暫停中按過送出的作文（`aiHeld`）不擋交卷、不算「沒作答」，存成 `blindPend`（還沒評分、解析看參考答案、可申訴）。
+- **網站狀態總覽（2026-12-15，後端 @50）**：https://apxenglish.com/status/（`docs/status/`：index.html＋status.js＋status.css，noindex、網站沒有連結）。老師代碼輸入一次存在這台裝置（localStorage `apx-status-tc`；這台已經在老師總覽輸入過就直接用 `glassquiz.v1` 的 teacherCode）；網址加 `?demo` 用示範資料看版面。
+  - 顯示：後端連線（這台裝置 ping）、AI 是否暫停＋暫停／恢復按鈕（和 LINE「暫停AI」同一個 Script Property `aiPaused`，按了會清 `aiPausedC` 讓學生端馬上知道）、網站版本（抓正式 index.html 的 `app.js?v=`）、後端部署編號、GitHub Pages 最近一次 pages.yml（GitHub 公開 API）；註冊人數、今天交卷份數與人數、今天 AI 次數與費用、回報問題；AI 三種的次數／失敗率／換備用模型／今天與本月費用、全站 12 小時額度；近 30 天交卷圖、熱門考試排行（今天／7 天／30 天，模擬卷算進原本的考試）、學生名單與公開使用者人數；收起的 AI 每日用量、最近 AI 錯誤、資料說明。
+  - 後端 `apps-script/Stats.gs`：POST `stats`（老師代碼，回應快取 60 秒，`fresh: true` 略過）、POST `aipause`（老師代碼，`paused` true／false）。**每次部署後把 `STATS_DEPLOY` 改成新的 @ 編號**。
+  - 計數在寫入時累加（不讀整張 attempts）：Code.gs `submit_` 一行 `statSubmit_`；`aigrade` 路由改成 `statAiWrap_`（照常 aiGrade_，看回應記次數、失敗、費用；額度用完、代碼錯、暫停不算失敗）；`gemini_`（Ai.gs）、`gsGemini_`（AiSpeak.gs）用了備用模型時 `statFallback_`。當天數字在 Script Properties `sd:yyyyMMdd`（留 40 天），不重複交卷人數用名字雜湊 `sdu:yyyyMMdd`（只留 3 天、不回傳）。
+  - 試算表 `daily` 工作表（每天一列：交卷、人數、新註冊、總人數、三種 AI 次數、失敗、備用、費用、各考試 JSON）：排程 `statsNightly` 每天 00:05（台北）寫前一天（第一次打開狀態頁時自動建立排程；建立失敗頁面會提示在編輯器執行 `statsSetupTrigger`）。第一次打開時從 attempts 補回過去每天的交卷數、人數、考試（`statsBackfill`）；AI 次數與費用從 @50 開始記。
+  - **費用單價**：Stats.gs 的 `STATS_COST`（新台幣／次，key＝kind 或 kind:sub，找不到用該種 default），改完重新部署，之後的呼叫照新價格算。考試分組在 `STATS_GROUPS`（新題庫 id 開頭不在裡面就算「其他」）。
+  - **隱私（2026-12-15 Allen）**：stats 只回統計數字，不回公開使用者的名字、作答或分數；最近 AI 錯誤裡不在學生名單上的名字顯示「（公開使用者）」（後端過濾）。第二階段（線上人數、每日活躍趨勢、第 2／7 天回訪）列名字時也只列學生名單上的人，公開使用者只給人數。
 - **回報問題（2026-12-13 加入）**：底部選單第 3 欄「回報問題」。由「Bug 回報與修復」session 負責，之後的回報處理也在那裡做。
   - **工作流與分工**（2026-12-13 Allen 定案）：
     1. 學生送出 → Apps Script 存進試算表 `bugs` 工作表 → Gemini 分流 → 狀態變成「待確認」、「不是問題」或「功能建議」。嚴重的程式錯誤會立刻推 LINE。
