@@ -110,6 +110,7 @@ function doPost(e) {
         case "appeal": return appeal_(body);   // 學生申訴一題（只有申訴的才會進老師的待批改）
         case "delete": return deleteAttempt_(body);
         case "delstudent": return deleteStudent_(body);
+        case "xprebuild": return xpRebuildAll_(body);   // 經驗值全部重算（老師代碼，Xp.gs）
         case "roster": return roster_(body);
         case "unlock": { const te = teacherErr_(body.teacherCode); if (te) return json_({ ok: false, error: te }); const nm = name_(body.name); if (!nm) return json_({ ok: false, error: "missing name" }); const was = locked_(nm); okCode_(nm); return json_({ ok: true, wasLocked: was }); }   // 老師：清掉某個名字的輸錯計數（有人故意輸錯讓同學被鎖時用）   // 老師：學生名單（列出／加入／移出）
         case "myreviews": if (rateLimited_("myreviews", 400)) return json_({ ok: false, error: "busy" }); return statSeenRoute_(body, myReviews_);
@@ -140,10 +141,12 @@ function submit_(body) {
   if (ids.indexOf(a.id) === -1) {
     sh.appendRow([new Date(), a.id, a.who || "未署名", a.title || "", a.score, a.total,
       a.total ? Math.round(a.score / a.total * 100) : "", a.duration || 0, a.date ? new Date(a.date) : "", JSON.stringify(a)]);
-    const c = CacheService.getScriptCache(); c.remove("whos2:" + (c.get("whogen") || "0") + ":" + key_(a.who));   // 名片、次數變了
+    const c = CacheService.getScriptCache(); c.remove("whos3:" + (c.get("whogen") || "0") + ":" + key_(a.who));   // 名片、次數變了
     try { statSubmit_(a); } catch (x) { }   // 狀態頁的每日計數（Stats.gs）
+    try { xpAdd_(a); } catch (x) { }   // 經驗值（Xp.gs，2026-12-16 起後端計算）
   }
-  return json_({ ok: true });
+  let xv = null; try { if (name && name !== "未署名") xv = xpGet_(a.who); } catch (x) { }
+  return json_(xv ? { ok: true, xp: xv.xp, xpLast: xv.last } : { ok: true });
 }
 function claim_(body) {
   if (rateLimited_("claim", 120)) return json_({ ok: false, error: "busy" });
@@ -179,7 +182,7 @@ function whois_(body) {
     // 快取（2026-12-14）：名字索引和每個人的名片摘要放 CacheService，大多數查詢不用打開試算表（約 3 秒 → 1.5 秒）
     const c = CacheService.getScriptCache(), k = key_(name), idx = whoIdx_(c);
     if (!idx[k]) return json_(reserved_(name) ? { ok: true, exists: false, reserved: true } : { ok: true, exists: false });   // 保留名字：前端直接說不能用
-    const sk = "whos2:" + (c.get("whogen") || "0") + ":" + k, hit = c.get(sk);
+    const sk = "whos3:" + (c.get("whogen") || "0") + ":" + k, hit = c.get(sk);
     if (hit) return json_(Object.assign({ ok: true, exists: true }, JSON.parse(hit)));
     const st = findStudent_(name);
     if (!st) { c.remove("whoidx"); return json_({ ok: true, exists: false }); }   // 試算表被手動刪過：索引作廢
@@ -187,7 +190,8 @@ function whois_(body) {
     if (sh.getLastRow() > 1) {
       /* 經驗值（2026-12-14）：和網站 card.js 的 playerStats 同一個算法（每份 20＋每得 1 分 10），新裝置的歡迎名片才顯示得出正確等級（每日任務的 XP 雲端沒有，不算） */
       const rows = sh.getRange(2, 3, sh.getLastRow() - 1, 3).getValues(), kk = key_(st.name);   // C 名字、D 標題、E 分數（不讀 J 欄的整份 JSON，太大）
-      for (let i = 0; i < rows.length; i++) if (key_(rows[i][0]) === kk) { count++; lastRow = i + 2; xp += 20 + Math.round(Number(rows[i][2]) || 0) * 10; }
+      for (let i = 0; i < rows.length; i++) if (key_(rows[i][0]) === kk) { count++; lastRow = i + 2; }
+      try { xp = xpGet_(st.name).xp; } catch (x) { }   // 2026-12-16 起經驗值由 Xp.gs 計算（含每日任務、正式卷完成獎勵）
       if (lastRow) { try { const a = JSON.parse(sh.getRange(lastRow, 10).getValue()); card = card || a.card || null; last = a.date || 0; } catch (x) { } }
     }
     const sum = { name: st.name, card: cardClean_(card), count: count, last: last, xp: xp };
@@ -238,9 +242,10 @@ function cardSync_(body) {
   if (cli && cli.updated && (!srv || cli.updated > (srv.updated || 0))) {
     const sh = students_(); if (sh.getRange(1, 5).getValue() !== "card") sh.getRange(1, 5).setValue("card");
     sh.getRange(st.row, 5).setValue(JSON.stringify(cli)); srv = cli;
-    const c = CacheService.getScriptCache(); c.remove("whos2:" + (c.get("whogen") || "0") + ":" + key_(st.name));
+    const c = CacheService.getScriptCache(); c.remove("whos3:" + (c.get("whogen") || "0") + ":" + key_(st.name));
   }
-  return json_({ ok: true, card: srv });
+  let xv = null; try { xv = xpGet_(st.name); } catch (x) { }
+  return json_(xv ? { ok: true, card: srv, xp: xv.xp, xpLast: xv.last } : { ok: true, card: srv });
 }
 /* 名字索引：{ 小寫名字: 登記的寫法 }，6 小時；登記新名字、刪學生時清掉 */
 function whoIdx_(c) {
@@ -377,7 +382,9 @@ function deleteAttempt_(body) {
   const err = teacherErr_(body.teacherCode); if (err) return json_({ ok: false, error: err });
   const id = String(body.attemptId || ""); if (!/^[A-Za-z0-9_-]{4,40}$/.test(id)) return json_({ ok: false, error: "bad id" });
   const del = (sh, col) => { const last = sh.getLastRow(); if (last < 2) return 0; const v = sh.getRange(2, col, last - 1, 1).getValues(); let n = 0; for (let r = v.length - 1; r >= 0; r--) if (String(v[r][0]) === id) { sh.deleteRow(r + 2); n++; } return n; };
+  let who = ""; { const sh = sheet_(), last = sh.getLastRow(); if (last > 1) { const v = sh.getRange(2, 2, last - 1, 2).getValues(); const hit = v.find(r => String(r[0]) === id); if (hit) who = name_(hit[1]); } }
   const n = del(sheet_(), 2); del(reviews_(), 1); del(appeals_(), 1); whoBump_();
+  if (who) try { xpDrop_(who); } catch (x) { }   // 經驗值下次重算
   try { const it = recFolder_().searchFiles('title contains "rec_' + id + '_"'); while (it.hasNext()) it.next().setTrashed(true); } catch (e) { }
   return json_({ ok: true, deleted: n });
 }
@@ -447,7 +454,7 @@ function deleteStudent_(body) {
   try { const f = recFolder_(); ids.forEach(id => { const it = f.searchFiles('title contains "rec_' + id + '_"'); while (it.hasNext()) it.next().setTrashed(true); }); } catch (e) { }
   const st = students_(); let removed = 0;
   if (st.getLastRow() > 1) { const v = st.getRange(2, 1, st.getLastRow() - 1, 1).getValues(); for (let r = v.length - 1; r >= 0; r--) if (name_(v[r][0]) === name) { st.deleteRow(r + 2); removed++; } }
-  whoBump_();
+  whoBump_(); try { xpDrop_(name); } catch (x) { }
   return json_({ ok: true, attempts: ids.length, students: removed });
 }
 

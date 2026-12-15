@@ -94,10 +94,41 @@ const questXP = (who, atts) => [...new Set(atts.map(a => dayKey(a.date || 0)))].
 function attsOf(who) { return store.attempts.filter(a => (a.who || "未署名") === who); }
 function levelOf(xp) { let L = 1; while (50 * L * (L + 1) <= xp) L++; return { L, cur: xp - 50 * (L - 1) * L, need: 100 * L }; }
 function titleOf(L) { let t = CARD_TITLES[0]; CARD_TITLES.forEach(x => { if (L >= x[0]) t = x; }); return t; }
+/* 經驗值（2026-12-16 Allen 改規則，後端 apps-script/Xp.gs 是正式的算法，兩邊要一致）：
+   每份答 5 題以上 +20、每得 1 分 +10，一份最多 500；每日任務 +30／全部 +50；正式模擬卷（可以分幾次考）答過全卷 90% 的題目 +100 一次；回報修好的獎勵。
+   後端的數字存在 store.xpSrv[名字]＝{xp, last}（交卷、cardsync 時取回）；這台裝置之後新交的卷子用本機算法補上差額，畫面不用等同步。 */
+const XP_RULE = { base: 20, pt: 10, cap: 500, minAns: 5, mock: 100, mockRatio: .9 };
+const xpOfAtt = a => Math.min((Object.keys(a.ans || {}).length >= XP_RULE.minAns ? XP_RULE.base : 0) + Math.round(a.score || 0) * XP_RULE.pt, XP_RULE.cap);
+let XP_MOCK_N = null;
+function xpMockN() {   // 每份正式卷要算的題數：不含 retired，托福只算一個第二階段（不含 lower）
+  if (XP_MOCK_N) return XP_MOCK_N; XP_MOCK_N = {};
+  if (typeof BANKS === "undefined") return XP_MOCK_N;
+  const papers = new Set(BANKS.flatMap(b => b.mockPapers || []));
+  BANKS.filter(b => papers.has(b.id)).forEach(b => { let n = 0; b.items.forEach(it => (it.type === "group" ? it.qs.map(q => q.stage || it.stage) : [it.stage]).forEach(st => { if (st !== "retired" && st !== "lower") n++; })); XP_MOCK_N[b.id] = n; });
+  return XP_MOCK_N;
+}
+function xpMockDone(atts) {
+  const N = xpMockN(), seen = {}, done = new Set();
+  atts.slice().sort((a, b) => (a.date || 0) - (b.date || 0)).forEach(a => Object.keys(a.ans || {}).forEach(i => {
+    const r = (a.qs || [])[i]; if (typeof r !== "string") return; const j = r.indexOf(":"); if (j < 0) return;
+    const p = r.slice(0, j); if (!N[p] || done.has(p)) return;
+    (seen[p] || (seen[p] = new Set())).add(r.slice(j + 1));
+    if (seen[p].size >= Math.ceil(N[p] * XP_RULE.mockRatio)) done.add(p);
+  }));
+  return done.size;
+}
+function xpLocal(who, atts) { return atts.reduce((s, a) => s + xpOfAtt(a), 0) + questXP(who, atts) + xpMockDone(atts) * XP_RULE.mock; }
+function xpOf(who, atts) {
+  const bug = typeof bugXP === "function" ? bugXP(who) : 0;   // 回報問題修好的獎勵
+  const srv = typeof nameKey === "function" && store.xpSrv ? store.xpSrv[nameKey(who)] : null;
+  if (!srv) return xpLocal(who, atts) + bug;
+  const old = atts.filter(a => (a.date || 0) <= (srv.last || 0));   // 後端已經算過的
+  return srv.xp + Math.max(0, xpLocal(who, atts) - xpLocal(who, old));
+}
 function playerStats(who, atts) {
   atts = atts || attsOf(who);
   const ex = atts.filter(a => a.kind !== "vocab" && a.total), sk = streaks(atts);
-  const xp = atts.reduce((s, a) => s + 20 + Math.round(a.score || 0) * 10, 0) + questXP(who, atts) + (typeof bugXP === "function" ? bugXP(who) : 0);   // 回報問題修好的獎勵
+  const xp = xpOf(who, atts);
   return {
     count: atts.length, xp, lv: levelOf(xp), streak: sk.cur, best: sk.best,
     acc: ex.length ? Math.round(ex.reduce((s, a) => s + attPct(a), 0) / ex.length * 100) : null,
@@ -177,7 +208,7 @@ function questCardHTML(who) {
 function questResultHTML(att) {
   const who = att.who || "未署名", all = attsOf(who), before = all.filter(a => a.id !== att.id), key = dayKey(att.date || Date.now());
   const q1 = questState(who, all, key), q0 = questState(who, before, key), newly = q1.qs.filter((x, k) => x.done && !q0.qs[k].done);
-  const s1 = playerStats(who, all), s0 = playerStats(who, before), gain = s1.xp - s0.xp;
+  const gain = xpLocal(who, all) - xpLocal(who, before), s1 = playerStats(who, all), s0 = { lv: levelOf(Math.max(0, s1.xp - gain)) };
   const up = s1.lv.L > s0.lv.L;
   const left = q1.qs.filter(x => !x.done);
   return `<div class="glass card q-result"><div class="q-gain"><b class="tnum">+${gain}</b><span>XP</span></div><div class="q-res">
@@ -199,8 +230,8 @@ function lvUnlocks(from, to) {
 function lvUnlockHTML(who, from, to) {
   const list = lvUnlocks(from, to); if (!list.length) return "";
   let base = typeof avCfgOf === "function" ? avCfgOf(who) : {}; if (!base || base.br) base = {};
-  const pv = it => avatarSVG(Object.assign({}, AV_DEFAULT, base, it.slot === "hair" ? { acc: "none" } : {}, { [it.slot]: it.k }), { bust: true });
-  return `<div class="q-unl"><span>這個等級解鎖了：</span>${list.map(it => `<button data-act="unl-open" data-slot="${it.slot}" data-who="${esc(who)}"><span class="av" data-expr="happy">${pv(it)}</span>${esc((it.slot === "hair" ? AV_HAIR : AV_ACCS)[it.k].name)}</button>`).join("")}</div>`;
+  const pv = it => avatarSVG(Object.assign({}, AV_DEFAULT, base, it.slot === "hair" ? { acc: "none" } : {}, { [it.slot]: it.k }), { bust: it.slot === "hair" || it.slot === "acc" });   // 下身、鞋子要看全身
+  return `<div class="q-unl"><span>這個等級解鎖了：</span>${list.map(it => `<button data-act="unl-open" data-slot="${it.slot}" data-who="${esc(who)}"><span class="av" data-expr="happy">${pv(it)}</span>${esc(({ hair: AV_HAIR, top: AV_TOPS, bottom: AV_BOTTOMS, shoes: AV_SHOES, acc: AV_ACCS })[it.slot][it.k].name)}</button>`).join("")}</div>`;
 }
 
 /* ---------- 編輯器（彈出名片） ---------- */

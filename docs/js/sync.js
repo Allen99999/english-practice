@@ -147,8 +147,8 @@ async function flushOutbox() {
   try {
     while (store.outbox.length) {
       const a = store.outbox[0];
-      await postSync({ action: "submit", attempt: a, code: store.codes[a.who] || "" });
-      store.outbox.shift(); save(true);
+      const j = await postSync({ action: "submit", attempt: a, code: store.codes[a.who] || "" });
+      store.outbox.shift(); xpKeep(a.who, j); save(true);
     }
     toast("成績已同步到老師那邊");
   } catch (e) {
@@ -420,6 +420,13 @@ setTimeout(() => pullMyReviews(true), 2500);
 /* 角色外觀跨裝置同步（2026-12-14）：每個有個人代碼的名字送出這台的名片，後端以 updated 較新的為準並回傳；
    開站、切回分頁（最多每分鐘一次）、存完角色時各跑一次 */
 let cardSyncBusy = false, cardSyncAt = 0;
+/* 經驗值以後端為準（2026-12-16，apps-script/Xp.gs）：交卷、cardsync 回傳的 xp 存起來，card.js 的 xpOf 會用 */
+function xpKeep(who, j) {
+  if (!j || typeof j.xp !== "number") return;
+  const k = nameKey(who), o = store.xpSrv || (store.xpSrv = {}), old = o[k];
+  o[k] = { xp: j.xp, last: j.xpLast || 0, at: Date.now() };
+  if (!old || old.xp !== j.xp) { save(true); if (["home", "hist", "settings"].includes(view) && !document.querySelector(".ae-scrim")) setTimeout(rerenderKeep, 0); }
+}
 async function syncCards(force) {
   if (!SYNC_ON || cardSyncBusy || (!force && Date.now() - cardSyncAt < 60000)) return;
   cardSyncBusy = true; cardSyncAt = Date.now(); let changed = false;
@@ -427,6 +434,7 @@ async function syncCards(force) {
     for (const who of Object.keys(store.codes || {})) {
       const mine = (store.cards || {})[who] || null;
       let j; try { j = await postSync({ action: "cardsync", name: who, code: store.codes[who], card: mine }, 15000); } catch (e) { continue; }
+      xpKeep(who, j);
       const srv = j && j.card;
       if (srv && srv.char && (!mine || (srv.updated || 0) > (mine.updated || 0))) {
         (store.cards || (store.cards = {}))[who] = { char: srv.char, outfit: srv.outfit || "court", scene: srv.scene || "court", av: srv.av, updated: srv.updated }; changed = true;

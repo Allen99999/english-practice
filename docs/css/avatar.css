@@ -103,8 +103,8 @@ html.low-perf .av.idle .av-body,html.low-perf .av.idle .av-eyes,html.low-perf .a
 .ae-ltd-note{display:flex;align-items:center;gap:7px;margin:12px 2px 0;font-size:12.5px;color:color-mix(in srgb,#ff5fa8 75%,var(--ink,#fff))}
 .ae-ltd-note i{width:10px;height:10px;border-radius:3px;background:#ff8fc4;flex:none}
 .ae-ltd-note b{font-weight:750}
-.ae-lockmsg{flex:none;padding:10px 22px 0;font-size:13px;font-weight:600;color:color-mix(in srgb,#e8a33a 80%,var(--ink,#fff));background:var(--bg)}
-@media (max-width:600px){.ae-lv em{display:none}.ae-lockmsg{padding:8px 14px 0;font-size:12.5px}}
+.ae-actions .btn.ae-locked{opacity:.5;cursor:not-allowed}
+@media (max-width:600px){.ae-lv em{display:none}}
 
 /* ===== 交卷結算：升級解鎖了什麼（card.js 的 questResultHTML） ===== */
 .q-unl{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
