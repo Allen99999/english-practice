@@ -36,8 +36,8 @@ const HT_IOS = [
   ["確認名稱是「APX English」，按右上角的「加入」", "「打開為網頁 App」保持開啟。回到主畫面就會看到戴學士帽的 Pip 圖示。"],
 ];
 const HT_MAC = [
-  ["用 Safari 打開 apxenglish.com", "需要 macOS Sonoma（14）以上的 Safari。"],
-  ["點螢幕最上方選單列的「檔案」，選「加入 Dock⋯」", "也可以按 Safari 工具列的分享鈕（方框加向上箭頭），選「加入 Dock」。"],
+  ["用 Safari 打開 apxenglish.com，按右上角的分享鈕（方框加向上箭頭）", "需要 macOS Sonoma（14）以上的 Safari。也可以從螢幕最上方選單列的「檔案」→「加入 Dock 中」。"],
+  ["在選單裡選「加入 Dock 中」", ""],
   ["確認名稱是「APX English」，按「加入」", "Dock 和「應用程式」資料夾裡都會出現 APX English，之後一點就開，不用再打開瀏覽器。"],
 ];
 
@@ -70,7 +70,7 @@ function howtoRender() {
     <ol class="ht-steps">${list.map(([t, note], i) => `<li class="ht-step">
       <div class="ht-step-h"><span class="ht-n">${i + 1}</span><b>${t}</b></div>
       ${note ? `<p class="ht-note">${note}</p>` : ""}
-      ${ios ? `<img class="ht-img" src="img/howto/ios-${i + 1}.webp" alt="第 ${i + 1} 步的畫面" loading="lazy">` : ""}</li>`).join("")}</ol>
+      <img class="ht-img${ios ? "" : " mac"}" src="img/howto/${ios ? "ios" : "mac"}-${i + 1}.webp" alt="第 ${i + 1} 步的畫面" loading="lazy"></li>`).join("")}</ol>
     ${ios ? `<p class="ht-foot">iPad 的步驟一樣：找到「分享」→「加入主畫面」→「加入」。用 Chrome 也可以：按網址列旁的分享鈕 →「加入主畫面」。</p>`
       : `<p class="ht-foot">用 Chrome 的話：右上角「⋮」→「投放、儲存及分享」→「將網頁安裝為應用程式⋯」。</p>`}
     <button class="btn primary big ht-ok" data-ht="close">知道了</button>
