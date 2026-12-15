@@ -42,3 +42,10 @@ html.bd-on .aurora::before{display:none}
   .bd-go{margin-left:auto}
   .bd-grid{grid-template-columns:repeat(2,1fr);gap:10px}
 }
+
+/* 等級解鎖（2026-12-16）：沒解鎖的變暗、右上標 Lv N */
+.bd-tile.lk .bd-img img{filter:grayscale(.6) brightness(.45)}
+.bd-tile.lk .bd-name{color:var(--ink-3)}
+.bd-lv{position:absolute;top:6px;right:6px;padding:2px 8px;border-radius:99px;background:rgba(0,0,0,.62);color:#fff;font-size:11.5px;font-weight:700;line-height:1.5;font-style:normal;letter-spacing:.2px}
+.bd-lv em{font-style:normal;font-weight:600}
+@media (max-width:600px){.bd-lv em{display:none}}
