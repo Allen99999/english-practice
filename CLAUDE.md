@@ -432,6 +432,8 @@ gh api -X POST "repos/<帳號>/english-practice/pages" -f "source[branch]=main" 
 - **正向心理學專屬測驗（2026-12-14，Allen 的正向心理學期末報告課堂演示，12/16 上台）**：`docs/js/ppdemo.js`＋`docs/css/ppdemo.css`。首頁「考試範圍」最上面一列淡粉色流動入口（`ppRowHTML`，流動動畫 4 輪約 32 秒後停），點了開全螢幕覆蓋層，不進作答紀錄、不給經驗值、不上傳（結果只存 localStorage `pp-demo`；之後可能改成上傳到另一個工作表，從 `ppSave` 改）。
   題庫 5 級 × 8 題全原創（Lv1 國中基礎～Lv5 托福，選項第一個是正解、出題時打亂），從 Lv3 開始、連對 2 題升一級、錯 1 題降一級、共 10 題；沒有語音、沒有點字查詢（課堂上全班同時用手機，不放聲音）。
   演示點與理論標籤：難度調整 bar（心流，手機上 sticky 在頂端）、Combo＋經驗值飄字（拓展建構）、結果頁難度軌跡（自我效能）。Allen 決定不放開場信心問題、不放自主選擇與成長心態演示點。網址加 `?pp`（課堂 QR code 用 https://apxenglish.com/?pp）會在開場動畫收起後直接打開測驗。課程結束後可以拿掉首頁那一行。
+- **加到主畫面教學（2026-12-15，`docs/js/howto.js`＋`docs/css/howto.css`）**：首頁正向心理學那一列下面一列淺藍色流動入口（`howtoRowHTML`，和 pp-row 同一套樣式、流動 4 輪就停），點了開全螢幕教學（`#ht`，分頁 iPhone・iPad／Mac，Mac 電腦預設開 Mac 分頁）。iPhone 五步的截圖在 `docs/img/howto/ios-1～5.webp`（Allen 提供的 iOS 26 Safari 截圖，裁切、其他部分模糊變暗、藍框和編號標示；分享畫面的聯絡人照片與名字已糊到認不出來）；Mac 只有文字步驟（Safari「檔案」→「加入 Dock」）。
+  - **偵測從主畫面開啟**：`apxStandalone()`（iPhone／iPad 的 `navigator.standalone`、Mac Dock 與其他的 `display-mode: standalone`），第一次偵測到就記在 localStorage `apx-install`（{first, last, n, plat}），`apxInstall()` 讀取，並發 `apx-installed` 事件；入口列變成「✓ 已完成」。**之後的金幣獎勵用這個**（角色與經濟 session 負責），但它只存在這台裝置、可以被竄改，發獎勵要在後端限每人一次。
 - **功能介紹影片**：製作工具和完整風格規範在 `video-tools/README.md`（本機資料夾，不上傳 GitHub）。做新影片前先讀它。
 - **聽說讀寫進度條**（app.js 的 `skillBarsHTML`）：有正式模擬卷的題庫（托福、英檢）＋它的模擬卷算一組，依 tag 名稱開頭（Reading／閱讀、Listening／聽力…）分成聽說讀寫。
   長條＝這個學生做過的題目佔該部分總題數（同一題只算一次），顏色＝最近一次的得分率，最弱的部分標「建議加強」。

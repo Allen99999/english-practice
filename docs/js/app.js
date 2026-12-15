@@ -733,6 +733,7 @@ function homeHTML() {
   /* 2026-12-14：考試範圍改成橫向油畫封面（covers.js）；沒載入 covers.js 時用舊的清單 */
   if (typeof coverStageHTML === "function") {
     if (typeof ppRowHTML === "function") h += ppRowHTML();
+    if (typeof howtoRowHTML === "function") h += howtoRowHTML();   // 加到主畫面教學（howto.js）
   const opts = `<div class="glass card" style="display:flex;flex-direction:column;gap:18px">
     <div class="opt-block">${paperBank(sel) ? `<label>${gm ? "正式模擬卷" : "隨機組卷"}</label>` : `<label>模式</label><div class="seg">
       <button data-act="mode" data-v="exam" aria-pressed="${sel.mode === "exam"}">模擬段考</button>
@@ -754,6 +755,7 @@ function homeHTML() {
     <button class="chip" data-act="multi" aria-pressed="${!!sel.multi}">${sel.multi ? I.check : ""}複選</button></div></div>
     <div class="muted" style="font-size:13px;margin-top:-8px">${sel.multi ? "複選中：可以同時勾選多個範圍一起練習" : "一次選一個範圍；要合併多個範圍一起練習，請先按右邊的「複選」"}</div>`;
   if (typeof ppRowHTML === "function") h += ppRowHTML();   // 正向心理學專屬測驗（ppdemo.js，課堂演示）
+  if (typeof howtoRowHTML === "function") h += howtoRowHTML();
   const pubOf = b => b.publisher || (/翰林/.test(b.range || "") ? "翰林版" : "");
   const groups = [["國一～國三（翰林版）", shown.filter(b => pubOf(b) === "翰林版")], ["", shown.filter(b => pubOf(b) !== "翰林版")]];
   groups.forEach(([name, list]) => {
