@@ -311,6 +311,10 @@ gh api -X POST "repos/<帳號>/english-practice/pages" -f "source[branch]=main" 
   - 封面：covers.js 的 `tcte`（`clear: true`＝透明一塊、虛線框，只有字），**封面畫 Allen 之後自己處理**；換畫時把 `clear` 拿掉、加 `art`。
   - 產線（本機 `題庫產線/tcte/`）：`src/` 官方檔 → `docx2txt.py`（docx 轉文字，畫底線的字標 `__x__`）→ `extract.mjs`（Gemini 3.1 Pro 切題）→ `check.mjs`（每個字串逐字對回原卷＋反向覆蓋檢查，五年都 0 漏）→ `answers.json`／`grade.json` → `crop.py`（裁題組圖）→ `explain.mjs`（Gemini 3.1 Pro 依公告答案寫提示與解析，有圖的題組附圖）→ `build.mjs`（`DOCS=<worktree>/docs/` 產生 banktcte.js）。上線前五份正式卷都照公告答案作答一遍，選擇題＋填充＋重組 94/94。
   - 退回：`git checkout tcte-before-20261215 -- docs/index.html docs/js docs/css` 再把 `?v=` 加一（只退回大題說明與文字整理：tag `tcte-sec-before-20261215`）。
+  - **AI 原創練習題（2026-12-16，`?v=204`）**：隨機組卷 `tcte` 除了官方題，另有 186 題 AI 原創（題號 `ua-…`，`prov.kind = "ai"`、畫面不標示；不放進正式卷）：字彙 40（同義字 8）、對話 40、綜合測驗 8 篇×4、閱讀 15 組 42 題（2 題 7 組、3 題 4 組、4 題長文 4 組；其中 4 組是對話＋文件）、填充 8 句×2 格、句子重組 8、中譯英 8（AI 批改，`tcte: true`，參考答案與「可以接受的用字」寫在 exp 最後）。大題說明用 115 年原卷的文字。
+    產線 `題庫產線/tcte/ai/`：`anchor.mjs`（111～115 官方題＋公告答案當基準）→ `gen.mjs`（Gemini 3.1 Pro，正解放第一個、網站再平衡）→ `verify.mjs`（Gemini 2.5 Pro 盲作答＋估「統測考生答對率」，同一標準給官方 209 題打分）→ `harden.mjs <輪> [檔案字首] [容許]`（太簡單的改到官方難度）→ `review.mjs`（3.1 Pro 校對唯一答案、解析、重組不能有第二種順序）→ `nonmc.mjs`（填充、重組盲作答）→ `layout.mjs`（有版面的 10 組程式排版成題目圖 `docs/img/ai/ua-r??.png`，原文一字不改，沿用會考 layout.css）→ `imgverify.mjs`（只看圖作答）→ `build.mjs` 的 `aiItems()`；新字 `dictmiss.mjs`＋`dictgen.mjs` → dict12.js 最後。
+    交叉比對（估計答對率，官方 111～115 → AI）：字彙 75→68、同義字 67→65、對話 75→77、綜合測驗 61→61、閱讀 61→63；選擇題盲作答 154/154 全對、填充與重組 16/16、題目圖 10/10。瀏覽器照標準答案作答 178 題全部滿分（388/388 分）。
+    退回：`git checkout tcte-ai-before-20261216 -- docs/index.html docs/js` 再把 `?v=` 加一。
   - **統測測試報告修正（2026-12-15，`?v=175`，退回 tag `tcte-fix-before-20261215`）**：
     - 中譯英：正式卷（`S.blind`）和正式考試一樣，作答到交卷都不顯示參考答案（2026-12-15 Allen：正式考試不能看範文；`?v=177` 拿掉原本「交卷前對照參考譯文自評」的 finalEssaySheet），交卷時一起送 AI 批改；AI 沒批完或失敗的作文存成 `unsent`＋`blindPend`（還沒評分、0 分），解析才顯示參考答案，要評分按「申訴這題」。正式卷 AI 失敗時只有「再試一次」，不顯示範文和自評鈕。隨機組卷照舊。
     - 自評照測驗中心 0～4 級分（換算 0／1.5／3／4.5／6 分）五個按鈕、附官方描述（RUBRICS `vt` 的 `selfFull`，scoring.js 的 `selfButtonsHTML`）；其他題型的自評維持三個選項。
