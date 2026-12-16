@@ -87,9 +87,7 @@ function homeHeroHTML() {
         <div class="muted" style="font-size:13px">換了裝置？輸入之前的名字，再輸入個人代碼就能找回紀錄。</div></div>
     </div>`;
   }
-  /* 正向心理學報告簡報的入口：右上角很小、很淡的圖示（2026-12-16 Allen 要的，課程結束可以拿掉） */
-  const deck = `<a class="hh-deck" href="pp-report/" title="正向心理學報告簡報" aria-label="正向心理學報告簡報"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 16v4M8.5 20h7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M10.5 8.2v4.6l3.8-2.3z" fill="currentColor"/></svg></a>`;
-  return `<section class="hh ${logged ? "in" : "out"}">${deck}${logo}<div class="hh-main">${stage}${side}</div>
+  return `<section class="hh ${logged ? "in" : "out"}">${logo}<div class="hh-main">${stage}${side}</div>
   <button class="hh-more hh-more-top" data-act="hh-down"><span>選範圍，開始練習</span>${I.chevR}</button>
 </section>`;
 }
