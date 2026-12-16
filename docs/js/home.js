@@ -71,8 +71,8 @@ function homeHeroHTML() {
   if (logged) {
     const stt = playerStats(who, atts), lv = stt.lv, title = titleOf(lv.L), n = store.outbox.length;
     side = `<div class="hh-side">
-      <div class="hh-hi">Welcome back,</div>
-      <div class="hh-name">${esc(who)}</div>
+      <div class="hh-wel"><div class="hh-wtx"><div class="hh-hi">Welcome back,</div>
+      <div class="hh-name">${esc(who)}</div></div>${filmBtnHTML()}</div>
       <div class="hh-lv"><b>Lv ${lv.L}</b><span>${esc(title[1])}</span><i class="hh-xp"><i style="width:${Math.round(lv.cur / lv.need * 100)}%"></i></i><span class="muted tnum">${lv.cur} / ${lv.need} XP</span></div>
       <div class="glass card hh-today"><div class="hh-col">${homeQuestsHTML(who, atts)}</div><div class="hh-col hh-col-sk">${homeSkillsHTML(who, atts)}</div></div>
       ${n ? `<div class="muted" style="font-size:13px">還有 ${n} 筆成績等待上傳 <button class="chip" data-act="sync-now">重新上傳</button></div>` : ""}
@@ -163,3 +163,53 @@ function homeHeroIn() {
   const go = () => { hhT = setTimeout(hhTick, 300); };
   if (document.documentElement.classList.contains("intro-on")) addEventListener("apex-intro-done", go, { once: true }); else go();
 }
+
+/* ===== 介紹影片（2026-12-16，Allen 選的樣式 5：App 圖示＋播放小圓點＋「認識 APX」）=====
+   - 入口在「Welcome back, 名字」右側；手機放在 Welcome back 那一行的右邊（名字在下一行，不會被擠）。
+   - 影片 video/apx-intro.mp4（品牌短片加長版 v5，1080p 60fps，約 20 MB，56 秒）；點了才載入（preload none）。
+   - 播放視窗：點入口就開始播（有聲音），播放／暫停、可點可拖的進度條、時間、關閉（✕、Esc、點影片外面）。 */
+function filmBtnHTML() {
+  return `<button class="hh-film" type="button" aria-label="播放 APX English 介紹影片（56 秒）"><span class="hh-film-ic"><img src="apple-touch-icon-v2.png" alt="" width="58" height="58"><i>${FILM_PLAY}</i></span><span class="hh-film-tx"><b>認識 APX</b><small>介紹影片・0:56</small></span></button>`;
+}
+const FILM_PLAY = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/></svg>`;
+const FILM_PAUSE = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" fill="currentColor"/></svg>`;
+function openFilm() {
+  if (document.querySelector(".film-scrim")) return;
+  const d = document.createElement("div"); d.className = "film-scrim"; d.setAttribute("role", "dialog"); d.setAttribute("aria-label", "APX English 介紹影片");
+  d.innerHTML = `<div class="film-box"><video src="video/apx-intro.mp4" poster="video/apx-intro.jpg" playsinline preload="auto"></video>
+    <button class="film-x" type="button" aria-label="關閉影片"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button>
+    <button class="film-big" type="button" aria-label="播放">${FILM_PLAY}</button>
+    <div class="film-bar"><button class="film-pp" type="button" aria-label="播放／暫停"><span class="i-play">${FILM_PLAY}</span><span class="i-pause">${FILM_PAUSE}</span></button>
+      <div class="film-track" role="slider" aria-label="影片進度" aria-valuemin="0" aria-valuemax="56" tabindex="0"><i class="film-fill"></i><i class="film-knob"></i></div>
+      <span class="film-time tnum">0:00 / 0:56</span></div></div>`;
+  document.body.appendChild(d); document.documentElement.classList.add("film-open");
+  const v = d.querySelector("video"), box = d.querySelector(".film-box"), tr = d.querySelector(".film-track"), fill = d.querySelector(".film-fill"), knob = d.querySelector(".film-knob"), tm = d.querySelector(".film-time");
+  const mmss = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, "0")}`;
+  const draw = () => { const dur = v.duration || 56.3, r = Math.min(1, v.currentTime / dur) * 100; fill.style.width = r + "%"; knob.style.left = r + "%"; tm.textContent = `${mmss(v.currentTime)} / ${mmss(dur)}`; tr.setAttribute("aria-valuenow", Math.round(v.currentTime)); };
+  let tick, idle;
+  const wake = () => { box.classList.remove("idle"); clearTimeout(idle); idle = setTimeout(() => { if (!v.paused) box.classList.add("idle"); }, 2500); };
+  const play = () => { if (v.ended) v.currentTime = 0; v.play().catch(() => box.classList.remove("playing")); };
+  const toggle = () => v.paused ? play() : v.pause();
+  v.addEventListener("play", () => { box.classList.add("playing"); clearInterval(tick); tick = setInterval(draw, 100); wake(); });
+  v.addEventListener("pause", () => { box.classList.remove("playing", "idle"); clearInterval(tick); draw(); });
+  ["timeupdate", "loadedmetadata", "seeked"].forEach(ev => v.addEventListener(ev, draw));
+  const seek = e => { const b = tr.getBoundingClientRect(); v.currentTime = Math.max(0, Math.min(1, (e.clientX - b.left) / b.width)) * (v.duration || 0); draw(); };
+  tr.addEventListener("pointerdown", e => { tr.setPointerCapture(e.pointerId); seek(e); tr.onpointermove = seek; });
+  tr.addEventListener("pointerup", () => { tr.onpointermove = null; });
+  tr.addEventListener("keydown", e => { if (e.key === "ArrowRight" || e.key === "ArrowLeft") { v.currentTime = Math.max(0, v.currentTime + (e.key === "ArrowRight" ? 5 : -5)); e.preventDefault(); } });
+  box.addEventListener("pointermove", wake);
+  v.addEventListener("click", toggle);
+  d.querySelector(".film-big").onclick = play;
+  d.querySelector(".film-pp").onclick = toggle;
+  d.querySelector(".film-x").onclick = closeFilm;
+  d.addEventListener("click", e => { if (e.target === d) closeFilm(); });
+  d._stop = () => { clearInterval(tick); clearTimeout(idle); v.pause(); v.removeAttribute("src"); v.load(); };
+  play(); d.querySelector(".film-x").focus({ preventScroll: true });
+}
+function closeFilm() { const d = document.querySelector(".film-scrim"); if (!d) return; d._stop(); d.remove(); document.documentElement.classList.remove("film-open"); const b = document.querySelector(".hh-film"); if (b) b.focus({ preventScroll: true }); }
+document.addEventListener("click", e => { if (e.target.closest(".hh-film")) { e.preventDefault(); openFilm(); } });
+document.addEventListener("keydown", e => {
+  if (!document.querySelector(".film-scrim")) return;
+  if (e.key === "Escape") { e.stopPropagation(); e.preventDefault(); closeFilm(); }
+  else if (e.key === " " && !e.target.closest("button")) { e.preventDefault(); const v = document.querySelector(".film-scrim video"); v.paused ? v.play() : v.pause(); }
+}, true);
