@@ -1779,3 +1779,16 @@ html.film-open{overflow:hidden}
 .film-time{flex:none;font:500 13px/1 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:rgba(255,255,255,.85)}
 @media (max-width:600px){.film-box{border-radius:10px}.film-bar{left:6px;right:6px;bottom:6px;gap:8px;padding:5px 10px 5px 5px}.film-pp{width:28px;height:28px}.film-pp svg{width:12px;height:12px}.film-time{font-size:11px}.film-x{top:6px;right:6px;width:32px;height:32px}.film-big{width:56px;height:56px;margin:-28px 0 0 -28px}.film-big svg{width:22px;height:22px}}
 @media (prefers-reduced-motion:reduce){.film-scrim{animation:none}}
+
+/* 靜音提醒卡（home.js 的 muteTipHTML）：只在觸控裝置顯示 */
+.mute-tip{display:none}
+@media (pointer:coarse){
+  .mute-tip{--mt:#ffb547;display:flex;align-items:center;gap:12px;padding:12px 12px 12px 14px;border-radius:20px;background:color-mix(in srgb,var(--ink) 6%,transparent);border:1px solid color-mix(in srgb,var(--ink) 14%,transparent);grid-column:1/-1}
+  .mute-ic{flex:none;width:38px;height:38px;border-radius:50%;background:var(--mt);color:#1a1205;display:grid;place-items:center}
+  .mute-ic svg{width:22px;height:22px;display:block}
+  .mute-tx{flex:1;min-width:0}
+  .mute-tx b{display:block;font-size:15px;font-weight:700;margin-bottom:2px}
+  .mute-tx small{display:block;font-size:12.5px;line-height:1.45;color:var(--ink-2)}
+  .mute-tx small i{font-style:normal;display:inline-block}
+  .mute-ok{flex:none;font:inherit;font-size:12.5px;font-weight:700;padding:7px 13px;border-radius:999px;border:0;background:var(--ink);color:var(--bg);cursor:pointer}
+}

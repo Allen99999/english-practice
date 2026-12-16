@@ -459,6 +459,7 @@ gh api -X POST "repos/<帳號>/english-practice/pages" -f "source[branch]=main" 
   - 新增背景：`BACKDROPS` 最後加一筆（`tone`＝light／dark 決定放哪一區，`from`＝出處系列），圖放 `img/backdrop/<id>-2560.webp`、`-1440.webp`（手機橫式／平板）、`-p.webp`（手機直式 1080×1920，裁切時對準畫面重點，例如紙船）、`-t.webp`（縮圖 480×270）。
   - 圖的網址放在 html 的 CSS 變數 `--bd-l／--bd-m／--bd-p`（要用完整網址：CSS 變數裡的相對路徑會以 css/ 資料夾為準），index.html 開頭的小 script 也會先設好，載入時不會先閃一下預設背景。那段 script 要包在 function 裡，不可以宣告全域變數（會和網站的 `S`、`R` 撞名，整站壞掉）。
 - **首頁介紹影片（2026-12-16）**：「Welcome back, 名字」右側的「認識 APX」入口（App 圖示＋播放小圓點，Allen 從 5 種樣式選第 5 種），點了開全螢幕播放視窗（播放／暫停、進度條、Esc／✕ 關閉）。程式在 home.js 最後（`filmBtnHTML`／`openFilm`），影片 `docs/video/apx-intro.mp4`（品牌短片加長版 v5，1080p 60fps，約 20 MB）＋封面 `apx-intro.jpg`；手機直拿時改播直式 `apx-intro-v.mp4`（直式 v1 手機版，720×1280）＋`apx-intro-v.jpg`。目前只有已登錄的首頁有入口。
+- **靜音提醒（2026-12-16）**：手機開著靜音時聽力、朗讀、影片沒有聲音，首頁在今日任務上面（還沒登錄的在輸入名字卡下面）放一張提醒卡「練習前，先關掉靜音」（home.js 的 `muteTipHTML`）。只在觸控裝置顯示（CSS `pointer:coarse`），按「知道了」後這台裝置不再出現（localStorage `apx-mute-ok`）。Allen：新款 iPhone 已改成按鍵，**不要描述怎麼撥開關**，簡短提醒就好。
 - **功能介紹影片**：製作工具和完整風格規範在 `video-tools/README.md`（本機資料夾，不上傳 GitHub）。做新影片前先讀它。
 - **聽說讀寫進度條**（app.js 的 `skillBarsHTML`）：有正式模擬卷的題庫（托福、英檢）＋它的模擬卷算一組，依 tag 名稱開頭（Reading／閱讀、Listening／聽力…）分成聽說讀寫。
   長條＝這個學生做過的題目佔該部分總題數（同一題只算一次），顏色＝最近一次的得分率，最弱的部分標「建議加強」。

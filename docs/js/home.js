@@ -74,6 +74,7 @@ function homeHeroHTML() {
       <div class="hh-wel"><div class="hh-wtx"><div class="hh-hi">Welcome back,</div>
       <div class="hh-name">${esc(who)}</div></div>${filmBtnHTML()}</div>
       <div class="hh-lv"><b>Lv ${lv.L}</b><span>${esc(title[1])}</span><i class="hh-xp"><i style="width:${Math.round(lv.cur / lv.need * 100)}%"></i></i><span class="muted tnum">${lv.cur} / ${lv.need} XP</span></div>
+      ${muteTipHTML()}
       <div class="glass card hh-today"><div class="hh-col">${homeQuestsHTML(who, atts)}</div><div class="hh-col hh-col-sk">${homeSkillsHTML(who, atts)}</div></div>
       ${n ? `<div class="muted" style="font-size:13px">還有 ${n} 筆成績等待上傳 <button class="chip" data-act="sync-now">重新上傳</button></div>` : ""}
     </div>`;
@@ -85,6 +86,7 @@ function homeHeroHTML() {
         <div class="who-row"><input id="who" class="field" placeholder="輸入你的名字" autocomplete="off" value="${esc(store.who)}" maxlength="20" enterkeyhint="done"></div>
         ${store.names.length ? `<div class="chips">${store.names.map(n => `<button class="chip" data-act="pick-who" data-n="${esc(n)}" aria-pressed="${n === store.who}">${esc(n)}</button>`).join("")}</div>` : ""}
         <div class="muted" style="font-size:13px">換了裝置？輸入之前的名字，再輸入個人代碼就能找回紀錄。</div></div>
+      ${muteTipHTML()}
     </div>`;
   }
   return `<section class="hh ${logged ? "in" : "out"}">${logo}<div class="hh-main">${stage}${side}</div>
@@ -215,3 +217,16 @@ document.addEventListener("keydown", e => {
   if (e.key === "Escape") { e.stopPropagation(); e.preventDefault(); closeFilm(); }
   else if (e.key === " " && !e.target.closest("button")) { e.preventDefault(); const v = document.querySelector(".film-scrim video"); v.paused ? v.play() : v.pause(); }
 }, true);
+
+/* ===== 靜音提醒（2026-12-16，Allen 選樣式 2：提醒卡）=====
+   手機開著靜音時聽力、朗讀、影片沒有聲音。只在觸控裝置顯示（CSS 用 pointer:coarse 判斷），按「知道了」後這台裝置不再出現（localStorage apx-mute-ok）。
+   Allen：新款 iPhone 已改成按鍵，不要描述怎麼撥開關，簡短提醒就好。 */
+function muteTipHTML() {
+  try { if (localStorage.getItem("apx-mute-ok")) return ""; } catch (e) {}
+  return `<div class="mute-tip" role="note"><span class="mute-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 9.5h3.2L12 5.5v13l-4.8-4H4z" fill="currentColor"/><path d="M16 9.5l5 5M21 9.5l-5 5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span><span class="mute-tx"><b>練習前，先關掉靜音</b><small>手機靜音時，<i>聽力、朗讀和影片</i><i>都沒有聲音。</i></small></span><button class="mute-ok" type="button">知道了</button></div>`;
+}
+document.addEventListener("click", e => {
+  const b = e.target.closest(".mute-ok"); if (!b) return;
+  try { localStorage.setItem("apx-mute-ok", "1"); } catch (err) {}
+  b.closest(".mute-tip").remove();
+});
