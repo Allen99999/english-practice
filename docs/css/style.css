@@ -1783,12 +1783,15 @@ html.film-open{overflow:hidden}
 /* 靜音提醒卡（home.js 的 muteTipHTML）：只在觸控裝置顯示 */
 .mute-tip{display:none}
 @media (pointer:coarse){
-  .mute-tip{--mt:#ffb547;display:flex;align-items:center;gap:12px;padding:12px 12px 12px 14px;border-radius:20px;background:color-mix(in srgb,var(--ink) 6%,transparent);border:1px solid color-mix(in srgb,var(--ink) 14%,transparent);grid-column:1/-1}
-  .mute-ic{flex:none;width:38px;height:38px;border-radius:50%;background:var(--mt);color:#1a1205;display:grid;place-items:center}
-  .mute-ic svg{width:22px;height:22px;display:block}
+  .mute-tip{display:flex;align-items:center;gap:12px;padding:12px 12px 12px 10px;border-radius:20px;background:color-mix(in srgb,var(--ink) 6%,transparent);border:1px solid color-mix(in srgb,var(--ink) 14%,transparent);grid-column:1/-1}
+  .mute-ph{flex:none;width:52px;height:52px;color:var(--ink)}
+  .mute-ph svg{width:100%;height:100%;display:block}
+  .mute-key{animation:muteKey 1.4s ease-in-out 3 both}
+  .mute-tx small em{font-style:normal;font-weight:700;color:#ff8a3d}
   .mute-tx{flex:1;min-width:0}
   .mute-tx b{display:block;font-size:15px;font-weight:700;margin-bottom:2px}
   .mute-tx small{display:block;font-size:12.5px;line-height:1.45;color:var(--ink-2)}
   .mute-tx small i{font-style:normal;display:inline-block}
   .mute-ok{flex:none;font:inherit;font-size:12.5px;font-weight:700;padding:7px 13px;border-radius:999px;border:0;background:var(--ink);color:var(--bg);cursor:pointer}
 }
+@keyframes muteKey{0%,100%{opacity:1}50%{opacity:.35}}
