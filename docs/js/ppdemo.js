@@ -1,4 +1,5 @@
-/* 正向心理學專屬測驗（2026-12-14，Allen 的正向心理學期末報告課堂演示）
+/* 3 分鐘英文程度快測（原「正向心理學專屬測驗」，2026-12-14 為正向心理學期末報告做的課堂演示；
+   2026-12-16 報告結束後 Allen 決定留著給新使用者免登錄體驗：改名、標「免登錄」，拿掉課堂演示字樣與理論標籤）
    - 首頁「考試範圍」最上面一列（ppRowHTML），點了開全螢幕覆蓋層，不進作答紀錄、不上傳（之後可能改成上傳，見 ppSave）
    - 演示點：難度調整 bar（心流）、Combo＋經驗值（拓展建構）、結果頁的難度軌跡（自我效能）
    - 規則：從 Lv3 開始，連對 2 題升一級、錯 1 題降一級，共 10 題
@@ -76,11 +77,11 @@ function ppTag(k) { const t = PP_THEORY[k]; return `<span class="pp-tag pp-tag-$
 /* 首頁入口：考試範圍最上面一列 */
 function ppRowHTML() {
   const best = ppBest();
-  return `<div class="pp-row card" data-pp="open" role="button" tabindex="0" aria-label="正向心理學專屬測驗：開始">
+  return `<div class="pp-row card" data-pp="open" role="button" tabindex="0" aria-label="3 分鐘英文程度快測：開始">
     <div class="pp-row-flow" aria-hidden="true"></div>
-    <div class="pp-row-in"><span class="pp-row-badge">課堂演示</span>
-      <span class="pp-row-title">正向心理學專屬測驗</span>
-      <span class="pp-row-sub">10 題・約 3 分鐘・難度會跟著你的表現即時調整${best ? `・你的最高紀錄 ${PP_LV[best].name}` : ""}</span></div>
+    <div class="pp-row-in"><span class="pp-row-badge">免登錄</span>
+      <span class="pp-row-title">3 分鐘英文程度快測</span>
+      <span class="pp-row-sub">10 題・難度跟著你調整，看看你在國中到托福的哪一級${best ? `・你的最高紀錄 ${PP_LV[best].name}` : ""}</span></div>
     <span class="btn primary pp-row-go">開始</span></div>`;
 }
 function ppBest() { try { const h = JSON.parse(localStorage.getItem("pp-demo") || "[]"); return h.reduce((m, r) => Math.max(m, r.peak || 0), 0); } catch (e) { return 0; } }
@@ -88,7 +89,7 @@ function ppBest() { try { const h = JSON.parse(localStorage.getItem("pp-demo") |
 function ppOpen() {
   PP = { lv: PP_START, streak: 0, combo: 0, maxCombo: 0, xp: 0, i: 0, used: {}, log: [], cur: null, answered: false, peak: PP_START };
   let el = document.getElementById("pp");
-  if (!el) { el = document.createElement("div"); el.id = "pp"; el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); el.setAttribute("aria-label", "正向心理學專屬測驗"); document.body.appendChild(el); }
+  if (!el) { el = document.createElement("div"); el.id = "pp"; el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); el.setAttribute("aria-label", "3 分鐘英文程度快測"); document.body.appendChild(el); }
   document.documentElement.classList.add("pp-on");
   history.pushState({ apex: 1, v: "home", arg: null, pp: 1 }, "");
   ppIntro();
@@ -103,27 +104,27 @@ addEventListener("popstate", () => { if (document.getElementById("pp")) ppClose(
 
 function ppShell(body) {
   const el = document.getElementById("pp"); if (!el) return;
-  el.innerHTML = `<div class="pp-wrap"><div class="pp-top"><div class="pp-brand">正向心理學專屬測驗</div><button class="icon-btn pp-x" data-pp="close" aria-label="離開測驗">✕</button></div>${body}</div>`;
+  el.innerHTML = `<div class="pp-wrap"><div class="pp-top"><div class="pp-brand">3 分鐘英文程度快測</div><button class="icon-btn pp-x" data-pp="close" aria-label="離開測驗">✕</button></div>${body}</div>`;
   el.scrollTop = 0;
 }
 
 function ppIntro() {
   ppShell(`<div class="pp-card pp-intro">
-    <h2>英文小測驗・10 題</h2>
-    <p>這份測驗用來演示 APX English 怎麼把正向心理學放進學習設計。作答時請留意畫面上標示的三個設計：</p>
-    <ul class="pp-list">
-      <li>${ppTag("flow")}<span>上方的「難度調整」bar：連對 2 題升一級、答錯 1 題降一級。</span></li>
-      <li>${ppTag("broaden")}<span>連續答對時的 Combo 與經驗值。</span></li>
-      <li>${ppTag("efficacy")}<span>結束後的難度軌跡，看你爬到多高。</span></li>
+    <h2>英文程度快測・10 題</h2>
+    <p>免登錄，約 3 分鐘。題目會跟著你的表現調整難度，做完告訴你目前大概在哪一級。</p>
+    <ul class="pp-list pp-list-plain">
+      <li><span>從 ${PP_LV[PP_START].name}（${PP_LV[PP_START].lab}）開始，最高到 ${PP_LV[5].name}（${PP_LV[5].lab}）。</span></li>
+      <li><span>連續答對 2 題升一級，答錯 1 題降一級。</span></li>
+      <li><span>做完可以看難度軌跡和每一題的解析。</span></li>
     </ul>
-    <p class="pp-muted">從 ${PP_LV[PP_START].name}（${PP_LV[PP_START].lab}）開始，最高 ${PP_LV[5].name}（${PP_LV[5].lab}）。結果只存在這台裝置，不會上傳。</p>
+    <p class="pp-muted">結果只存在這台裝置，不會上傳。</p>
     <button class="btn primary big pp-go" data-pp="start">開始作答</button></div>`);
 }
 
 function ppBarHTML() {
   const lv = PP.lv;
   return `<div class="pp-bar-box" id="pp-bar">
-    <div class="pp-bar-head"><span class="pp-bar-title">難度調整</span>${ppTag("flow")}</div>
+    <div class="pp-bar-head"><span class="pp-bar-title">難度調整</span></div>
     <div class="pp-bar" style="--lv:${lv}">
       <div class="pp-bar-fill" id="pp-fill" style="transform:scaleX(${lv / 5})"></div>
       ${[1, 2, 3, 4, 5].map(k => `<div class="pp-seg ${k === lv ? "cur" : ""}" data-k="${k}"><b>${PP_LV[k].name}</b><span>${PP_LV[k].short}</span></div>`).join("")}
@@ -204,7 +205,7 @@ function ppReward(ok, gain) {
   if (!ok) return;
   const wrap = document.querySelector(".pp-q"); if (!wrap) return;
   const f = document.createElement("div"); f.className = "pp-float";
-  f.innerHTML = `${PP.combo >= 2 ? `<span class="pp-combo">COMBO ×${PP.combo}</span>` : ""}<span class="pp-gain">+${gain} XP</span>${ppTag("broaden")}`;
+  f.innerHTML = `${PP.combo >= 2 ? `<span class="pp-combo">COMBO ×${PP.combo}</span>` : ""}<span class="pp-gain">+${gain} XP</span>`;
   wrap.appendChild(f); setTimeout(() => f.remove(), 1700);
   if (xp) { xp.classList.remove("bump"); void xp.offsetWidth; xp.classList.add("bump"); }
 }
@@ -226,6 +227,8 @@ function ppChart() {
   </svg>`;
 }
 
+/* 建議練習的程度：答對過的最高級和最後停在的級取低的那個（至少 Lv1） */
+function ppSuggest(L) { const peak = L.filter(r => r.ok).reduce((m, r) => Math.max(m, r.lv), 0); return Math.max(1, Math.min(peak || 1, PP.lv)); }
 function ppResult() {
   const L = PP.log, right = L.filter(r => r.ok).length, hi = L.filter(r => r.ok && r.lv >= 4).length;
   const peakRight = L.filter(r => r.ok).reduce((m, r) => Math.max(m, r.lv), 0);
@@ -239,14 +242,13 @@ function ppResult() {
       <div><b class="tnum">×${PP.maxCombo}</b><span>最高 Combo</span></div>
       <div><b class="tnum">${PP.xp}</b><span>經驗值</span></div>
     </div>
-    <div class="pp-sec"><div class="pp-sec-h"><h3>難度軌跡</h3>${ppTag("efficacy")}</div>
+    <div class="pp-sec"><div class="pp-sec-h"><h3>難度軌跡</h3></div>
       ${ppChart()}
       <div class="pp-legend"><span><i class="ok"></i>答對</span><span><i class="no"></i>答錯</span></div>
       <p class="pp-note">你從 ${PP_LV[PP_START].name} 出發${peakRight > PP_START ? `，一路爬到 <b>${PP_LV[peakRight].name}（${PP_LV[peakRight].lab}）</b>也答對過` : peakRight ? `，答對過的最高難度是 <b>${PP_LV[peakRight].name}（${PP_LV[peakRight].lab}）</b>` : ""}${hi ? `；Lv4 以上答對 ${hi} 題` : ""}。${lvRight.map(([k, n, ok]) => `${PP_LV[k].name} ${ok}/${n}`).join("・")}</p>
-      <p class="pp-muted">每一個點都是你自己做到的——這種「親身成功經驗」是自我效能最有力的來源。</p></div>
-    <div class="pp-sec"><h3>你剛剛體驗到的三個設計</h3>
-      ${["flow", "broaden", "efficacy"].map(k => `<div class="pp-th">${ppTag(k)}<p>${ppEsc(PP_THEORY[k].what)}</p></div>`).join("")}
-      <p class="pp-muted">APX English 網站裡對應的功能：托福／英檢正式模擬卷的兩階段適應性測驗（心流）、作答 Combo 與每日任務經驗值（拓展建構）、分數趨勢與聽說讀寫進度條（自我效能）。</p></div>
+</div>
+    <div class="pp-sec"><h3>接下來可以練什麼</h3>
+      <p>依你這次的表現，建議從 <b>${PP_LV[ppSuggest(L)].lab}</b> 的題庫開始練。回到首頁輸入名字、在「考試範圍」選這個題庫就能開始，系統會記錄你的進度。</p></div>
     <details class="pp-sec pp-review"><summary>看每一題的解析</summary>
       ${L.map((r, i) => `<div class="pp-rv ${r.ok ? "ok" : "no"}"><div class="pp-rv-h"><span>${i + 1}. ${PP_LV[r.lv].name}</span><span>${r.ok ? "答對" : "答錯"}</span></div><div class="pp-stem sm">${ppEsc(r.stem).replace(/\n/g, "<br>")}</div><div>正解：<b>${ppEsc(r.ans)}</b>${r.ok ? "" : `（你選 ${ppEsc(r.pick)}）`}</div><div class="pp-muted">${ppEsc(r.exp)}</div></div>`).join("")}
     </details>
@@ -269,7 +271,7 @@ document.addEventListener("keydown", e => {
   if (e.key === "Escape") ppClose();
   if (PP && PP.cur && !PP.answered && /^[1-4a-dA-D]$/.test(e.key)) { const j = /\d/.test(e.key) ? +e.key - 1 : "abcd".indexOf(e.key.toLowerCase()); if (j >= 0 && j < 4) ppAnswer(j); }
 });
-/* 網址帶 ?pp（課堂 QR code）：網站準備好、開場動畫收起後直接打開測驗 */
+/* 網址帶 ?pp：網站準備好、開場動畫收起後直接打開測驗（當初課堂 QR code 用的，留著當分享連結） */
 if (/[?&]pp(=|&|$)/.test(location.search)) addEventListener("apex-ready", () => {
   const t0 = Date.now();
   const tryOpen = () => {

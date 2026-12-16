@@ -442,7 +442,8 @@ gh api -X POST "repos/<帳號>/english-practice/pages" -f "source[branch]=main" 
   - **名片角色背景色（2026-12-14，`?v=143`）**：名片（紀錄頁 Dashboard、新裝置歡迎畫面、老師總覽，都是 card.js 的 `playerCardHTML`）依角色換成和美術 lab 預覽一樣的上下漸層：brainrot／小吃／童話照 `CARD_TONE[id]`（新增角色時加一行），APX 紙娃娃用上衣顏色調淡（`cardTone`）。class `toned`，小王子是深藍夜空另加 `tone-dk`。
   - **物品目錄 `docs/js/catalog.js`**：角色、造型、場景、稱號（status live）＋紙娃娃零件（status lab），每項有 id（kind.key，上線後不可改）、圖檔、稀有度、`now`（現況規則）、`suggest`（建議價格／等級）。
     經濟系統只讀這份目錄；**現行規則仍以 card.js 為準**（目錄的場景 streak 要和 SCENES 的 need 一致）。目前還沒有放進 index.html（沒有程式用到），之後接上時記得加進 `build_tts_jobs.mjs` 的排除清單。
-- **正向心理學專屬測驗（2026-12-14，Allen 的正向心理學期末報告課堂演示，12/16 上台）**：`docs/js/ppdemo.js`＋`docs/css/ppdemo.css`。首頁「考試範圍」最上面一列淡粉色流動入口（`ppRowHTML`，流動動畫 4 輪約 32 秒後停），點了開全螢幕覆蓋層，不進作答紀錄、不給經驗值、不上傳（結果只存 localStorage `pp-demo`；之後可能改成上傳到另一個工作表，從 `ppSave` 改）。
+- **3 分鐘英文程度快測（原「正向心理學專屬測驗」）**：2026-12-16 報告結束後 Allen 決定留著給新使用者免登錄體驗：首頁那一列標「免登錄」、改名，拿掉「課堂演示」字樣和作答畫面、開始頁、結果頁的理論標籤（心流／拓展建構／自我效能），結果頁改成「接下來可以練什麼」（`ppSuggest`）。粉色學士帽（`pgrad`）照舊做過就解鎖。以下是當初課堂演示版的說明：
+  **正向心理學專屬測驗（2026-12-14，Allen 的正向心理學期末報告課堂演示，12/16 上台）**：`docs/js/ppdemo.js`＋`docs/css/ppdemo.css`。首頁「考試範圍」最上面一列淡粉色流動入口（`ppRowHTML`，流動動畫 4 輪約 32 秒後停），點了開全螢幕覆蓋層，不進作答紀錄、不給經驗值、不上傳（結果只存 localStorage `pp-demo`；之後可能改成上傳到另一個工作表，從 `ppSave` 改）。
   題庫 5 級 × 8 題全原創（Lv1 國中基礎～Lv5 托福，選項第一個是正解、出題時打亂），從 Lv3 開始、連對 2 題升一級、錯 1 題降一級、共 10 題；沒有語音、沒有點字查詢（課堂上全班同時用手機，不放聲音）。
   演示點與理論標籤：難度調整 bar（心流，手機上 sticky 在頂端）、Combo＋經驗值飄字（拓展建構）、結果頁難度軌跡（自我效能）。Allen 決定不放開場信心問題、不放自主選擇與成長心態演示點。網址加 `?pp`（課堂 QR code 用 https://apxenglish.com/?pp）會在開場動畫收起後直接打開測驗。課程結束後可以拿掉首頁那一行。
   **報告簡報**（2026-12-16）：`docs/pp-report/`（noindex，網址 apxenglish.com/pp-report/，原稿在本機 gitignore 的 `正向心理學期末報告/簡報/deck.html`，截圖資料夾在網站上叫 `assets/img/`，因為 `shots/` 被 .git/info/exclude 擋掉）。首頁右上角的入口已在 2026-12-16 報告後拿掉，簡報網址保留。

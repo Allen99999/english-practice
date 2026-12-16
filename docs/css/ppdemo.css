@@ -132,3 +132,7 @@ html.pp-on,html.pp-on body{overflow:hidden}
 .pp-actions .btn{flex:1}
 @media (prefers-reduced-motion:reduce){.pp-row-flow{animation:none}}
 @media (max-width:480px){.pp-bar-box{padding:10px 12px}.pp-bar-head{margin-bottom:6px}.pp-bar{height:46px}.pp-shift:not(:empty){margin-top:6px;padding:7px 10px}.pp-shift b{font-size:15px}.pp-shift span{font-size:12.5px}.pp-stem{font-size:17.5px}}
+/* 2026-12-16 改成「3 分鐘英文程度快測」：開始頁的說明改成一般條列（拿掉理論標籤） */
+.pp-list-plain{gap:8px}
+.pp-list-plain li{position:relative;padding-left:16px}
+.pp-list-plain li::before{content:"";position:absolute;left:2px;top:.68em;width:6px;height:6px;border-radius:50%;background:currentColor;opacity:.45}
