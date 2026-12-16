@@ -166,7 +166,7 @@ function homeHeroIn() {
 
 /* ===== 介紹影片（2026-12-16，Allen 選的樣式 5：App 圖示＋播放小圓點＋「認識 APX」）=====
    - 入口在「Welcome back, 名字」右側；手機放在 Welcome back 那一行的右邊（名字在下一行，不會被擠）。
-   - 影片 video/apx-intro.mp4（品牌短片加長版 v5，1080p 60fps，約 20 MB，56 秒）；點了才載入（preload none）。
+   - 影片 video/apx-intro.mp4（品牌短片加長版 v5，1080p 60fps，約 20 MB，56 秒）；手機直拿改播直式 video/apx-intro-v.mp4（720×1280，約 7.7 MB）；點了才載入。
    - 播放視窗：點入口就開始播（有聲音），播放／暫停、可點可拖的進度條、時間、關閉（✕、Esc、點影片外面）。 */
 function filmBtnHTML() {
   return `<button class="hh-film" type="button" aria-label="播放 APX English 介紹影片（56 秒）"><span class="hh-film-ic"><img src="apple-touch-icon-v2.png" alt="" width="58" height="58"><i>${FILM_PLAY}</i></span><span class="hh-film-tx"><b>認識 APX</b><small>介紹影片・0:56</small></span></button>`;
@@ -176,7 +176,9 @@ const FILM_PAUSE = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h3.
 function openFilm() {
   if (document.querySelector(".film-scrim")) return;
   const d = document.createElement("div"); d.className = "film-scrim"; d.setAttribute("role", "dialog"); d.setAttribute("aria-label", "APX English 介紹影片");
-  d.innerHTML = `<div class="film-box"><video src="video/apx-intro.mp4" poster="video/apx-intro.jpg" playsinline preload="auto"></video>
+  /* 手機直拿：播直式版（apx-intro-v.mp4，720×1280，品牌短片加長版 直式 v1 手機版）；其他：橫式 1080p */
+  const vert = matchMedia("(max-width:899px) and (orientation:portrait)").matches, src = vert ? "video/apx-intro-v" : "video/apx-intro";
+  d.innerHTML = `<div class="film-box${vert ? " vert" : ""}"><video src="${src}.mp4" poster="${src}.jpg" playsinline preload="auto"></video>
     <button class="film-x" type="button" aria-label="關閉影片"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button>
     <button class="film-big" type="button" aria-label="播放">${FILM_PLAY}</button>
     <div class="film-bar"><button class="film-pp" type="button" aria-label="播放／暫停"><span class="i-play">${FILM_PLAY}</span><span class="i-pause">${FILM_PAUSE}</span></button>

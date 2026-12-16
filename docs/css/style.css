@@ -1757,6 +1757,7 @@ html.film-open{overflow:hidden}
 .film-scrim{position:fixed;inset:0;z-index:1000;background:rgba(0,0,0,.86);display:grid;place-items:center;padding:max(16px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom));animation:filmIn .25s ease-out}
 @keyframes filmIn{from{opacity:0}to{opacity:1}}
 .film-box{position:relative;width:min(100%,calc((100svh - 32px) * 16 / 9),1280px);aspect-ratio:16/9;border-radius:16px;overflow:hidden;background:#000;box-shadow:0 30px 80px rgba(0,0,0,.6)}
+.film-box.vert{width:min(100%,calc((100svh - 32px) * 9 / 16),560px);aspect-ratio:9/16}
 .film-box video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000;cursor:pointer}
 .film-x{all:unset;box-sizing:border-box;position:absolute;top:12px;right:12px;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;cursor:pointer;color:#fff;background:rgba(10,10,12,.55);border:1px solid rgba(255,255,255,.2);transition:opacity .3s;z-index:2}
 .film-x svg{width:18px;height:18px}
