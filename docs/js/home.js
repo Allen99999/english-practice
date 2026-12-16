@@ -80,7 +80,7 @@ function homeHeroHTML() {
     </div>`;
   } else {
     side = `<div class="hh-side">
-      <div class="hh-name">Welcome</div>
+      <div class="hh-wel"><div class="hh-wtx"><div class="hh-name">Welcome</div></div>${filmBtnHTML()}</div>
       <p class="hh-sub">全方位英語訓練平台。題庫練習、正式模擬考與 AI 批改，聽說讀寫一站完成。</p>
       <div class="glass card hh-join"><label for="who" class="hh-join-l">先輸入你的名字</label>
         <div class="who-row"><input id="who" class="field" placeholder="輸入你的名字" autocomplete="off" value="${esc(store.who)}" maxlength="20" enterkeyhint="done"></div>
@@ -167,7 +167,7 @@ function homeHeroIn() {
 }
 
 /* ===== 介紹影片（2026-12-16，Allen 選的樣式 5：App 圖示＋播放小圓點＋「認識 APX」）=====
-   - 入口在「Welcome back, 名字」右側；手機放在 Welcome back 那一行的右邊（名字在下一行，不會被擠）。
+   - 入口在「Welcome back, 名字」右側（還沒登錄時在「Welcome」右側）；手機放在 Welcome back 那一行的右邊（名字在下一行，不會被擠）。
    - 影片 video/apx-intro.mp4（品牌短片加長版 v5，1080p 60fps，約 20 MB，56 秒）；手機直拿改播直式 video/apx-intro-v.mp4（720×1280，約 7.7 MB）；點了才載入。
    - 播放視窗：點入口就開始播（有聲音），播放／暫停、可點可拖的進度條、時間、關閉（✕、Esc、點影片外面）。 */
 function filmBtnHTML() {
