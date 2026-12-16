@@ -182,6 +182,7 @@ function unitsFor(sel) {
     b.items.forEach(it => {
       if (!sel.types.includes(unitType(it)) && !b.fixed && !b.tagIsType) return;   // 英檢、托福：細項本身就是題型
       if (!sel.tags.includes(it.tag)) return;
+      if (it.stage === "retired" && !b.fixed) return;   // 不再抽的題（例：會考／學測／統測 112～115 官方題只在正式卷，2026-12-16）；題目留著，舊紀錄才找得到
       if (it.type === "group") units.push({ type: unitType(it), bank: b.id, tag: it.tag, stage: it.stage, refs: it.qs.map(q => b.id + ":" + q.id) });
       else {   // 統測填充：同一句的兩格（u115-f1、f2）一起抽，不會只出一格、另一格空著（2026-12-15 統測測試）
         const last = units[units.length - 1], pre = it.type === "gap" && it.no && it.id.replace(/\d+$/, "");
@@ -216,7 +217,7 @@ function canonRef(r) {
   const k = r.indexOf(":"); if (k < 0) return r; const bid = r.slice(0, k), qid = r.slice(k + 1);
   let m = CANON.get(bid);
   if (m === undefined) {
-    const root = BANKS.find(x => (x.mockPapers || []).includes(bid)); m = null;
+    const root = BANKS.find(x => (x.mockPapers || []).includes(bid) || (x.oldPapers || []).includes(bid)); m = null;   // oldPapers：從正式卷移到隨機組卷的那一年（2026-12-16）
     if (root) { const ids = new Set(); root.items.forEach(it => it.type === "group" ? it.qs.forEach(q => ids.add(q.id)) : ids.add(it.id)); m = { root: root.id, ids }; }
     CANON.set(bid, m);
   }
@@ -1832,10 +1833,10 @@ function vtable(rows, opts = {}) {
 const SKILLS = [["l", "聽", "Listening", /^(Listening|聽力)/], ["s", "說", "Speaking", /^(Speaking|口說)/], ["r", "讀", "Reading", /^(Reading|閱讀|詞彙題|字彙題|對話題|綜合測驗|文意選填|篇章結構|混合題)/], ["w", "寫", "Writing", /^(Writing|寫作|中譯英|英文作文|非選)/]];   // 學測的題型名稱沒有「閱讀」開頭，另外列（2026-12-13 S2）
 function skillOf(b, tag) { const n = tagName(b, tag), k = SKILLS.find(x => x[3].test(n)); return k ? k[0] : null; }
 /* 有正式模擬卷的題庫（英檢、托福）＋它的模擬卷算同一組 */
-function famRoot(id) { const b = bankById(id); if (!b) return null; return b.mockPapers ? b : BANKS.find(x => (x.mockPapers || []).includes(id)) || null; }
+function famRoot(id) { const b = bankById(id); if (!b) return null; return b.mockPapers ? b : BANKS.find(x => (x.mockPapers || []).includes(id) || (x.oldPapers || []).includes(id)) || null; }
 function famRoots(atts) { const set = new Set(); atts.forEach(a => (a.qs || []).forEach(r => { if (typeof r === "string") { const f = famRoot(r.split(":")[0]); if (f) set.add(f); } })); return [...set]; }
 function skillStats(root, atts) {
-  const ids = [root.id, ...(root.mockPapers || [])], st = {};
+  const ids = [root.id, ...(root.mockPapers || []), ...(root.oldPapers || [])], st = {};
   SKILLS.forEach(([k]) => st[k] = { total: 0, done: 0, pts: 0, max: 0, tags: [] });
   const cnted = new Set();   // 正式卷和隨機組卷是同一題（統測、學測、會考）：只算一次
   ids.forEach(id => { const b = bankById(id); if (b) b.items.forEach(it => { const k = skillOf(b, it.tag); if (!k || it.stage === "retired") return;

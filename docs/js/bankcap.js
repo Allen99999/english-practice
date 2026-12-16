@@ -6,8 +6,8 @@
    聽力（2026-12-13）：官方 MP3 逐題切開（audio/official/cap<年>-L<nn>.mp3，每題念兩次），聽力稿由 Gemini 3.1 Pro 依官方音檔轉寫（官方沒有公布聽力稿），答案照官方答案。
    產生方式：本機 題庫產線/off/build_site.mjs（官方試題逐字比對原卷、答案照官方答案、解析由 Gemini 3.1 Pro 依公布答案撰寫） ===== */
 const CAP_TAGS = { r1: "閱讀・單題", r2: "閱讀・題組", l1: "聽力・辨識句意", l2: "聽力・基本問答", l3: "聽力・言談理解" };
-BANKS.push({ id: "cap", grade: 9.5, tagIsType: true, title: "國中教育會考 英語", range: "閱讀＋聽力・111～115 年官方試題＋練習題", added: "2026-12-13",
-  note: "隨機組卷從官方試題與練習題抽題；正式模擬卷＝111～115 年會考英語官方試題：閱讀 43 題 60 分鐘、聽力 21 題 25 分鐘（官方音檔），整卷照原卷順序。",
+BANKS.push({ id: "cap", grade: 9.5, tagIsType: true, title: "國中教育會考 英語", range: "閱讀＋聽力・官方試題＋練習題", added: "2026-12-13",
+  note: "隨機組卷從 111 年官方試題與 AI 原創練習題抽題；正式模擬卷＝112～115 年會考英語官方試題（和隨機組卷不重複）：閱讀 43 題 60 分鐘、聽力 21 題 25 分鐘（官方音檔），整卷照原卷順序。",
   exams: [{ name: "閱讀", tags: ["r1", "r2"] }, { name: "聽力", tags: ["l1", "l2", "l3"] }], tags: CAP_TAGS, items: [
   Object.assign(M("c001","r1","Did you ___ the photos of our school trip to the internet yesterday evening?",["upload","forget","borrow","invite"],0,"注意 the photos of our school trip 和 to the internet 之間的關聯。","空格處需要一個與照片和網路相關的動詞。因為是把學校旅行的照片弄到網路上，所以 upload（上傳）最符合語意。\n\n「upload」為正確答案。\n「forget」是「忘記」，forget the photos to the internet 不符合語意且用法錯誤。\n「borrow」是「借入」，從網路借照片通常用 borrow from，且此處語意不通。\n「invite」是「邀請」，通常用來邀請人，不能邀請照片。"), { prov: { kind: "ai", exam: "cap", ref: 115, gen: "gemini-3.1-pro-preview", batch: "B1a", made: "2026-12-12" } }),
   Object.assign(M("c002","r1","It is very cold tonight. You'd better put an extra ___ on your bed.",["uniform","package","sweater","blanket"],3,"注意 cold tonight 和 on your bed 提供的線索。","根據前句「今晚很冷」以及後句「放在你的床上」，可知空格處需要填入一種可以在床上保暖的物品。blanket（毛毯）最符合這個情境。\n\n「uniform」是「制服」，不會特地拿來放在床上禦寒。\n「package」是「包裹」，與保暖無關。\n「sweater」是「毛衣」，通常是穿在身上而不是鋪在床上蓋的。\n「blanket」為正確答案。"), { prov: { kind: "ai", exam: "cap", ref: 115, gen: "gemini-3.1-pro-preview", batch: "B1a", made: "2026-12-12" } }),
@@ -1004,3 +1004,10 @@ capPaper(111, [
 ]);
 bank("cap").mockPapers = ["cap-115","cap-114","cap-113","cap-112","cap-111"];
 bank("cap").mockNames = ["115 年","114 年","113 年","112 年","111 年"];
+
+/* 2026-12-16 Allen：隨機組卷＝111 年官方題＋AI 原創；112～115 年只在正式卷，先做隨機練習再考正式卷就不會遇到做過的題。
+   112～115 的官方題留在隨機組卷題庫裡標 retired（不會被抽到，舊紀錄才找得到），111 年正式卷移到 oldPapers（不列在首頁，舊紀錄照樣能看） */
+bank("cap").items.forEach(it => { if (it.prov && it.prov.kind === "official" && it.prov.year !== 111) it.stage = "retired"; });
+bank("cap").oldPapers = ["cap-111"];
+bank("cap").mockPapers = bank("cap").mockPapers.filter(id => id !== "cap-111");
+bank("cap").mockNames = bank("cap").mockNames.filter(n => !/^111/.test(n));

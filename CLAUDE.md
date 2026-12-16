@@ -276,6 +276,11 @@ gh api -X POST "repos/<帳號>/english-practice/pages" -f "source[branch]=main" 
     Part 1 照片 12 張用 Vertex（`photo2.mjs`＋`photocheck2.mjs`，只看圖作答、只有正解成立、圖中沒字）；Part 7 文章圖 23 組（`layout/` 同一套，`verify2.mjs` 只看圖作答全對）；新字 455 個加在 dict11.js 最後。上線前三份卷照標準答案作答都是 200/200。
     同一天順便修：Part 6 句子插入空格後面多一個句點（「[[2]].」，選項本身就有句點，卷 1 和隨機組卷 7 處）、題組標題「text message chain」→「text-message chain」、「e-mail, and e-mail」→「e-mails」。`tools/build_tts_jobs.mjs` 改成白名單（只載入 config、data、helpers、bank*、dict*、phrases、lex、scoring），以前新增的畫面程式（aipause.js、howto.js…）一用到 document 就讓它整支壞掉。退回：`git checkout toeic-m23-before-20261216 -- docs/index.html docs/js` 再把 `?v=` 加一。
   - 新增模擬卷：gen.mjs 的 jobs 加一份 → 照上面流程 → mhead.js 的 `toeicMock(n, …)`、`mockPapers` 加一行。退回：`git checkout toeic-before-20261215 -- docs/index.html docs/js` 再把 `?v=` 加一。
+- **會考、學測、統測：隨機組卷和正式卷不重複（2026-12-16 Allen，`?v=205`）**：隨機組卷＝111 年官方題＋AI 原創題；正式卷＝112～115（四回）。學生先做隨機練習再考正式卷，不會遇到做過的題。
+  - 做法在三個題庫檔最後（`bankcap.js`、`bankgsat.js`、`banktcte.js`；產生器 `題庫產線/off/build_site.mjs`、`tcte/build.mjs` 也加了同一段）：112～115 官方題在隨機組卷題庫裡標 `stage: "retired"`（app.js 的 `unitsFor` 不抽 retired，題目留著舊紀錄才找得到）；111 年正式卷從 `mockPapers` 移到 `oldPapers`（首頁不列，`canonRef`／`famRoot`／`skillStats` 照樣認得舊紀錄）。
+  - 隨機組卷可抽題數：會考 189（AI 125＋111 年 64，含聽力 21）、學測 112＋本次補的 AI 題、統測 232（AI 186＋111 年 46）。
+  - 注意：`題庫產線/off/build_site.mjs` 和網站上的 bankcap.js、bankgsat.js 已經不同步（之後其他 session 手改過解析字母、作答時間），**不要直接重跑覆蓋**，要改先比對差異。
+  - AI 原創中譯英送批改時用 `q.gradeAs`（aigrade.js）借官方題號格式：統測 AI 題 `gradeAs: "u115-t"`（後端只用年份當標籤，參考答案、可接受用字由 task 帶）。學測後端會依題號帶入該年官方標的詞彙，借題號會帶錯，所以學測 AI 題還沒有中譯英、作文（要做得先改 AiGsat.gs）。
 - **國中會考、高中學測（2026-12-13 上線）**：`docs/js/bankcap.js`（題庫 `cap`）、`bankgsat.js`（題庫 `gsat`），字典 `dict10.js`（這兩個題庫用到的字，中文由 Gemini 3.1 Pro 依上下文寫）。
   - 顯示方式和托福一樣：首頁選題庫後「111 年～115 年」＝正式卷（`mockPapers`＋`mockNames`，模擬卷題庫 `cap-111`～`cap-115`、`gsat-111`～`gsat-115`，`hidden`、`fixed`、`blind`），「隨機組卷」＝官方試題＋AI 原創練習題一起抽。
   - 會考：閱讀 43 題（60 分鐘）＋**聽力 21 題（25 分鐘，2026-12-13 加入）**；學測：全卷＝選擇題第一～五部分（60 分鐘，2026-12-14 從 70 改成 60）＋混合題與非選擇題（40 分鐘，2026-12-13 加入、12-14 從 30 改成 40）。正式卷按「複選」可整卷一起考。

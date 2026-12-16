@@ -5,8 +5,8 @@
    混合題、中譯英、英文作文（2026-12-13）：試題取自試卷，答案與評分照大考中心「非選擇題參考答案與評分原則」；作文範文、解析由 Gemini 3.1 Pro 撰寫。
    官方試題選項順序照原卷（fixedOrder）。 ===== */
 const GSAT_TAGS = { v: "詞彙題", c: "綜合測驗", f: "文意選填", s: "篇章結構", r: "閱讀測驗", m: "混合題", t: "中譯英", w: "英文作文" };
-BANKS.push({ id: "gsat", grade: 12, tagIsType: true, title: "高中學測 英文", range: "111～115 學年度官方試題（選擇題、混合題、中譯英、作文）＋練習題", added: "2026-12-13",
-  note: "隨機組卷從官方試題與練習題抽題；正式模擬卷＝111～115 學年度學測英文官方試題全卷，照原卷順序。混合題依大考中心評分原則給分（填充／簡答 2 分、多選 4 分可部分給分）；中譯英每題 4 分、英文作文 20 分先自評，老師批改後以老師分數為準。",
+BANKS.push({ id: "gsat", grade: 12, tagIsType: true, title: "高中學測 英文", range: "官方試題（選擇題、混合題、中譯英、作文）＋練習題", added: "2026-12-13",
+  note: "隨機組卷從 111 學年度官方試題與 AI 原創練習題抽題；正式模擬卷＝112～115 學年度學測英文官方試題全卷（和隨機組卷不重複），照原卷順序。混合題依大考中心評分原則給分（填充／簡答 2 分、多選 4 分可部分給分）；中譯英每題 4 分、英文作文 20 分由 AI 依大考中心評分原則批改（AI 不能用時才看參考答案自評），有疑問可以申訴。",
   exams: [{ name: "選擇題", tags: ["v", "c", "f", "s", "r"] }, { name: "混合題", tags: ["m"] }, { name: "中譯英＋作文", tags: ["t", "w"] }], tags: GSAT_TAGS, items: [
   Object.assign(M("g001","v","If you visit Thailand, you must try its local ___, which is famous for spicy flavors.",["cuisine","costume","dialect","formula"],0,"留意後面的關係子句 \"famous for spicy flavors\" 以及前面的動詞 \"try\"。","題意：如果你拜訪泰國，你一定要嚐嚐以辛辣風味聞名的當地料理。空格處的字必須能對應辛辣風味（spicy flavors）並能作為 try（品嚐）的受詞。選項 cuisine（菜餚、料理）最為恰當。其他選項：costume（服裝）、dialect（方言）、formula（配方、公式）皆與辛辣的口味無關。"), { prov: { kind: "ai", exam: "gsat", ref: 115, gen: "gemini-3.1-pro-preview", batch: "B2b", made: "2026-12-12" } }),
   Object.assign(M("g002","v","Thanks to the new medical treatment, the patient's health has improved ___ over the past week.",["mechanically","artificially","academically","dramatically"],3,"觀察 \"Thanks to the new medical treatment\" 與動詞 \"improved\" 的搭配。","題意：多虧了新的醫療方式，病患的健康在過去一週內顯著地改善了。空格處應填入修飾 improved（改善）程度的副詞。選項 dramatically（顯著地、戲劇性地）常用於形容數量或狀態的明顯變化，符合語意。其他選項：mechanically（機械地）、artificially（人造地）、academically（學術上地）放入句中均不合邏輯。"), { prov: { kind: "ai", exam: "gsat", ref: 115, gen: "gemini-3.1-pro-preview", batch: "B2b", made: "2026-12-12" } }),
@@ -791,3 +791,10 @@ gsatPaper(111, 46, "", [
 ]);
 bank("gsat").mockPapers = ["gsat-115","gsat-114","gsat-113","gsat-112","gsat-111"];
 bank("gsat").mockNames = ["115 學年度","114 學年度","113 學年度","112 學年度","111 學年度"];
+
+/* 2026-12-16 Allen：隨機組卷＝111 年官方題＋AI 原創；112～115 年只在正式卷，先做隨機練習再考正式卷就不會遇到做過的題。
+   112～115 的官方題留在隨機組卷題庫裡標 retired（不會被抽到，舊紀錄才找得到），111 年正式卷移到 oldPapers（不列在首頁，舊紀錄照樣能看） */
+bank("gsat").items.forEach(it => { if (it.prov && it.prov.kind === "official" && it.prov.year !== 111) it.stage = "retired"; });
+bank("gsat").oldPapers = ["gsat-111"];
+bank("gsat").mockPapers = bank("gsat").mockPapers.filter(id => id !== "gsat-111");
+bank("gsat").mockNames = bank("gsat").mockNames.filter(n => !/^111/.test(n));
