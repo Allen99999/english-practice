@@ -219,14 +219,15 @@ document.addEventListener("keydown", e => {
 }, true);
 
 /* ===== 靜音提醒（2026-12-16，Allen 選樣式 2：提醒卡）=====
-   手機開著靜音時聽力、朗讀、影片沒有聲音。只在觸控裝置顯示（CSS 用 pointer:coarse 判斷），按「知道了」後這台裝置不再出現（localStorage apx-mute-ok）。
+   手機開著靜音時聽力、朗讀、影片沒有聲音。只在觸控裝置顯示（CSS 用 pointer:coarse 判斷），每次重新整理頁面都會出現，按「知道了」後收起到下次重新整理（只記在這次頁面的 muteTipOff，切換分頁回首頁也不會再跳）。
    圖示是手機側面＋橘色靜音鍵（Allen 指定要用）；文字要點出「靜音鍵」（很多人只會一直調音量），但新款 iPhone 已改成按鍵，不要描述怎麼撥開關。 */
+let muteTipOff = false;
 function muteTipHTML() {
-  try { if (localStorage.getItem("apx-mute-ok")) return ""; } catch (e) {}
+  if (muteTipOff) return "";
   return `<div class="mute-tip" role="note"><span class="mute-ph" aria-hidden="true"><svg viewBox="0 0 64 64"><rect x="14" y="4" width="36" height="56" rx="9" fill="none" stroke="currentColor" stroke-width="2.4"/><rect class="mute-key" x="8" y="14" width="8" height="14" rx="3" fill="#ff8a3d"/><rect x="6.5" y="14" width="7" height="7" rx="2.2" fill="currentColor"/><path d="M22 34h20M22 40h14" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" opacity=".35"/></svg></span><span class="mute-tx"><b>練習前，先關掉靜音</b><small><i>沒聲音先檢查手機側邊的<em>靜音鍵</em>，</i><i>光調音量沒有用。</i></small></span><button class="mute-ok" type="button">知道了</button></div>`;
 }
 document.addEventListener("click", e => {
   const b = e.target.closest(".mute-ok"); if (!b) return;
-  try { localStorage.setItem("apx-mute-ok", "1"); } catch (err) {}
+  muteTipOff = true;
   b.closest(".mute-tip").remove();
 });
