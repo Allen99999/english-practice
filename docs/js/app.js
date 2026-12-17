@@ -129,7 +129,7 @@ BANKS.forEach(b => b.items.forEach(it => {
   if (it.type === "group") it.qs.forEach(q => { QX[b.id + ":" + q.id] = { q: Object.assign({ tag: it.tag }, q), bank: b, group: it, ftype: "group" }; });
   else QX[b.id + ":" + it.id] = { q: it, bank: b, group: null, ftype: it.type };
 }));
-const bankById = id => BANKS.find(b => b.id === id);
+const bankById = id => BANKS.find(b => b.id === id) || BANKS.find(b => (b.also || []).includes(id));   // also＝這份卷子以前用過的代號（學生專區 2026-12-18 換代號），舊紀錄才打得開
 function tagName(bank, tag) { return (bank && bank.tags[tag]) || (tag === "vocab-drill" ? "單字練習" : tag); }
 
 /* ================= 狀態 ================= */
@@ -735,12 +735,13 @@ document.addEventListener("click", e => {
 
 /* ================= 首頁 ================= */
 function countBy(sel, t) { return unitsFor(Object.assign({}, sel, { types: [t] })).reduce((n, u) => n + u.refs.length, 0); }
-/* 學生專區（bankstudent.js）：作答人是 STUDENT_ZONE 裡的名字時，首頁多一列老師準備的考卷 */
+/* 學生專區（bankstudent.js）：作答人是學生專區的人時（zoneName 回傳名字雜湊），首頁多一列老師準備的考卷 */
 function zoneHTML() {
   const zn = typeof zoneName === "function" && zoneName(store.who); if (!zn) return "";
   const papers = STUDENT_ZONE[zn].map(bankById).filter(Boolean);
-  const mine = id => store.attempts.filter(a => (a.who || "").trim().toLowerCase() === zn.toLowerCase() && (a.banks || []).includes(id));
-  return `<div class="section-h"><h2>學生專區・${esc(zn)}</h2><span class="muted" style="font-size:13px">老師為你準備的題目</span></div>
+  const me = String(store.who || "").trim().toLowerCase();
+  const mine = id => store.attempts.filter(a => (a.who || "").trim().toLowerCase() === me && (a.banks || []).some(x => x === id || (bankById(x) || {}).id === id));   // 舊紀錄存的是舊代號，用 bankById 換算回來
+  return `<div class="section-h"><h2>學生專區・${esc(store.who)}</h2><span class="muted" style="font-size:13px">老師為你準備的題目</span></div>
   <div class="glass card resume-list zone-list">${papers.length ? papers.map(b => {
     const n = b.items.reduce((t, it) => t + (it.type === "group" ? it.qs.length : 1), 0), done = mine(b.id), last = done[0];
     return `<div class="resume"><div style="min-width:0"><div style="font-weight:700;font-size:16px">${esc(b.title)}</div>
@@ -1469,7 +1470,7 @@ function prepWork(i) {
 
 /* ---------- 交卷 ---------- */
 /* 寫了字但還沒送出的題目（作文、翻譯、改寫、拼字）。
-   2026-11-26：Jovi 寫了 10 分鐘的作文沒按「送出批改」就交卷，文字整個消失、拿 0 分。
+   2026-11-26：有學生寫了 10 分鐘的作文沒按「送出批改」就交卷，文字整個消失、拿 0 分。
    草稿本來就有即時存在 S.work[i].val，但 finish() 沒有寫進 ans，而交卷後暫存會被刪掉。 */
 function draftIdx() {
   return S.qs.map((_, i) => i).filter(i => {

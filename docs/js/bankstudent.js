@@ -1,10 +1,24 @@
 /* ===== 學生專區：Allen 為個別學生準備的考卷 =====
-   STUDENT_ZONE 的名字＝作答人名字（不分大小寫）；輸入這些名字時首頁會多一列「學生專區」。
-   每份考卷是一個 hidden＋fixed 的題庫（student 標記是誰的），整回照順序作答、做完才公布分數與對錯（blind）。
+   這是公開的 repo，所以這裡不寫學生的名字、學校、年級：
+   STUDENT_ZONE 的 key＝作答人名字（小寫、去空白）的雜湊（zoneHash），比對時把輸入的名字做同樣的雜湊再查，功能不變。
+   考卷代號用 sa／sb／sc／sd 四組（哪一組是誰記在本機 gitignore 的「學生專區說明.md」）。
+   每份考卷是一個 hidden＋fixed 的題庫（student: true 標記是學生專區的卷子），整回照順序作答、做完才公布分數與對錯（blind）。
    選項順序照紙本考卷（fixedOrder），不自動平衡。新考卷：寫一個 studentPaper(...)，再把 id 加到該學生的清單 */
-/* Ayden 用綜合卷 c1～c3（文法為主、發音為輔）；純文法卷 g1～g3 和純發音卷 m1～m3 的程式保留但不列在清單上 */
-const STUDENT_ZONE = { Ayden: ["ayden-c1", "ayden-c2", "ayden-c3", "ayden-s1"], Yuri: ["yuri-m1", "yuri-m2", "yuri-m3", "yuri-m4", "yuri-m5"], Jovi: ["jovi-m1", "jovi-m2", "jovi-n1", "jovi-a1", "jovi-b1", "jovi-c1", "jovi-c2"], Wei: ["wei-m1"] };
-const zoneName = who => Object.keys(STUDENT_ZONE).find(n => n.toLowerCase() === String(who || "").trim().toLowerCase()) || null;
+/* sa 用綜合卷 c1～c3（文法為主、發音為輔）；純文法卷 g1～g3 和純發音卷 m1～m3 的程式保留但不列在清單上 */
+/* 名字雜湊（同步、不用 crypto）：小寫去空白後做兩道 FNV-1a，取 16 碼十六進位 */
+const zoneHash = who => {
+  let h1 = 0x811c9dc5, h2 = 0x01000193; const t = String(who || "").trim().toLowerCase();
+  for (let i = 0; i < t.length; i++) { const c = t.charCodeAt(i); h1 = Math.imul(h1 ^ c, 16777619) >>> 0; h2 = Math.imul(h2 + c, 2246822519) >>> 0; h2 = (h2 ^ (h2 >>> 13)) >>> 0; }
+  return (h1 >>> 0).toString(16).padStart(8, "0") + (h2 >>> 0).toString(16).padStart(8, "0");
+};
+const STUDENT_ZONE = {
+  "3d7c5216dcfc506a": ["sa-c1", "sa-c2", "sa-c3", "sa-s1"],
+  "f426bc2ed7d3a960": ["sb-m1", "sb-m2", "sb-m3", "sb-m4", "sb-m5"],
+  "c1d53e2b20a6f256": ["sc-m1", "sc-m2", "sc-n1", "sc-a1", "sc-b1", "sc-c1", "sc-c2"],
+  "04d9ab4088d12fb5": ["sd-m1"]
+};
+/* 作答人是學生專區的人嗎？是的話回傳他的 key（名字雜湊），不是回傳 null。畫面上要顯示名字時用 store.who，不要用這個回傳值 */
+const zoneName = who => { const k = zoneHash(who); return STUDENT_ZONE[k] ? k : null; };
 /* full：拼字題不給頭尾提示字母，要寫出完整的字 */
 const SPF = (id, tag, stem, ans, exp) => ({ id, type: "spell", full: true, label: "填寫單字", tag, stem, ans, hint: "", exp });
 /* 是非題：T 一定排在 F 前面，所以就算整份有 balance 也不讓它打亂（tfFixed） */
@@ -36,16 +50,22 @@ const DW = (id, tag, word, sentence, exp, plabel) => ({ id, type: "spell", full:
 const DH = (id, tag, word, zhPrompt, exp) => ({ id, type: "spell", dictation: true, plabel: "聽單字，把中間的字母補起來（可以重聽）", label: "聽音補字母", tag, stem: "___", zhPrompt, ans: word, hint: "", exp });
 /* balance: true ＝ 這份不是照紙本抄的，讓 app.js 的選項平衡把正解平均分到 A/B/C（不要手動排，很容易全部集中在 A）
    hints: true ＝ 正式考模式也保留「提示」鍵（這份把句子的中文翻譯放在 hint 裡，按了才看得到） */
+/* 舊代號對照：2026-12-18 把考卷代號換成 sa～sd 之前，代號用的是學生的名字。
+   舊的作答紀錄裡存的是舊代號，所以每份卷子帶一個 also（bankById 也會比對它），換代號後舊紀錄照樣打得開。
+   這裡存成 rot13，公開的檔案裡才看不到名字 */
+const rot13 = s => s.replace(/[a-z]/g, c => String.fromCharCode((c.charCodeAt(0) - 97 + 13) % 26 + 97));
+const ZONE_OLD = { sa: "nlqra", sb: "lhev", sc: "wbiv", sd: "jrv" };
 function studentPaper(b) {
   b.items.forEach(it => (it.type === "group" ? it.qs : [it]).forEach(q => { if (b.balance && !q.tfFixed) delete q.fixedOrder; else q.fixedOrder = true; }));
   const bank = Object.assign({ grade: 99, fixed: true, hidden: true, blind: Object.keys(b.tags), exams: [{ name: "整回", tags: Object.keys(b.tags) }], timeLimits: [[Object.keys(b.tags), b.minutes]] }, b);
+  const op = ZONE_OLD[b.id.slice(0, 2)]; if (op) bank.also = [rot13(op) + b.id.slice(2)];
   BANKS.push(bank);
   return bank;
 }
 
-/* ---- Jovi：A 範圍（a – away）單字考・基礎（共 44 題、20 分鐘） ---- */
+/* ---- sc-a1：A 範圍（a – away）單字考・基礎（共 44 題、20 分鐘） ---- */
 studentPaper({
-  id: "jovi-a1", student: "Jovi", minutes: 20, vocab: "A",
+  id: "sc-a1", student: true, minutes: 20, vocab: "A",
   title: "A 範圍單字考・基礎",
   range: "Vocabulary Quiz A 範圍（a – away）・基礎 ★☆",
   added: "2026-10-29",
@@ -106,10 +126,10 @@ studentPaper({
   ]
 });
 
-/* ---- Jovi：B 範圍（baby – by）單字考・基礎（共 40 題、20 分鐘） ----
+/* ---- sc-b1：B 範圍（baby – by）單字考・基礎（共 40 題、20 分鐘） ----
    課本 p.25–40（Track 0145–0304）共 160 字。不是照紙本抄的，所以加 balance 讓正解平均分到 A～D。 */
 studentPaper({
-  id: "jovi-b1", student: "Jovi", minutes: 20, vocab: "B", balance: true,
+  id: "sc-b1", student: true, minutes: 20, vocab: "B", balance: true,
   title: "B 範圍單字考・基礎",
   range: "Vocabulary Quiz B 範圍（baby – by）・基礎 ★☆",
   added: "2026-11-12",
@@ -167,16 +187,16 @@ studentPaper({
 });
 
 
-/* ===== Jovi：國一上 第一次段考 檢討複習卷（Book 1 Lesson 1 ~ Review 1） =====
-   原卷：恆毅中學 115 學年度第一學期 國一英文 第一次段考（照片在 Allen 那邊，不進 repo）。題目全部重寫，只對齊題型與難度。
+/* ===== sc-m1／m2：第一次段考 檢討複習卷（Book 1 Lesson 1 ~ Review 1） =====
+   原卷：學校第一次段考（原稿在 Allen 那邊，不進 repo）。題目全部重寫，只對齊題型與難度。
    原卷錯的重點加重：All my、Their / they're、too / also、Is…? she's、書寫格式（大寫、標點）、These 改寫、Who / Whose 問句、
    文意字彙（animal、same、different、lifespans、sheep、rabbits、rooster、elephant、beautiful）。
-   不考常識（例如生肖哪個是哪個），只考語法和字彙。原卷有圖的閱讀題用 Higgsfield 畫（docs/img/student/jovi-*.png，人名是程式加的）。
-   難度：jovi-m1 基礎（30 題，句子和文章較短）、jovi-m2 中等（40 題，＝原卷難度）、jovi-m3 挑戰（之後做）。 */
+   不考常識（例如生肖哪個是哪個），只考語法和字彙。原卷有圖的閱讀題用 Higgsfield 畫（docs/img/student/sc-*.png，圖上的名字是程式加的）。
+   難度：sc-m1 基礎（30 題，句子和文章較短）、sc-m2 中等（40 題，＝原卷難度）、sc-m3 挑戰（之後做）。 */
 
 /* ---- 中等（40 題、40 分鐘） ---- */
 studentPaper({
-  id: "jovi-m2", student: "Jovi", minutes: 40, balance: true,
+  id: "sc-m2", student: true, minutes: 40, balance: true,
   title: "第一次段考 檢討複習卷・中等",
   range: "Book 1 Lesson 1 ~ Review 1・中等 ★★（和段考同難度）",
   added: "2026-11-05",
@@ -233,7 +253,7 @@ studentPaper({
     Q("q34","How many people are there in Andy's family?",["Nine.","Eight.","Seven.","Ten."],0,"","Paul、Rose、Judy、David、Linda、Frank、Kate、Andy、Amy，共 9 個人。"),
     Q("q35","Who is Andy's uncle?",["Frank.","David.","Paul.","Judy."],0,"","Frank 是爸爸 David 的兄弟 → Andy 的叔叔（uncle）。David 是爸爸、Paul 是爺爺、Judy 是姑姑（aunt）。"),
     Q("q36","Which is TRUE?",["Kate is Andy's aunt.","Paul is Linda's father.","Amy is Andy's big sister.","Judy is Frank's wife."],0,"","Kate 是叔叔 Frank 的太太，也叫 aunt。Paul 是 David 的爸爸（Linda 是嫁進來的）；Amy 8 歲，是妹妹；Judy 是 Frank 的姊姊，不是太太。"),
-  ]), { img: "img/student/jovi-m2-family.png" }),
+  ]), { img: "img/student/sc-m2-family.png" }),
   Object.assign(G("q35g","j4","article","Our Pets and Toys",[
     "Bolt is a robot dog. It is small and smart. Its owner is Ted, a ten-year-old boy.",
     "Honey is a teddy bear. It is big and cute. Its owner is Mia, a five-year-old girl. Honey is Mia's good friend.",
@@ -243,7 +263,7 @@ studentPaper({
     Q("p1","Which toy is big?",["Honey.","Bolt.","Kiwi.","Snow."],0,"","Honey is a teddy bear. It is big and cute. Bolt 是小的；Kiwi 和 Snow 是動物，不是玩具。"),
     Q("p2","Who is Kiwi's owner?",["Mr. Lee.","Ted.","Mia.","The Wang family."],0,"","Kiwi 的主人是 Mr. Lee，一位 70 歲的先生。"),
     Q("p3","Which is NOT true?",["Honey is a small toy.","Bolt's owner is a ten-year-old boy.","Snow is a white rabbit.","Kiwi is a green parrot."],0,"","這題要選「錯的」：Honey 是大的（big），不是小的。其他三句文章裡都有。"),
-  ]), { img: "img/student/jovi-m2-pets.png" }),
+  ]), { img: "img/student/sc-m2-pets.png" }),
   Object.assign(G("q37g","j4","dialogue","The New Student",[
     "Amy: Who is the new student in our class?",
     "Ben: His name is Hiro. He is from Japan. His English is very good.",
@@ -254,7 +274,7 @@ studentPaper({
   ],null,[
     Q("q37","Who is Yumi?",["She is Hiro's twin sister.","She is Hiro's mother.","She is Ben's sister.","She is Hiro's teacher."],0,"","Hiro and his sister, Yumi, are twins → Yumi 是 Hiro 的雙胞胎姊妹。"),
     Q("q40","Which is NOT true?",["Yumi is tall.","Hiro's English is very good.","Hiro's father is a cook.","Yumi is good at sports."],0,"","這題要選「錯的」：Yumi 不高（She is short），所以「Yumi is tall」不是真的。其他三句文章裡都有。"),
-  ]), { img: "img/student/jovi-m2-twins.png" }),
+  ]), { img: "img/student/sc-m2-twins.png" }),
 
   /* ---------- 五、文意字彙（看頭尾字母，填出完整的字） ---------- */
   SP("q41","j5","A dog is an ___.","animal","","animal 動物。注意 an 後面接母音開頭的字。"),
@@ -277,7 +297,7 @@ studentPaper({
 
 /* ---- 基礎（30 題、30 分鐘）：題型和中等卷一樣，句子、文章比較短 ---- */
 studentPaper({
-  id: "jovi-m1", student: "Jovi", minutes: 30, balance: true,
+  id: "sc-m1", student: true, minutes: 30, balance: true,
   title: "第一次段考 檢討複習卷・基礎",
   range: "Book 1 Lesson 1 ~ Review 1・基礎 ★☆（句子和文章比較短）",
   added: "2026-11-05",
@@ -325,7 +345,7 @@ studentPaper({
     Q("b17","How many people are there in Leo's family?",["Seven.","Six.","Eight.","Five."],0,"","Tom、Mary、Jack、Lisa、Ben、Leo、Sue，共 7 個人。"),
     Q("b18","Who is Leo's uncle?",["Ben.","Jack.","Tom.","Sue."],0,"","Ben 是爸爸 Jack 的兄弟 → Leo 的叔叔（uncle）。Jack 是爸爸、Tom 是爺爺、Sue 是妹妹。"),
     Q("b19","Who is Sue's grandmother?",["Mary.","Lisa.","Ben.","Leo."],0,"","Mary 是爸爸 Jack 的媽媽 → Sue 的奶奶（grandmother）。Lisa 是 Sue 的媽媽。"),
-  ]), { img: "img/student/jovi-m1-family.png" }),
+  ]), { img: "img/student/sc-m1-family.png" }),
   G("b20g","k4","article","Hi, I'm Mia",[
     "Hi, I'm Mia. I'm thirteen. I am a junior high school student. My father is a farmer, and my mother is a nurse. I have a pet dog. Its name is Lucky. It is big and active."
   ],null,[
@@ -351,7 +371,7 @@ studentPaper({
 });
 
 
-/* ===== Yuri（國小低年級）：期中複習模擬卷 1～4，由易到難 =====
+/* ===== sb：期中複習模擬卷 1～4，由易到難（國小低年級程度） =====
    範圍：Unit 1（字母 Aa–Jj、數字 1–5、What's your name?）、Unit 2（字母 Kk–Oo、數字 6–10、How old are you?）、
         Review 1 All About Me、課堂用語（Thank you. / You're welcome. / How are you? / Listen!）、Story Time 萬聖節單字。
    出題原則：字母與發音一律用聽的（單字寫出來再問開頭字母＝看得到答案，不出）；
@@ -360,7 +380,7 @@ studentPaper({
 
 /* ---- 卷 1：最簡單（和複習考同難度，30 題、20 分鐘） ---- */
 studentPaper({
-  id: "yuri-m1", student: "Yuri", minutes: 20, relisten: true,
+  id: "sb-m1", student: true, minutes: 20, relisten: true,
   title: "期中複習模擬卷 1・基礎",
   range: "Unit 1 ~ Review 1・字母 Aa–Oo、數字 1–10、自我介紹",
   added: "2026-11-04",
@@ -402,7 +422,7 @@ studentPaper({
 
 /* ---- 卷 2：中等（32 題、25 分鐘） ---- */
 studentPaper({
-  id: "yuri-m2", student: "Yuri", minutes: 25, relisten: true,
+  id: "sb-m2", student: true, minutes: 25, relisten: true,
   title: "期中複習模擬卷 2・進階",
   range: "Unit 1 ~ Review 1 ＋ 萬聖節單字・加入字母排序與句子重組",
   added: "2026-11-04",
@@ -446,7 +466,7 @@ studentPaper({
 
 /* ---- 卷 3A：挑戰（35 題、30 分鐘，聽力只播一遍） ---- */
 studentPaper({
-  id: "yuri-m3", student: "Yuri", minutes: 30,
+  id: "sb-m3", student: true, minutes: 30,
   title: "期中複習模擬卷 3A・挑戰",
   range: "全範圍・聽力只播一遍，含挑錯、配對、字母排序、短文閱讀",
   added: "2026-11-05",
@@ -502,7 +522,7 @@ studentPaper({
 
 /* ---- 卷 3B：挑戰（35 題、30 分鐘，聽力只播一遍） ---- */
 studentPaper({
-  id: "yuri-m4", student: "Yuri", minutes: 30,
+  id: "sb-m4", student: true, minutes: 30,
   title: "期中複習模擬卷 3B・挑戰",
   range: "全範圍・聽力只播一遍，含挑錯、配對、字母排序、短文閱讀",
   added: "2026-11-05",
@@ -556,7 +576,7 @@ studentPaper({
 
 /* ---- 卷 4：挑戰 Plus（36 題、35 分鐘，聽力只播一遍；加入聽對話、對話排序、克漏字、干擾字卡） ---- */
 studentPaper({
-  id: "yuri-m5", student: "Yuri", minutes: 35,
+  id: "sb-m5", student: true, minutes: 35,
   title: "期中複習模擬卷 4・挑戰 Plus",
   range: "全範圍・最難一份：聽對話、對話排序、克漏字、干擾字卡、短文比較",
   added: "2026-11-05",
@@ -620,8 +640,8 @@ studentPaper({
   ]
 });
 
-/* ===== Ayden（雙語／全美班・自然發音）：期中複習模擬卷 1～3 =====
-   範圍（原稿照片在專案根目錄 `Ayden期中考/`，已 gitignore）：
+/* ===== sa：期中複習模擬卷 1～3（自然發音） =====
+   範圍（原稿在 Allen 那邊，不進 repo）：
      Consonants（字首／字中／字尾子音）、Silent Consonants（不發音子音）、
      L Blends（bl cl fl gl pl sl）、R Blends（br cr dr fr gr pr tr）、S Blends（sc sk sl sm sn sp st sw）、
      Spelling Words（shop shift ship shock brush flash fish crash cash wish）
@@ -629,7 +649,7 @@ studentPaper({
 
 /* ---- 卷 1：Basic（32 題、25 分鐘，比練習本簡單一點） ---- */
 studentPaper({
-  id: "ayden-m1", student: "Ayden", minutes: 25, relisten: true,
+  id: "sa-m1", student: true, minutes: 25, relisten: true,
   title: "Midterm Review 1・Basic",
   range: "Consonants・Silent Consonants・L/R/S Blends・Spelling Words",
   added: "2026-11-04",
@@ -673,7 +693,7 @@ studentPaper({
 
 /* ---- 卷 2：Intermediate（35 題、30 分鐘） ---- */
 studentPaper({
-  id: "ayden-m2", student: "Ayden", minutes: 30, relisten: true,
+  id: "sa-m2", student: true, minutes: 30, relisten: true,
   title: "Midterm Review 2・Intermediate",
   range: "全範圍・加入謎語、找錯字、句子重組與短文",
   added: "2026-11-04",
@@ -728,7 +748,7 @@ studentPaper({
 
 /* ---- 卷 3：Challenge（36 題、35 分鐘，一般聽力只播一遍、聽寫仍可重聽） ---- */
 studentPaper({
-  id: "ayden-m3", student: "Ayden", minutes: 35,
+  id: "sa-m3", student: true, minutes: 35,
   title: "Midterm Review 3・Challenge",
   range: "全範圍・最難：聽力只播一遍，含克漏字、排順序、干擾字卡",
   added: "2026-11-04",
@@ -790,7 +810,7 @@ studentPaper({
   ]
 });
 
-/* ===== Ayden：Grade 3 Midterm 文法卷 1～3（和上面的自然發音卷分開） =====
+/* ===== sa：Midterm 文法卷 1～3（和上面的自然發音卷分開） =====
    範圍（原稿 PDF：Grade 3 Midterm Study Package、Grammar Workbook pages 9-10）：
      Nouns：普通／專有名詞、人地物、不規則複數、集合名詞＋動詞單複數
      Pronouns：主格（I you he she it we they）／受格（me you him her it us them）
@@ -799,7 +819,7 @@ studentPaper({
 
 /* ---- 文法卷 1：Basic（32 題、25 分鐘） ---- */
 studentPaper({
-  id: "ayden-g1", student: "Ayden", minutes: 25, relisten: true,
+  id: "sa-g1", student: true, minutes: 25, relisten: true,
   title: "Grammar Review 1・Basic",
   range: "Nouns・Pronouns・Possessives（Grade 3 Midterm Study Package）",
   added: "2026-11-04",
@@ -843,7 +863,7 @@ studentPaper({
 
 /* ---- 文法卷 2：Intermediate（35 題、30 分鐘） ---- */
 studentPaper({
-  id: "ayden-g2", student: "Ayden", minutes: 30, relisten: true,
+  id: "sa-g2", student: true, minutes: 30, relisten: true,
   title: "Grammar Review 2・Intermediate",
   range: "全範圍・加入集合名詞、找錯字、改寫與短文",
   added: "2026-11-04",
@@ -901,7 +921,7 @@ studentPaper({
 
 /* ---- 文法卷 3：Challenge（36 題、35 分鐘，聽力只播一遍、聽寫仍可重聽） ---- */
 studentPaper({
-  id: "ayden-g3", student: "Ayden", minutes: 35,
+  id: "sa-g3", student: true, minutes: 35,
   title: "Grammar Review 3・Challenge",
   range: "全範圍・最難：聽力只播一遍，含克漏字、排順序、干擾字卡",
   added: "2026-11-04",
@@ -967,7 +987,7 @@ studentPaper({
   ]
 });
 
-/* ===== Ayden：綜合卷（文法為主、發音為輔） =====
+/* ===== sa：綜合卷（文法為主、發音為輔） =====
    Allen 2026-11-04 的要求：
    - 文法佔比高（約 70%），發音是輔助（約 30%）
    - **發音只考「分辨聲音」**：聽單字選 blend、聽單字選不發音的字母、聽寫單字。
@@ -978,7 +998,7 @@ studentPaper({
 
 /* ---- 綜合卷 1：基礎（36 題、30 分鐘） ---- */
 studentPaper({
-  id: "ayden-c1", student: "Ayden", minutes: 30, relisten: true, balance: true,
+  id: "sa-c1", student: true, minutes: 30, relisten: true, balance: true,
   title: "綜合複習卷 1・基礎",
   range: "文法（名詞・代名詞・所有格）為主＋發音辨音為輔",
   added: "2026-11-04",
@@ -1033,7 +1053,7 @@ studentPaper({
 
 /* ---- 綜合卷 2：進階（39 題、35 分鐘） ---- */
 studentPaper({
-  id: "ayden-c2", student: "Ayden", minutes: 35, relisten: true, balance: true,
+  id: "sa-c2", student: true, minutes: 35, relisten: true, balance: true,
   title: "綜合複習卷 2・進階",
   range: "文法（複數規則・集合名詞・代名詞・所有格）為主＋發音辨音為輔",
   added: "2026-11-05",
@@ -1093,7 +1113,7 @@ studentPaper({
 
 /* ---- 綜合卷 3：挑戰（40 題、40 分鐘，聽力只播一遍、聽寫仍可重聽） ---- */
 studentPaper({
-  id: "ayden-c3", student: "Ayden", minutes: 40, balance: true,
+  id: "sa-c3", student: true, minutes: 40, balance: true,
   title: "綜合複習卷 3・挑戰",
   range: "全範圍・最難：聽力只播一遍，含克漏字、排順序、干擾字卡",
   added: "2026-11-05",
@@ -1162,12 +1182,12 @@ studentPaper({
 });
 
 
-/* ===== Ayden：WEEKLY SPELLING TEST 複習卷（水與地形的長音 u 單字 34 字） =====
-   原卷：G3 Green 兩次 weekly spelling test（照片在 Allen 那邊，不進 repo）。Ayden 沒辦法空手拼出整個單字，
+/* ===== sa-s1：WEEKLY SPELLING TEST 複習卷（水與地形的長音 u 單字 34 字） =====
+   原卷：學校兩次 weekly spelling test（原稿在 Allen 那邊，不進 repo）。學生沒辦法空手拼出整個單字，
    所以全部用引導式題型：聽單字選拼法、看中文選英文、聽音補字母（首尾給、中間挖 2～3 格）、字母重組（字母全給但打亂）、句子選字（中文翻譯放在提示裡）。
    34 個單字每一個都至少當過一次答案。 */
 studentPaper({
-  id: "ayden-s1", student: "Ayden", minutes: 35, relisten: true, balance: true, hints: true,
+  id: "sa-s1", student: true, minutes: 35, relisten: true, balance: true, hints: true,
   title: "水的單字 拼字複習・基礎",
   range: "Weekly Spelling Test 複習（水與地形）・基礎 ★☆",
   added: "2026-11-13",
@@ -1230,12 +1250,12 @@ studentPaper({
   ]
 });
 
-/* ---- Jovi：C 範圍前半（cabbage – close）單字考・基礎（共 32 題、15 分鐘） ----
+/* ---- sc-c1：C 範圍前半（cabbage – close）單字考・基礎（共 32 題、15 分鐘） ----
    課本 p.41–50（Track 0305–0415）110 字。這份拼字題只留 2 題（給部分字母），其餘都是選擇題，
    難度比 A、B 卷再低一點；不是照紙本抄的，所以加 balance 讓正解平均分到 A～D。
    詞形變化那三題有提示鍵（hints: true，只有寫了 hint 的題目才會出現提示鍵）。 */
 studentPaper({
-  id: "jovi-c1", student: "Jovi", minutes: 15, vocab: "C", balance: true, hints: true,
+  id: "sc-c1", student: true, minutes: 15, vocab: "C", balance: true, hints: true,
   title: "C 範圍（前半）單字考・基礎",
   range: "Vocabulary Quiz C 範圍前半（cabbage – close）・基礎 ★☆",
   added: "2026-12-03",
@@ -1284,11 +1304,11 @@ studentPaper({
   ]
 });
 
-/* ===== Jovi：國一上 第二次期中考 檢討複習卷（Book 1 Lesson 3 ~ Review 2）=====
-   原卷＝恆毅中學 115 學年度第一學期 國一英文 第二次期中考（照片在 Allen 那邊，不進 repo）。
+/* ===== sc-n1：第二次期中考 檢討複習卷（Book 1 Lesson 3 ~ Review 2）=====
+   原卷＝學校第二次期中考（原稿在 Allen 那邊，不進 repo）。
    各部分照原卷的比重平均出題，單字盡量用原卷的字，但位置和考法都換過；篇幅比原卷短（原卷 56 題 → 36 題）。 */
 studentPaper({
-  id: "jovi-n1", student: "Jovi", minutes: 35, balance: true,
+  id: "sc-n1", student: true, minutes: 35, balance: true,
   title: "第二次期中考 檢討複習卷",
   range: "Book 1 Lesson 3 ~ Review 2・和段考同難度 ★★",
   added: "2026-12-03",
@@ -1369,13 +1389,13 @@ studentPaper({
   ]
 });
 
-/* ===== Wei：八上 第二次段考 模擬卷（翰林八上 Unit 3 ~ Review 2） =====
-   原卷：臺北市立木柵國中 115 學年度第一學期 八年級第二次段考（照片在 Allen 那邊，不進 repo）。
+/* ===== sd-m1：第二次段考 模擬卷（翰林八上 Unit 3 ~ Review 2） =====
+   原卷：學校第二次段考（原稿在 Allen 那邊，不進 repo）。
    題目全部重寫，只對齊考點、題型與難度：時間的說法、過去進行式、不定詞 to V、動名詞 V-ing、
    It is + adj + for sb + to V、ask/like sb (not) to V、片語動詞、應用文與說明文閱讀、字義推測、文意字彙、翻譯。
    原卷 38 題（不含聽力）→ 這份 30 題；聽力不做。 */
 studentPaper({
-  id: "wei-m1", student: "Wei", minutes: 45, balance: true,
+  id: "sd-m1", student: true, minutes: 45, balance: true,
   title: "八上 第二次段考 模擬卷",
   range: "翰林八上 Unit 3 ~ Review 2・和段考同難度 ★★（不含聽力）",
   added: "2026-12-04",
@@ -1437,10 +1457,10 @@ studentPaper({
   T("q30","w4","我討厭打掃，但是我喜歡做早餐。",["I hate {cleaning|to clean}, but I {like|love} {making|to make} breakfast."],"hate／like 後面接 V-ing 或 to V 都可以；but 前面要有逗號。","I hate cleaning, but I like making breakfast.")
   ]
 });
-/* ---- Jovi：C 範圍後半（closet – cute）單字考・基礎（共 32 題、15 分鐘） ----
-   課本 p.51–59（Track 0416–0521）106 字。格式和 jovi-c1 一樣：拼字只留 2 題，詞形變化是選擇題並各給一個提示。 */
+/* ---- sc-c2：C 範圍後半（closet – cute）單字考・基礎（共 32 題、15 分鐘） ----
+   課本 p.51–59（Track 0416–0521）106 字。格式和 sc-c1 一樣：拼字只留 2 題，詞形變化是選擇題並各給一個提示。 */
 studentPaper({
-  id: "jovi-c2", student: "Jovi", minutes: 15, vocab: "C2", balance: true, hints: true,
+  id: "sc-c2", student: true, minutes: 15, vocab: "C2", balance: true, hints: true,
   title: "C 範圍（後半）單字考・基礎",
   range: "Vocabulary Quiz C 範圍後半（closet – cute）・基礎 ★☆",
   added: "2026-12-10",
