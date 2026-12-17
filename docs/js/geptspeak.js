@@ -35,7 +35,7 @@ function geptSpeakHTML(q, i, a) {
   const X = getQ(i), mock = gsMock(), G = gsCur(i), done = gsAnswered(i), [part, instr] = GS_PART[q.mode], s0 = ctSpan(i)[0];
   let h = `<div class="eyebrow">${q.gept ? "全民英檢初級口說" : q.gi ? "全民英檢中級口說" : "TOEFL Speaking"}・${part}</div><div class="instr">${instr}</div>`;
   if (q.scenario) h += `<div class="boxed" style="font-size:15px">${esc(q.scenario)}</div>`;
-  if (q.mode === "i-pic") h += `${q.img ? `<img class="essay-img" src="${esc(q.img)}" alt="看圖敘述的圖片" onerror="this.remove()">` : ""}<ol class="gsp-qs">${q.qlist.map(t => `<li>${esc(t)}</li>`).join("")}</ol>`;
+  if (q.mode === "i-pic") h += `${q.img ? `<img class="essay-img" src="${esc(q.img)}" alt="看圖敘述的圖片" data-err="rm">` : ""}<ol class="gsp-qs">${q.qlist.map(t => `<li>${esc(t)}</li>`).join("")}</ol>`;
   if (gsRead(q)) h += `<div class="gsp-read">${X.group.passage.map((t, k, arr) => `<div class="gsp-line ${k === arr.length - 1 || q.mode === "i-read" ? "psg" : ""}"><span class="tag">${s0 + k + 1}</span><span>${esc(t)}</span></div>`).join("")}</div>`;
   h += `<div class="rec-box">${gsStatusHTML(q, G, done, mock)}</div>`;
   if (!mock && (G ? G.phase === "done" && G.sent : done)) h += gsRevealHTML(q, X, done);   // 重新作答中、還沒送出：先不顯示答案

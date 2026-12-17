@@ -48,10 +48,10 @@ function emailHTML(X, i, a, st, m) {
   const secs = res ? (res.secs || 0) : (st.secs || 0), mock = S.mock, left = K.limit - secs;
   let h = `<div class="eyebrow">${K.name === "Email" ? "Write an Email" : "Academic Discussion"}${mock ? `・限時 ${K.limit / 60} 分鐘` : ""}</div><div class="stem" style="font-size:17px">${esc(q.prompt)}</div>`;
   if (q.gsat || q.tcte) h = `<div class="eyebrow">${q.tcte ? "統測英文" : "學測英文"}・${esc(q.label)}（${gsMax(q)} 分）</div><div class="stem" style="font-size:17px">${esc(q.prompt)}</div>
-    ${q.img ? `<img class="essay-img" src="${esc(q.img)}" alt="英文作文題目的圖片" onerror="this.remove()">` : ""}`;
+    ${q.img ? `<img class="essay-img" src="${esc(q.img)}" alt="英文作文題目的圖片" data-err="rm">` : ""}`;
   else if (q.gi) h = `<div class="eyebrow">全民英檢中級・${esc(q.label)}</div><div class="stem" style="font-size:17px">${esc(q.prompt)}</div><div class="boxed" style="font-size:16.5px;line-height:1.8">${esc(q.scenario)}</div>`;
   else if (isGeptQ(q)) h = `<div class="eyebrow">段落寫作・看圖寫約 50 字</div><div class="stem" style="font-size:17px">${esc(q.prompt)}</div>
-    ${q.img ? `<img class="essay-img" src="${esc(q.img)}" alt="看圖寫作的三格圖" onerror="this.remove()">` : ""}
+    ${q.img ? `<img class="essay-img" src="${esc(q.img)}" alt="看圖寫作的三格圖" data-err="rm">` : ""}
     ${q.scenes && !(S.mock && q.img) ? `<div class="scenes">${q.scenes.map((s, k) => `<div class="scene"><span class="sn">${k + 1}</span><span data-ctx>${wrapWords(s, m)}</span></div>`).join("")}</div>` : ""}
     ${q.keywords && !S.mock ? `<div class="row" style="gap:6px"><span class="step-label">可以用的字：</span>${q.keywords.map(k => `<span class="tag">${esc(k)}</span>`).join("")}</div>` : ""}`;
   else if (isDiscQ(q)) h += `<div class="posts">${q.posts.map(([who, t], k) => `<div class="post ${k ? "" : "prof"}"><div class="post-who">${esc(who)}</div><div data-ctx>${wrapWords(t, m)}</div></div>`).join("")}</div>`;
