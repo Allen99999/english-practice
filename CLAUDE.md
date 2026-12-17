@@ -278,9 +278,11 @@ gh api -X POST "repos/<帳號>/english-practice/pages" -f "source[branch]=main" 
   - 新增模擬卷：gen.mjs 的 jobs 加一份 → 照上面流程 → mhead.js 的 `toeicMock(n, …)`、`mockPapers` 加一行。退回：`git checkout toeic-before-20261215 -- docs/index.html docs/js` 再把 `?v=` 加一。
 - **會考、學測、統測：隨機組卷和正式卷不重複（2026-12-16 Allen，`?v=205`）**：隨機組卷＝111 年官方題＋AI 原創題；正式卷＝112～115（四回）。學生先做隨機練習再考正式卷，不會遇到做過的題。
   - 做法在三個題庫檔最後（`bankcap.js`、`bankgsat.js`、`banktcte.js`；產生器 `題庫產線/off/build_site.mjs`、`tcte/build.mjs` 也加了同一段）：112～115 官方題在隨機組卷題庫裡標 `stage: "retired"`（app.js 的 `unitsFor` 不抽 retired，題目留著舊紀錄才找得到）；111 年正式卷從 `mockPapers` 移到 `oldPapers`（首頁不列，`canonRef`／`famRoot`／`skillStats` 照樣認得舊紀錄）。
-  - 隨機組卷可抽題數：會考 189（AI 125＋111 年 64，含聽力 21）、學測 204（AI 151＋111 年 53）、統測 232（AI 186＋111 年 46）。
+  - 隨機組卷可抽題數：會考 189（AI 125＋111 年 64，含聽力 21）、學測 219（AI 166＋111 年 53）、統測 232（AI 186＋111 年 46）。
   - **學測 AI 原創第二批（2026-12-16，`?v=206`）**：92 題，題號 `ga-…`（綜合測驗 4 篇×5、文意選填 2 篇×10、篇章結構 3 篇×4、閱讀 6 組×4、混合題 4 組＝填空 2＋多選＋簡答），在 bankgsat.js 的 `AI-B3 BEGIN／END` 區塊（`題庫產線/gsat_ai2/build.mjs` 重跑會取代這段）。Gemini 3.1 Pro 出題；**交叉比對改用 Claude**（Allen：Vertex 額度省著用）：`blind.mjs` 產生打亂選項、不附答案的題本 → Claude 子代理盲作答＋估學測考生答對率，同一標準給 111～115 官方 200 題打分 → 修題、加難兩輪。
-    結果（估計答對率，官方 → AI）：綜合測驗 56→58、文意選填 49→54、篇章結構 54→59、閱讀 57→63、混合題 41→49；盲作答 92/92 全對。新字 278 個加在 dict10.js 最後（中文由 Claude 寫）。這批沒有中譯英、作文（AiGsat.gs 依題號年份帶標的詞彙與作文圖，要先改後端）。退回：`git checkout gsat-ai3-before-20261216 -- docs/index.html docs/js` 再把 `?v=` 加一。
+    結果（估計答對率，官方 → AI）：綜合測驗 56→58、文意選填 49→54、篇章結構 54→59、閱讀 57→63、混合題 41→49；盲作答 92/92 全對。新字 278 個加在 dict10.js 最後（中文由 Claude 寫）。
+  - **學測 AI 原創中譯英、英文作文（2026-12-17，`?v=208`，後端 @53）**：中譯英 10 句（5 組兩句同主題，`ga-t01`～`t10`）、英文作文 5 篇（`ga-w01`～`w05`，題目圖 `img/ai/<id>-essay.png`，Vertex 黑白線稿、48 色），在 bankgsat.js 的 `AI-B4 BEGIN／END` 區塊（`題庫產線/gsat_ai3/build.mjs`，資料 `tw.json`）。Claude 出題、另一個 Claude 對照 111～115 官方題審題（估全對率：官方 16%、AI 17%），依審題刪改參考答案與題目。
+    題目欄位：中譯英 `refs`（滿分參考答案陣列，aigrade.js 的 `gsatRefs` 先用它）、`notes`（評量重點＝取代官方的 GSAT_TRANS_NOTES）；作文 `taskEn`（英文段落要求摘要＝取代 GSAT_COMP_TASK）。前端送批改時 qid 就是題號，task 帶 notes／taskEn；後端只抓本站固定路徑的作文圖，評分表用 115 版。退回：`git checkout gsat-tw-before-20261217 -- docs/index.html docs/js docs/img/ai` 再把 `?v=` 加一。退回：`git checkout gsat-ai3-before-20261216 -- docs/index.html docs/js` 再把 `?v=` 加一。
   - 注意：`題庫產線/off/build_site.mjs` 和網站上的 bankcap.js、bankgsat.js 已經不同步（之後其他 session 手改過解析字母、作答時間），**不要直接重跑覆蓋**，要改先比對差異。
   - AI 原創中譯英送批改時用 `q.gradeAs`（aigrade.js）借官方題號格式：統測 AI 題 `gradeAs: "u115-t"`（後端只用年份當標籤，參考答案、可接受用字由 task 帶）。學測後端會依題號帶入該年官方標的詞彙，借題號會帶錯，所以學測 AI 題不借題號，改用自己的 `ga-tNN`／`ga-wNN`（後端 2026-12-17 @53 已支援，見「學測寫作 AI 批改」）。
 - **國中會考、高中學測（2026-12-13 上線）**：`docs/js/bankcap.js`（題庫 `cap`）、`bankgsat.js`（題庫 `gsat`），字典 `dict10.js`（這兩個題庫用到的字，中文由 Gemini 3.1 Pro 依上下文寫）。

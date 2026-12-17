@@ -55,7 +55,7 @@ function gsatTransHTML(q, res, opt) {
   h += `<div class="ai-sec"><h4>🔍 原文標註與錯誤</h4><div class="ptext ai-essay">${markEssay(res.text, errs)}</div>${gsatErrsHTML(errs)}</div>`;
   if (ai.corrected && sc < 4) h += gsatFold(`gs-fix-${opt.i ?? "x"}`, "✍️ 把你的譯文改到滿分（先自己改，再點開對照）", `<div class="ptext" style="font-size:16px;margin-top:8px">${esc(ai.corrected)}</div>`);
   const refs = typeof gsatRefs === "function" ? gsatRefs(q) : [];
-  if (refs.length) h += gsatFold(`gs-ref-${opt.i ?? "x"}`, "📄 大考中心滿分參考答案", `<ul style="margin:8px 0 0;padding-left:22px">${refs.map(r => `<li style="font-size:15.5px">${esc(r)}</li>`).join("")}</ul>`);
+  if (refs.length) h += gsatFold(`gs-ref-${opt.i ?? "x"}`, (q.refs ? "📄 滿分參考答案" : "📄 大考中心滿分參考答案"), `<ul style="margin:8px 0 0;padding-left:22px">${refs.map(r => `<li style="font-size:15.5px">${esc(r)}</li>`).join("")}</ul>`);
   if (opt.who !== undefined) h += gsatLogHTML(opt.who, opt.atts);
   return h;
 }

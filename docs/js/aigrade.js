@@ -39,7 +39,7 @@ const aiBand = s => s % 1 ? `介於「${AI_LEVEL[Math.ceil(s)]}」與「${AI_LEV
 /* 統測中譯英：測驗中心參考答案、評閱說明可接受的用字收在 exp 最後幾行 */
 function tcteRefs(q) { const m = /(?:公告答案|參考答案)：(.*)/.exec(q.exp || ""); return m ? [m[1].trim()] : (q.model ? [q.model] : []); }
 function tcteAccept(q) { const m = /可以?接受的用字：(.*)/.exec(q.exp || ""); return m ? m[1].trim() : ""; }
-function gsatRefs(q) { const m = /大考中心滿分參考答案：([\s\S]*)$/.exec(q.exp || ""); return m ? m[1].split("／").map(x => x.trim()).filter(Boolean).slice(0, 8) : (q.model ? [q.model] : []); }
+function gsatRefs(q) { if (q.refs) return q.refs.slice(0, 8); const m = /大考中心滿分參考答案：([\s\S]*)$/.exec(q.exp || ""); return m ? m[1].split("／").map(x => x.trim()).filter(Boolean).slice(0, 8) : (q.model ? [q.model] : []); }
 const paraCount = t => String(t || "").replace(/\r/g, "").split(/\n/).filter(s => (s.match(/[A-Za-z]+/g) || []).length >= 3).length;
 /* ---------- 作答畫面 ---------- */
 const wcText = (q, t) => q && q.tcte ? `${wcount(t)} 字` : q && q.gsat ? (q.part === "trans" ? `${wcount(t)} 字` : `${wcount(t)} 字・${paraCount(t)} 段（至少 120 字、分兩段）`) : q && q.gi ? (q.part === "trans" ? `${wcount(t)} 字` : `${wcount(t)} 字（約 120 字、8～12 句）`) : isGeptQ(q) ? `${wcount(t)} 字（約 50 字）` : isDiscQ(q) ? `${wcount(t)} 字（建議 120～150 字，至少 100 字）` : `${wcount(t)} 字・本文約 ${bodyWords(t)} 字（建議 100～130 字）`;
@@ -244,7 +244,7 @@ async function aiRun(sess, i, mode) {
   refresh();
   const payload = { action: "aigrade", kind: aiCfg(q).kind, sub: aiCfg(q).sub, name: sess.who, code: store.codes[sess.who] || "", essay: text, secs,
     qid: isGsatQ(q) ? (q.gradeAs || q.id) : undefined,   // gradeAs：AI 原創題借用官方題號格式送批改（統測後端只用年份當標籤，參考答案、可接受用字都由 task 帶，2026-12-16）
-    task: q.tcte ? { zh: q.prompt, refs: tcteRefs(q), accept: tcteAccept(q) } : q.gsat ? (q.part === "trans" ? { zh: q.prompt, refs: gsatRefs(q) } : { prompt: q.prompt }) : q.gi ? { zh: q.scenario } : isGeptQ(q) ? { prompt: q.prompt, scenes: q.scenes, keywords: q.keywords } : isDiscQ(q) ? { prompt: q.prompt, posts: q.posts } : { scenario: q.scenario, bullets: q.bullets, to: q.mail.to, subject: q.mail.subject } };
+    task: q.tcte ? { zh: q.prompt, refs: tcteRefs(q), accept: tcteAccept(q) } : q.gsat ? (q.part === "trans" ? Object.assign({ zh: q.prompt, refs: gsatRefs(q) }, q.notes ? { notes: q.notes } : {}) : Object.assign({ prompt: q.prompt }, q.taskEn ? { taskEn: q.taskEn } : {})) : q.gi ? { zh: q.scenario } : isGeptQ(q) ? { prompt: q.prompt, scenes: q.scenes, keywords: q.keywords } : isDiscQ(q) ? { prompt: q.prompt, posts: q.posts } : { scenario: q.scenario, bullets: q.bullets, to: q.mail.to, subject: q.mail.subject } };
   if (!payload.code && store.teacherCode) payload.teacherCode = store.teacherCode;
   try {
     if (typeof aiPausedNow === "function" && aiPausedNow()) { const e = new Error("ai paused"); e.server = true; throw e; }   // AI 維護中：不送出、不重試（aipause.js）

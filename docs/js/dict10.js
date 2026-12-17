@@ -1442,4 +1442,6 @@ workable|adj.|可行的、可實施的
 wrapper|n.|包裝紙、包裝材料
 wrappers|n.|包裝紙、包裝材料
 youth|n.|青年、青春、年輕時期
+earphones|n.|耳機
+kindness|n.|仁慈、好意、善意
 `;
