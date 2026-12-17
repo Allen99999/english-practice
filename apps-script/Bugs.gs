@@ -42,7 +42,7 @@ function bugRows_() {
 }
 function bugWrite_(row, set) {
   const sh = bugSheet_();
-  Object.keys(set).forEach(h => { const j = BUG_HEADERS.indexOf(h); if (j >= 0) sh.getRange(row.r, j + 1).setValue(set[h]); row[h] = set[h]; });
+  Object.keys(set).forEach(h => { const j = BUG_HEADERS.indexOf(h); if (j >= 0) sh.getRange(row.r, j + 1).setValue(safe_(set[h])); row[h] = set[h]; });
   const u = BUG_HEADERS.indexOf("updatedAt"); sh.getRange(row.r, u + 1).setValue(new Date());
 }
 function bugFind_(id) { return bugRows_().find(o => o.id === String(id)); }
@@ -65,7 +65,7 @@ function bugQuota_(name) {
 
 /* 學生（或老師代碼）送出回報 */
 function bugReport_(body) {
-  const teacher = body.teacherCode && String(body.teacherCode) === TEACHER_CODE;
+  const teacher = teacherOk_(body);   // 2026-12-18：統一走 teacherErr_（猜錯計次、鎖定）
   const name = name_(body.name) || (teacher ? "Allen" : "");
   if (!teacher) { const err = check_(name, code_(body.code)); if (err) return json_({ ok: false, error: err }); }
   const text = bugClip_(body.text, 2000).trim();
@@ -86,7 +86,7 @@ function bugReport_(body) {
   const diag = bugClip_(typeof body.diag === "string" ? body.diag : JSON.stringify(body.diag || {}), 6000);
   const row = {}; BUG_HEADERS.forEach(h => { row[h] = ""; });
   Object.assign(row, { id, createdAt: new Date(), name, text, page: bugClip_(body.page, 100), qref: bugClip_(body.qref, 200), diag, images: files.join(","), status: "已收到", xp: 0, coins: 0, coinsPaid: false, seen: false, updatedAt: new Date() });
-  const sh = bugSheet_(); sh.appendRow(BUG_HEADERS.map(h => row[h]));
+  const sh = bugSheet_(); sh.appendRow(BUG_HEADERS.map(h => safe_(row[h])));   // safe_：防公式注入（Code.gs）
   return json_({ ok: true, id });
 }
 
@@ -119,7 +119,7 @@ const BUG_FAST = [["gemini-3.5-flash", null], ["gemini-2.5-flash", { thinkingBud
 const BUG_PRO = [["gemini-3.1-pro-preview", { thinkingLevel: "low" }], ["gemini-2.5-pro", null]];
 
 function bugTriage_(body) {
-  const teacher = body.teacherCode && String(body.teacherCode) === TEACHER_CODE;
+  const teacher = teacherOk_(body);   // 2026-12-18：統一走 teacherErr_（猜錯計次、鎖定）
   const all = bugRows_(), row = all.find(o => o.id === String(body.id));
   if (!row) return json_({ ok: false, error: "no such report" });
   if (!teacher) {

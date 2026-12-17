@@ -11,6 +11,7 @@ const AI_MODELS = ["gemini-3.1-pro-preview", "gemini-2.5-pro"];   // 第一個�
    AI_NO_LIMIT 的名字（測試與老師自己）不受每人上限限制，但仍計入全站上限。老師代碼呼叫也不受每人上限。 */
 const AI_USER_LIMITS = [[5, 1], [10, 5]];   // [篇數, 小時]（2026-12-13 Allen：每小時 3 → 5 篇，5 小時維持 10 篇）
 const AI_TOTAL = [300, 12];
+const AI_COST_CAP = [1500, 12];   // [新台幣, 小時]：三種 AI 合計的估算費用上限（aiQuota_）
 const AI_NO_LIMIT = ["test", "allen"];
 /* 英檢單句寫作（系統判錯時才送 AI）另外計數：每個名字 1 小時 10 句、5 小時 30 句；全站 12 小時 1500 句 */
 const SENT_USER_LIMITS = [[40, 1], [120, 5]];   // 一份國中段考最多 12 題翻譯，原本每小時 10 句會卡住
@@ -261,13 +262,17 @@ function aiQuota_(name, exempt, bucket, teacher) {
   if (!teacher && aiPausedNow_()) return "ai paused";   // Allen 暫停 AI（LINE「暫停AI」／狀態頁）：只有老師代碼照常；專用錯誤讓網站直接改用自評，不重試、不計數（AiUsage.gs）
   const sent = bucket === "sent", speak = bucket === "speak";
   const userLimits = sent ? SENT_USER_LIMITS : speak ? SPEAK_USER_LIMITS : AI_USER_LIMITS, total = sent ? SENT_TOTAL : speak ? SPEAK_TOTAL : AI_TOTAL, pre = sent ? "ai:s:" : speak ? "ai:k:" : "ai:";
-  const lock = LockService.getScriptLock(); if (!lock.tryLock(20000)) { aiLog_(bucket, name, "quota lock timeout (allowed)"); return ""; }   // 等不到鎖（例如別人正在上傳錄音）就不計數直接放行，不讓批改失敗
+  const lock = LockService.getScriptLock(); if (!lock.tryLock(20000)) { aiLog_(bucket, name, "quota lock timeout (busy)"); return "busy"; }   // 2026-12-18 資安：等不到鎖改成拒絕（以前放行，可以被用來繞過全站額度）   // 等不到鎖（例如別人正在上傳錄音）就不計數直接放行，不讓批改失敗
   try {
     const P = PropertiesService.getScriptProperties(), now = Date.now(), H = 3600000;
     const slot = h => Math.floor(now / (h * H));
     const keys = [[pre + "all:" + total[1] + "h:" + slot(total[1]), total[0], "busy"]];
     if (!exempt) userLimits.forEach(([n, h]) => keys.push([pre + "n:" + name.toLowerCase() + ":" + h + "h:" + slot(h), n, (sent ? "slimit-" : speak ? "klimit-" : "limit-") + h + "h"]));
     for (const [k, max, err] of keys) if (Number(P.getProperty(k) || 0) >= max) return err;
+    /* 全站估算費用上限（2026-12-18 Allen：一天最多 NT$3,000＝每 12 小時 NT$1,500）；單價用 Stats.gs 的 STATS_COST，老師代碼不算 */
+    const ck = "ai:cost:all:" + AI_COST_CAP[1] + "h:" + slot(AI_COST_CAP[1]), price = teacher ? 0 : aiPrice_(bucket);
+    if (price && Number(P.getProperty(ck) || 0) + price > AI_COST_CAP[0]) return "busy";
+    if (price) P.setProperty(ck, String(Math.round((Number(P.getProperty(ck) || 0) + price) * 100) / 100));
     keys.forEach(([k]) => P.setProperty(k, String(Number(P.getProperty(k) || 0) + 1)));
     try { aiUsageRecord_(P, bucket === "sent" || bucket === "speak" ? bucket : "essay", exempt && !name ? "" : name); } catch (x) { }   // 每小時用量（AiUsage.gs）
     try { aiUsageWarn_(P, bucket === "sent" || bucket === "speak" ? bucket : "essay", Number(P.getProperty(keys[0][0]) || 0), total[0]); } catch (x) { }   // 全站用量到 80%／100% 推 LINE
@@ -280,7 +285,7 @@ function aiQuota_(name, exempt, bucket, teacher) {
 }
 /* 作文 AI 批改剩幾篇（只讀，不計數）：送出前顯示給學生看 */
 function aiLeft_(body) {
-  const teacher = body.teacherCode && String(body.teacherCode) === TEACHER_CODE;
+  const teacher = teacherOk_(body);   // 2026-12-18：統一走 teacherErr_（猜錯計次、鎖定）
   const name = name_(body.name);
   if (!teacher) { const err = check_(name, code_(body.code)); if (err) return json_({ ok: false, error: err }); }
   if (teacher || AI_NO_LIMIT.includes(name.toLowerCase())) return json_({ ok: true, unlimited: true });
@@ -292,7 +297,7 @@ function aiGrade_(body) {
   if (body.kind === "gept-speak") return speakGrade_(body);   // 英檢初級口說（AiSpeak.gs）
   if (body.kind === "toefl-speak") return toeflSpeakGrade_(body);   // 托福口說（AiToeflSpeak.gs）
   if (body.kind === "gepti-speak") return geptISpeakGrade_(body);   // 英檢中級口說（AiGeptISpeak.gs）
-  const teacher = body.teacherCode && String(body.teacherCode) === TEACHER_CODE;
+  const teacher = teacherOk_(body);   // 2026-12-18：統一走 teacherErr_（猜錯計次、鎖定）
   const name = name_(body.name);
   if (!teacher) { const err = check_(name, code_(body.code)); if (err) return json_({ ok: false, error: err }); }
   if (["email", "disc", "gept-para", "gept-sent", "gept-i", "gsat", "tcte"].indexOf(body.kind) < 0) return json_({ ok: false, error: "bad kind" });
@@ -358,4 +363,13 @@ function gemini_(system, prompt, schema, models) {
 function testAi() {
   const r = gemini_("Reply with JSON {\"ok\":true}.", "ping", { type: "OBJECT", properties: { ok: { type: "BOOLEAN" } }, required: ["ok"] });
   Logger.log(JSON.stringify(r));
+}
+
+/* 這次 AI 請求的估算單價（新台幣）：kind:sub 由 statAiWrap_ 記在 STAT_CK（Stats.gs），找不到用該種最貴的，寧可高估 */
+function aiPrice_(bucket) {
+  const tab = (typeof STATS_COST !== "undefined" && STATS_COST[bucket === "sent" || bucket === "speak" ? bucket : "essay"]) || {};
+  const ck = typeof STAT_CK !== "undefined" ? STAT_CK : "";
+  if (ck && ck in tab) return tab[ck];
+  if (ck && ck.split(":")[0] in tab && !Object.keys(tab).some(k => k.indexOf(ck.split(":")[0] + ":") === 0)) return tab[ck.split(":")[0]];
+  return Math.max.apply(null, Object.keys(tab).map(k => tab[k]).concat([0]));
 }

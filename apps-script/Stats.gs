@@ -12,7 +12,7 @@
  */
 
 /* 後端部署編號：每次 clasp deploy 後加一（狀態頁顯示用） */
-const STATS_DEPLOY = 54;
+const STATS_DEPLOY = 56;
 
 /* 每次 AI 呼叫的估算費用（新台幣）。key＝kind 或 kind:sub；找不到就用同一種 AI 的 default。
    來源：CLAUDE.md 記的實測（托福訪談 0.7＋發音檢查 0.4、Listen and Repeat 0.01、一份英檢初級口說模擬卷約 2 元、回報分流 0.1），其他是依模型與長度推估。
@@ -43,7 +43,7 @@ const STATS_GROUPS = [
 ];
 const STATS_KEEP_DAYS = 40;
 const STATS_DAILY_HEADERS = ["date", "submissions", "people", "newUsers", "totalUsers", "aiEssay", "aiSent", "aiSpeak", "aiFail", "aiFallback", "costNT", "banks", "ai", "active", "pplHashes", "actHashes"];   // active＝交卷或有登入動作的不重複人數；Hashes＝名字雜湊（算週活躍、回訪，不是名字）
-var STAT_CUR = "";   // 這次請求是哪一種 AI（statAiWrap_ 設定，statFallback_ 用）
+var STAT_CUR = "", STAT_CK = "";   // 這次請求是哪一種 AI（statAiWrap_ 設定，statFallback_ 用）
 
 function statDay_(t) { return Utilities.formatDate(t ? new Date(t) : new Date(), "Asia/Taipei", "yyyyMMdd"); }
 function statDayAgo_(n) { return statDay_(Date.now() - n * 86400000); }
@@ -92,7 +92,7 @@ function statAiBucket_(b) {
 }
 function statAiWrap_(body) {
   const bucket = statAiBucket_(body), ck = String(body.kind || "") + (body.sub ? ":" + String(body.sub).slice(0, 12) : "");
-  STAT_CUR = bucket;
+  STAT_CUR = bucket; STAT_CK = ck;
   let out;
   try { out = aiGrade_(body); }
   catch (e) { statAi_(bucket, ck, false); throw e; }

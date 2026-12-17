@@ -126,7 +126,7 @@ function tsLrScore_(target, said) {
 const TS_CAP = { clear: 5, minor: 4, occasional: 3, low: 2, mostly: 1 };
 
 function toeflSpeakGrade_(body) {
-  const teacher = body.teacherCode && String(body.teacherCode) === TEACHER_CODE;
+  const teacher = teacherOk_(body);   // 2026-12-18：統一走 teacherErr_（猜錯計次、鎖定）
   const name = name_(body.name);
   if (!teacher) { const err = check_(name, code_(body.code)); if (err) return json_({ ok: false, error: err }); }
   const sub = String(body.sub || ""), t = body.task || {}, m = body.metrics || {}, clip = (s, n) => String(s || "").slice(0, n);

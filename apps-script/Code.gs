@@ -93,7 +93,7 @@ function doPost(e) {
     if (body.action === "hb") return statHb_(body);   // 作答中每 3 分鐘的心跳（Stats.gs 線上人數）   // 網站狀態總覽（Stats.gs，老師代碼）
     if (body.action === "aileft") return aiLeft_(body);   // 作文 AI 批改剩幾篇（只讀）
     if (body.action === "aigen") return aiGen_(body);   // 老師用的 AI 出題／生圖（AiGen.gs；網站前端不呼叫）
-    if (/^t(list|audio|drive|bugimg)$/.test(String(body.action || ""))) return teacherRoute_(body);   // 老師讀取（POST，2026-12-18 從 GET 搬過來）
+    if (/^t(list|audio|drive|bugimg|trashrec)$/.test(String(body.action || ""))) return teacherRoute_(body);   // 老師讀取（POST，2026-12-18 從 GET 搬過來）
     if (body.action === "whois") return whois_(body);
     if (body.action === "namesuggest") return nameSuggest_(body);   // 只讀：名字被用了／是保留名字時，建議 3 個可以用的名字   // 只讀：查名字有沒有人用、拿他的名片（新裝置的歡迎畫面）
     if (body.action === "myaudio") return myAudio_(body);   // 學生重聽自己的錄音（只讀，不佔用鎖）   // AI 批改要跑幾十秒，不佔用鎖（見 Ai.gs）
@@ -136,13 +136,16 @@ function submit_(body) {
     else if (reserved_(name)) return json_({ ok: false, error: "reserved" });   // 保留名字不能自動登記（也不收紀錄）
     else if (!nameOk_(name)) return json_({ ok: false, error: "bad name" });   // 新名字格式不對
     else if (CODE_RE.test(code)) register_(name, code);
+    else return json_({ ok: false, error: "wrong code" });   // 2026-12-18 資安：沒登記、也沒給合格代碼的新名字不收（以前會先存假紀錄，等名字被登記後出現在老師總覽）
   }
   const sh = sheet_();
   const ids = sh.getLastRow() > 1 ? sh.getRange(2, 2, sh.getLastRow() - 1, 1).getValues().map(r => r[0]) : [];
   if (ids.indexOf(a.id) === -1) {
-    sh.appendRow([new Date(), a.id, a.who || "未署名", a.title || "", a.score, a.total,
-      a.total ? Math.round(a.score / a.total * 100) : "", a.duration || 0, a.date ? new Date(a.date) : "", JSON.stringify(a)]);
-    const c = CacheService.getScriptCache(); c.remove("whos3:" + (c.get("whogen") || "0") + ":" + key_(a.who));   // 名片、次數變了
+    const num = v => { const n = Number(v); return isFinite(n) ? n : 0; };   // 2026-12-18 資安：數字欄位一律轉數字、字串防公式
+    ["score", "total", "maxCombo", "origScore", "duration"].forEach(k => { if (k in a) a[k] = num(a[k]); });
+    sh.appendRow([new Date(), a.id, safe_(a.who || "未署名"), safe_(String(a.title || "")), a.score, a.total,
+      a.total ? Math.round(a.score / a.total * 100) : "", a.duration || 0, a.date && !isNaN(new Date(a.date)) ? new Date(a.date) : "", JSON.stringify(a)]);
+    const c = CacheService.getScriptCache(); c.remove("whos4:" + (c.get("whogen") || "0") + ":" + key_(a.who));   // 名片、次數變了
     try { statSubmit_(a); } catch (x) { }   // 狀態頁的每日計數（Stats.gs）
     try { xpAdd_(a); } catch (x) { }   // 經驗值（Xp.gs，2026-12-16 起後端計算）
   }
@@ -183,7 +186,7 @@ function whois_(body) {
     // 快取（2026-12-14）：名字索引和每個人的名片摘要放 CacheService，大多數查詢不用打開試算表（約 3 秒 → 1.5 秒）
     const c = CacheService.getScriptCache(), k = key_(name), idx = whoIdx_(c);
     if (!idx[k]) return json_(reserved_(name) ? { ok: true, exists: false, reserved: true } : { ok: true, exists: false });   // 保留名字：前端直接說不能用
-    const sk = "whos3:" + (c.get("whogen") || "0") + ":" + k, hit = c.get(sk);
+    const sk = "whos4:" + (c.get("whogen") || "0") + ":" + k, hit = c.get(sk);
     if (hit) return json_(Object.assign({ ok: true, exists: true }, JSON.parse(hit)));
     const st = findStudent_(name);
     if (!st) { c.remove("whoidx"); return json_({ ok: true, exists: false }); }   // 試算表被手動刪過：索引作廢
@@ -195,7 +198,7 @@ function whois_(body) {
       try { xp = xpGet_(st.name).xp; } catch (x) { }   // 2026-12-16 起經驗值由 Xp.gs 計算（含每日任務、正式卷完成獎勵）
       if (lastRow) { try { const a = JSON.parse(sh.getRange(lastRow, 10).getValue()); card = card || a.card || null; last = a.date || 0; } catch (x) { } }
     }
-    const sum = { name: st.name, card: cardClean_(card), count: count, last: last, xp: xp };
+    const sum = { name: st.name, card: cardClean_(card), xp: xp };   // 2026-12-18 資安：不回練習次數、上次練習時間（未成年人的作息）
     try { c.put(sk, JSON.stringify(sum), 21600); } catch (x) { }
     return json_(Object.assign({ ok: true, exists: true }, sum));
   } catch (err) { return json_({ ok: false, error: String(err) }); }
@@ -243,7 +246,7 @@ function cardSync_(body) {
   if (cli && cli.updated && (!srv || cli.updated > (srv.updated || 0))) {
     const sh = students_(); if (sh.getRange(1, 5).getValue() !== "card") sh.getRange(1, 5).setValue("card");
     sh.getRange(st.row, 5).setValue(JSON.stringify(cli)); srv = cli;
-    const c = CacheService.getScriptCache(); c.remove("whos3:" + (c.get("whogen") || "0") + ":" + key_(st.name));
+    const c = CacheService.getScriptCache(); c.remove("whos4:" + (c.get("whogen") || "0") + ":" + key_(st.name));
   }
   let xv = null; try { xv = xpGet_(st.name); } catch (x) { }
   return json_(xv ? { ok: true, card: srv, xp: xv.xp, xpLast: xv.last } : { ok: true, card: srv });
@@ -284,6 +287,7 @@ function audioUpload_(body) {
   const data = String(body.data || "");
   if (!data || data.length > 4000000) return json_({ ok: false, error: "too large" });   // 約 3 MB 以內
   if (rateLimited_("audio", 150)) return json_({ ok: false, error: "busy" });
+  return json_({ ok: true, stored: false });   // 2026-12-18 Allen：伺服器不再存錄音（口說只送 AI 批改；重聽只在學生自己的裝置）。回 ok 讓舊版網站不報錯
   const folder = recFolder_(), fname = recName_(body.attemptId, body.idx);
   const old = folder.getFilesByName(fname); while (old.hasNext()) old.next().setTrashed(true);
   const mime = /^audio\/[a-z0-9.+-]+$/i.test(String(body.mime || "")) ? String(body.mime).split(";")[0] : "audio/mp4";
@@ -298,6 +302,7 @@ function myAudio_(body) {
   if (!st) return json_({ ok: false, error: "wrong code" });
   const verr = verify_(st, body.code); if (verr) return json_({ ok: false, error: verr });
   if (rateLimited_("myaudio", 300)) return json_({ ok: false, error: "busy" });
+  return json_({ ok: false, error: "no audio" });   // 2026-12-18：伺服器不存錄音
   const it = recFolder_().getFilesByName(recName_(body.att, body.i));
   while (it.hasNext()) {
     const f = it.next();
@@ -320,7 +325,8 @@ function doGet(e) {
 function teacherRoute_(body) {
   const terr = teacherErr_(body.teacherCode); if (terr) return json_({ ok: false, error: terr });   // 連續輸錯 10 次鎖 15 分鐘
   switch (body.action) {
-    case "taudio": {
+    case "taudio": return json_({ ok: false, error: "no audio" });   // 2026-12-18：伺服器不存錄音
+    case "taudio-old": {
       const it = recFolder_().getFilesByName(recName_(body.att, body.i));
       if (!it.hasNext()) return json_({ ok: false, error: "no audio" });
       const blob = it.next().getBlob();
@@ -331,6 +337,10 @@ function teacherRoute_(body) {
       return json_({ ok: true, used: DriveApp.getStorageUsed(), limit: DriveApp.getStorageLimit(), recFiles: n, recBytes: bytes });
     }
     case "tbugimg": return bugImg_(body);
+    case "ttrashrec": {   // 2026-12-18 Allen：舊錄音全部移到垃圾桶（30 天內可救回；不清空垃圾桶）
+      let n = 0; const it = recFolder_().getFiles(); while (it.hasNext()) { it.next().setTrashed(true); n++; }
+      return json_({ ok: true, trashed: n });
+    }
   }
   /* tlist：2026-12-15 網站對外公開：老師總覽只看「學生名單」（roster）上的人，過濾在後端做（公開用戶的資料照樣存，只是不回傳） */
   const ros = rosterKeys_(), on = n => !!ros[key_(n)];
@@ -349,13 +359,29 @@ function teacherRoute_(body) {
   return json_({ ok: true, attempts: attempts, students: students, reviews: reviews, appeals: appeals, roster: roster });
 }
 
-/* 老師代碼檢查（連續輸錯 10 次鎖 15 分鐘）；回傳錯誤字串或 "" */
+/* 老師代碼檢查（2026-12-18 資安）：全站連續猜錯 3 次鎖 24 小時，鎖定中連正確代碼也不收；Allen 在 LINE 回「解鎖老師」解除（AiUsage.gs）。
+   計數存 Script Properties「tlock」＝{n, until}（CacheService 最多 6 小時，不夠 24 小時），在 LockService 裡讀寫才不會同時送很多請求時少算。
+   所有比對老師代碼的地方都要走這裡（teacherOk_ 給「有帶老師代碼才算」的地方用）。回傳錯誤字串或 "" */
+const TEACHER_MAX_FAILS = 3, TEACHER_LOCK_MS = 24 * 3600000;
 function teacherErr_(code) {
-  const c = CacheService.getScriptCache();
-  if (Number(c.get("tfail") || 0) >= 10) return "locked";
-  if (String(code || "") !== TEACHER_CODE) { c.put("tfail", String(Number(c.get("tfail") || 0) + 1), 900); return "wrong teacher code"; }
-  c.remove("tfail"); return "";
+  const P = PropertiesService.getScriptProperties(), now = Date.now();
+  const st = () => { try { return JSON.parse(P.getProperty("tlock") || "{}"); } catch (x) { return {}; } };
+  let s = st();
+  if (s.until && s.until > now) return "locked";
+  if (String(code || "") === TEACHER_CODE) { if (s.n || s.until) P.deleteProperty("tlock"); return ""; }
+  const lock = LockService.getScriptLock(), had = lock.hasLock();
+  if (!had && !lock.tryLock(10000)) return "busy";
+  try {
+    s = st(); if (s.until && s.until <= now) s = {};
+    s.n = (s.n || 0) + 1;
+    if (s.n >= TEACHER_MAX_FAILS) { s.until = now + TEACHER_LOCK_MS; try { linePush_("🔒 老師代碼連續猜錯 " + s.n + " 次，已鎖 24 小時。是你自己的話，回「解鎖老師」解除。"); } catch (x) { } }
+    P.setProperty("tlock", JSON.stringify(s));
+  } finally { if (!had) lock.releaseLock(); }
+  return s.until ? "locked" : "wrong teacher code";
 }
+function teacherOk_(body) { return !!(body && body.teacherCode) && teacherErr_(body.teacherCode) === ""; }
+/* 試算表公式注入：別人控制的字串開頭是 = + - @ 就在前面加 '（寫進 appendRow／setValue 前用） */
+function safe_(v) { return typeof v === "string" && /^[=+\-@\t\r]/.test(v) ? "'" + v : v; }
 /* 批改紀錄：reviews 工作表（attemptId、是否批改完成、逐題改判、更新時間） */
 function reviews_() {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
@@ -427,10 +453,10 @@ function appeal_(body) {
   if (!owner) return json_({ ok: false, error: "not yours" });
   const rows = appealRows_(), cur = rows.filter(a => a.id === id && a.i === i)[0], asheet = appeals_();
   if (body.undo) { if (cur) asheet.deleteRow(cur.row); return json_({ ok: true, removed: true }); }   // 取消申訴
-  if (cur) asheet.getRange(cur.row, 1, 1, 6).setValues([[id, i, name, reason, new Date(), ""]]);   // 再按一次＝更新理由、重新打開
+  if (cur) asheet.getRange(cur.row, 1, 1, 6).setValues([[id, i, safe_(name), safe_(reason), new Date(), ""]]);   // 再按一次＝更新理由、重新打開
   else {
     if (rows.filter(a => key_(a.who) === key_(name) && !a.done).length >= 30) return json_({ ok: false, error: "too many" });
-    asheet.appendRow([id, i, name, reason, new Date(), ""]);
+    asheet.appendRow([id, i, safe_(name), safe_(reason), new Date(), ""]);
   }
   return json_({ ok: true });
 }

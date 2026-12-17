@@ -62,6 +62,7 @@ function aiUsageLine_(text) {
   const t = String(text).replace(/\s+/g, "").toLowerCase();
   if (/^(用量|ai用量|額度|ai額度)$/.test(t)) return aiUsageText_();
   if (/^(暫停ai|停止ai|關閉ai)$/.test(t)) { PropertiesService.getScriptProperties().setProperty("aiPaused", "1"); CacheService.getScriptCache().remove("aiPausedC"); return "⏸ 已暫停學生的 AI 批改（老師代碼照常可用）。回「恢復AI」恢復。"; }
+  if (/^(解鎖老師|老師解鎖|解除老師鎖定)$/.test(t)) { const P = PropertiesService.getScriptProperties(), had = P.getProperty("tlock"); P.deleteProperty("tlock"); return had ? "🔓 老師代碼已解鎖，猜錯次數歸零。" : "老師代碼目前沒有被鎖。"; }   // 2026-12-18 資安：老師代碼猜錯 3 次鎖 24 小時（Code.gs teacherErr_）
   if (/^(恢復ai|開啟ai|啟用ai)$/.test(t)) { PropertiesService.getScriptProperties().deleteProperty("aiPaused"); CacheService.getScriptCache().remove("aiPausedC"); return "▶️ AI 批改已恢復。"; }
   return null;
 }
