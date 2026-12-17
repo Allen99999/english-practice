@@ -37,7 +37,11 @@ const I = {
 const LS = "glassquiz.v1";
 function blankStore() { return { attempts: [], vocab: {}, sessions: [], names: [], who: "", histWho: "", vocabWho: "", settings: { sound: true }, sel: null }; }
 let store = blankStore();
-try { const raw = localStorage.getItem(LS); if (raw) store = Object.assign(blankStore(), JSON.parse(raw)); } catch (e) { }
+let lsRaw = null;
+try { lsRaw = localStorage.getItem(LS); if (lsRaw) store = Object.assign(blankStore(), JSON.parse(lsRaw)); } catch (e) { }
+/* 新用戶（這台裝置完全沒有 glassquiz.v1）預設背景＝紙船出航（2026-12-17 Allen）；紙船是淺色圖，照背景庫規則網站用淺色。
+   舊用戶不動。index.html 開頭的小 script 也照同一個條件先套好，載入時不會先閃液態玻璃。 */
+if (!lsRaw) { store.settings.backdrop = "boat"; store.settings.theme = "light"; try { localStorage.setItem(LS, JSON.stringify(store)); } catch (e) { } }
 /* 舊版資料搬家：單一 session → sessions；vocab → 依作答人分開 */
 if (store.session) { store.sessions = store.sessions || []; store.sessions.push(store.session); delete store.session; }
 store.sessions = store.sessions || []; store.names = store.names || [];
