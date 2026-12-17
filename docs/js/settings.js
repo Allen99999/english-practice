@@ -47,7 +47,7 @@ function settingsHTML() {
 
   /* 關於 */
   h += `<div class="glass card set-card"><div class="set-h">關於</div><div class="muted" style="font-size:14px">APX English${ver ? `・版本 ${esc(ver)}` : ""}・apxenglish.com<br>發現問題或有建議，可以到底部的「回報問題」告訴我們。</div>
-  <div class="muted" style="font-size:14px;margin-top:8px"><b>隱私</b>：網站會記錄你輸入的名字、作答內容和口說錄音，只用來計算成績、批改和改善網站。想刪除自己的資料，可以透過底部的「回報問題」告訴我們。</div></div>`;
+  <div class="muted" style="font-size:14px;margin-top:8px"><b>隱私</b>：網站會記錄你輸入的名字和作答內容，只用來計算成績、批改和改善網站；口說錄音只用來 AI 評分，評完就刪除、不會保留。想刪除自己的資料，可以透過底部的「回報問題」告訴我們。</div></div>`;
 
   /* 老師專用：收起來、放最下面 */
   h += `<details class="set-teach"${store.teacherCode ? " open" : ""}><summary>老師專用</summary><div class="glass card set-card">

@@ -4,7 +4,7 @@
    朗讀句子與短文：看 1 分鐘 → 嗶 → 錄 1 分鐘（5 句＋短文照官方算 6 題，共用一段錄音）
    回答問題：題目播兩次 → 嗶 → 回答 15 秒
    正式模擬卷（S.mock）：像正式考試一樣一路考完：不能重聽、重錄，不自評，錄完自動上傳並進下一題；評分交給老師（之後接 AI 批改）
-   練習：錄音中可以按「重聽題目」（停掉這段錄音、再播一次題目、嗶聲後重新錄）；錄完先聽自己的錄音，按「送出批改」才上傳、送 AI（不滿意可重錄，不浪費 AI 額度），
+   練習：錄音中可以按「重聽題目」（停掉這段錄音、再播一次題目、嗶聲後重新錄）；錄完先聽自己剛錄的（只在記憶體），按「送出批改」才送 AI（不滿意可重錄，不浪費 AI 額度），
    送出後看原句／參考回答、聽示範；AI 不能用時自評 */
 let GSP = null;                 // 這一題的進行狀態 { key, i, phase: play|prep|rec|done, n, t0, dur, timer, mr, blob, url }
 let GSTREAM = null, GACTX = null;
@@ -43,11 +43,11 @@ function geptSpeakHTML(q, i, a) {
 }
 function gsStatusHTML(q, G, done, mock) {
   if (done && mock) return `<span class="gsp-st">${I.check}<span>這題已錄音${(S.ans[ctSpan(S.idx)[0]].resp || {}).rec ? "" : "（沒有錄到聲音）"}。正式考試不能重錄。</span></span>`;
-  if (done && (!G || G.sent)) return G && G.url ? `<audio controls src="${G.url}" style="width:100%"></audio><button class="btn" data-act="gsp-redo">重新作答</button>` : `<div class="row" style="gap:10px">${myRecBtnHTML(S.id, ctSpan(S.idx)[0])}<button class="btn" data-act="gsp-redo">重新作答</button></div>`;
+  if (done && (!G || G.sent)) return `<button class="btn" data-act="gsp-redo">重新作答</button>`;   // 2026-12-18：錄音不保留，送出後不能重聽
   if (!G) {
     const label = mock ? (S.gspStarted ? "繼續口說測驗" : "開始口說測驗") : gsRead(q) ? "開始（先看 1 分鐘）" : q.mode === "i-pic" ? "開始（先看圖 30 秒）" : "播放題目";
     return `<button class="btn primary" data-act="gsp-go">${gsPrep(q) ? I.play : I.speaker}<span>${label}</span></button>
-    <span class="muted" style="font-size:13px">${mock ? "開始後會一路自動進行到口說測驗結束：播題目 → 嗶聲 → 錄音 → 下一題，中間不能重聽或重錄。請先確認麥克風可以使用、周圍安靜。" : (gsPrep(q) ? "準備時間結束會嗶一聲，接著自動錄音。" : "播完題目會嗶一聲，接著自動錄音。")}${typeof SYNC_ON !== "undefined" && SYNC_ON ? "錄音會上傳給老師。" : "錄音只存在這台裝置。"}</span>`;
+    <span class="muted" style="font-size:13px">${mock ? "開始後會一路自動進行到口說測驗結束：播題目 → 嗶聲 → 錄音 → 下一題，中間不能重聽或重錄。請先確認麥克風可以使用、周圍安靜。" : (gsPrep(q) ? "準備時間結束會嗶一聲，接著自動錄音。" : "播完題目會嗶一聲，接著自動錄音。")}錄音只用來 AI 評分，評完就刪除，不會保留。</span>`;
   }
   if (G.phase === "play") return `<span class="gsp-st">${I.speaker}<span>${!G.n ? "重新播放題目，聽完會嗶一聲再開始錄音…" : gsTwice(q) ? `播放題目中（第 ${G.n} 次，共 2 次）…` : "播放中，仔細聽…"}</span></span>`;
   if (G.phase === "prep") return `<span class="gsp-st">${q.mode === "i-pic" ? "看圖準備時間" : "閱讀準備時間"}，剩 <b class="tnum" id="gsp-time">${fmtTime(G.dur)}</b></span>${mock ? "" : `<button class="btn" data-act="gsp-skip">準備好了，開始${q.mode === "i-pic" ? "回答" : "朗讀"}</button>`}`;
@@ -56,7 +56,7 @@ function gsStatusHTML(q, G, done, mock) {
   if (!G.sent) return `${G.url ? `<audio controls src="${G.url}" style="width:100%"></audio>` : `<span class="muted">沒有錄到聲音，請重錄。</span>`}
     <div class="row" style="gap:10px">${G.url ? `<button class="btn primary" data-act="gsp-send">${I.check}<span>${gsAI() ? "送出批改" : "送出"}</span></button>` : ""}<button class="btn" data-act="gsp-rerec">${I.redo}<span>重錄</span></button>${gsAudioQ(q) ? `<button class="btn" data-act="gsp-replay">${I.speaker}<span>重聽題目再錄</span></button>` : ""}</div>
     <span class="muted" style="font-size:13px">先聽聽看自己的錄音，滿意再送出${gsAI() ? "，送出後 AI 才會批改（重錄不會用到 AI 額度）" : ""}。</span>`;
-  return `${G.url ? `<audio controls src="${G.url}" style="width:100%"></audio>` : `<span class="muted">沒有錄到聲音。</span>`}<button class="btn" data-act="gsp-redo">重新作答</button>`;
+  return `${G.url ? "" : `<span class="muted">沒有錄到聲音。</span>`}<button class="btn" data-act="gsp-redo">重新作答</button>`;
 }
 function gsRevealHTML(q, X, done) {
   const btn = (t, w) => gsModelBtn(t, w), i = S.idx;
@@ -138,7 +138,7 @@ function gsRec(G, secs) {
       G.blob = new Blob(chunks, { type: mr.mimeType || "audio/mp4" }); G.url = URL.createObjectURL(G.blob); G.phase = "done"; G.sent = false;
       const ai = typeof gsaRun === "function";
       if (gsMock()) { gsSave(G, null); if (ai) gsaRun(S, G.i, G.blob); if (!G.aborted) gsNext(G); else gsRender(); }   // 模擬卷：背景批改，不顯示結果
-      else { gsRelease(); if (!G.aborted) gsRender(); }   // 練習：先讓學生聽自己的錄音，按「送出批改」才上傳、送 AI（gsSend）
+      else { gsRelease(); if (!G.aborted) gsRender(); }   // 練習：先讓學生聽剛錄的，按「送出批改」才送 AI（gsSend）
     };
     try { mr.start(); } catch (e) { gsRelease(); if (GSP === G) GSP = null; gsRender(); toast("麥克風沒有辦法開始錄音，請再按一次開始"); return; }
     gsCount(G, "rec", secs, () => { if (mr.state === "recording") mr.stop(); });
@@ -155,10 +155,10 @@ async function gsReRec(G, q) {
   try { await gsStream(); } catch (e) { toast("無法使用麥克風：請在瀏覽器允許麥克風權限後再試一次"); return; }
   gsModelStop(); gsRec(G, q.secs);
 }
-/* 練習：送出這段錄音：上傳給老師（學生也能重聽）＋送 AI 批改；AI 不能用時畫面出現自評 */
+/* 練習：送出這段錄音給 AI 批改（先暫存在這台裝置，批改成功就刪）；AI 不能用時畫面出現自評 */
 function gsSend(G) {
   G.sent = true;
-  if (G.blob.size > 200) { uploadRec(G.blob, S.id, G.i, S.who); G.up = true; }
+  if (G.blob.size > 200) recKeep(G.blob, S.id, ctSpan(G.i)[0]);
   gsRender();
   if (typeof gsaRun === "function") gsaRun(S, G.i, G.blob);
 }
@@ -178,7 +178,8 @@ function gsSave(G, level) {
     ans.max = maxPts(X.q, X.bank); ans.pts = ptsOf(X.q, X.bank, ans); ans.sys = ans.correct; S.ans[k] = ans;
   }
   S.tipSeen = true; save();
-  if (rec && !G.up) uploadRec(G.blob, S.id, a, S.who);
+  if (rec && level === null) recKeep(G.blob, S.id, a);   // 正式模擬卷：暫存到 AI 批改完
+  else recDrop(S.id, a);   // 自評（AI 不能用、放棄 AI）：不用再留錄音
 }
 /* 正式模擬卷：自動進下一題；口說考完就停下來等交卷 */
 function gsNext(G) {

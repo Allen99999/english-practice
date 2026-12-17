@@ -26,7 +26,7 @@ function tsaLrHTML(q, ai) {
     return `<span class="ts-chg" title="${bad.st === "marker" ? "字尾不對" : "換成別的字"}"><s>${esc(t)}</s><i>${esc(bad.said || "")}</i></span>`;
   }).join(" ");
   let h = `<div class="sp-card" style="--lv:${gsaCol(lv)}"><div class="eyebrow">🤖 AI 依 ETS 官方量表・Listen and Repeat</div>${gsaMeter(lv, TSA_LR[lv] || "", (TSA_WHY[ai.why] || "") + (ai.intelligibility && ai.intelligibility !== "clear" ? `・${TSA_INTEL[ai.intelligibility]}` : ""))}`;
-  const c = []; if (m.speech !== undefined) c.push(`🎙️ 說了 ${m.speech} 秒`); if (ai.cOk !== undefined) c.push(`🎯 重要的字說到 ${ai.cOk}%`); if (ai.intelligibility) c.push(`👂 ${TSA_INTEL[ai.intelligibility] || ""}`);
+  const c = []; if (m.speech !== undefined) c.push(`🎙️ 說了 ${gsaNum(m.speech)} 秒`); if (ai.cOk !== undefined) c.push(`🎯 重要的字說到 ${gsaNum(ai.cOk)}%`); if (ai.intelligibility) c.push(`👂 ${TSA_INTEL[ai.intelligibility] || ""}`);
   if (c.length) h += `<div class="sp-chips">${c.map(x => `<span>${x}</span>`).join("")}</div>`;
   h += `<div class="sp-line"><span class="sp-k">原句</span><span>${shown}</span></div>`;
   if (ai.transcript) h += `<div class="sp-line"><span class="sp-k">你說</span><span class="muted">${esc(ai.transcript)}</span></div>`;
@@ -47,8 +47,8 @@ function tsaIvHTML(q, ai, opt) {   // opt：英檢中級看圖敘述換標題、
   const lv = Number(ai.level) || 0, m = ai.m || {}, d = ai.dims || {}, CAP = opt.caps || TSA_CAP;
   const words = String(ai.transcript || "").replace(/\(\.\.\.\)/g, " ").split(/\s+/).filter(w => /[A-Za-z]/.test(w) && !/^(um|uh|like)[,.]?$/i.test(w)).length;
   let h = `<div class="sp-card" style="--lv:${gsaCol(lv)}"><div class="eyebrow">🤖 ${opt.eyebrow || "AI 依 ETS 官方量表・Take an Interview"}</div>${gsaMeter(lv, ai.rude ? "內容不適當，這題以 0 分計" : (opt.judge ? opt.judge(lv) : TSA_IV[lv]) || "", ai.rude ? "" : opt.desc ? opt.desc(lv) : "")}`;
-  const c = []; if (m.speech !== undefined) c.push(`🎙️ 說了 ${m.speech} 秒／${opt.total || 45} 秒`); if (words && m.span) c.push(`⏩ 每分鐘 ${Math.round(words / (m.span / 60))} 字`);
-  if (m.pauses !== undefined) c.push(`⏸️ 停頓 ${m.pauses} 次${m.longest >= 1.5 ? `（最長 ${m.longest} 秒）` : ""}`); if (m.onset >= 3) c.push(`⌛ ${m.onset} 秒後才開口`);
+  const c = []; if (m.speech !== undefined) c.push(`🎙️ 說了 ${gsaNum(m.speech)} 秒／${opt.total || 45} 秒`); if (words && gsaNum(m.span)) c.push(`⏩ 每分鐘 ${Math.round(words / (gsaNum(m.span) / 60))} 字`);
+  if (m.pauses !== undefined) c.push(`⏸️ 停頓 ${gsaNum(m.pauses)} 次${gsaNum(m.longest) >= 1.5 ? `（最長 ${gsaNum(m.longest)} 秒）` : ""}`); if (gsaNum(m.onset) >= 3) c.push(`⌛ ${gsaNum(m.onset)} 秒後才開口`);
   if (c.length) h += `<div class="sp-chips">${c.map(x => `<span>${x}</span>`).join("")}</div>`;
   (ai.caps || []).filter(x => CAP[x]).forEach(x => { h += `<div class="ts-cap">⚠️ ${esc(CAP[x])}</div>`; });
   if (ai.diagnosis) h += `<div class="sp-say">🎯 ${esc(ai.diagnosis)}</div>`;
@@ -58,7 +58,7 @@ function tsaIvHTML(q, ai, opt) {   // opt：英檢中級看圖敘述換標題、
     <div class="muted" style="font-size:12px">四個面向是幫你找出哪裡拉低分數；${opt.who || "ETS"} 只給一個整體分數。</div>`;
   h += `</div>`;
   // 問題檢核＋回答結構
-  if ((ai.parts || []).length) h += `<div class="sp-sec"><h4>問題有沒有回答到</h4><div class="ts-parts">${ai.parts.map(p => `<div class="ts-part ${p.status}"><span>${p.status === "yes" ? "✅" : p.status === "partial" ? "⚠️" : "❌"}</span><div><b>${esc(p.part)}</b>${p.note ? `<div class="muted">${esc(p.note)}</div>` : ""}</div></div>`).join("")}</div></div>`;
+  if ((ai.parts || []).length) h += `<div class="sp-sec"><h4>問題有沒有回答到</h4><div class="ts-parts">${ai.parts.map(p => `<div class="ts-part ${["yes", "partial", "no"].includes(p.status) ? p.status : "no"}"><span>${p.status === "yes" ? "✅" : p.status === "partial" ? "⚠️" : "❌"}</span><div><b>${esc(p.part)}</b>${p.note ? `<div class="muted">${esc(p.note)}</div>` : ""}</div></div>`).join("")}</div></div>`;
   const st = ai.structure || {};
   if (Object.keys(st).length) h += `<div class="sp-sec"><h4>回答結構</h4><div class="ts-chain">${[["direct", "直接回答"], ["reason", "理由"], ["example", "例子或細節"], ["wrap", "收尾"]].map(([k, n], j) => `${j ? "<i>→</i>" : ""}<span class="${st[k] ? "on" : ""}">${st[k] ? "✓" : "✕"} ${n}</span>`).join("")}</div></div>`;
   // 原文標註

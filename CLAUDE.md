@@ -124,9 +124,9 @@ gh api -X POST "repos/<帳號>/english-practice/pages" -f "source[branch]=main" 
     評分官方是兩項各 0～5 級分（發音語調流利度看三部分、文法字彙只看第三部分）、80 分（4 級分）通過；老師批改用官方級分說明（scoring.js 的 `gp`／`gg`）。
     - 出題工具（helpers.js）：`GS1(id, tag, 句子, 解析)` 複誦、`GS2(id, tag, [5 句], 短文, 解析)` 朗讀（題組 kind `readaloud`，照官方 6 題，畫面一頁、錄一次音，`ctSpan` 讓它像補字母一樣整段一頁）、`GS3(id, tag, 問題, 參考回答, 解析)` 回答問題。出題聲音依題號男女輪流。
     - 練習題：`bankgept2.js` 最後（s1 複誦 25、s2 朗讀 10 組、s3 回答問題 35）；模擬卷：`bankgeptmock.js` 每份「複試：口說（約 10 分鐘）」。
-    - 作答畫面 `docs/js/geptspeak.js`：播兩次 → 嗶聲 → 自動錄音、時間到自動停。練習（隨機組卷）錄音中可按「重聽題目」（丟掉這段、重播一次、嗶聲後重新錄）；錄完先聽自己的錄音，按「送出批改」才上傳＋送 AI，也可「重錄」／「重聽題目再錄」（不浪費 AI 額度）。托福、英檢初級、中級共用這套流程。**正式模擬卷完全照正式考試**：按一次「開始口說測驗」後一路自動考完（不能重聽、重錄、不自評，不顯示提示和生字，錄完自動上傳、自動下一題）；
+    - 作答畫面 `docs/js/geptspeak.js`：播兩次 → 嗶聲 → 自動錄音、時間到自動停。練習（隨機組卷）錄音中可按「重聽題目」（丟掉這段、重播一次、嗶聲後重新錄）；錄完先聽剛錄的（只在記憶體），按「送出批改」才送 AI，也可「重錄」／「重聽題目再錄」（不浪費 AI 額度）。托福、英檢初級、中級共用這套流程。**正式模擬卷完全照正式考試**：按一次「開始口說測驗」後一路自動考完（不能重聽、重錄、不自評，不顯示提示和生字，錄完背景送 AI、自動下一題）；
       練習可以重聽、提早停止、重錄，錄完看原句／參考回答、聽示範（朗讀全文和回答問題的參考回答都有 MP3），再用三選項自評。
-    - 錄音上傳沿用托福口說（rec_<attemptId>_<題號>）；朗讀 6 題共用一段錄音，記在第一題（scoring.js 的 `recIdx`），老師待批改只列第一題、評分會套用到 6 題。
+    - 錄音不保留（見最下方「口說錄音」）；朗讀 6 題共用一段錄音，記在第一題（scoring.js 的 `recIdx`），老師待批改只列第一題、評分會套用到 6 題。
   - **口說 AI 批改（2026-10-27 加入）**：評分基準＝本機 `全民英檢初級口說 評分與回饋系統.md`（官方級分描述不可改；封頂、R5 等規則和校準測試結果都在裡面，改提示詞或換模型後要重跑校準）。
     後端 `apps-script/AiSpeak.gs`（`aigrade` 的 kind `gept-speak`，sub＝repeat／answer／read／report），前端 `docs/js/gspeakai.js`。
     - 模型：複誦、回答問題用 `gemini-2.5-flash`（不思考，約 3.5～5 秒）；朗讀先用 2.5-flash 不看原文盲轉寫，再交給 `gemini-3.1-pro-preview` 詳細批改（約 13～35 秒）；備用 3-flash-preview／2.5-pro。
@@ -236,7 +236,7 @@ gh api -X POST "repos/<帳號>/english-practice/pages" -f "source[branch]=main" 
   - 正式模擬卷「考哪一部分」直接點就能複選（2026-12-15 Allen 拿掉「複選」鍵；`sel.gMulti` 一律 true，選了哪些存在 `sel.gParts`，再點一次取消、至少留一個），所有有模擬卷的題庫都一樣。
   - 語音只做聽力和口說（build_tts_jobs.mjs 會跳過托福的閱讀、寫作和 dict7.js、dict8.js 的單字），托福頁面也不顯示「念題目／朗讀全文」。
   - 托福題目用到的字收在 `dict7.js`、`dict8.js`（點字時用瀏覽器內建語音）；題目裡不要用 é、ā 這類字母（點字查詢會拆錯），寫成 cafe、resume、Maori。
-  - 寫作、口說都有 AI 批改（見下方），AI 不能用時才自評；口說錄音錄完就上傳給老師（見下方「口說錄音」）。結果頁會顯示依答對率估算的 1～6 級分。
+  - 寫作、口說都有 AI 批改（見下方），AI 不能用時才自評；口說錄音不保留（見下方「口說錄音」）。結果頁會顯示依答對率估算的 1～6 級分。
 - **托福口說 AI 批改（2026-11-01 加入）**：評分基準＝本機 `新制托福 Speaking 評分與回饋系統.md`（ETS 官方量表 © 2025，不可改；第十節是 A／B／C 三方案比較測試結果，改提示詞或模型後要重跑）。
   後端 `apps-script/AiToeflSpeak.gs`（`aigrade` 的 kind `toefl-speak`，sub＝lr／iv／report；共用 AiSpeak.gs 的模型清單、gsGemini_ 和 speak 額度），前端畫面 `docs/js/tspeakai.js`，送出與批改中沿用 gspeakai.js 的 gsaRun。
   - Listen and Repeat：2.5-flash **不給原句**逐字轉寫＋判斷清晰度 → 程式比對（`tsLrScore_`：功能字／內容字、字尾標記、只說前半句）依官方量表給分，再用清晰度封頂（約 2～5 秒、NT$0.01）。給原句的話 AI 會照原句「聽」（實測重口音 light 被聽成 right 給 5 分）。
@@ -554,7 +554,7 @@ gh api -X POST "repos/<帳號>/english-practice/pages" -f "source[branch]=main" 
   - 老師總覽：雲端成績卡裡的「學生名單（N 人）」（sync.js 的 `rosterHTML`／`rosterOp`）：輸入名字「加入學生名單」、每個名字旁 ✕ 移出（會先確認），做完自動重新載入全班成績。
   - 申訴只給名單上的人：`myreviews` 回傳 `roster` 布林值，前端存在 `store.rosterOk[nameKey]`，解析頁的「🙋 申訴這題」只有 true 才顯示（app.js 的 `appealHTML`）；後端 `appeal` 也擋，不在名單回 `not in roster`。
   - 回報問題（bugs）不過濾，老師總覽回報區每則顯示「回報人 名字」。AI 額度、LINE 用量摘要照舊算所有人。
-  - 設定頁「關於」有隱私說明（記錄名字、作答、錄音；用途；想刪資料用「回報問題」告知）。
+  - 設定頁「關於」有隱私說明（記錄名字、作答；口說錄音評完就刪除；用途；想刪資料用「回報問題」告知）。
 - **個人代碼規則（2026-12-15，後端 @44、@47）**：
   - 代碼分大小寫：後端 `code_()`、前端 `normCode` 只 trim、精確比對；自訂代碼可以有大寫。系統自動產生的代碼（`newCode`）仍只用小寫。
   - 新代碼 6～12 碼（`CODE_RE`、`validCode`＝`[A-Za-z0-9]{6,12}`）；已經存在的 4～5 碼舊代碼照樣能用（只在登記、修改時檢查長度）。
@@ -592,9 +592,12 @@ gh api -X POST "repos/<帳號>/english-practice/pages" -f "source[branch]=main" 
   - **學測 AI 原創題（2026-12-17，部署 @53；@54 修 114-t1 評量重點的括號說明）**：qid `ga-tNN`（中譯英）、`ga-wNN`（作文），kind 一樣是 `gsat`（額度、統計同官方題），後端 `gsatGradeAi_`。中譯英 task `{zh, refs, notes}`（notes＝評量重點，取代 GSAT_TRANS_NOTES，clip 400 字、當資料）；作文 task `{prompt, taskEn}`（taskEn 取代 GSAT_COMP_TASK，clip 900 字），圖片只抓 `img/ai/<qid>-essay.png`（抓不到就不放），評分表用 115 版、gsatCompFinal_ 的 year＝115。官方題 `s11x-…` 行為不變。前端由 A/E Test Bank session 負責。
   - **統測中譯英 AI 批改（2026-12-15，部署 @48）**：評分基準＝本機 `四技二專統測英文中譯英 評分與回饋系統.md`（測驗中心評閱等級逐字、不可改）。後端同在 `AiGsat.gs`（`aigrade` 的 kind `tcte`，sub＝trans，`qid`＝`u<年>-t`，`tcteGrade_`、`tcteTransFinal_`），前端 gsatai.js 的 `tcteTransHTML`；`isGsatQ` 涵蓋 `q.tcte`（送出、正式卷交卷一起送、解析、老師頁都沿用學測的路徑），`gsMax(q)`＝6／4／20。
     官方是整體給 0～4 級分、兩位委員平均（所以有 0.75 分），網站模擬兩位委員：A＝程式照錯誤數判（`tcteRuleLevel_`：沒錯 4；意思都到、1～3 個錯 3；有意思沒譯到或 🔴、或 4 個以上錯 2；一半以上意思沒到 1），B＝AI 整體判（離 A 超過 1 級拉回），平均後 ×1.5。句首大寫、句尾標點程式也會檢查。只寫一兩個字＝0 級分不送 AI。參考答案從 `exp` 的「公告答案／參考答案：」、可接受用字從「接受的用字：」取（aigrade.js 的 `tcteRefs`、`tcteAccept`）。算「單句」額度。校準 12/12（本機 `題庫產線/gsat_ai/cal_tcte.mjs`）。
-- 學生重聽自己的錄音（所有口說題）：錄音會存在這台裝置（IndexedDB `apex-rec`，保留最近 80 段，toefl.js 的 `recKeep`／`playMyRec`），沒有再用名字＋個人代碼向後端 `myaudio` 拿（只給檔案說明是這個名字的錄音）。解析頁與練習作答頁有「聽自己的錄音」；正式模擬卷考試中不能聽，交卷後在解析看。
 - 英檢口說示範音只用預先產生的 MP3（原句、示範朗讀、參考回答），有暫停／繼續／從頭播放；AI 產生的句子（可以這樣說、跟讀字詞）不念（瀏覽器語音太怪）。
-- 口說錄音：學生自評後上傳到 Allen 雲端硬碟「Apex English 錄音」資料夾（檔名 rec_<attemptId>_<題號>.m4a），老師在解析裡用老師代碼播放。
+- **口說錄音不保留（2026-12-18 Allen，資安檢查分工，`?v=215`）**：Allen 和學生兩邊都不留錄音，只留作答與 AI 評分紀錄；沒有「聽自己的錄音」、老師也不能在解析裡播放（申訴的口說題只能看 AI 轉寫）。
+  - 前端不再上傳（以前的 `uploadRec`、`playMyRec`、`fetchRec`、GET `action=audio`、`myaudio` 都拿掉了；後端端點由 A/E 後台處理）。練習錄完、送出前可以先聽剛錄的（只在記憶體，方便決定要不要重錄、不浪費 AI 額度），送出後就不能聽。
+  - IndexedDB `apex-rec` 只當暫存（toefl.js 的 `recKeep`／`recLocal`／`recDrop`／`recSweep`，key＝作答 id:題號，重錄覆蓋同一筆）：練習按送出、模擬卷錄完時存；AI 批改成功就刪那一筆（gsaRun）；學生改用自評就刪（gsSave）；AI 失敗留著給「再試一次」（從 IndexedDB 拿，離開這題再回來也能用）。
+  - `recSweep` 刪掉「不是進行中作答（store.sessions）而且沒在 AI 批改中」的全部錄音：交卷時（包在 `finish` 外面）、開站 3 秒後、交卷時還在批改的題目批完後各跑一次。所以「不等了，直接交卷」也會等那題批完才刪；刪除存檔、不存檔離開的錄音在下次開站時刪掉。
+  - 口說 AI 畫面的數字一律 `gsaNum()`（Number(x)||0）、`ts-part` 的 class 用白名單（yes／partial／no），不信任 AI 回應內容（XSS，2026-12-18）。
 - 首頁考試範圍：翰林版國一～國三收在可折疊的群組（依 `range` 含「翰林」判斷）；預設單選，按「複選」才能一次選多冊。
 - **新裝置輸入已有的名字（2026-12-14）**：按 Enter／離開輸入框後馬上出現「正在確認名字…」（sync.js 的 `nameCheckSheet`），後端 `whois` 回來再換成歡迎畫面（按鈕「登錄」）或選角色畫面。歡迎畫面按「不是我，換個名字」、點外面或按 Esc 都會清掉這個名字（`notMe`：store.who、名字清單），回到名字輸入框；名字沒驗證前不會留著用。sheet 的 scrim 可設 `onDismiss` 改寫「點外面」的行為。不做「邊打邊查」（Allen 決定）。
   歡迎畫面的名片（2026-12-14，部署 @41）：背景場景圖拿掉（所有名片都改成素色漸層＋柔光 `.pc-spot`），角色用雲端的名片設定，等級用後端 whois 回傳的 `xp`（試算表 E 欄分數算的，和 playerStats 同算法、不含每日任務 XP），不再用這台裝置的本機紀錄。
