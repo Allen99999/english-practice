@@ -51,7 +51,7 @@ function settingsHTML() {
 
   /* 老師專用：收起來、放最下面 */
   h += `<details class="set-teach"${store.teacherCode ? " open" : ""}><summary>老師專用</summary><div class="glass card set-card">
-    ${store.teacherCode ? `<div class="muted" style="font-size:14px">這台裝置已經輸入老師代碼。</div><div class="row"><button class="btn primary" data-act="tab" data-v="teacher">打開老師總覽</button><button class="btn ghost" data-act="set-tlogout">在這台裝置登出老師</button></div>`
+    ${store.teacherCode ? `<div class="muted" style="font-size:14px">這台裝置已經輸入老師代碼（${Math.max(1, Math.ceil(TC_AUTH.left() / 3600000))} 小時內有效，之後要重新輸入）。</div><div class="row"><button class="btn primary" data-act="tab" data-v="teacher">打開老師總覽</button><button class="btn ghost" data-act="set-tlogout">在這台裝置登出老師</button></div>`
       : `<div class="row"><input id="tcodein" class="field" type="password" placeholder="老師代碼" autocomplete="off" style="max-width:220px"><button class="btn" data-act="sync-pull">解鎖</button></div>`}</div></details></section>`;
   return h;
 }
@@ -89,8 +89,8 @@ document.addEventListener("click", e => {
     store.histWho = ""; save(true); closeSheet(); render(); toast(`已從這台裝置移除 ${n}`);
   }
   else if (a === "set-tlogout") {
-    delete store.teacherCode; delete store.imported; delete store.remoteStudents; delete store.tRoster; delete store.reviews; delete store.tBugs; store.remoteAt = 0;
-    save(true); render(); toast("已在這台裝置登出老師");
+    TC_AUTH.clear();   // 老師代碼、全班成績與代碼一起清掉（tcauth.js → app.js 的 tDataWipe）
+    if (view === "teacher" || view === "grade") go("settings"); else render(); toast("已在這台裝置登出老師");
   }
 });
 

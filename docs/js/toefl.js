@@ -220,8 +220,7 @@ async function fetchRec(btn) {
   const code = store.teacherCode; if (!code) { toast("請先在總覽輸入老師代碼"); return; }
   btn.disabled = true; btn.textContent = "載入錄音中…";
   try {
-    const r = await fetch(SITE_CONFIG.SYNC_URL + "?action=audio&teacherCode=" + encodeURIComponent(code) + "&att=" + encodeURIComponent(btn.dataset.att) + "&i=" + btn.dataset.i);
-    const j = await r.json(); if (!j.ok) throw new Error(j.error);
+    const j = await postSync({ action: "taudio", teacherCode: code, att: btn.dataset.att, i: btn.dataset.i }, 60000);   // 老師代碼放在 POST 內容（2026-12-18）
     const au = document.createElement("audio"); au.controls = true; au.style.width = "100%"; const d0 = j.data.slice(0, 8), mime = d0.startsWith("GkXf") ? "audio/webm" : d0.startsWith("T2dn") ? "audio/ogg" : /^(SUQz|\/\/)/.test(d0) ? "audio/mpeg" : "audio/mp4";   // 依檔案內容判斷格式
     const bin = atob(j.data), buf = new Uint8Array(bin.length); for (let k = 0; k < bin.length; k++) buf[k] = bin.charCodeAt(k);
     au.preload = "auto"; au.src = URL.createObjectURL(new Blob([buf], { type: mime }));   // 用 Blob 網址播放，比 data: 網址順

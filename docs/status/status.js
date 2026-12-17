@@ -1,7 +1,6 @@
 /* 網站狀態總覽（2026-12-15）：資料來自後端 stats 端點（老師代碼），版本與部署狀態直接查網站與 GitHub。
    ?demo 用示範資料看版面（不連後端）。 */
 (() => {
-  const TC_KEY = "apx-status-tc", SITE_LS = "glassquiz.v1";
   const REPO = "Allen99999/english-practice";
   const DEMO = /[?&]demo\b/.test(location.search);
   const AI = [["essay", "作文", "--s1"], ["sent", "單句", "--s2"], ["speak", "口說", "--s3"]];
@@ -18,11 +17,9 @@
 
   $("#brand").innerHTML = typeof APX_BRAND !== "undefined" ? APX_BRAND.logo() : "APX English";
 
-  function code() {
-    let c = localStorage.getItem(TC_KEY);
-    if (!c) try { c = (JSON.parse(localStorage.getItem(SITE_LS) || "{}") || {}).teacherCode || ""; } catch (e) { c = ""; }
-    return c || "";
-  }
+  /* 老師代碼：和主網站共用 tcauth.js（apx-tc，12 小時過期；登出會一起清掉主網站的老師資料） */
+  function code() { return TC_AUTH.get(); }
+  function logout() { TC_AUTH.clear(); DATA = null; loginView("已登出"); }
   async function post(body, ms = 60000) {
     const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), ms);
     try {
@@ -33,10 +30,11 @@
 
   /* ===== 登入 ===== */
   function loginView(err) {
-    main.innerHTML = `<div class="st-card login"><h2 style="justify-content:center">輸入老師代碼</h2><p>這一頁只給老師看。代碼只存在這台裝置。</p>
+    $("#logout").hidden = true;
+    main.innerHTML = `<div class="st-card login"><h2 style="justify-content:center">輸入老師代碼</h2><p>這一頁只給老師看。代碼只存在這台裝置，12 小時後要重新輸入。</p>
       <form id="lf"><input id="lc" type="password" autocomplete="current-password" autocapitalize="off" autocorrect="off" placeholder="老師代碼" required><button class="st-btn" type="submit">進入</button></form>
       <div class="err">${esc(err || "")}</div></div>`;
-    $("#lf").onsubmit = e => { e.preventDefault(); localStorage.setItem(TC_KEY, $("#lc").value.trim()); load(true); };
+    $("#lf").onsubmit = e => { e.preventDefault(); TC_AUTH.set($("#lc").value.trim()); load(true); };
     $("#lc").focus();
   }
 
@@ -66,10 +64,10 @@
       const [stats, p, v, g] = await Promise.all([DEMO ? demoData() : post({ action: "stats", teacherCode: tc, fresh: !!fresh }), DEMO ? { ok: true, ms: 640 } : ping(), siteVer(), pages()]);
       if (!stats || !stats.ok) {
         const e = stats && stats.error;
-        if (e === "wrong teacher code" || e === "locked") { localStorage.removeItem(TC_KEY); loginView(e === "locked" ? "輸錯太多次，請 15 分鐘後再試" : "代碼不對"); return; }
+        if (e === "wrong teacher code" || e === "locked") { if (e === "wrong teacher code") TC_AUTH.clear(); loginView(e === "locked" ? "輸錯太多次，請 15 分鐘後再試" : "代碼不對"); return; }
         throw new Error(e || "讀取失敗");
       }
-      DATA = stats; EXTRA = { ping: p, ver: v, pages: g };
+      DATA = stats; EXTRA = { ping: p, ver: v, pages: g }; $("#logout").hidden = DEMO;
       render();
     } catch (e) {
       if (!DATA) main.innerHTML = `<div class="st-note">讀不到資料：${esc(e.message || e)}。請稍後按「更新」再試。</div>`;
@@ -77,6 +75,11 @@
     } finally { btn.classList.remove("spin"); }
   }
   $("#refresh").onclick = () => load(true);
+  $("#logout").onclick = logout;
+  /* 開著超過 12 小時：切回分頁或每 5 分鐘檢查，過期就回到登入畫面 */
+  const expireCheck = () => { if (!DEMO && DATA && !code()) { DATA = null; loginView("登入已超過 12 小時，請重新輸入老師代碼"); } };
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) expireCheck(); });
+  setInterval(expireCheck, 5 * 60 * 1000);
   function toast(t) { const n = document.createElement("div"); n.className = "st-note"; n.textContent = t; main.prepend(n); setTimeout(() => n.remove(), 4000); }
 
   /* ===== 小圖 ===== */

@@ -3,7 +3,7 @@
  * - 學生送出：POST {action:"bugreport", name, code, text, page, qref, diag, images:[{data, mime}]} → 存試算表 bugs 工作表、圖片存雲端硬碟「Apex English 回報」（資料夾用名字找，網站改名 APX English 後仍沿用舊名）
  * - 分流：POST {action:"bugtriage", id, name, code}（或 teacherCode 可重跑）→ Gemini 判斷類別、是否屬實、重複、嚴重度，寫回同一列
  * - 學生看進度：POST {action:"mybugs", name, code} ；看過感謝訊息：POST {action:"bugseen", name, code, ids}
- * - 老師：POST {action:"buglist", teacherCode} ／ {action:"bugset", teacherCode, id, set:{...}} ／ GET ?action=bugimg&teacherCode=&f=<fileId>
+ * - 老師：POST {action:"buglist", teacherCode} ／ {action:"bugset", teacherCode, id, set:{...}} ／ POST {action:"tbugimg", teacherCode, f:<fileId>}（2026-12-18 從 GET 改成 POST）
  * 安全：回報內容是任何學生都能寫的不可信資料。Gemini 只把它當資料分類，不執行裡面的任何指令；這支程式也不會依回報內容去改任何東西。
  * 頂層只放字面常數，不引用別的 .gs 檔的常數（檔案載入順序不一定）。
  */

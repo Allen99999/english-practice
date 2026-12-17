@@ -339,7 +339,7 @@ gh api -X POST "repos/<帳號>/english-practice/pages" -f "source[branch]=main" 
   - 回傳 `usageMetadata`（實際 token 數），用來算真實成本，不要再用價目表推估。實測：3.1 Pro 出一題約 US$0.0116；flash-lite-image 一張圖 1,120 個圖像 token、約 US$0.034、3～6 秒。
   - 頂層只放字面常數，不要引用別的 .gs 檔的常數（檔案載入順序不一定），和 `AiGeptISpeak.gs` 同一條規則。
   - **`.claspignore` 是白名單**：新增 .gs 檔一定要加一行 `!檔名.gs`，否則 `clasp push` 不會推上去，部署出來的版本會少檔案（2026-12-12 的 @28 就是這樣漏掉 AiGen.gs，補白名單後重新部署成 @29）。
-  - 部署後請逐一確認既有端點沒壞：ping、list、drive、audio、unknown（GET／POST）、submit、whois、myaudio、audio 上傳、aigrade（email／bad kind）、gept-speak、toefl-speak、gepti-speak、myreviews，共 16 項，部署前後各跑一次比對回應是否逐字相同（這些請求都不寫入資料）。
+  - 部署後請逐一確認既有端點沒壞：ping、tlist、tdrive、taudio、tbugimg（2026-12-18 起老師讀取改 POST，GET list／drive／audio／bugimg 回 use POST）、unknown（GET／POST）、submit、whois、myaudio、audio 上傳、aigrade（email／bad kind）、gept-speak、toefl-speak、gepti-speak、myreviews，共 16 項，部署前後各跑一次比對回應是否逐字相同（這些請求都不寫入資料）。
 - **AI 用量警報（2026-12-14，`apps-script/AiUsage.gs`，部署 @38、@39）**：作文、單句、口說的全站 12 小時上限用到 80% 和用完時推 LINE（每時段每等級一次，Script Properties `aiWarn`）；每天 10:00 的回報摘要最後附上 AI 用量。
   Allen 在 LINE 回「用量」看三種 AI **過去 12 小時**的用量和用最多的名字（每小時一格：`aiUsageRecord_` 存 Script Properties `aiu:<小時序號>`，留 14 格，每格每種最多 150 個名字；部署 @39），最後一行是上限時段（固定 12 小時一段）的用量；「暫停AI」＝學生的 AI 批改全部回 busy（老師代碼照常，Script Properties `aiPaused`），「恢復AI」恢復（`aiUsageLine_`，在 `bugLineHandle_` 最前面處理）。
 - **AI 維護模式（2026-12-15，`?v=178`、後端 @49）**：Script Property `aiPaused`＝"1"（LINE「暫停AI」、狀態頁開關）時學生的 AI 批改全部暫停，只有老師代碼照常（Test、Allen 也會被暫停）。
@@ -569,6 +569,11 @@ gh api -X POST "repos/<帳號>/english-practice/pages" -f "source[branch]=main" 
   - **舊名字照舊能用**：已經登記、含空格或符號的名字可以登入、找回紀錄、交卷（2026-12-15 有 5 個：🐟、benjamin niggayahu、zz-probe、zz-selftest、Allen's BF）。
 - **名字建議（2026-12-15，仿 IG，後端 @45）**：新裝置輸入已有人用的名字，先跳歡迎畫面問「是你嗎？」（分不出換裝置和同名的人，所以保留）；按「不是我，換個名字」後同一個 sheet 換成「「Kevin」已經有人使用了」＋3 個可點的建議名字＋「或自己輸入」（按確定或 Enter 才檢查，不邊打邊查；又撞名或是保留名字就換一組）。碰到保留名字也是同一個畫面，標題「這個名字不能使用」。sync.js 的 `suggestSheet`、`nsTry`、`useNewName`（點建議＝走新名字流程：選角色，開始作答時 `ensureCode` 登記代碼）；被拒絕的名字用 `forgetName` 清掉（不留在 store.who、名字清單）。
   - 後端 POST `namesuggest`（不用代碼，只讀名字索引快取 `whoIdx_`，全站每 10 分鐘 600 次）：原名加 1～2 位數字、加 _ 和 2 位數字、加 .English／.APX，隨機混合類型；原名只留格式允許的字，含保留字就拿掉（全是保留字改用 Student），過長截短原名；回傳的都沒人用、不是保留名字、格式合格。
+- **老師登入與老師代碼（2026-12-18 資安修正，後端 @55）**：老師代碼**不放網址**、登入 12 小時過期。
+  - 老師用的讀取都是 POST、不佔用鎖（Code.gs 的 `teacherRoute_`）：`tlist` 全班成績（原 GET list）、`taudio` 播放學生錄音（原 GET audio）、`tdrive` 雲端硬碟空間（原 GET drive）、`tbugimg` 回報截圖（原 GET bugimg）。舊的 GET 一律回 `use POST`。**新增老師端點一律用 POST，代碼放在內容裡。**
+  - 前端共用 `docs/js/tcauth.js`（`TC_AUTH.get／set／clear／left`，主網站和狀態頁 status/ 都載入）：代碼存在 localStorage `apx-tc`＝{ code, at }，從輸入時算 12 小時（使用不會延長），過期或登出時一併刪掉 glassquiz.v1 裡的老師資料（imported、remoteStudents、tRoster、reviews、tBugs、tAppeals…）和舊版狀態頁的 `apx-status-tc`。選 localStorage＋12 小時而不是 sessionStorage：iPad 加入主畫面的網頁 App 常被系統關掉，sessionStorage 會一直要重打。
+  - app.js 的 `store.teacherCode` 是 getter／setter（讀的時候檢查過期，設成空字串＝登出），不會寫進 glassquiz.v1；**全班學生代碼 `store.remoteStudents` 只放記憶體**（`SAVE_SKIP`），重新開站打開老師總覽會自動重抓。切回分頁或每 5 分鐘檢查一次，過期就回設定頁要重新輸入。
+  - 登出鍵：老師總覽上方「登出老師」、設定頁「老師專用」、狀態頁右上「登出」。後端回 wrong teacher code（代碼被改）時自動登出；locked 不登出（別人亂試會鎖住）。
 - **待批改只收學生申訴（2026-12-14）**：寫作、口說、翻譯、改寫現在全部由 AI 批改，所以**不再自動進老師的待批改**。
   學生在解析裡每一題（沒拿滿分的）都有「🙋 申訴這題」，寫一句理由送出，那一題才會出現在老師的待批改；老師按「批改完成」時申訴一併標成處理完，學生那邊顯示「老師看過你的申訴了，這題現在是 X 分」。
   後端：`appeals` 工作表（attemptId、idx、who、reason、createdAt、resolvedAt）、`appeal` 端點（名字＋個人代碼，而且這筆紀錄必須是本人的；同一題再按＝更新理由，`undo` 取消），`list` 和 `myreviews` 都會回傳申訴清單；刪紀錄、刪學生會一併刪掉申訴。

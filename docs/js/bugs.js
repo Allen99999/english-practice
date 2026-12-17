@@ -235,8 +235,7 @@ document.addEventListener("click", async e => {
   else if (a === "t-bug-img") {
     const lab = b.textContent; b.disabled = true; b.textContent = "載入中…";
     try {
-      const r = await fetch(`${SITE_CONFIG.SYNC_URL}?action=bugimg&f=${encodeURIComponent(b.dataset.f)}&teacherCode=${encodeURIComponent(store.teacherCode)}`).then(x => x.json());
-      if (!r.ok) throw new Error(r.error);
+      const r = await postSync({ action: "tbugimg", f: b.dataset.f, teacherCode: store.teacherCode }, 30000);   // 老師代碼放在 POST 內容（2026-12-18）
       sheet(`<img src="data:${r.mime};base64,${r.data}" alt="學生附的截圖" style="max-width:100%;border-radius:12px;display:block"><div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn primary" data-act="close-sheet">關閉</button></div>`);
     } catch (x) { toast("圖片讀不到"); }
     b.disabled = false; b.textContent = lab;

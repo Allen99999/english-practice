@@ -93,6 +93,7 @@ function doPost(e) {
     if (body.action === "hb") return statHb_(body);   // 作答中每 3 分鐘的心跳（Stats.gs 線上人數）   // 網站狀態總覽（Stats.gs，老師代碼）
     if (body.action === "aileft") return aiLeft_(body);   // 作文 AI 批改剩幾篇（只讀）
     if (body.action === "aigen") return aiGen_(body);   // 老師用的 AI 出題／生圖（AiGen.gs；網站前端不呼叫）
+    if (/^t(list|audio|drive|bugimg)$/.test(String(body.action || ""))) return teacherRoute_(body);   // 老師讀取（POST，2026-12-18 從 GET 搬過來）
     if (body.action === "whois") return whois_(body);
     if (body.action === "namesuggest") return nameSuggest_(body);   // 只讀：名字被用了／是保留名字時，建議 3 個可以用的名字   // 只讀：查名字有沒有人用、拿他的名片（新裝置的歡迎畫面）
     if (body.action === "myaudio") return myAudio_(body);   // 學生重聽自己的錄音（只讀，不佔用鎖）   // AI 批改要跑幾十秒，不佔用鎖（見 Ai.gs）
@@ -311,22 +312,27 @@ function doGet(e) {
   const p = (e && e.parameter) || {};
   if (p.action === "ping") return json_({ ok: true });
   if (p.action === "aistatus") return aiStatus_();   // 公開唯讀：AI 批改是否暫停（AiUsage.gs；網站開站時問）
-  if (p.action === "audio") {   // 老師播放錄音
-    const terr = teacherErr_(p.teacherCode); if (terr) return json_({ ok: false, error: terr });
-    const it = recFolder_().getFilesByName(recName_(p.att, p.i));
-    if (!it.hasNext()) return json_({ ok: false, error: "no audio" });
-    const blob = it.next().getBlob();
-    return json_({ ok: true, mime: blob.getContentType(), data: Utilities.base64Encode(blob.getBytes()) });
+  /* 2026-12-18 資安修正：老師用的讀取（list、audio、drive、bugimg）改成 POST（tlist、taudio、tdrive、tbugimg），老師代碼不再出現在網址 */
+  if (p.action === "list" || p.action === "audio" || p.action === "drive" || p.action === "bugimg") return json_({ ok: false, error: "use POST" });
+  return json_({ ok: false, error: "unknown action" });
+}
+/* 老師端點（POST，不佔用鎖）：tlist 全班成績、taudio 播放錄音、tdrive 雲端硬碟空間、tbugimg 回報截圖（Bugs.gs） */
+function teacherRoute_(body) {
+  const terr = teacherErr_(body.teacherCode); if (terr) return json_({ ok: false, error: terr });   // 連續輸錯 10 次鎖 15 分鐘
+  switch (body.action) {
+    case "taudio": {
+      const it = recFolder_().getFilesByName(recName_(body.att, body.i));
+      if (!it.hasNext()) return json_({ ok: false, error: "no audio" });
+      const blob = it.next().getBlob();
+      return json_({ ok: true, mime: blob.getContentType(), data: Utilities.base64Encode(blob.getBytes()) });
+    }
+    case "tdrive": {   // 老師檢查雲端硬碟空間（錄音存不進去時用）
+      let n = 0, bytes = 0; const it = recFolder_().getFiles(); while (it.hasNext()) { const f = it.next(); n++; bytes += f.getSize(); }
+      return json_({ ok: true, used: DriveApp.getStorageUsed(), limit: DriveApp.getStorageLimit(), recFiles: n, recBytes: bytes });
+    }
+    case "tbugimg": return bugImg_(body);
   }
-  if (p.action === "bugimg") return bugImg_(p);   // 老師看回報的截圖（Bugs.gs）
-  if (p.action === "drive") {   // 老師檢查雲端硬碟空間（錄音存不進去時用）
-    const terr = teacherErr_(p.teacherCode); if (terr) return json_({ ok: false, error: terr });
-    let n = 0, bytes = 0; const it = recFolder_().getFiles(); while (it.hasNext()) { const f = it.next(); n++; bytes += f.getSize(); }
-    return json_({ ok: true, used: DriveApp.getStorageUsed(), limit: DriveApp.getStorageLimit(), recFiles: n, recBytes: bytes });
-  }
-  if (p.action !== "list") return json_({ ok: false, error: "unknown action" });
-  const terr = teacherErr_(p.teacherCode); if (terr) return json_({ ok: false, error: terr });   // 連續輸錯 10 次鎖 15 分鐘
-  /* 2026-12-15 網站對外公開：老師總覽只看「學生名單」（roster）上的人，過濾在後端做（公開用戶的資料照樣存，只是不回傳） */
+  /* tlist：2026-12-15 網站對外公開：老師總覽只看「學生名單」（roster）上的人，過濾在後端做（公開用戶的資料照樣存，只是不回傳） */
   const ros = rosterKeys_(), on = n => !!ros[key_(n)];
   const sh = sheet_(), st = students_();
   const students = st.getLastRow() < 2 ? [] : st.getRange(2, 1, st.getLastRow() - 1, 2).getValues().map(r => ({ name: name_(r[0]), code: code_(r[1]) })).filter(s => on(s.name));

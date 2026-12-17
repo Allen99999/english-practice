@@ -68,11 +68,24 @@ if (!lsRaw) { store.settings.backdrop = "boat"; store.settings.theme = "light"; 
 if (store.session) { store.sessions = store.sessions || []; store.sessions.push(store.session); delete store.session; }
 store.sessions = store.sessions || []; store.names = store.names || [];
 if (store.vocab && Object.values(store.vocab).some(v => v && typeof v.k === "string")) store.vocab = { "未署名": store.vocab };
+const SAVE_SKIP = { remoteStudents: 1 };   // 全班學生的代碼只放在記憶體，不寫進 localStorage
 let saveTimer = null;
 function save(now) {
-  const run = () => { try { localStorage.setItem(LS, JSON.stringify(store)); } catch (e) { } };
+  const run = () => { try { localStorage.setItem(LS, JSON.stringify(store, (k, v) => SAVE_SKIP[k] ? undefined : v)); } catch (e) { } };
   clearTimeout(saveTimer); if (now) run(); else saveTimer = setTimeout(run, 250);
 }
+/* 老師代碼（2026-12-18 資安修正，tcauth.js）：不再存在 glassquiz.v1，改存 apx-tc（12 小時過期）；
+   store.teacherCode 讀的時候檢查有沒有過期，設成空字串＝登出。舊版存在 glassquiz.v1 的老師代碼與老師資料直接清掉（要重新輸入）。 */
+const hadTC = Object.prototype.hasOwnProperty.call(store, "teacherCode"); delete store.teacherCode;
+Object.defineProperty(store, "teacherCode", { get: () => TC_AUTH.get(), set: v => v ? TC_AUTH.set(v) : TC_AUTH.clear(), enumerable: false, configurable: false });
+const T_DATA = ["imported", "remoteStudents", "tRoster", "reviews", "tBugs", "tAppeals", "remoteCount", "tWho"];
+function tDataWipe() { T_DATA.forEach(k => { delete store[k]; }); store.remoteAt = 0; }
+if (!TC_AUTH.get() && (hadTC || T_DATA.some(k => k in store))) { tDataWipe(); save(true); }   // 沒有登入（或過期）就不留老師資料
+TC_AUTH.onClear(() => { tDataWipe(); save(true); });
+/* 開著網站超過 12 小時：切回分頁或每 5 分鐘檢查一次，過期就回到要輸入代碼的畫面 */
+function tcExpireCheck() { if (store.teacherCode || !(store.remoteAt || view === "teacher" || view === "grade")) return; if (view === "teacher" || view === "grade") { go("settings"); toast("老師登入已超過 12 小時，請重新輸入老師代碼"); } else render(); }
+document.addEventListener("visibilitychange", () => { if (!document.hidden) tcExpireCheck(); });
+setInterval(tcExpireCheck, 5 * 60 * 1000);
 
 /* ================= 題庫索引 ================= */
 const TYPE_LABEL = { listen: "聽力", cword: "補字母", speak: "口說", lgroup: "聽力題組", rewrite: "句子改寫／合併", essay: "段落寫作", mc: "單選題", dict: "字典題", group: "閱讀題組", spell: "文意字彙", trans: "翻譯", scramble: "句子重組", match: "配對", error: "挑錯改正", order: "排序", vocab: "單字練習", gap: "填充／簡答", msel: "多選題" };

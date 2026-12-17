@@ -61,7 +61,7 @@ function teacherHTML() {
   <div class="eyebrow">${greet}・老師總覽</div>
   <h1 class="wl-title"><span class="wl-1">Welcome back,</span><span class="wl-2">Teacher <em>Allen</em></span></h1>
   <p class="subtitle">Your classroom at a glance — 學生交卷後成績會自動同步，待批改的作答會先出現在這裡。</p></div>
-  ${imp ? `<div class="row"><button class="btn ghost" data-act="t-clear">清除已載入的成績</button></div>` : ""}</div>
+  <div class="row">${imp ? `<button class="btn ghost" data-act="t-clear">清除已載入的成績</button>` : ""}${store.teacherCode ? `<button class="btn" data-act="set-tlogout" title="清掉這台裝置的老師代碼和全班成績、代碼">登出老師</button>` : ""}</div></div>
   <div class="row muted" style="font-size:13.5px;gap:10px"><button class="chip" data-act="t-local" aria-pressed="${store.tIncludeLocal !== false}">包含這台裝置的紀錄</button>
   </div>
   ${typeof syncTeacherHTML === "function" ? syncTeacherHTML() : ""}`;
