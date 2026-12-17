@@ -124,7 +124,8 @@ function userLimitSheet() {
     : `<p style="margin:0 0 12px">要換別人用，請先到「設定」把其中一位從這台裝置移除（紀錄都存在雲端，之後用名字＋個人代碼就能找回）。<br><b>注意：移除後要等 1 天，才能在這台裝置加新名字。</b></p>`}
   <div class="row" style="justify-content:flex-end"><button class="btn" data-act="close-sheet">知道了</button><button class="btn primary" data-act="tab" data-v="settings">到設定</button></div>`);
 }
-async function ensureCode(name) {
+/* opts.sheet：登記成功後跳出「你的個人代碼」畫面（選完角色按完成時用；開始作答時照舊只跳一行提示） */
+async function ensureCode(name, opts) {
   if (!SYNC_ON || !name || store.codes[name]) return true;
   if (userLimitHit(name)) { userLimitSheet(); return false; }
   const code = newCode();
@@ -136,9 +137,24 @@ async function ensureCode(name) {
     // 離線或逾時：先用新代碼，交卷同步時會再登記
   }
   store.codes[name] = code; save(true);
-  toast(`你的個人代碼是 ${code}，在「設定」可以查看和修改`);
+  if (opts && opts.sheet) codeSheet(name, code);
+  else toast(`你的個人代碼是 ${code}，在「設定」可以查看和修改`);
   return true;
 }
+/* 新名字登記完成（2026-12-17 Allen）：顯示系統產生的個人代碼，和去哪裡改 */
+function codeSheet(name, code) {
+  sheet(`<div class="cs-head"><h3 style="margin:0">登記完成，歡迎 ${esc(name)}！</h3>
+  <p class="muted" style="margin:6px 0 0">這是你的個人代碼。換手機、平板或電腦時，輸入名字＋這組代碼，就能找回作答紀錄、單字本和角色。請記下來或截圖。</p></div>
+  <div class="cs-code"><span class="cs-val" aria-label="個人代碼">${esc(code)}</span><button class="btn sm" data-act="cs-copy" data-code="${esc(code)}">複製</button></div>
+  <div class="cs-tip"><b>想改成自己好記的代碼？</b><span>底部選單「設定」→「使用者」→ 你的名字旁邊的「修改代碼」（6～12 個英文字母或數字，有分大小寫）。</span></div>
+  <div class="row" style="margin-top:14px"><button class="btn primary" data-act="cs-ok" style="flex:1">知道了</button></div>`);
+}
+document.addEventListener("click", e => {
+  const b = e.target.closest("[data-act='cs-copy'],[data-act='cs-ok']"); if (!b) return;
+  if (b.dataset.act === "cs-ok") { closeSheet(); return; }
+  const c = b.dataset.code;
+  (navigator.clipboard ? navigator.clipboard.writeText(c) : Promise.reject()).then(() => { b.textContent = "已複製"; }, () => { b.textContent = "請手動記下"; });
+});
 
 let flushing = false;
 async function flushOutbox() {

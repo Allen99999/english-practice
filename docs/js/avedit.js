@@ -147,8 +147,13 @@ function closeAvEditor(saveIt) {
   }
   document.documentElement.classList.remove("ae-open");
   const out = sc.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 180, fill: "forwards" });
-  out.onfinish = () => { sc.remove(); AE = null; if (["home", "hist", "result", "settings"].includes(view)) rerenderKeep(); };
-  if (saveIt) toast("角色已儲存");
+  const who = AE.who, reg = (saveIt || AE.welcome) && typeof SYNC_ON !== "undefined" && SYNC_ON && typeof ensureCode === "function" && !(store.codes || {})[who];
+  out.onfinish = () => {
+    sc.remove(); AE = null; if (["home", "hist", "result", "settings"].includes(view)) rerenderKeep();
+    /* 選完角色就登記名字（2026-12-17 Allen：以前要按開始作答才登記，只選了角色的人後台看不到、角色也沒上雲端） */
+    if (reg) ensureCode(who, { sheet: true }).then(ok => { if (ok && typeof syncCards === "function") syncCards(true); if (ok && view === "home") rerenderKeep(); });
+  };
+  if (saveIt && !reg) toast("角色已儲存");
 }
 document.addEventListener("click", e => {
   if (!AE) return;
