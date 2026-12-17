@@ -339,7 +339,7 @@ gh api -X POST "repos/<帳號>/english-practice/pages" -f "source[branch]=main" 
   - 回傳 `usageMetadata`（實際 token 數），用來算真實成本，不要再用價目表推估。實測：3.1 Pro 出一題約 US$0.0116；flash-lite-image 一張圖 1,120 個圖像 token、約 US$0.034、3～6 秒。
   - 頂層只放字面常數，不要引用別的 .gs 檔的常數（檔案載入順序不一定），和 `AiGeptISpeak.gs` 同一條規則。
   - **`.claspignore` 是白名單**：新增 .gs 檔一定要加一行 `!檔名.gs`，否則 `clasp push` 不會推上去，部署出來的版本會少檔案（2026-12-12 的 @28 就是這樣漏掉 AiGen.gs，補白名單後重新部署成 @29）。
-  - 部署後請逐一確認既有端點沒壞：ping、tlist、tdrive、taudio、tbugimg（2026-12-18 起老師讀取改 POST，GET list／drive／audio／bugimg 回 use POST）、unknown（GET／POST）、submit、whois、myaudio、audio 上傳、aigrade（email／bad kind）、gept-speak、toefl-speak、gepti-speak、myreviews，共 16 項，部署前後各跑一次比對回應是否逐字相同（這些請求都不寫入資料）。
+  - 部署後請逐一確認既有端點沒壞：ping、tlist、tdrive、taudio、tbugimg（2026-12-18 起老師讀取改 POST，GET list／drive／audio／bugimg 回 use POST）、unknown（GET／POST）、submit、whois、myaudio、audio 上傳、aigrade（email／bad kind）、gept-speak、toefl-speak、gepti-speak、myreviews，共 16 項，部署前後各跑一次比對回應是否逐字相同（這些請求都不寫入資料；2026-12-18 起老師讀取是 POST tlist／tdrive／taudio，不要送錯的老師代碼）。
 - **AI 用量警報（2026-12-14，`apps-script/AiUsage.gs`，部署 @38、@39）**：作文、單句、口說的全站 12 小時上限用到 80% 和用完時推 LINE（每時段每等級一次，Script Properties `aiWarn`）；每天 10:00 的回報摘要最後附上 AI 用量。
   Allen 在 LINE 回「用量」看三種 AI **過去 12 小時**的用量和用最多的名字（每小時一格：`aiUsageRecord_` 存 Script Properties `aiu:<小時序號>`，留 14 格，每格每種最多 150 個名字；部署 @39），最後一行是上限時段（固定 12 小時一段）的用量；「暫停AI」＝學生的 AI 批改全部回 busy（老師代碼照常，Script Properties `aiPaused`），「恢復AI」恢復（`aiUsageLine_`，在 `bugLineHandle_` 最前面處理）。
 - **AI 維護模式（2026-12-15，`?v=178`、後端 @49）**：Script Property `aiPaused`＝"1"（LINE「暫停AI」、狀態頁開關）時學生的 AI 批改全部暫停，只有老師代碼照常（Test、Allen 也會被暫停）。
@@ -356,6 +356,12 @@ gh api -X POST "repos/<帳號>/english-practice/pages" -f "source[branch]=main" 
     - 線上＝最近 5 分鐘有動作（CacheService `online`；學生名單上的人存名字，其他人只存雜湊）。每天有動作的人存 Script Properties `sda:yyyyMMdd`（雜湊，留 3 天），每天寫進 daily 的 `active`／`pplHashes`／`actHashes` 三欄（舊的日子從 attempts 補回，`statsBackfill2_`）。
     - 活躍＝當天有交卷或登入動作的不重複人數，7 天內／30 天內用 daily 的雜湊聯集算；回訪：註冊那天＝第 1 天，第 2 天＝隔天、第 7 天＝註冊後第 6 天、一週內＝第 2～7 天任一天，只算已經過完的日子。
   - **隱私（2026-12-15 Allen）**：stats 只回統計數字，不回公開使用者的名字、作答或分數；最近 AI 錯誤裡不在學生名單上的名字顯示「（公開使用者）」（後端過濾）。第二階段（線上人數、每日活躍趨勢、第 2／7 天回訪）列名字時也只列學生名單上的人，公開使用者只給人數。
+- **資安修正（2026-12-18，後端 @56，依本機 `資安檢查報告-20261218.md` 第二節）**：
+  - 老師代碼：所有比對都走 `teacherErr_`（有帶老師代碼才算的地方用 `teacherOk_(body)`）；**全站連續猜錯 3 次鎖 24 小時**，鎖定中連正確代碼也不收、會推 LINE；計數存 Script Properties `tlock`（在鎖裡讀寫）。Allen 在 LINE 回「解鎖老師」解除（AiUsage.gs）。測試時**絕對不要送錯的老師代碼**（3 次就把 Allen 鎖 24 小時）。代碼暫時沒換（Allen 決定）。
+  - AI：`aiQuota_` 等不到鎖改回 `busy`；另加全站估算費用上限 `AI_COST_CAP`＝每 12 小時 NT$1,500（一天最多 NT$3,000，Allen 定），單價用 Stats.gs 的 `STATS_COST`（`aiPrice_`，找不到 kind:sub 就用該種最貴的），老師代碼不算；Script Properties `ai:cost:all:12h:<時段>`。原本的次數上限不變。
+  - 交卷：score／total／maxCombo／origScore／duration 轉數字；寫進試算表的別人控制的字串用 `safe_()`（開頭 = + - @ 加 '）：attempts 的 who／title、appeals、bugs；沒登記、也沒給合格代碼的新名字交卷回 `wrong code`、不寫入。
+  - `whois` 不再回 count／last（快取鍵改 `whos4:`），歡迎名片沒有這兩個數字時不顯示那一列。
+  - 錄音：伺服器不存（`audio` 回 `{ok:true, stored:false}`，`myaudio`／`taudio` 回 no audio）；舊錄音 19 個已用老師端點 `ttrashrec` 移到垃圾桶（2026-12-18，30 天內可救回）。
 - **回報問題（2026-12-13 加入）**：底部選單第 3 欄「回報問題」。由「Bug 回報與修復」session 負責，之後的回報處理也在那裡做。
   - **工作流與分工**（2026-12-13 Allen 定案）：
     1. 學生送出 → Apps Script 存進試算表 `bugs` 工作表 → Gemini 分流 → 狀態變成「待確認」、「不是問題」或「功能建議」。嚴重的程式錯誤會立刻推 LINE。
