@@ -141,17 +141,17 @@ async function ensureCode(name, opts) {
   else toast(`你的個人代碼是 ${code}，在「設定」可以查看和修改`);
   return true;
 }
-/* 新名字登記完成（2026-12-17 Allen）：顯示系統產生的個人代碼，和去哪裡改 */
+/* 新名字登記完成（2026-12-17 Allen）：顯示系統產生的個人代碼；「修改代碼」直接到設定頁改（順便知道位置） */
 function codeSheet(name, code) {
-  sheet(`<div class="cs-head"><h3 style="margin:0">登記完成，歡迎 ${esc(name)}！</h3>
-  <p class="muted" style="margin:6px 0 0">這是你的個人代碼。換手機、平板或電腦時，輸入名字＋這組代碼，就能找回作答紀錄、單字本和角色。請記下來或截圖。</p></div>
+  sheet(`<h3 style="margin:0">登記完成</h3>
+  <p class="muted" style="margin:6px 0 0">這是 ${esc(name)} 的個人代碼，換裝置時用名字＋代碼找回紀錄。</p>
   <div class="cs-code"><span class="cs-val" aria-label="個人代碼">${esc(code)}</span><button class="btn sm" data-act="cs-copy" data-code="${esc(code)}">複製</button></div>
-  <div class="cs-tip"><b>想改成自己好記的代碼？</b><span>底部選單「設定」→「使用者」→ 你的名字旁邊的「修改代碼」（6～12 個英文字母或數字，有分大小寫）。</span></div>
-  <div class="row" style="margin-top:14px"><button class="btn primary" data-act="cs-ok" style="flex:1">知道了</button></div>`);
+  <div class="row" style="margin-top:14px;gap:8px"><button class="btn" data-act="cs-edit" data-n="${esc(name)}" style="flex:1">修改代碼</button><button class="btn primary" data-act="cs-ok" style="flex:1">知道了</button></div>`);
 }
 document.addEventListener("click", e => {
-  const b = e.target.closest("[data-act='cs-copy'],[data-act='cs-ok']"); if (!b) return;
+  const b = e.target.closest("[data-act='cs-copy'],[data-act='cs-ok'],[data-act='cs-edit']"); if (!b) return;
   if (b.dataset.act === "cs-ok") { closeSheet(); return; }
+  if (b.dataset.act === "cs-edit") { const n = b.dataset.n; closeSheet(); go("settings"); setTimeout(() => codeEditSheet(n), 60); return; }
   const c = b.dataset.code;
   (navigator.clipboard ? navigator.clipboard.writeText(c) : Promise.reject()).then(() => { b.textContent = "已複製"; }, () => { b.textContent = "請手動記下"; });
 });

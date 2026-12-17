@@ -131,15 +131,16 @@ function aeDraw(all, act) {
   <div class="ae-tabs" role="tablist"${tabs.length < 2 ? " hidden" : ""}>${tabs.map(t => `<button role="tab" class="ae-tab ${t[0] === AE.tab ? "on" : ""}" aria-selected="${t[0] === AE.tab}" data-act="ae-tab" data-v="${t[0]}">${t[1]}</button>`).join("")}</div>
   ${body}</div>
   <div class="row ae-actions"><button class="btn ghost" data-act="ae-rand">${I.shuffle || ""}隨機</button><span style="flex:1"></span>
-    <button class="btn ghost" data-act="ae-close">${AE.welcome ? "先用這樣" : "取消"}</button>${locks.length ? `<button class="btn primary ae-locked" data-act="ae-done" aria-disabled="true">${locks.length} 件未解鎖</button>` : `<button class="btn primary" data-act="ae-done">${I.check}完成</button>`}</div>`;
+    ${AE.welcome ? "" : `<button class="btn ghost" data-act="ae-close">取消</button>`}<button class="btn primary" data-act="ae-done">${I.check}完成</button></div>`;   /* 第一次選角色只有「完成」；身上有沒解鎖的，按完成會換回預設（2026-12-17 Allen） */
   panel.querySelector(".ae-scroll").scrollTop = y;   /* 底下「隨機／取消／完成」固定在面板最下面，只有上面這塊會捲（2026-12-14 Allen） */
   if (act) avPlay(av, act);
 }
 function closeAvEditor(saveIt) {
   const sc = document.querySelector(".ae-scrim"); if (!sc || !AE) return;
-  if (saveIt && aeLocks(AE.cfg).length) return;   // 還有沒解鎖的：不能完成
-  if (AE.welcome) aeFixLocks(AE.cfg);
-  if (saveIt || AE.welcome) {
+  if (!saveIt && AE.welcome) return;   // 第一次選角色：一定要按完成（點外面不關）
+  const fixed = aeLocks(AE.cfg).length;
+  if (saveIt && fixed) aeFixLocks(AE.cfg);   // 沒解鎖的換回預設（原本的或免費款）
+  if (saveIt) {
     const old = (store.cards || {})[AE.who] || {}, pre = AV_PRESETS.find(p => JSON.stringify(Object.assign({}, AV_DEFAULT, p.cfg)) === JSON.stringify(AE.cfg));
     (store.cards || (store.cards = {}))[AE.who] = { char: pre ? pre.name.toLowerCase() : (old.char || "kai"), outfit: old.outfit || "court", scene: old.scene || "court", av: Object.assign({}, AE.cfg), updated: Date.now() };
     save(true);
@@ -147,13 +148,13 @@ function closeAvEditor(saveIt) {
   }
   document.documentElement.classList.remove("ae-open");
   const out = sc.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 180, fill: "forwards" });
-  const who = AE.who, reg = (saveIt || AE.welcome) && typeof SYNC_ON !== "undefined" && SYNC_ON && typeof ensureCode === "function" && !(store.codes || {})[who];
+  const who = AE.who, reg = saveIt && typeof SYNC_ON !== "undefined" && SYNC_ON && typeof ensureCode === "function" && !(store.codes || {})[who];
   out.onfinish = () => {
     sc.remove(); AE = null; if (["home", "hist", "result", "settings"].includes(view)) rerenderKeep();
     /* 選完角色就登記名字（2026-12-17 Allen：以前要按開始作答才登記，只選了角色的人後台看不到、角色也沒上雲端） */
     if (reg) ensureCode(who, { sheet: true }).then(ok => { if (ok && typeof syncCards === "function") syncCards(true); if (ok && view === "home") rerenderKeep(); });
   };
-  if (saveIt && !reg) toast("角色已儲存");
+  if (saveIt && !reg) toast(fixed ? `角色已儲存（${fixed} 件未解鎖的換回預設）` : "角色已儲存");
 }
 document.addEventListener("click", e => {
   if (!AE) return;
@@ -180,9 +181,7 @@ document.addEventListener("click", e => {
   }
   else if (act === "ae-close") closeAvEditor(false);
   else if (act === "ae-done") {   // 身上有沒解鎖的：按鈕寫「N 件未解鎖」，按了才用一行提示說是哪一件（2026-12-16 Allen：不要一大段黃字）
-    const lk = aeLocks(AE.cfg);
-    if (!lk.length) closeAvEditor(true);
-    else toast(`「${aePartName(lk[0][0], lk[0][1])}」${aeLvTxt(lk[0][2])}${lk.length > 1 ? `，還有另外 ${lk.length - 1} 件` : ""}，換掉才能完成`);
+    closeAvEditor(true);
   }
 });
 /* 交卷結算「這個等級解鎖了」的小頭像：打開角色編輯器，直接到那個分頁 */

@@ -1801,5 +1801,3 @@ html.film-open{overflow:hidden}
 /* 新名字登記完成：個人代碼（sync.js 的 codeSheet，2026-12-17） */
 .cs-code{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:14px 0 0;padding:14px 16px;border-radius:16px;background:var(--fill,rgba(127,127,127,.12))}
 .cs-val{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:28px;font-weight:700;letter-spacing:.12em;user-select:all;word-break:break-all}
-.cs-tip{margin-top:12px;font-size:14px;line-height:1.55;color:var(--ink-2)}
-.cs-tip b{display:block;color:var(--ink);margin-bottom:2px}
