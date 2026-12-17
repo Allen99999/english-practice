@@ -17,7 +17,7 @@ const GSAT_TRANS_NOTES = {
   "112-t2": "避免 avoid；衝突 conflicts；確保 ensure；世界和平 world peace；追求 pursue；目標 goal。",
   "113-t1": "選舉 election；季節 season；政治人物 politicians；造訪 visit；著名 famous；廟宇 temples；各地 in different places/areas。",
   "113-t2": "除了 besides/aside from/apart from/in addition to；選舉結果 election results；展現…尊重 show respect to；在地文化與習俗 local culture and customs。",
-  "114-t1": "第一句要使用比較級（最大的驅動力）；詞彙以詞彙表一至四級為主。",
+  "114-t1": "第一句要使用比較級（大考中心原文用語；這句的「最大的驅動力」實際要用最高級，三個滿分參考答案都是 the biggest／strongest driving force）；詞彙以詞彙表一至四級為主。",
   "114-t2": "第二句要用關係子句，「過去在科幻電影中出現」必須用過去式，主要子句「正逐一成真」涉及現在進行式是否使用正確。",
   "115-t1": "要使用現在完成式（已經增加）；高中 senior high schools、增加 increase、百分比 percentage。閱卷委員點名的常見錯誤：senior 拼成 sinior、沒有用現在完成式。",
   "115-t2": "基本句構（S＋V），後半句可用分詞構句；英語能力 English ability/proficiency、分成不同組別 divide…into different groups、進行 conduct、多樣的 various/diverse/a variety of、聽說活動 listening and speaking activities。閱卷委員點名的常見錯誤：divide 拼成 devide、separate 拼成 seperate、activities 拼成 activites、ability 拼成 ablity；listen 寫成 hear、speak 寫成 talk（用字錯誤）。"
