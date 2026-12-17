@@ -77,6 +77,7 @@ function emailHTML(X, i, a, st, m) {
   if (!res.ai) return h + modelsHTML(q);   // 舊紀錄或自評（沒有 AI 結果）
   const fallback = () => `<div class="feedback"><span class="fb-ic">${I.check}</span><div><b>AI 給分：${esc(String(res.ai.score ?? res.level ?? "—"))} / ${isGsatQ(q) ? gsMax(q) : 5}</b><p>詳細回饋這次無法顯示（批改結果的格式有問題），分數已經記錄；覺得不對可以在解析按「申訴這題」。</p></div></div>${modelsHTML(q)}`;
   try {
+    if (res.ai.exact) return h + exactHTML(q, res);
     if (isGsatQ(q)) return h + gsatFeedbackHTML(q, res, { who: S.who, i });
     if (isGeptQ(q)) return h + geptFeedbackHTML(q, res, { who: S.who, i });
     return h + aiFeedbackHTML(q, res, { who: S.who, live: true, i }) + rewriteHTML(q, res, st, i) + modelsHTML(q);
@@ -233,6 +234,27 @@ function aiNorm(ai) {
   if (ai.dims != null && (typeof ai.dims !== "object" || Array.isArray(ai.dims))) ai.dims = {};
   return ai;
 }
+/* 中譯英先對參考答案（2026-12-17 Allen）：和任何一個參考答案完全一樣就直接滿分、不送 AI（統測、學測、英檢中級中譯英）。
+   只忽略多餘空白、標點前的空白、彎直引號；字、大小寫、句尾標點都要一樣（學測、統測會扣句首大寫和標點）。 */
+function exactRefs(q) {
+  if (!q || q.type !== "essay" || q.part !== "trans" && !q.tcte) return [];
+  const r = q.tcte ? tcteRefs(q).flatMap(x => x.split("／")) : q.gsat ? gsatRefs(q) : q.gi && q.model ? [q.model] : [];
+  return r.map(x => String(x).trim()).filter(x => x && !/^[①②]/.test(x))
+    .flatMap(x => /\([^)]*\)/.test(x) ? [x.replace(/\s*\(([^)]*)\)/g, ""), x.replace(/\(([^)]*)\)/g, "$1")] : [x]);   // 「say (that) this」＝寫不寫 that 都對
+}
+const exactNorm = s => String(s || "").replace(/[\u2018\u2019\u02BC]/g, "'").replace(/[\u201C\u201D]/g, '"').replace(/[\u2013\u2014]/g, "-").replace(/\s+/g, " ").replace(/ ([,.?!;:])/g, "$1").trim();
+function exactHit(q, text) { const t = exactNorm(text); return t ? exactRefs(q).find(r => exactNorm(r) === t) || null : null; }
+function exactAi(q, ref) {
+  const mx = q.tcte ? 6 : q.gsat ? 4 : 5;
+  return { score: mx, level: q.tcte ? 4 : q.gi ? 5 : undefined, exact: true, ref, errors: [], parts: [] };
+}
+function exactHTML(q, res) {
+  const mx = q.tcte ? 6 : q.gsat ? 4 : 5, unit = q.gi ? "級分" : "分", src = q.tcte ? "測驗中心公告答案" : q.gsat ? (q.refs ? "滿分參考答案" : "大考中心滿分參考答案") : "參考譯文";
+  return `<div class="ai-card glass gx"><div class="ai-score"><div class="ai-big" style="color:${scoreColor(1)}">${mx}<span style="white-space:nowrap">/ ${mx} ${unit}</span></div><div style="min-width:0">
+    <div class="eyebrow">和參考答案一致</div><b style="font-size:17px">你的譯文和${src}完全一樣，直接給滿分</b>
+    <div class="muted" style="font-size:13px;margin-top:4px">一字不差（含大小寫和標點），所以不用送 AI 批改。</div></div></div>
+    <div class="ptext" style="font-size:16px">${esc(res.text)}</div></div>`;
+}
 /* 這一次開網頁送出、還在等結果的批改（不存進暫存）。重新整理或換裝置後，暫存裡的 aiBusy 其實已經沒有請求在跑 */
 const AI_LIVE = new Set();
 async function aiRun(sess, i, mode) {
@@ -240,6 +262,14 @@ async function aiRun(sess, i, mode) {
   const text = rw ? w.rw.val : w.val, secs = rw ? w.rw.secs : w.secs;
   const refresh = () => { save(true); if (S === sess && view === "quiz") rerenderKeep(); };
   const key = sess.id + ":" + i + ":" + mode; if (AI_LIVE.has(key)) return; AI_LIVE.add(key);
+  const hit = rw ? null : exactHit(q, text);
+  if (hit) {   // 和參考答案完全一樣：直接滿分，不送 AI
+    const ai = exactAi(q, hit), resp = { text, level: ai.score, ai, model: "exact", secs }, correct = grade(q, resp);
+    sess.ans[i] = { resp, correct, hint: false, t: Math.round(sess.elapsed), max: maxPts(q, X.bank), sys: correct, ai: true };
+    sess.ans[i].pts = ptsOf(q, X.bank, sess.ans[i]); w.aiBusy = false; w.aiErr = "";
+    if (S === sess && sess.idx === i) sfxGood(1);
+    AI_LIVE.delete(key); refresh(); return;
+  }
   if (rw) { w.rw.busy = true; w.rw.err = ""; w.rw.t0 = Date.now(); } else { w.aiBusy = true; w.aiErr = ""; w.aiT0 = Date.now(); }
   refresh();
   const payload = { action: "aigrade", kind: aiCfg(q).kind, sub: aiCfg(q).sub, name: sess.who, code: store.codes[sess.who] || "", essay: text, secs,
@@ -296,6 +326,7 @@ function rewritesStaticHTML(q, res, key) {
 function aiReviewHTML(q, a, att, i) {
   const res = a && a.resp;
   if (!res || !res.ai) return modelsHTML(q);
+  if (res.ai.exact) return `<div class="ai-review">${exactHTML(q, res)}</div>`;
   if (isGsatQ(q)) { const who = att.who || "未署名", remote = typeof isRemote === "function" && isRemote(att);
     const pool = (remote && typeof allAttempts === "function" ? allAttempts() : store.attempts).filter(x => (x.who || "未署名") === who);
     return `<div class="ai-review">${gsatFeedbackHTML(q, res, { who, atts: pool, i: "v" + i })}</div>`; }
