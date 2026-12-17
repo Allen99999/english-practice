@@ -61,8 +61,10 @@ function gsaRun(sess, i, blob) {
         delete ans.pts; ans.correct = grade(Y.q, resp); ans.sys = ans.correct; ans.pts = ptsOf(Y.q, Y.bank, ans); sess.ans[k] = ans;
       });
       if (S === sess && span.includes(sess.idx) && !sess.mock) sfxGood(1);
+      if (typeof recDrop === "function") recDrop(sess.id, a0);   // 拿到評分就刪掉暫存的錄音（2026-12-18）
     } catch (e) { w.gsaErr = e.server ? e.message : e.name === "AbortError" ? "timeout" : "error"; if (w.gsaErr === "ai paused" && typeof aiPausedSet === "function") aiPausedSet(true); }
     GSA_BUSY.delete(key); refresh();
+    if (typeof recSweep === "function" && !(store.sessions || []).some(x => x.id === sess.id)) recSweep();   // 已經交卷：批完才清掉這份的錄音
   })();
   GSA_BUSY.set(key, job); refresh();
   return job;
@@ -70,7 +72,7 @@ function gsaRun(sess, i, blob) {
 const gsaBusy = (sess, i) => GSA_BUSY.has(sess.id + ":" + gsaSpan(sess, i)[0]);
 const gsaPending = sess => [...GSA_BUSY.keys()].filter(k => k.startsWith(sess.id + ":")).length;
 function gsaErrText(e) {
-  if (e === "ai paused") return "🛠️ AI 批改系統維護中，暫時無法使用。錄音已經保留（老師也聽得到），" + (S && S.mock ? "直接繼續作答、交卷就可以。" : "先對照下面的原句／參考回答自評。");
+  if (e === "ai paused") return "🛠️ AI 批改系統維護中，暫時無法使用。錄音暫時留在這台裝置，" + (S && S.mock ? "直接繼續作答、交卷就可以。" : "先對照下面的原句／參考回答自評。");
   return e === "klimit-1h" ? "AI 口說批改每小時最多 60 題，先用自評，老師也會再批改。" : e === "klimit-5h" ? "AI 口說批改每 5 小時最多 150 題，先用自評。" : e === "busy" ? "AI 批改的人太多，請稍後再試，或先自評。"
     : e === "offline" ? "目前沒有連線到批改伺服器，請先自評。" : e === "timeout" ? "AI 批改等太久了，可以再試一次或先自評。" : "AI 批改沒有完成，可以再試一次或先自評。";
 }
@@ -82,13 +84,14 @@ function gsaMeter(lv, label, desc) {
   <div class="sp-pips">${[1, 2, 3, 4, 5].map(k => `<i style="${k <= lv ? `background:${gsaCol(lv)}` : ""}"></i>`).join("")}</div>
   <div class="sp-lab">${esc(label)}</div>${desc ? `<div class="sp-desc">${esc(desc)}</div>` : ""}</div></div>`;
 }
+const gsaNum = x => Number(x) || 0;   // AI 回傳的數字一律轉成數字再放進畫面（不信任回應內容）
 function gsaChips(ai, kind) {
   const m = ai.m || {}, c = [];
-  if (m.speech !== undefined) c.push(`🎙️ 說了 ${m.speech} 秒`);
-  if (kind === "read" && ai.wpm) c.push(`⏩ 每分鐘 ${ai.wpm} 字${ai.wpm < 90 ? "・偏慢" : ai.wpm > 170 ? "・偏快" : ""}`);
-  if (kind !== "answer" && ai.acc !== undefined) c.push(`🎯 唸到 ${ai.acc}%`);
-  if (m.pauses !== undefined) c.push(`⏸️ 停頓 ${m.pauses} 次${m.longest >= 1.5 ? `（最長 ${m.longest} 秒）` : ""}`);
-  if (kind === "answer" && m.onset >= 3) c.push(`⌛ ${m.onset} 秒後才開口`);
+  if (m.speech !== undefined) c.push(`🎙️ 說了 ${gsaNum(m.speech)} 秒`);
+  const wpm = gsaNum(ai.wpm); if (kind === "read" && wpm) c.push(`⏩ 每分鐘 ${wpm} 字${wpm < 90 ? "・偏慢" : wpm > 170 ? "・偏快" : ""}`);
+  if (kind !== "answer" && ai.acc !== undefined) c.push(`🎯 唸到 ${gsaNum(ai.acc)}%`);
+  if (m.pauses !== undefined) c.push(`⏸️ 停頓 ${gsaNum(m.pauses)} 次${gsaNum(m.longest) >= 1.5 ? `（最長 ${gsaNum(m.longest)} 秒）` : ""}`);
+  if (kind === "answer" && gsaNum(m.onset) >= 3) c.push(`⌛ ${gsaNum(m.onset)} 秒後才開口`);
   return c.length ? `<div class="sp-chips">${c.map(x => `<span>${x}</span>`).join("")}</div>` : "";
 }
 const gsaTag = code => `<span class="sp-code ${gsaKind(code)}">${esc(GSA_CODE[code] || code)}</span>`;
@@ -140,11 +143,11 @@ function gsaQuizHTML(q, i) {
   const span = gsaSpan(S, i), a = S.ans[span[0]], w = S.work[span[0]] || {};
   if (gsaBusy(S, i)) return `<div class="ai-busy glass"><span class="ai-spin"></span><div><b>AI 正在聽你的錄音…</b><div class="muted" style="font-size:13px">${q.mode === "g-read" || q.mode === "i-read" ? "朗讀會逐句檢查，大約 15～35 秒" : q.mode === "interview" || q.mode === "i-pic" ? "依 ETS 官方量表詳細批改，大約 15～30 秒" : "大約 3～5 秒"}</div></div></div>`;
   if (a && a.resp && a.resp.ai) return gsaRudeHTML(a.resp.ai) + (!q.gept && !q.gi ? tsaHTML(q, a.resp.ai) : q.mode === "i-pic" ? tsaIvHTML(q, a.resp.ai, GIA_PIC) : gsRead(q) ? gsaReadHTML(getQ(i).group, a.resp.ai, span[0], q.gi) : gsaShortHTML(q, a.resp.ai));
-  if (w.gsaErr) return `<div class="sp-err">${esc(gsaErrText(w.gsaErr))}${w.gsaErr !== "offline" && w.gsaErr !== "ai paused" && GSP && GSP.blob ? ` <button class="btn sm" data-act="gsa-retry">再試一次</button>` : ""}</div>`;
+  if (w.gsaErr) return `<div class="sp-err">${esc(gsaErrText(w.gsaErr))}${w.gsaErr !== "offline" && w.gsaErr !== "ai paused" && !(S && S.mock) ? ` <button class="btn sm" data-act="gsa-retry">再試一次</button>` : ""}</div>`;
   return "";
 }
 /* 錄音裡有髒話、歧視字眼（後端判斷，rude）：這題 0 分 */
-const gsaRudeHTML = ai => ai && ai.rude ? `<div class="sp-err">⚠️ 錄音裡有不適當的內容，這題以 0 分計${ai.orig > 0 ? `（不算這點的話，AI 原本評 ${ai.orig} 分）` : ""}。下面的修改建議照常可以參考；請用正式考試會用的方式回答，老師也看得到這段錄音和文字。</div>` : "";
+const gsaRudeHTML = ai => ai && ai.rude ? `<div class="sp-err">⚠️ 錄音裡有不適當的內容，這題以 0 分計${gsaNum(ai.orig) > 0 ? `（不算這點的話，AI 原本評 ${gsaNum(ai.orig)} 分）` : ""}。下面的修改建議照常可以參考；請用正式考試會用的方式回答，老師也看得到這段錄音和文字。</div>` : "";
 const gsaHasAi = i => { const a = S.ans[gsaSpan(S, i)[0]]; return !!(a && a.resp && a.resp.ai); };
 
 /* ---------- 解析頁（每題） ---------- */
@@ -234,7 +237,7 @@ document.addEventListener("click", e => {
   const el = e.target.closest("[data-act]"); if (!el) return;
   const a = el.dataset.act;
   if (a === "gsa-skip") { closeSheet(); if (S) { const left = S.qs.length - Object.keys(S.ans).length; left ? askFinishPlain() : finish(); } }
-  if (a === "gsa-retry" && S && GSP && GSP.blob) { gsaRun(S, S.idx, GSP.blob); }
+  if (a === "gsa-retry" && S) { const sess = S, a0 = gsaSpan(sess, sess.idx)[0]; (GSP && GSP.blob ? Promise.resolve(GSP.blob) : recLocal(sess.id, a0)).then(b => b ? gsaRun(sess, a0, b) : toast("這段錄音已經不在了，請按「重新作答」再錄一次")); }
 });
 /* 「不等了」：直接走原本的交卷確認 */
 function askFinishPlain() { const left = S.qs.length - Object.keys(S.ans).length; sheet(`<h3>還有 ${left} 題沒作答</h3><p class="muted" style="margin:0 0 16px">沒作答的題目會算錯。要現在交卷嗎？</p>

@@ -388,7 +388,7 @@ businessman|n.|生意人；實業家
 but|conj.|但是
 by|prep.|在……旁；透過
 mailman|n.|郵差
-/* Ayden weekly spelling test（水與地形）複習卷用的字 */
+/* 學生專區 sa-s1 weekly spelling test（水與地形）複習卷用的字 */
 altitude|n.|海拔；高度
 cascade|n.|小瀑布；像瀑布般落下
 chute|n.|滑梯；斜道
@@ -414,7 +414,7 @@ toothpaste|n.|牙膏
 tube|n.|管子；軟管
 uphill|adv.|上坡地；上坡的
 volume|n.|音量；體積
-/* Jovi C 範圍前半（cabbage – close）單字考補的字 */
+/* 學生專區 sc-c1 C 範圍前半（cabbage – close）單字考補的字 */
 cabbage|n.|甘藍菜；捲心菜
 cable|n.|電纜；有線電視
 camel|n.|駱駝
@@ -439,16 +439,16 @@ church|n.|教堂
 claw|n.|爪子
 cleaner|n.|清潔工；清潔劑
 ruin|v.|毀掉；破壞
-/* Jovi 第二次期中考 檢討複習卷用的字 */
+/* 學生專區 sc-n1 第二次期中考 檢討複習卷用的字 */
 baker|n.|麵包師傅
 crosswalk|n.|行人穿越道
 igloo|n.|冰屋
 surf|v.|瀏覽（網路）；衝浪
-/* Wei 八上第二次段考模擬卷用的字 */
+/* 學生專區 sd-m1 八上第二次段考模擬卷用的字 */
 seaweed|n.|海帶；海草
 zookeeper|n.|動物園管理員
 e-mail|n.|電子郵件
-/* Jovi C 範圍後半（closet – cute）單字考補的字 */
+/* 學生專區 sc-c2 C 範圍後半（closet – cute）單字考補的字 */
 cloth|n.|布；織物
 clothe|v.|為……穿衣
 clown|n.|小丑

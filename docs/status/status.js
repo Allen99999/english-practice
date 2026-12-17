@@ -290,7 +290,7 @@
       ai: { essay: { today: { n: 19, fail: 1, fb: 2, cost: 23.1 }, week: { n: 70, fail: 3, fb: 6 }, monthCost: 182.4, quota: { used: 41, max: 300, hours: 12, resetAt: reset } },
         sent: { today: { n: 96, fail: 0, fb: 1, cost: 3.9 }, week: { n: 400, fail: 2, fb: 4 }, monthCost: 22.6, quota: { used: 3320, max: 4000, hours: 12, resetAt: reset } },
         speak: { today: { n: 128, fail: 3, fb: 5, cost: 41.7 }, week: { n: 610, fail: 9, fb: 12 }, monthCost: 251.3, quota: { used: 612, max: 3000, hours: 12, resetAt: reset } } },
-      online: { total: 7, roster: [{ name: "Ayden", t: now - 60000 }, { name: "Jovi", t: now - 150000 }], public: 5 },
+      online: { total: 7, roster: [{ name: "Student A", t: now - 60000 }, { name: "Student B", t: now - 150000 }], public: 5 },
       active: { days: days.map(d => ({ d: d.d, act: d.ppl + Math.round(rnd() * 4), ppl: d.ppl })), dau: days[29].ppl + 3, wau: 141, mau: 236 },
       retention: { tot: { d2: [38, 92], d7: [17, 61], w: [33, 61] }, cohorts: days.slice(-21).reverse().map((d, i) => { const n = d.newUsers + 1; return { d: d.d, n, d2: i ? Math.round(n * .4) : null, d7: i > 5 ? Math.round(n * .25) : null, w: i > 5 ? Math.round(n * .5) : null, w0: Math.round(n * .3) }; }) },
       aiPaused: false, bugs: { pending: 2, working: 1, fixedWeek: 5, received: 0, ideas: 3 },

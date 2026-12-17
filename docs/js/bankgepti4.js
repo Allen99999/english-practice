@@ -2,7 +2,7 @@
    口說一・朗讀短文：2 篇短文，先默讀 1 分鐘、再 2 分鐘內唸完（照官方 2 篇＝2 題，畫面一頁、錄一次音、共用一個評分）
    口說二・回答問題：每題播兩次；前五題（s2）每題答 15 秒，後五題（s3）每題答 30 秒
    口說三・看圖敘述：一張圖＋4 個問題，先看 30 秒、再 1 分半回答（圖：docs/img/gept-i-<題號>.png）
-   評分：整體 0～5 級分（RUBRICS.is），×20 換百分制，80 分通過。這次沒有 AI 批改：自評＋錄音上傳給老師 ===== */
+   評分：整體 0～5 級分（RUBRICS.is），×20 換百分制，80 分通過。AI 批改（錄音評完就刪除，2026-12-18） ===== */
 const GI1 = (id, tag, passages, exp) => ({ id, type: "group", tag, kind: "readaloud", title: "朗讀短文", passage: passages, exp,
   qs: passages.map((t, k) => ({ id: id + "-" + (k + 1), type: "speak", mode: "i-read", gi: true, label: "朗讀短文", text: t, n: k, exp: exp || "", prep: 60, secs: 120 })) });
 const GI2 = (id, tag, question, model, exp, secs) => ({ id, type: "speak", mode: "i-answer", gi: true, label: "回答問題", tag, script: [gsVoice(id) + question], text: question, model, exp, secs: secs || 15 });

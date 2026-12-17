@@ -90,7 +90,7 @@ async function nsTry(raw) {
   useNewName(fix);
 }
 
-/* 名字不分大小寫（Ayden / ayden / AYDEN 是同一個人）：回傳這台裝置上已經有的那個寫法 */
+/* 名字不分大小寫（Kevin / kevin / KEVIN 是同一個人）：回傳這台裝置上已經有的那個寫法 */
 const nameKey = s => String(s || "").trim().replace(/\s+/g, " ").toLowerCase();
 function canonName(name) {
   const k = nameKey(name); if (!k) return String(name || "").trim();
