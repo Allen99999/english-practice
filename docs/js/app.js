@@ -5,6 +5,28 @@ const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { c
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 const LETTERS = "ABCDEFGHIJ";   // 學測文意選填有 10 個選項（A～J）
 const fmtTime = s => { s = Math.max(0, Math.round(s)); const m = Math.floor(s / 60); return `${m}:${String(s % 60).padStart(2, "0")}`; };
+/* 雲端紀錄是任何人都能寫的資料（2026-12-18 資安檢查）：程式當成數字的欄位一律轉成數字、當 class 用的欄位只留英數字，畫進 HTML 前就不會夾帶標籤 */
+const num = x => Number(x) || 0;
+const clsOk = x => String(x == null ? "" : x).replace(/[^A-Za-z0-9_-]/g, "");
+const ATT_NUM = ["score", "total", "origScore", "origTotal", "maxCombo", "duration", "date", "optv"];
+const DEEP_NUM = new Set(["score", "got", "points", "wordCount", "paragraphs", "raw", "pts", "secs", "from", "to"]);
+const DEEP_CLS = new Set(["status", "sev"]);
+function cleanDeep(o, d) {
+  if (!o || typeof o !== "object" || d > 12) return;
+  for (const k of Object.keys(o)) {
+    const v = o[k];
+    if (v && typeof v === "object") cleanDeep(v, d + 1);
+    else if (DEEP_NUM.has(k) && v != null && typeof v !== "number" && typeof v !== "boolean") o[k] = num(v);
+    else if (DEEP_CLS.has(k) && typeof v === "string") o[k] = clsOk(v);
+  }
+}
+function cleanAtt(a) {
+  if (!a || typeof a !== "object") return a;
+  ATT_NUM.forEach(k => { if (a[k] != null && typeof a[k] !== "number") a[k] = num(a[k]); });
+  if (Array.isArray(a.regrade)) a.regrade.forEach(c => { if (c && typeof c === "object") { c.i = num(c.i); c.from = num(c.from); c.to = num(c.to); } });
+  cleanDeep(a.ans, 0);
+  return a;
+}
 const fmtDate = t => { const d = new Date(t); return `${d.getFullYear()}/${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`; };
 
 const I = {
@@ -710,7 +732,7 @@ function zoneHTML() {
     const n = b.items.reduce((t, it) => t + (it.type === "group" ? it.qs.length : 1), 0), done = mine(b.id), last = done[0];
     return `<div class="resume"><div style="min-width:0"><div style="font-weight:700;font-size:16px">${esc(b.title)}</div>
       <div class="muted tnum" style="font-size:13.5px;margin-top:4px">${esc(b.range)}・共 ${n} 題・限時 ${b.minutes} 分鐘・整回做完才公布分數和對錯</div>
-      ${last ? `<div class="muted tnum" style="font-size:13.5px;margin-top:2px">已做 ${done.length} 次・上次 ${last.score} / ${last.total} 分（${fmtDate(last.date)}）</div>` : ""}</div>
+      ${last ? `<div class="muted tnum" style="font-size:13.5px;margin-top:2px">已做 ${done.length} 次・上次 ${num(last.score)} / ${num(last.total)} 分（${fmtDate(last.date)}）</div>` : ""}</div>
       <div class="row">${last ? `<button class="btn ghost" data-act="open-att" data-id="${esc(last.id)}">看結果</button>` : ""}<button class="btn primary" data-act="zone-start" data-id="${esc(b.id)}">${I.play}${last ? "再做一次" : "開始作答"}</button></div></div>`;
   }).join("") : `<div class="muted" style="padding:6px 2px">老師還沒有放題目，敬請期待！</div>`}</div>`;
 }
@@ -1297,7 +1319,7 @@ function feedbackHTML(X, a) {
   const self = canClaim ? `<div class="muted" style="font-size:13.5px;margin-top:10px">標準答案只列出常見寫法。如果你覺得自己的寫法也對：</div><button class="btn" data-act="claim" style="margin-top:6px">我覺得我寫的也對</button>`
     : a.claim ? `<div class="muted" style="font-size:13.5px;margin-top:8px">已反應給老師，這題先給你分數；老師批改後可能會調整。</div>` : "";
   return `<div class="feedback ${a.correct ? "ok" : "no"}"><span class="fb-ic">${a.correct ? I.check : I.x}</span><div style="min-width:0">
-  <b>${a.aiSent && !a.claim && !a.self ? `AI 評分：${a.aiSent.score} / 2 分` : a.claim ? "已反應：我寫的也對" : a.self ? `自評 ${ptsOf(q, X.bank, a)} / ${maxPts(q, X.bank)} 分` : (q.type === "gap" || q.type === "msel") && !a.correct && ptsOf(q, X.bank, a) > 0 ? `部分給分：${ptsOf(q, X.bank, a)} / ${maxPts(q, X.bank)} 分` : a.correct ? ["答對了！", "正確！", "漂亮！", "沒錯！"][Math.floor(Math.random() * 4)] : "答錯了"}</b>
+  <b>${a.aiSent && !a.claim && !a.self ? `AI 評分：${num(a.aiSent.score)} / 2 分` : a.claim ? "已反應：我寫的也對" : a.self ? `自評 ${ptsOf(q, X.bank, a)} / ${maxPts(q, X.bank)} 分` : (q.type === "gap" || q.type === "msel") && !a.correct && ptsOf(q, X.bank, a) > 0 ? `部分給分：${ptsOf(q, X.bank, a)} / ${maxPts(q, X.bank)} 分` : a.correct ? ["答對了！", "正確！", "漂亮！", "沒錯！"][Math.floor(Math.random() * 4)] : "答錯了"}</b>
   ${a.correct && !a.claim ? "" : `<p>正確答案：<b style="display:inline;color:var(--ink)">${esc(correctText(q))}</b></p>`}
   <p>${esc(q.exp || "")}</p>${typeof sentAiHTML === "function" ? sentAiHTML(X, a, S && S.work[S.idx]) : ""}${extra}${self}</div></div>`;
 }
@@ -1483,7 +1505,7 @@ function streakOf(att) {
   (att.qs || []).forEach((_, i) => { const a = (att.ans || {})[i]; if (a && a.correct) { run++; if (run > best) best = run; } else run = 0; });
   return best;
 }
-function attCombo(att) { return Math.max(att.maxCombo || 0, att.kind === "vocab" ? 0 : streakOf(att)) || att.maxCombo || 0; }
+function attCombo(att) { return num(Math.max(num(att.maxCombo), att.kind === "vocab" ? 0 : streakOf(att))); }
 /* 學生專區：答錯的題目把正確答案的單字加進這次的生字表（中文選項的題目用題目的英文字） */
 function addMissedWords(sess) {
   sess.qs.forEach((r, i) => {
@@ -1665,7 +1687,7 @@ function vocabOwner() {
 /* ================= 結果 / 解析 ================= */
 function scoreColor(p) { return p >= .85 ? "var(--good)" : p >= .6 ? "var(--gold)" : "var(--bad)"; }
 function resultHTML(id) {
-  const att = findAtt(id);
+  const att = cleanAtt(findAtt(id));   // 雲端或舊紀錄：數字欄位轉成數字再畫
   if (!att) return `<section class="view"><div class="glass card empty"><b>找不到這筆紀錄</b><button class="btn" data-act="tab" data-v="hist">回紀錄</button></div></section>`;
   const p = attPct(att);
   const C = 2 * Math.PI * 70;
@@ -1674,13 +1696,13 @@ function resultHTML(id) {
   <div><div class="eyebrow">${att.kind === "vocab" ? "單字練習" : "作答結果"}・作答人 <span style="text-transform:none;letter-spacing:0">${esc(att.who || "未署名")}</span></div><h1 class="large-title" style="font-size:clamp(26px,5vw,36px)">${esc(att.title)}</h1></div>
   <div class="glass card res-top"><div class="ring-score"><svg viewBox="0 0 160 160"><circle cx="80" cy="80" r="70" fill="none" stroke="var(--edge)" stroke-width="12"/>
   <circle cx="80" cy="80" r="70" fill="none" stroke="${scoreColor(p)}" stroke-width="12" stroke-linecap="round" stroke-dasharray="${C * p} ${C}"/></svg>
-  <div class="lbl"><div>${(o => o ? `<div class="big tnum${String(o.big).length > 3 ? " sm" : ""}">${o.big}</div><div class="small">${o.small}</div>` : null)(typeof officialRing === "function" ? officialRing(att) : null) || `<div class="big tnum">${Math.round(p * 100)}</div><div class="small">${Math.round(p * 100) !== Math.round((att.total ? att.score / att.total : 0) * 100) ? `官方換算 / 100・原始得分 ${att.score} / ${att.total}` : att.total !== (att.qs || []).length ? `得分 ${att.score} / ${att.total}` : `${att.score} / ${att.total} 題答對`}</div>`}</div></div></div>
+  <div class="lbl"><div>${(o => o ? `<div class="big tnum${String(o.big).length > 3 ? " sm" : ""}">${esc(o.big)}</div><div class="small">${o.small}</div>` : null)(typeof officialRing === "function" ? officialRing(att) : null) || `<div class="big tnum">${Math.round(p * 100)}</div><div class="small">${Math.round(p * 100) !== Math.round((att.total ? att.score / att.total : 0) * 100) ? `官方換算 / 100・原始得分 ${num(att.score)} / ${num(att.total)}` : att.total !== (att.qs || []).length ? `得分 ${num(att.score)} / ${num(att.total)}` : `${num(att.score)} / ${num(att.total)} 題答對`}</div>`}</div></div></div>
   <div class="stats"><div class="stat"><div class="k">用時</div><div class="v">${fmtTime(att.duration)}</div></div>
   <div class="stat"><div class="k">最高 Combo</div><div class="v" style="color:var(--gold)">×${attCombo(att)}</div></div>
   <div class="stat"><div class="k">用了提示</div><div class="v">${hintCount}</div></div>
   <div class="stat"><div class="k">生字</div><div class="v">${Object.keys(att.words || {}).length}</div></div></div></div>`;
   if (att.regrade && att.regrade.length && !(typeof isRemote === "function" && isRemote(att) && store.teacherCode)) h += `<div class="glass card regrade-card"><div class="section-h" style="margin:0"><h2>老師的批改</h2><span class="tag regrade-tag">${att.regrade.length} 題分數有調整</span></div>
-    ${att.regrade.map(c => { const X = getQ(c.i, att); return `<button class="pend-row" data-act="rv-jump" data-i="${c.i}"><span class="tag">第 ${c.i + 1} 題</span><span style="flex:1;text-align:left;min-width:0">${esc(X ? tagName(X.bank, X.q.tag) : "")}<br><span class="muted" style="font-size:13px">${c.from} 分 → <b style="color:${c.to > c.from ? "var(--good)" : "var(--bad)"}">${c.to} 分</b>（滿分 ${X ? maxPts(X.q, X.bank) : "?"}）</span></span>${I.chevR}</button>`; }).join("")}</div>`;
+    ${att.regrade.map(c => { const X = getQ(num(c.i), att); return `<button class="pend-row" data-act="rv-jump" data-i="${num(c.i)}"><span class="tag">第 ${num(c.i) + 1} 題</span><span style="flex:1;text-align:left;min-width:0">${esc(X ? tagName(X.bank, X.q.tag) : "")}<br><span class="muted" style="font-size:13px">${num(c.from)} 分 → <b style="color:${num(c.to) > num(c.from) ? "var(--good)" : "var(--bad)"}">${num(c.to)} 分</b>（滿分 ${X ? maxPts(X.q, X.bank) : "?"}）</span></span>${I.chevR}</button>`; }).join("")}</div>`;
   if (att.id === justFinished && typeof questResultHTML === "function") h += questResultHTML(att);
   if (typeof teacherResultBar === "function") h += teacherResultBar(att);
   if (typeof geptLRHTML === "function") h += geptLRHTML(att);   // 英檢初試（聽力＋閱讀）估算
@@ -1883,7 +1905,7 @@ function skillBarsHTML(root, atts, who, canGo) {
 function histItem(a) {
   const p = attPct(a);
   return `<button class="hitem" data-act="open-att" data-id="${esc(a.id)}"><span class="hs" style="background:color-mix(in srgb,${scoreColor(p)} 16%,transparent);color:${scoreColor(p)}">${Math.round(p * 100)}</span>
-  <span class="hm"><span class="ht" style="display:block"><span class="tag who-tag">${esc(a.who || "未署名")}</span> ${esc(a.title)}</span>${a.regrade && a.regrade.length ? `<span class="tag regrade-tag">老師已批改・${a.origTotal === a.total ? `原 ${a.origScore} → ` : ""}${a.score}/${a.total}</span>` : ""}<span class="hd tnum">${[fmtDate(a.date), `${a.score}/${a.total} ${a.total !== (a.qs || []).length ? "分" : "題"}`, fmtTime(a.duration), `Combo ×${attCombo(a)}`, `生字 ${Object.keys(a.words || {}).length}`].map(x => `<span class="nw">${x}</span>`).join("・")}</span></span>
+  <span class="hm"><span class="ht" style="display:block"><span class="tag who-tag">${esc(a.who || "未署名")}</span> ${esc(a.title)}</span>${a.regrade && a.regrade.length ? `<span class="tag regrade-tag">老師已批改・${a.origTotal === a.total ? `原 ${num(a.origScore)} → ` : ""}${num(a.score)}/${num(a.total)}</span>` : ""}<span class="hd tnum">${[fmtDate(a.date), `${num(a.score)}/${num(a.total)} ${a.total !== (a.qs || []).length ? "分" : "題"}`, fmtTime(num(a.duration)), `Combo ×${attCombo(a)}`, `生字 ${Object.keys(a.words || {}).length}`].map(x => `<span class="nw">${x}</span>`).join("・")}</span></span>
   <span style="color:var(--ink-3)">${I.chevR.replace("<svg", '<svg width="18" height="18"')}</span></button>`;
 }
 function whoChips(act, cur, names) {
@@ -2091,7 +2113,7 @@ document.addEventListener("click", e => {
     case "del-att": {
       // 2026-12-13 F8／F13：原本「刪除?」2.5 秒就跳回叉叉（畫面重繪時也會），改成確認視窗，並說明會一起扣掉什麼
       const att = findAtt(d.id); if (!att) break;
-      sheet(`<h3>刪除這筆紀錄？</h3><p style="margin:0 0 8px"><b>${esc(att.title)}</b>（${fmtDate(att.date)}，${att.score} / ${att.total} 分）</p>
+      sheet(`<h3>刪除這筆紀錄？</h3><p style="margin:0 0 8px"><b>${esc(att.title)}</b>（${fmtDate(att.date)}，${num(att.score)} / ${num(att.total)} 分）</p>
         <p class="muted" style="margin:0 0 16px;font-size:14px">刪除後這份作答的經驗值、今日任務進度、連續練習天數都會重新計算，不能復原。單字本裡的生字會保留。</p>
         <div class="row" style="justify-content:flex-end"><button class="btn" data-act="close-sheet">取消</button><button class="btn danger" data-act="del-att-ok" data-id="${esc(d.id)}">刪除</button></div>`);
       break;
@@ -2111,7 +2133,7 @@ document.addEventListener("click", e => {
       try {
         const data = JSON.parse(decodeURIComponent(escape(atob($("#rs").value.trim()))));
         const ids = new Set(store.attempts.map(a => a.id)); let n = 0;
-        (data.attempts || []).forEach(a => { if (!ids.has(a.id)) { store.attempts.push(a); n++; } });
+        (data.attempts || []).forEach(a => { if (!ids.has(a.id)) { store.attempts.push(cleanAtt(a)); n++; } });
         store.attempts.sort((a, b) => b.date - a.date);
         let vb = data.vocab || {}; if (Object.values(vb).some(v => v && typeof v.k === "string")) vb = { "未署名": vb };
         Object.entries(vb).forEach(([who, words]) => { const T = store.vocab[who] || (store.vocab[who] = {}); Object.entries(words).forEach(([k, v]) => { if (!T[k]) T[k] = v; }); });

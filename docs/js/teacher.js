@@ -36,7 +36,7 @@ function allAttempts() {
   const seen = new Set(), out = [];
   const add = (a, src) => { if (!a || seen.has(a.id)) return; seen.add(a.id); out.push(Object.assign({ _src: src }, a)); };
   if (store.tIncludeLocal !== false) store.attempts.forEach(a => add(a, "local"));
-  ((store.imported || {}).attempts || []).forEach(a => add(a, "imported"));
+  ((store.imported || {}).attempts || []).forEach(a => add(cleanAtt(a), "imported"));   // 以前存下的雲端紀錄也整理一次
   return out.sort((a, b) => b.date - a.date);
 }
 /* 雲端載入的那份優先（有老師的評分）；沒有才用這台裝置上的 */
@@ -109,7 +109,7 @@ function teacherHTML() {
     <div class="chart-wrap"><svg viewBox="0 0 ${W} ${H}" class="trend" role="img" aria-label="最近 ${trend.length} 次的答對率">
     ${[0, 50, 100].map(g => `<line x1="${pad}" x2="${W - pad}" y1="${y(g)}" y2="${y(g)}" class="gridl"/><text x="${pad - 6}" y="${y(g) + 4}" class="axl" text-anchor="end">${g}</text>`).join("")}
     ${trend.map((a, i) => { const p = pct(a.score, a.total); const x = pad + step * i + (step - bw) / 2; const top = y(p); const ht = Math.max(2, y(0) - top);
-      return `<g class="bar-g" data-act="open-att" data-id="${esc(a.id)}"><title>${fmtDate(a.date)}｜${esc(a.title)}｜${a.score}/${a.total}（${p}%）</title>
+      return `<g class="bar-g" data-act="open-att" data-id="${esc(a.id)}"><title>${fmtDate(a.date)}｜${esc(a.title)}｜${num(a.score)}/${num(a.total)}（${p}%）</title>
       <rect x="${x - 4}" y="10" width="${bw + 8}" height="${H - 30}" fill="transparent"/>
       <path d="M${x},${y(0)} V${top + 4} Q${x},${top} ${x + 4},${top} H${x + bw - 4} Q${x + bw},${top} ${x + bw},${top + 4} V${y(0)} Z" class="barm"/>
       ${i === trend.length - 1 || i === 0 ? `<text x="${x + bw / 2}" y="${top - 6}" class="vall" text-anchor="middle">${p}</text>` : ""}</g>`; }).join("")}
@@ -201,7 +201,7 @@ function gradeItemHTML(att, i) {
   <div style="font-size:15.5px">${questionReview(q, X.bank)}</div>
   <dl class="kv"><dt>學生答案</dt><dd style="white-space:pre-wrap">${esc(respText(q, a))}</dd>${q.type === "essay" || q.type === "speak" ? "" : `<dt>參考答案</dt><dd class="ans-ok">${esc(correctText(q))}</dd>`}</dl>
   ${q.type === "speak" ? `<button class="btn" data-act="rec-fetch" data-att="${esc(att.id)}" data-i="${recIdx(att, i)}">${I.play}播放學生錄音</button>` : ""}
-  ${typeof isAiQ === "function" && isAiQ(q) && a && a.resp && a.resp.ai && typeof aiReviewHTML === "function" ? `<div class="ai-tsum"><b>AI 評分 ${a.resp.ai.score} / ${typeof gsMax === "function" && isGsatQ(q) ? gsMax(q) : 5}</b>・${esc(a.resp.ai.diagnosis || "")}</div><details class="pfold" data-key="t-ai-${esc(att.id)}-${i}"><summary><span>看 AI 完整批改</span>${I.chevR.replace("<svg", '<svg width="16" height="16"')}</summary>${aiReviewHTML(q, a, att, i)}</details>` : ""}
+  ${typeof isAiQ === "function" && isAiQ(q) && a && a.resp && a.resp.ai && typeof aiReviewHTML === "function" ? `<div class="ai-tsum"><b>AI 評分 ${num(a.resp.ai.score)} / ${typeof gsMax === "function" && isGsatQ(q) ? gsMax(q) : 5}</b>・${esc(a.resp.ai.diagnosis || "")}</div><details class="pfold" data-key="t-ai-${esc(att.id)}-${i}"><summary><span>看 AI 完整批改</span>${I.chevR.replace("<svg", '<svg width="16" height="16"')}</summary>${aiReviewHTML(q, a, att, i)}</details>` : ""}
   ${gradeButtonsHTML(att, i, true)}</div>`;
 }
 /* 沒有級分表的題型（選擇題、拼字…）被申訴時的改判按鈕：直接給 0 ～ 滿分 */
@@ -372,7 +372,7 @@ document.addEventListener("click", async e => {
         const packs = await unpackMany($("#rs").value);
         const ids = new Set(store.attempts.map(a => a.id)); let n = 0;
         packs.forEach(p => {
-          (p.attempts || []).forEach(a => { if (!ids.has(a.id)) { store.attempts.push(a); ids.add(a.id); n++; } });
+          (p.attempts || []).forEach(a => { if (!ids.has(a.id)) { store.attempts.push(cleanAtt(a)); ids.add(a.id); n++; } });
           Object.entries(normVocab(p.vocab)).forEach(([who, words]) => { const T0 = store.vocab[who] || (store.vocab[who] = {}); Object.entries(words).forEach(([k, v]) => { if (!T0[k]) T0[k] = v; }); });
         });
         store.attempts.sort((a, b) => b.date - a.date);

@@ -49,7 +49,7 @@ function gsatTransHTML(q, res, opt) {
     <div class="row" style="gap:6px;margin-top:6px"><span class="tag">${wcount(res.text)} 字</span>${res.secs ? `<span class="tag">⏱️ 用時 ${fmtTime(res.secs)}</span>` : ""}</div></div></div>
   ${ai.diagnosis ? `<div class="ai-diag">🎯 <b>一句話診斷：</b>${esc(ai.diagnosis)}</div>` : ""}</div>`;
   h += `<div class="ai-sec"><h4>🧩 各部分得分</h4><div class="gx-reqs">${parts.map(p => { const st = GSAT_PART[p.status] || GSAT_PART.error;
-    return `<div class="gx-req ${st[1]}"><span class="gx-ric">${st[0]}</span><div style="min-width:0"><b>${esc(p.zh)}</b> <span class="tag tnum">${p.got} / ${p.points}</span>${p.learner ? `<div class="ai-quote">「${esc(p.learner)}」</div>` : `<div class="ai-quote muted">（沒有譯出來）</div>`}${p.note ? `<div class="muted" style="font-size:13px">${esc(p.note)}</div>` : ""}</div></div>`; }).join("")}
+    return `<div class="gx-req ${st[1]}"><span class="gx-ric">${st[0]}</span><div style="min-width:0"><b>${esc(p.zh)}</b> <span class="tag tnum">${num(p.got)} / ${num(p.points)}</span>${p.learner ? `<div class="ai-quote">「${esc(p.learner)}」</div>` : `<div class="ai-quote muted">（沒有譯出來）</div>`}${p.note ? `<div class="muted" style="font-size:13px">${esc(p.note)}</div>` : ""}</div></div>`; }).join("")}
     <div class="gx-req ${ai.capital || ai.punct ? "thin" : "ok"}"><span class="gx-ric">${ai.capital || ai.punct ? "⚠️" : "✅"}</span><div style="min-width:0"><b>句首大寫、標點</b> <span class="tag tnum">${ai.capital || ai.punct ? "−" + ((ai.capital ? 0.5 : 0) + (ai.punct ? 0.5 : 0)) : "不扣分"}</span>
       <div class="muted" style="font-size:13px">${[ai.capital ? "句首沒有大寫，扣 0.5 分。" : "", ai.punct ? "標點不妥，扣 0.5 分。" + (ai.punctNote ? esc(ai.punctNote) : "") : ""].filter(Boolean).join(" ") || "句首大寫、標點都正確。"}</div></div></div></div></div>`;
   h += `<div class="ai-sec"><h4>🔍 原文標註與錯誤</h4><div class="ptext ai-essay">${markEssay(res.text, errs)}</div>${gsatErrsHTML(errs)}</div>`;
@@ -67,10 +67,10 @@ function gsatCompHTML(q, res, opt) {
   let h = `<div class="ai-card glass gx">
   <div class="ai-score"><div class="ai-big" style="color:${scoreColor(sc / 20)}">${sc}<span style="white-space:nowrap">/ 20 分</span></div><div style="min-width:0"><div class="eyebrow">📊 AI 估分・學測英文作文</div>
     <b style="font-size:17px">${esc(band)}${GSAT_BAND[band] ? `（${GSAT_BAND[band]}）` : ""}</b>
-    <div class="row" style="gap:6px;margin-top:6px"><span class="tag ${ai.wordCount < 120 ? "warn" : ""}">${ai.wordCount} 字</span><span class="tag ${ai.paragraphs < 2 ? "warn" : ""}">${ai.paragraphs} 段</span>${res.secs ? `<span class="tag">⏱️ 用時 ${fmtTime(res.secs)}</span>` : ""}</div></div></div>
+    <div class="row" style="gap:6px;margin-top:6px"><span class="tag ${num(ai.wordCount) < 120 ? "warn" : ""}">${num(ai.wordCount)} 字</span><span class="tag ${num(ai.paragraphs) < 2 ? "warn" : ""}">${num(ai.paragraphs)} 段</span>${res.secs ? `<span class="tag">⏱️ 用時 ${fmtTime(res.secs)}</span>` : ""}</div></div></div>
   <div class="gx-dims">${GSAT_DIMS.map(([k, n]) => { const d = D[k] || {}, v = Number(d.score) || 0;
     return `<div class="gx-dim" title="${esc(d.comment || "")}"><span>${n}・${esc(d.level || "")}</span><b style="color:${scoreColor(v / 5)}">${v}</b><i><em style="width:${v / 5 * 100}%;background:${scoreColor(v / 5)}"></em></i></div>`; }).join("")}</div>
-  <div class="muted" style="font-size:12px;margin-top:-4px">大考中心：四項得分加總成整體分數（優 5-4、可 3、差 2-1、劣 0）${ai.raw !== sc && !(ai.zero || {}).isZero ? `，四項合計 ${ai.raw} 分` : ""}。</div>
+  <div class="muted" style="font-size:12px;margin-top:-4px">大考中心：四項得分加總成整體分數（優 5-4、可 3、差 2-1、劣 0）${ai.raw !== sc && !(ai.zero || {}).isZero ? `，四項合計 ${num(ai.raw)} 分` : ""}。</div>
   ${(ai.zero || {}).isZero ? `<div class="gx-cap">⚠️ 0 分：${esc(ai.zero.reason || "")}</div>` : ""}
   ${(ai.deductions || []).map(d => `<div class="gx-cap">⚠️ ${esc(d.text)}</div>`).join("")}
   ${ai.wordNote ? `<div class="gx-cap" style="opacity:.85">ℹ️ ${esc(ai.wordNote)}</div>` : ""}${ai.paraNote ? `<div class="gx-cap" style="opacity:.85">ℹ️ ${esc(ai.paraNote)}</div>` : ""}

@@ -514,6 +514,7 @@ gh api -X POST "repos/<帳號>/english-practice/pages" -f "source[branch]=main" 
   以前是 `playback`＋每次點畫面播一段無聲音效「解鎖」，開站一點就搶走音樂、出現「正在播放」。現在 AudioContext 只在真的要響時建立，響完 1.5 秒就 `suspend()`（`acSleepSoon`）；口說錄音（麥克風）期間 iOS 一定會切換音訊，錄完 `gsRelease` 會讓出。**不要改回 playback、不要加回點畫面解鎖。**
 - **不要用瀏覽器即時語音念題目**（Allen 覺得聲音很怪）：tts.js 有 MP3 的句子只播 MP3（失敗重試一次就跳過），MP3 清單還沒載入時先等；只有沒有 MP3 的字（托福 dict7／dict8 單字）才用瀏覽器語音。新增題目後一定要跑 `build_tts_jobs.mjs`＋`gen_audio.py`，而且要等語音產生完再測試。
 - 語音檔名由 `tts-text.js` 的 `ttsName(voice, text)` 決定，瀏覽器和 `build_tts_jobs.mjs` 共用同一份程式，改這支要兩邊一起測。
+- **雲端紀錄當成不可信資料（2026-12-18 資安檢查，?v=213）**：作答 JSON 是任何人都能寫的（名單上的學生、或先用某個名字交假紀錄的人），老師總覽會在 Allen 的瀏覽器畫出來。app.js 的 `cleanAtt`：從雲端載入（sync.js 的 pullRemote、mergeAttempts、teacher.js 的匯入與每次讀取已存的紀錄、結果頁）時，把 score／total／maxCombo／duration／date 等欄位與 ans 裡的 score、got、points、wordCount、paragraphs、raw、pts、secs、regrade 的 i／from／to 轉成數字，status、sev 只留英數字；畫 HTML 時數字一律 `num(x)`、當 class 的字串用 `clsOk(x)`、其他字串一律 `esc()`。新增顯示作答資料的地方照這個寫法，不要直接把 ${a.xxx} 放進 HTML。退回 tag `xss-fix-before-20261218`。
 - repo 是公開的：不要把 Secrets.gs、代碼或學生資料提交進去。
 - 出題會優先出「這個名字還沒做過」的題（app.js 的 seenRefs：從作答紀錄＋暫存即時計算，只算有作答的題目，抽到沒答不算；刪紀錄就算沒做過）。
 - **結果頁大圓圈用各檢定的官方計分（2026-12-15 Allen：紀錄頁維持百分比，點進結果頁才換）**：scoring.js 的 `officialRing(att)`：多益 /990（只考一科 /495）、英檢初試 /240＋是否通過（只有寫作時 /100）、托福 1～6 級分、會考等級（A++～C）、學測 0～15 級分；不是檢定或題數太少就照舊百分比。`attPct`（紀錄頁、Dashboard、老師總覽）不變。

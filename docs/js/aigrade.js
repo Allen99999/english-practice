@@ -111,7 +111,7 @@ function aiFeedbackHTML(q, res, opt = {}) {
   const dimRow = ([k, n]) => { const d = (ai.dims || {})[k] || {}; const v = Number(d.score) || 0;
     return `<div class="ai-dim"><div class="ai-dim-h"><span>${n}</span><b class="tnum" style="color:${scoreColor(v / 5)}">${v}</b></div><div class="sk-bar"><i style="width:${v / 5 * 100}%;background:${scoreColor(v / 5)}"></i></div><div class="muted" style="font-size:13px">${esc(d.comment || "")}</div></div>`; };
   let h = `<div class="ai-card glass">
-  <div class="ai-score"><div class="ai-big" style="color:${scoreColor(ai.score / 5)}">${ai.score}<span>/ 5</span></div><div><div class="eyebrow">📊 AI 估分・ETS ${D ? "Academic Discussion" : "Write an Email"}</div><b style="font-size:18px">${esc(aiBand(ai.score))}</b>
+  <div class="ai-score"><div class="ai-big" style="color:${scoreColor(num(ai.score) / 5)}">${num(ai.score)}<span>/ 5</span></div><div><div class="eyebrow">📊 AI 估分・ETS ${D ? "Academic Discussion" : "Write an Email"}</div><b style="font-size:18px">${esc(aiBand(ai.score))}</b>
     <div class="row" style="gap:6px;margin-top:6px"><span class="tag">${D ? "" : "本文 "}${wc} 字${wc < (D ? 100 : 80) ? "・偏少" : wc > (D ? 180 : 150) ? "・偏多" : ""}</span><span class="tag ${secs > K.limit ? "warn" : ""}">${secs > K.limit ? "⏱️ " : ""}用時 ${fmtTime(secs)}${secs > K.limit ? `（超過 ${fmtTime(secs - K.limit)}）` : ""}</span></div></div></div>
   <div class="ai-dims">${K.dims.map(dimRow).join("")}</div>
   ${ai.caps && ai.caps.length ? `<div class="ai-caps"><b>觸發封頂規則</b>${ai.caps.map(c => `<div>• ${esc(c)}</div>`).join("")}</div>` : ""}
@@ -119,7 +119,7 @@ function aiFeedbackHTML(q, res, opt = {}) {
   ${(ai.strengths || []).length ? `<div class="ai-good">${ai.strengths.map(s => `<div>🟢 ${esc(s)}</div>`).join("")}</div>` : ""}</div>`;
   if (D) {
     h += `<div class="ai-sec"><h4>✅ 任務檢核</h4><div class="step-label">（a）教授的問題</div><div class="ai-points">${(ai.questionParts || []).map(p => { const st = AI_STATUS[p.status] || AI_STATUS.thin;
-      return `<div class="ai-point ${p.status}"><div class="ai-pt-h"><span>${st[0]} ${st[1]}</span><b>${esc(p.part)}</b></div>${p.quote ? `<div class="ai-quote">「${esc(p.quote)}」</div>` : `<div class="ai-quote muted">（沒有回答這一部分）</div>`}<div class="muted" style="font-size:13.5px">${esc(p.note)}</div></div>`; }).join("")}</div>
+      return `<div class="ai-point ${clsOk(p.status)}"><div class="ai-pt-h"><span>${st[0]} ${st[1]}</span><b>${esc(p.part)}</b></div>${p.quote ? `<div class="ai-quote">「${esc(p.quote)}」</div>` : `<div class="ai-quote muted">（沒有回答這一部分）</div>`}<div class="muted" style="font-size:13.5px">${esc(p.note)}</div></div>`; }).join("")}</div>
     <div class="step-label">（b）同學觀點回應</div><div class="ai-points">${(ai.peers || []).map(p => { const st = AI_PEER[p.status] || AI_PEER.none;
       return `<div class="ai-point ${p.status === "advance" ? "ok" : p.status === "restate" ? "thin" : "missing"}"><div class="ai-pt-h"><span>${st[0]} ${st[1]}</span><b>${esc(p.name)}：${esc(p.stance)}</b></div>${p.quote ? `<div class="ai-quote">「${esc(p.quote)}」</div>` : `<div class="ai-quote muted">（未提及）</div>`}<div class="muted" style="font-size:13.5px">${esc(p.note)}</div></div>`; }).join("")}</div>
     <div class="step-label">（c）我的新增貢獻 🧩</div>${(c => `<div class="ai-point ${c.quote && c.isNew ? "ok" : "thin"}"><div class="ai-pt-h"><span>${c.quote && c.isNew ? "🟢 兩位同學都沒提" : c.quote ? "🟡 同學已經說過" : "⚠️ 沒有新增點"}</span></div>${c.quote ? `<div class="ai-quote">「${esc(c.quote)}」</div>` : ""}<div class="muted" style="font-size:13.5px">${esc(c.note || "")}</div></div>`)(ai.contribution || {})}</div>`;
@@ -128,7 +128,7 @@ function aiFeedbackHTML(q, res, opt = {}) {
     ${ch.note ? `<div class="muted" style="font-size:13.5px">${esc(ch.note)}</div>` : ""}</div>`;
   } else {
   h += `<div class="ai-sec"><h4>✅ 任務檢核</h4><div class="ai-points">${(ai.points || []).map((p, k) => { const s = AI_STATUS[p.status] || AI_STATUS.thin;
-    return `<div class="ai-point ${p.status}"><div class="ai-pt-h"><span>${s[0]} ${s[1]}</span><b>要點 ${k + 1}：${esc(p.point)}</b></div>${p.quote ? `<div class="ai-quote">「${esc(p.quote)}」</div>` : `<div class="ai-quote muted">（沒有回應這一點）</div>`}<div class="muted" style="font-size:13.5px">${esc(p.note)}</div></div>`; }).join("")}</div></div>`;
+    return `<div class="ai-point ${clsOk(p.status)}"><div class="ai-pt-h"><span>${s[0]} ${s[1]}</span><b>要點 ${k + 1}：${esc(p.point)}</b></div>${p.quote ? `<div class="ai-quote">「${esc(p.quote)}」</div>` : `<div class="ai-quote muted">（沒有回應這一點）</div>`}<div class="muted" style="font-size:13.5px">${esc(p.note)}</div></div>`; }).join("")}</div></div>`;
   }
   const errs = ai.errors || [];
   h += `<div class="ai-sec"><h4>🔍 原文標註與錯誤清單</h4><div class="muted" style="font-size:12.5px">${Object.values(AI_SEV).map(([e, t]) => `${e} ${t}`).join("　")}</div>
@@ -155,7 +155,7 @@ function markEssay(text, errs) {
   });
   spans.sort((a, b) => a.start - b.start);
   let out = "", p = 0;
-  spans.forEach(s => { out += esc(lower.slice(p, s.start)) + `<mark class="m-${s.sev}" title="${esc(errs[s.k].corrected)}">${esc(lower.slice(s.start, s.end))}<sup>${s.k + 1}</sup></mark>`; p = s.end; });
+  spans.forEach(s => { out += esc(lower.slice(p, s.start)) + `<mark class="m-${clsOk(s.sev)}" title="${esc(errs[s.k].corrected)}">${esc(lower.slice(s.start, s.end))}<sup>${s.k + 1}</sup></mark>`; p = s.end; });
   return out + esc(lower.slice(p));
 }
 
@@ -164,7 +164,7 @@ function rewriteHTML(q, res, st, i) {
   const rws = res.rewrites || [], rw = st.rw, K = aiCfg(q), M = K.rw / 60;
   let h = `<div class="ai-sec"><h4>✍️ 限時重寫（${M} 分鐘）</h4>`;
   if (rws.length) h += rws.map((r, k) => { const prev = k ? rws[k - 1].ai.score : res.ai.score, d = r.ai.score - prev;
-    return `<details class="pfold rw-fold" data-key="rw-${k}"><summary><span>第 ${k + 1} 次重寫：<b style="color:${scoreColor(r.ai.score / 5)}">${r.ai.score} / 5</b> <span class="tag ${d > 0 ? "up" : d < 0 ? "down" : ""}">${d > 0 ? "📈 +" + d : d < 0 ? "📉 " + d : "➖ 持平"}</span><span class="muted" style="font-size:13px">・用時 ${fmtTime(r.secs || 0)}</span></span>${I.chevR.replace("<svg", '<svg width="16" height="16"')}</summary>
+    return `<details class="pfold rw-fold" data-key="rw-${k}"><summary><span>第 ${k + 1} 次重寫：<b style="color:${scoreColor(num(r.ai.score) / 5)}">${num(r.ai.score)} / 5</b> <span class="tag ${d > 0 ? "up" : d < 0 ? "down" : ""}">${d > 0 ? "📈 +" + d : d < 0 ? "📉 " + d : "➖ 持平"}</span><span class="muted" style="font-size:13px">・用時 ${fmtTime(r.secs || 0)}</span></span>${I.chevR.replace("<svg", '<svg width="16" height="16"')}</summary>
     ${aiFeedbackHTML(q, r, { noLog: true, i: i + "r" + k })}</details>`; }).join("");
   if (rw && rw.busy) return h + aiBusyHTML("AI 正在批改你的重寫…") + `</div>`;
   if (rw && !rw.done) return h + `<div class="muted" style="font-size:13.5px">參考上面的回饋，同一題在 ${M} 分鐘內重寫一次，時間到會自動送出。</div>
@@ -190,7 +190,7 @@ function emailLogHTML(who, atts, K = AI_CFG.email) {
   hist.forEach((e, n) => (e.ai.errors || []).forEach(x => { const c = x.category || "其他", o = cats[c] || (cats[c] = { n: 0, essays: new Set(), last: null, lastN: -1 }); o.n++; o.essays.add(n); o.last = x; o.lastN = n; o.lastNo = e.no; }));
   const N = hist.length, rows = Object.entries(cats).map(([c, o]) => ({ c, ...o, status: N - 1 - o.lastN >= 3 ? "🟢" : (o.essays.size > 1 || o.n >= 2) ? "🔴" : "🟡" })).sort((a, b) => ({ "🔴": 0, "🟡": 1, "🟢": 2 }[a.status] - { "🔴": 0, "🟡": 1, "🟢": 2 }[b.status]) || b.n - a.n);
   const mine = hist.filter(e => e.kind === K.kind), recent = mine.slice(-10), W = 100 / Math.max(recent.length, 1);
-  const bars = recent.map((e, k) => `<div class="tr-col" style="width:${W}%"><div class="tr-bar" style="height:${e.ai.score / 5 * 100}%;background:${scoreColor(e.ai.score / 5)}"><span>${e.ai.score}</span></div><div class="tr-x">${k + 1}</div></div>`).join("");
+  const bars = recent.map((e, k) => `<div class="tr-col" style="width:${W}%"><div class="tr-bar" style="height:${num(e.ai.score) / 5 * 100}%;background:${scoreColor(num(e.ai.score) / 5)}"><span>${num(e.ai.score)}</span></div><div class="tr-x">${k + 1}</div></div>`).join("");
   const dimAvg = recent.length ? K.dims.map(([k, n]) => { const last = recent.slice(-3), v = last.reduce((s, e) => s + (Number((e.ai.dims || {})[k] && e.ai.dims[k].score) || 0), 0) / last.length; return [n, Math.round(v * 10) / 10]; }) : [];
   return `<div class="ai-sec ai-log"><h4>📒 ${esc(who || "")} 的寫作錯誤日誌（Email＋AD 共用）與 ${K.name} 分數趨勢</h4>
   <div class="muted" style="font-size:12.5px">累積 ${N} 篇（Email ${nth.email}、AD ${nth.disc}）。🔴 重複出現　🟡 偶爾出現　🟢 連續 3 篇沒再犯</div>
@@ -320,7 +320,7 @@ document.addEventListener("input", e => {
 /* ---------- 解析頁、老師批改頁 ---------- */
 function rewritesStaticHTML(q, res, key) {
   return (res.rewrites || []).map((r, k) => { const prev = k ? res.rewrites[k - 1].ai.score : res.ai.score, d = r.ai.score - prev;
-    return `<details class="pfold rw-fold" data-key="${key}-rw-${k}"><summary><span>第 ${k + 1} 次限時重寫：<b style="color:${scoreColor(r.ai.score / 5)}">${r.ai.score} / 5</b> <span class="tag ${d > 0 ? "up" : d < 0 ? "down" : ""}">${d > 0 ? "📈 +" + d : d < 0 ? "📉 " + d : "➖ 持平"}</span></span>${I.chevR.replace("<svg", '<svg width="16" height="16"')}</summary>
+    return `<details class="pfold rw-fold" data-key="${key}-rw-${k}"><summary><span>第 ${k + 1} 次限時重寫：<b style="color:${scoreColor(num(r.ai.score) / 5)}">${num(r.ai.score)} / 5</b> <span class="tag ${d > 0 ? "up" : d < 0 ? "down" : ""}">${d > 0 ? "📈 +" + d : d < 0 ? "📉 " + d : "➖ 持平"}</span></span>${I.chevR.replace("<svg", '<svg width="16" height="16"')}</summary>
     ${aiFeedbackHTML(q, r, { noLog: true, i: key + "r" + k })}</details>`; }).join("");
 }
 function aiReviewHTML(q, a, att, i) {
@@ -421,7 +421,7 @@ function sentAiHTML(X, a, w) {
   const s = a.aiSent;
   if (!s) return w && w.sentErr ? `<div class="gx-sent"><span class="muted">${esc(w.sentErr === "slimit-1h" ? "AI 單句評分每小時最多 40 句，先依系統判定，你可以在解析裡按「申訴這題」請老師看。" : w.sentErr === "slimit-5h" ? "AI 單句評分每 5 小時最多 120 句，先依系統判定，你可以在解析裡按「申訴這題」請老師看。" : w.sentErr === "ai paused" ? "🛠️ AI 批改系統維護中，先依系統判定；覺得自己寫的對，可以在解析裡按「申訴這題」。" : "AI 評分沒有完成，先依系統判定；覺得自己寫的對，可以在解析裡按「申訴這題」。")}</span></div>` : "";
   const col = s.score === 2 ? "var(--good)" : s.score === 1 ? "var(--gold)" : "var(--bad)";
-  return `<div class="gx-sent"><div class="gx-sent-h"><b style="color:${col}">🤖 AI 依${std}：${s.score} / 2 分</b><span class="tag">${s.score === 2 ? "正確無誤" : s.score === 1 ? "重點對了，有小錯" : "重點結構有誤"}</span></div>
+  return `<div class="gx-sent"><div class="gx-sent-h"><b style="color:${col}">🤖 AI 依${std}：${num(s.score)} / 2 分</b><span class="tag">${s.score === 2 ? "正確無誤" : s.score === 1 ? "重點對了，有小錯" : "重點結構有誤"}</span></div>
   ${s.point ? `<div class="muted" style="font-size:13px">考點：${esc(s.point)}</div>` : ""}<div style="font-size:14px">${esc(s.reason)}</div>
   ${s.corrected && s.score < 2 ? `<div style="font-size:14px">改成：<b>${esc(s.corrected)}</b></div>` : ""}</div>`;
 }

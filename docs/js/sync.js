@@ -183,7 +183,7 @@ function onAttemptSaved(att) {
 function mergeAttempts(list) {
   const ids = new Set(store.attempts.map(a => a.id)); let n = 0;
   list.forEach(a => {
-    if (ids.has(a.id)) return; ids.add(a.id); store.attempts.push(a); n++;
+    if (ids.has(a.id)) return; ids.add(a.id); store.attempts.push(cleanAtt(a)); n++;
     const VB = store.vocab[a.who] || (store.vocab[a.who] = {});
     Object.values(a.words || {}).forEach(w => {
       const v = VB[w.k] || (VB[w.k] = { k: w.k, pos: w.pos, zh: w.zh, ph: !!w.ph, surf: w.surf || null, n: 0, ctx: [], ok: 0, miss: 0, first: a.date });
@@ -344,7 +344,7 @@ async function pullRemote() {
     const j = await r.json(); if (!j.ok) throw new Error(j.error || "");
     store.teacherCode = code;
     const imp = store.imported || (store.imported = { attempts: [], vocab: {}, at: 0 });
-    imp.attempts = j.attempts;   // 以雲端為準：老師刪掉的紀錄也會從這裡消失
+    imp.attempts = (j.attempts || []).map(cleanAtt);   // 以雲端為準：老師刪掉的紀錄也會從這裡消失
     store.reviews = j.reviews || {}; store.tAppeals = j.appeals || []; applyReviews();   // 申訴清單＝老師的待批改來源
     imp.at = store.remoteAt = Date.now(); store.remoteCount = j.attempts.length; store.remoteStudents = j.students || []; store.tRoster = j.roster || null;   // 後端只回傳學生名單上的人（2026-12-15）
     save(true); render(); toast(`載入 ${j.attempts.length} 筆雲端紀錄`);
