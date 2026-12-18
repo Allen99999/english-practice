@@ -37,7 +37,7 @@ function students_() {
 }
 function json_(obj) { return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON); }
 function name_(s) { return String(s || "").trim().replace(/\s+/g, " "); }
-/* 名字比對一律不分大小寫：Ayden / ayden / AYDEN 是同一個人。顯示時用最早登記的那個寫法 */
+/* 名字比對一律不分大小寫：Kevin / kevin / KEVIN 是同一個人。顯示時用最早登記的那個寫法 */
 function key_(s) { return name_(s).toLowerCase(); }
 function code_(s) { return String(s || "").trim(); }   // 代碼分大小寫（2026-12-15）：只去掉前後空白，精確比對
 /* 名字格式（2026-12-15，只擋新登記；舊名字含空格或符號照樣能用）：英文字母、數字、中文（任何文字的字母）、底線 _、點 .；

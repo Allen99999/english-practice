@@ -35,11 +35,13 @@ const STATS_COST = {
     "gepti-speak:read": 0.5, "gepti-speak:answer": 0.03, "gepti-speak:pic": 0.9, "gepti-speak:report": 0.05
   }
 };
+/* 學生專區 2026-12-18 以前的考卷代號是學生的名字；repo 是公開的，所以寫成 rot13，載入時還原（新代號是 sa～sd） */
+const STATS_ZONE_OLD = ["nlqra", "lhev", "wbiv", "jrv"].map(function (x) { return x.replace(/[a-z]/g, function (c) { return String.fromCharCode((c.charCodeAt(0) - 97 + 13) % 26 + 97); }); });
 /* 題庫 id → 考試（照順序比對，第一個符合的算；模擬卷算進原本的考試） */
 const STATS_GROUPS = [
   ["^gept-i", "英檢中級"], ["^gept", "英檢初級"], ["^toeic", "多益"], ["^toefl", "托福"],
   ["^cap", "會考"], ["^gsat", "學測"], ["^tcte", "統測"], ["^hl", "國中翰林"],
-  ["^(ayden|yuri|jovi|wei)", "學生專區"]
+  ["^(s[a-d]-|" + STATS_ZONE_OLD.join("|") + ")", "學生專區"]
 ];
 const STATS_KEEP_DAYS = 40;
 const STATS_DAILY_HEADERS = ["date", "submissions", "people", "newUsers", "totalUsers", "aiEssay", "aiSent", "aiSpeak", "aiFail", "aiFallback", "costNT", "banks", "ai", "active", "pplHashes", "actHashes"];   // active＝交卷或有登入動作的不重複人數；Hashes＝名字雜湊（算週活躍、回訪，不是名字）
