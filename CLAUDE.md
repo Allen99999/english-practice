@@ -240,7 +240,7 @@ gh api -X POST "repos/<帳號>/english-practice/pages" -f "source[branch]=main" 
     - 隨機組卷 +100 題（banktoefl2.js 最後的 `TOEFL-R2 BEGIN／END` 區塊，gen.mjs 重跑會取代這段）：閱讀 39（補字母 nc06、nc07，生活閱讀 nd12～nd14，學術文章 na07、na08）、聽力 40（cr nr25～nr40、對話 nv09～nv11、公告 nn07～nn08、講座 nl06～nl08）、寫作口說 21（BS nb26～nb33、Email ne07、討論 nx05、SR ns22～ns28、訪談 ni09～ni12）。
     - 正式模擬卷 3（`toefl-m3`，結構和卷 2 一樣：閱讀 router 32＋lower／upper 各 18、聽力 router 30＋各 17、寫作 12、口說 11）。用更高標準：每份新題本和卷 2 的題目混在一起給 Claude 子代理盲作答（同一把尺比難度），卷 3 閱讀、聽力各兩位評審、修題後再換一位全部重做一次；最後一輪閱讀 68/68、聽力 64/64 全對，沒有雙解題，講座和文章的史實都核對過（修掉丹麥貝塚 10 公尺、大鍵琴「鉤子」撥弦、顏料管前畫家都自己磨顏料等說法）。平均估計難度（1～6 級分）新題 2.5～2.8、卷 2 基準 1.9～2.9。
     - 同時修卷 2：m2c1 補字母加 analysing、m2b04 干擾字卡、m2b09 可接受語序、m2r20、m2r27 太像答案的干擾選項、m2n3c 標成推論卻是原文直接說的、m2a1b 和 m2a2b 插入句有第二個說得通的位置。
-    - 新字 187 個加在 dict8.js 最後（人名不收）。後端 Xp.gs 的 `XP_MOCK_N` 要加 `"toefl-m3":120`（多益 toeic-m2、toeic-m3 各 200 也還沒加），由後端 session 處理。
+    - 新字 187 個加在 dict8.js 最後（人名不收）。後端 Xp.gs 的 `XP_MOCK_N` 已補上 `"toefl-m3":120`、`"toeic-m2"`／`"toeic-m3":200`（2026-12-20，A/E 後台部署 @58，並跑過 xprebuild）。
     - 退回：`git checkout toefl-r2-before-20261220 -- docs/index.html docs/js docs/audio` 再把 `?v=` 加一。
   - 托福題目用到的字收在 `dict7.js`、`dict8.js`（點字時用瀏覽器內建語音）；題目裡不要用 é、ā 這類字母（點字查詢會拆錯），寫成 cafe、resume、Maori。
   - 寫作、口說都有 AI 批改（見下方），AI 不能用時才自評；口說錄音不保留（見下方「口說錄音」）。結果頁會顯示依答對率估算的 1～6 級分。
