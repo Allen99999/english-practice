@@ -1,0 +1,112 @@
+/* 生活英文・黑膠唱片選單（lab 原型，2026-12-20）
+   原則：瀏覽時唱片完全不轉（標籤上的字要看得清楚），只有按「放下唱針」進入曲目時才轉；停下來一定停在標籤正立。
+   動畫只動 transform／opacity，轉動用 requestAnimationFrame，停了就不跑。 */
+:root{--bg:#0d0d0f;--ink:#f2efe8;--ink2:rgba(242,239,232,.68);--ink3:rgba(242,239,232,.42);--line:rgba(255,255,255,.1);--acc:#d2452f;
+  --zh:"PingFang TC","Noto Sans TC","Heiti TC",sans-serif;--ar:"Archivo",var(--zh)}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0;height:100%}
+.vn-body{background:radial-gradient(120% 80% at 75% 60%,#1c1c21 0%,var(--bg) 60%);color:var(--ink);font:400 15px/1.55 var(--ar);font-stretch:100%;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;cursor:pointer}
+.vn-app{display:grid;grid-template-columns:minmax(330px,430px) 1fr;grid-template-rows:auto 1fr;gap:12px 48px;min-height:100svh;padding:28px 40px 32px;max-width:1500px;margin:0 auto}
+.vn-head{grid-column:1/-1;display:flex;align-items:flex-end;justify-content:space-between;gap:16px}
+.vn-kicker{white-space:nowrap;font-size:12px;letter-spacing:.28em;color:var(--ink3);font-weight:600}
+.vn-head h1{margin:6px 0 0;font:800 30px/1.1 var(--ar);font-stretch:112%;letter-spacing:-.01em}
+.vn-tog{display:flex;border:1px solid var(--line);border-radius:999px;padding:3px}
+.vn-tog button{white-space:nowrap;background:none;border:0;padding:7px 14px;border-radius:999px;font-size:13px;color:var(--ink2)}
+.vn-tog button.on{background:var(--ink);color:#141416;font-weight:700}
+.vn-side{display:flex;flex-direction:column;gap:22px;min-width:0}
+
+/* 目前這張 */
+.vn-info{display:flex;flex-direction:column;gap:12px}
+.vn-no{font:600 12px/1 var(--ar);letter-spacing:.26em;color:var(--ink3)}
+.vn-en{margin:0;font:900 clamp(40px,4.6vw,64px)/.92 var(--ar);font-stretch:125%;letter-spacing:-.02em;text-transform:uppercase;color:var(--acc)}
+.vn-zh{font:700 22px/1.2 var(--zh);letter-spacing:.06em}
+.vn-desc{margin:0;color:var(--ink2);font-family:var(--zh)}
+.vn-lv{display:flex;flex-wrap:wrap;gap:6px;margin-top:2px}
+.vn-lv span{border:1px solid var(--line);border-radius:999px;padding:4px 10px;font:500 12px/1.3 var(--zh);color:var(--ink2)}
+.vn-lv b{font:700 12px var(--ar);color:var(--ink);margin-right:4px}
+.vn-meta{font-size:13px;color:var(--ink3);font-family:var(--zh)}
+.vn-go{display:flex;gap:10px;align-items:center;margin-top:6px}
+.vn-play{display:inline-flex;align-items:center;gap:10px;background:var(--ink);color:#141416;border:0;border-radius:999px;padding:13px 22px;font:700 15px/1 var(--zh)}
+.vn-play svg{width:16px;height:16px}
+.vn-play:hover{background:#fff}
+.vn-arr{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:none;display:grid;place-items:center}
+.vn-arr svg{width:18px;height:18px}
+.vn-arr:hover{border-color:var(--ink3)}
+
+/* 唱片櫃：封套 */
+.vn-crate{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.vn-sl{position:relative;border:0;padding:0;background:none;aspect-ratio:1;border-radius:4px;overflow:hidden;box-shadow:0 10px 24px rgba(0,0,0,.35);transition:transform .25s,opacity .25s}
+.vn-sl svg{display:block;width:100%;height:100%}
+.vn-sl::after{content:"";position:absolute;inset:0;border-radius:4px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.08);pointer-events:none}
+.vn-sl:hover{transform:translateY(-3px)}
+.vn-sl[aria-selected="true"]{transform:translateY(-6px)}
+.vn-sl[aria-selected="true"]::after{box-shadow:inset 0 0 0 3px var(--ink)}
+.vn-crate.dim .vn-sl:not([aria-selected="true"]){opacity:.55}
+
+/* 曲目 */
+.vn-tracks{display:flex;flex-direction:column;gap:14px;animation:vnIn .5s ease both}
+@keyframes vnIn{from{opacity:0;transform:translateY(10px)}}
+.vn-back{align-self:flex-start;display:inline-flex;align-items:center;gap:6px;background:none;border:1px solid var(--line);border-radius:999px;padding:7px 14px 7px 10px;font:500 13px var(--zh);color:var(--ink2)}
+.vn-back svg{width:16px;height:16px}
+.vn-th{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+.vn-th .vn-en{font-size:clamp(30px,3vw,42px)}
+.vn-grp{border-top:1px solid var(--line);padding-top:10px}
+.vn-gh{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:4px}
+.vn-gh b{font:800 13px var(--ar);font-stretch:118%;letter-spacing:.14em;text-transform:uppercase;color:var(--acc)}
+.vn-gh span{font:500 12px var(--zh);color:var(--ink3)}
+.vn-tr{display:grid;grid-template-columns:34px 1fr auto;align-items:center;gap:10px;width:100%;text-align:left;background:none;border:0;border-radius:10px;padding:9px 10px;margin:0 -10px;width:calc(100% + 20px)}
+.vn-tr:hover{background:rgba(255,255,255,.05)}
+.vn-tr i{font:600 13px var(--ar);font-style:normal;color:var(--ink3);font-variant-numeric:tabular-nums}
+.vn-tr b{display:block;font:600 15px/1.3 var(--ar)}
+.vn-tr small{display:block;font:400 12.5px/1.4 var(--zh);color:var(--ink3)}
+.vn-tr em{font:500 12px var(--ar);font-style:normal;color:var(--ink3);font-variant-numeric:tabular-nums}
+.vn-tr.on{background:rgba(255,255,255,.07)}
+.vn-tr.on i,.vn-tr.on b{color:var(--acc)}
+.vn-eq{display:none;gap:2px;align-items:flex-end;height:13px}
+.vn-tr.on .vn-eq{display:inline-flex}
+.vn-tr.on .vn-num{display:none}
+.vn-eq u{width:3px;background:var(--acc);height:40%;transform-origin:bottom;animation:vnEq .9s ease-in-out infinite alternate}
+.vn-eq u:nth-child(2){animation-delay:-.3s}.vn-eq u:nth-child(3){animation-delay:-.6s}
+@keyframes vnEq{to{transform:scaleY(2.4)}}
+.vn-tr.done .vn-eq u{animation:none}
+.vn-prog{height:2px;background:var(--line);border-radius:2px;margin-top:6px;overflow:hidden;grid-column:2/4}
+.vn-prog u{display:block;height:100%;background:var(--acc);transform-origin:left;transform:scaleX(0)}
+
+/* 唱片機 */
+.vn-stage{display:flex;align-items:center;justify-content:center;min-width:0}
+.tt{position:relative;width:min(100%,calc((100svh - 150px) * 1.2),940px);aspect-ratio:1200/1000;filter:drop-shadow(0 30px 50px rgba(0,0,0,.55))}
+.tt svg{position:absolute;inset:0;width:100%;height:100%}
+.tt-slot{position:absolute;left:5%;top:8%;width:70%;height:84%}
+.tt-disc{position:absolute;inset:0;will-change:transform}
+.tt-disc svg{display:block;width:100%;height:100%}
+/* 唱片的反光固定不動（真的唱片轉的時候，燈的反光也不會跟著轉） */
+.tt-sheen{position:absolute;inset:0;border-radius:50%;pointer-events:none;
+  background:conic-gradient(from 210deg,transparent 0deg,rgba(255,255,255,.13) 18deg,transparent 40deg,transparent 180deg,rgba(255,255,255,.09) 198deg,transparent 222deg);
+  -webkit-mask:radial-gradient(closest-side,transparent 35.5%,#000 36.5%,#000 97.5%,transparent 98.5%);mask:radial-gradient(closest-side,transparent 35.5%,#000 36.5%,#000 97.5%,transparent 98.5%)}
+.arm-rot{transform-box:view-box;transform-origin:1040px 170px;transition:transform .9s cubic-bezier(.45,.05,.25,1)}
+.tt.on .arm-rot{transform:rotate(20deg)}
+.tt-led{transition:fill .4s}
+.tt.on .tt-led{fill:#ff6a3d}
+.vn-bands circle{stroke:rgba(255,255,255,0);transition:stroke .3s}
+.tt[data-band="1"] .vn-bands .b1,.tt[data-band="2"] .vn-bands .b2,.tt[data-band="3"] .vn-bands .b3{stroke:rgba(255,255,255,.13)}
+
+/* 手機、直立平板：唱片機在下面 */
+@media (max-width:860px){
+  .vn-app{grid-template-columns:1fr;grid-template-rows:auto auto 1fr;padding:18px 16px 24px;gap:14px}
+  .vn-head h1{font-size:24px}
+  .vn-crate{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:28%;overflow-x:auto;scroll-snap-type:x mandatory;padding:4px 2px 10px;margin:0 -16px;padding-inline:16px;scrollbar-width:none}
+  .vn-crate::-webkit-scrollbar{display:none}
+  .vn-sl{scroll-snap-align:start}
+  .vn-info{order:2}
+  .vn-crate{order:1}
+  .vn-stage{align-items:flex-end}
+  .tt{width:min(100%,560px)}
+  .playing .tt{width:min(72%,400px)}
+  .vn-head{order:-2}
+  .playing .vn-stage{order:-1}
+  .vn-kicker{font-size:10.5px;letter-spacing:.2em}
+  .vn-tog button{padding:6px 10px;font-size:12px}
+}
+@media (prefers-reduced-motion:reduce){.arm-rot{transition:none}.vn-tracks{animation:none}.vn-eq u{animation:none}}
