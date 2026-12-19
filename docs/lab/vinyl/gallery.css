@@ -1,0 +1,28 @@
+body{margin:0;background:#0d0d0f;color:#f2efe8;font-family:system-ui,-apple-system,"PingFang TC","Noto Sans TC",sans-serif}
+.vg{max-width:1500px;margin:0 auto;padding:clamp(20px,4vw,48px) clamp(16px,3vw,40px) 80px}
+.vg-back{display:inline-block;font-size:13px;color:rgba(242,239,232,.6);text-decoration:none;margin-bottom:18px}
+.vg-back::before{content:"‹ "}
+.vg-k{margin:0;font:700 12px Archivo,sans-serif;letter-spacing:.3em;color:rgba(242,239,232,.5)}
+.vg h1{margin:6px 0 8px;font-size:clamp(26px,3.4vw,40px)}
+.vg-sub{margin:0;max-width:64ch;color:rgba(242,239,232,.68);font-size:15px;line-height:1.6}
+.vg-lays{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.vg-lays a{font-size:13px;color:#f2efe8;text-decoration:none;border:1px solid rgba(255,255,255,.18);border-radius:999px;padding:7px 14px}
+.vg-lays a:hover{border-color:rgba(255,255,255,.45)}
+.vg-row{margin-top:44px}
+.vg-rh{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 14px;border-top:1px solid rgba(255,255,255,.12);padding-top:14px}
+.vg-rh h2{margin:0;font-size:19px}
+.vg-tag{font:700 11px Archivo,sans-serif;letter-spacing:.16em;text-transform:uppercase;padding:3px 9px;border-radius:999px;background:rgba(255,255,255,.1);color:rgba(242,239,232,.75)}
+.vg-tag.vertex{background:#2d2650;color:#c9bcff}.vg-tag.pd{background:#4a3317;color:#f2c98a}.vg-tag.code{background:#16372d;color:#9be8d2}
+.vg-rh a{margin-left:auto;font-size:12.5px;color:rgba(242,239,232,.6)}
+.vg-grid{display:grid;grid-template-columns:repeat(8,1fr);gap:clamp(10px,1.4vw,22px);margin-top:16px}
+.vg-it{background:none;border:0;padding:0;color:inherit;text-align:center;cursor:zoom-in;container-type:inline-size}
+.vg-it .vd{transition:transform .25s}
+.vg-it:hover .vd{transform:translateY(-4px)}
+.vg-it b{display:block;margin-top:10px;font-size:13px}
+.vg-it small{display:block;font-size:11px;color:rgba(242,239,232,.5);margin-top:3px;line-height:1.35}
+.vg-zoom{position:fixed;inset:0;z-index:9;background:rgba(8,8,10,.92);display:grid;place-items:center;align-content:center;gap:16px;padding:20px}
+.vg-zd{width:min(78vmin,760px);container-type:inline-size}
+.vg-zoom p{margin:0;text-align:center;color:rgba(242,239,232,.75);font-size:14px}
+.vg-x{position:absolute;right:18px;top:14px;width:44px;height:44px;border-radius:50%;border:1px solid rgba(255,255,255,.25);background:none;color:#fff;font-size:26px;line-height:1}
+@media (max-width:1000px){.vg-grid{grid-template-columns:repeat(4,1fr)}}
+@media (max-width:520px){.vg-grid{grid-template-columns:repeat(2,1fr)}}

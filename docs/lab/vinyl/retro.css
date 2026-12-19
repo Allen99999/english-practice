@@ -1,0 +1,66 @@
+/* 復古：70 年代胡桃木音響＋點唱機選曲卡 */
+:root{--cream:#f3e6c8;--amber:#f6b13c;--brown:#2a1810}
+*{box-sizing:border-box}
+body.rt{margin:0;min-height:100svh;color:var(--cream);font-family:system-ui,-apple-system,"PingFang TC","Noto Sans TC",sans-serif;
+  background:repeating-linear-gradient(90deg,#3a2216 0 38px,#341e13 38px 76px),#341e13}
+body.rt::before{content:"";position:fixed;inset:0;pointer-events:none;background:radial-gradient(120% 80% at 60% 0%,rgba(246,177,60,.18),transparent 60%),linear-gradient(180deg,transparent 60%,rgba(0,0,0,.45))}
+button{font:inherit;color:inherit;cursor:pointer}
+.rt-head{position:relative;display:flex;align-items:flex-end;justify-content:space-between;gap:16px;padding:22px clamp(16px,3vw,44px) 10px}
+.rt-home{position:absolute;left:clamp(16px,3vw,44px);top:14px;font-size:12px;color:rgba(243,230,200,.55);text-decoration:none}
+.rt-logo{margin-top:16px}
+.rt-logo small{font:700 11px Archivo,sans-serif;letter-spacing:.34em;color:var(--amber)}
+.rt-logo h1{margin:0;font:italic 900 clamp(40px,5.4vw,76px)/.95 Fraunces,Georgia,serif;letter-spacing:-.01em;color:var(--cream);text-shadow:0 3px 0 #8a3a1c,0 6px 0 rgba(0,0,0,.35)}
+.rt-logo p{margin:6px 0 0;font-size:14px;letter-spacing:.3em;color:rgba(243,230,200,.75)}
+.rt-pick{padding-bottom:6px}
+.rt-main{position:relative;display:grid;grid-template-columns:minmax(360px,520px) 1fr;gap:clamp(20px,3vw,48px);align-items:center;padding:10px clamp(16px,3vw,44px) 30px}
+/* 點唱機選曲面板：鍍鉻外框＋琥珀色背光 */
+.rt-box{border-radius:26px;padding:14px;background:linear-gradient(160deg,#f4f1ea,#9c968c 30%,#e9e5dc 52%,#8b857b 80%,#d5d0c6);box-shadow:0 30px 60px rgba(0,0,0,.55),inset 0 2px 0 #fff}
+.rt-box>*{position:relative}
+.rt-box-top{display:flex;justify-content:space-between;font:700 12px Archivo,sans-serif;letter-spacing:.24em;color:#3a2a1c;padding:4px 10px 10px}
+.rt-strips{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:12px;border-radius:16px;background:radial-gradient(80% 60% at 50% 40%,#ffd37a,#e08a2c 70%,#a2551c);box-shadow:inset 0 0 0 2px rgba(0,0,0,.35),inset 0 8px 24px rgba(0,0,0,.35)}
+.rt-strip{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:8px;text-align:left;border:0;padding:0;border-radius:4px;background:#fbf4e2;color:#2a1810;overflow:hidden;box-shadow:0 2px 4px rgba(0,0,0,.25);transition:transform .2s,box-shadow .2s}
+.rt-strip::before,.rt-strip::after{content:"";grid-column:1/-1;height:7px;background:repeating-linear-gradient(90deg,var(--c1) 0 22px,var(--c2) 22px 30px)}
+.rt-strip .rt-n{grid-row:2;width:34px;height:34px;margin-left:8px;border-radius:50%;display:grid;place-items:center;background:var(--c1);color:#fff;font:700 13px "Courier Prime",monospace}
+.rt-strip .rt-t{grid-row:2;padding:6px 8px 6px 0;min-width:0}
+.rt-strip b{display:block;font:700 15px/1.15 "Courier Prime",monospace;letter-spacing:.04em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rt-strip small{display:block;font-size:12.5px;margin-top:2px;color:#6a4b34;letter-spacing:.12em}
+.rt-strip:hover{transform:translateY(-2px)}
+.rt-strip[aria-selected="true"]{box-shadow:0 0 0 3px #2a1810,0 0 18px 4px rgba(255,240,200,.9)}
+.rt-box-foot{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 8px 4px}
+.rt-code{display:flex;flex-direction:column;color:#3a2a1c}
+.rt-code small{font:700 10px Archivo,sans-serif;letter-spacing:.26em}
+.rt-code b{font:700 30px/1 "Courier Prime",monospace;padding:4px 10px;margin-top:4px;border-radius:6px;background:#1c120c;color:#ff8a3d;text-shadow:0 0 8px rgba(255,120,40,.8);box-shadow:inset 0 2px 6px #000}
+.rt-go{display:inline-flex;align-items:center;gap:12px;border:0;border-radius:999px;padding:14px 26px 14px 16px;font:800 16px Archivo,system-ui,sans-serif;letter-spacing:.08em;color:#fff;background:radial-gradient(120% 120% at 30% 20%,#ff7b55,#c3361b 60%,#7c1c0c);box-shadow:0 6px 0 #5c1508,0 12px 20px rgba(0,0,0,.4),inset 0 2px 0 rgba(255,255,255,.4);transition:transform .1s,box-shadow .1s}
+.rt-go i{width:22px;height:22px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#f0d9b0 40%,#b88a4c);box-shadow:inset 0 -2px 3px rgba(0,0,0,.3)}
+.rt-go:active{transform:translateY(4px);box-shadow:0 2px 0 #5c1508,0 6px 12px rgba(0,0,0,.4),inset 0 2px 0 rgba(255,255,255,.4)}
+/* 曲目：一樣是選曲卡風格 */
+.rt-tracks{--vt-acc:#c3361b;--vt-ink2:#6a4b34;--vt-ink3:#9b7a5d;--vt-line:rgba(42,24,16,.18);--vt-hover:rgba(42,24,16,.07)}
+.rt-tracks .rt-tin{padding:14px 18px 18px;border-radius:16px;background:#fbf4e2;color:#2a1810;box-shadow:inset 0 0 0 2px rgba(0,0,0,.2);max-height:min(62svh,620px);overflow:auto}
+.rt-tracks .vt-t b{font-family:"Courier Prime",monospace;font-weight:700;letter-spacing:.02em}
+.rt-th{display:flex;align-items:center;gap:12px;padding:4px 6px 12px;color:#3a2a1c}
+.rt-th h2{margin:0;font:italic 900 30px/1 Fraunces,Georgia,serif}
+.rt-th span{font-size:13px;letter-spacing:.2em}
+.rt-back{margin-left:auto;display:inline-flex;align-items:center;gap:6px;border:0;border-radius:999px;padding:8px 14px;background:#2a1810;color:var(--cream);font-size:13px}
+.rt-back svg{width:16px;height:16px}
+/* 唱片機＋VU 表 */
+.rt-stage{display:flex;flex-direction:column;align-items:center;gap:14px}
+.rt-stage #deck{width:min(100%,calc((100svh - 310px)*1.2),900px)}
+.rt-vu{display:flex;gap:18px}
+.rt-vu svg{width:150px;height:84px;border-radius:10px;background:linear-gradient(#f6e7c0,#e8cf95);box-shadow:inset 0 0 0 3px #2a1810,0 6px 14px rgba(0,0,0,.4)}
+.rt-arc{fill:none;stroke:#2a1810;stroke-width:2.5}.rt-red{fill:none;stroke:#c3361b;stroke-width:5}
+.rt-vu text{font:700 13px Archivo,sans-serif;fill:#2a1810;letter-spacing:.2em}
+.rt-needle{transform-origin:80px 84px;transform:rotate(-48deg);transition:transform .6s}
+.rt-needle path{stroke:#1c120c;stroke-width:2.5;stroke-linecap:round}
+.rt.playing .rt-needle{animation:rtVu .42s ease-in-out infinite alternate}
+.rt.playing .rt-needle.n2{animation-duration:.37s;animation-delay:-.2s}
+@keyframes rtVu{from{transform:rotate(-30deg)}to{transform:rotate(22deg)}}
+@media (max-width:900px){
+  .rt-main{grid-template-columns:1fr}
+  .rt-strips{grid-template-columns:repeat(8,minmax(200px,1fr));overflow-x:auto;scroll-snap-type:x mandatory}
+  .rt-strip{scroll-snap-align:start}
+  .rt-head{flex-direction:column;align-items:flex-start}
+  .rt-vu svg{width:120px;height:68px}
+  .rt-stage{order:-1}
+  .rt-tracks .rt-tin{max-height:none}
+}
+@media (prefers-reduced-motion:reduce){.rt.playing .rt-needle{animation:none}}

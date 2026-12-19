@@ -1,0 +1,60 @@
+/* 液態玻璃：沿用網站 style.css 的玻璃變數與 .glass 做法，背景用網站背景庫的圖 */
+:root{--ink:#0b0c0e;--ink-2:rgba(11,12,14,.62);--ink-3:rgba(11,12,14,.38);--glass:rgba(255,255,255,.16);--glass-hi:rgba(255,255,255,.46);--glass-lo:rgba(255,255,255,.12);--sheen:.55;
+  --rim:rgba(255,255,255,.98);--rim-2:rgba(255,255,255,.5);--rimA:#fff;--rimB:rgba(255,255,255,.75);--edge:rgba(10,12,16,.07);--shadow:rgba(10,12,20,.2);--accent:#0b0c0e;--accent-ink:#fff;
+  --font:-apple-system,BlinkMacSystemFont,"SF Pro Text","SF Pro Display","PingFang TC","Noto Sans TC",sans-serif;--bgimg:url(../../img/backdrop/boat-2560.webp)}
+:root[data-theme="dark"]{--ink:#f5f5f7;--ink-2:rgba(245,245,247,.66);--ink-3:rgba(245,245,247,.4);--glass:rgba(255,255,255,.055);--glass-hi:rgba(255,255,255,.13);--glass-lo:rgba(255,255,255,.035);--sheen:.12;
+  --rim:rgba(255,255,255,.34);--rim-2:rgba(255,255,255,.08);--rimA:rgba(255,255,255,.55);--rimB:rgba(255,255,255,.28);--edge:rgba(255,255,255,.07);--shadow:rgba(0,0,0,.65);--accent:#f5f5f7;--accent-ink:#0b0c0e;--bgimg:url(../../img/backdrop/letters-2560.webp)}
+*{box-sizing:border-box}
+body.gl{margin:0;min-height:100svh;color:var(--ink);font-family:var(--font);-webkit-font-smoothing:antialiased;background:#08080a;overflow-x:hidden}
+button{font:inherit;color:inherit;cursor:pointer}
+.gl-bg{position:fixed;inset:0;background:var(--bgimg) center/cover no-repeat;z-index:-1}
+.glass{position:relative;isolation:isolate;
+  background:linear-gradient(180deg,rgba(255,255,255,calc(var(--sheen) * .55)) 0%,transparent 34%),linear-gradient(135deg,var(--glass-hi) 0%,var(--glass) 42%,var(--glass-lo) 100%);
+  -webkit-backdrop-filter:blur(20px) saturate(1.5) contrast(1.06);backdrop-filter:blur(20px) saturate(1.5) contrast(1.06);border-radius:30px;
+  box-shadow:0 34px 70px -34px var(--shadow),0 10px 22px -14px var(--shadow),inset 0 1px .5px var(--rim),inset 0 -1px 1px var(--rim-2),inset 0 0 22px -6px rgba(255,255,255,calc(var(--sheen) * .6))}
+.glass::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;padding:1.2px;z-index:-1;
+  background:linear-gradient(140deg,var(--rimA) 0%,rgba(255,255,255,.06) 30%,rgba(255,255,255,0) 52%,rgba(255,255,255,.06) 70%,var(--rimB) 100%);
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
+.pill{border-radius:999px}
+.gl-top{position:sticky;top:14px;z-index:5;display:flex;align-items:center;gap:14px;margin:14px auto 0;width:min(1240px,calc(100% - 28px));padding:8px 10px 8px 8px}
+.gl-home{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;text-decoration:none;color:var(--ink);font-size:22px;background:var(--glass-lo);box-shadow:inset 0 0 0 1px var(--edge)}
+.gl-ttl b{font:800 12px Archivo,sans-serif;letter-spacing:.28em}.gl-ttl span{margin-left:10px;font-weight:650;font-size:14px;color:var(--ink-2)}
+.gl-tools{margin-left:auto;display:flex;align-items:center;gap:8px}
+.gl-theme{border:0;border-radius:999px;padding:8px 14px;font-size:13px;font-weight:650;background:var(--glass-hi);box-shadow:inset 0 1px 0 var(--rim),inset 0 0 0 1px var(--edge)}
+.vn-pick select{background:var(--glass-lo);border-color:var(--edge)}
+.gl-main{display:grid;grid-template-columns:minmax(320px,420px) 1fr;gap:22px;align-items:start;width:min(1240px,calc(100% - 28px));margin:22px auto 120px}
+.gl-card{padding:26px 26px 24px}
+.gl-no{font:700 12px Archivo,sans-serif;letter-spacing:.24em;color:var(--ink-3)}
+.gl-en{margin:6px 0 0;font:900 var(--fs,52px)/.92 Archivo,sans-serif;font-stretch:125%;letter-spacing:-.02em;text-transform:uppercase}
+.gl-zh{margin-top:10px;font-size:22px;font-weight:750;letter-spacing:.06em}
+.gl-desc{margin:10px 0 0;color:var(--ink-2);line-height:1.6;font-size:15px}
+.gl-lv{display:flex;flex-wrap:wrap;gap:6px;margin-top:16px}
+.gl-lv span{font-size:12.5px;font-weight:650;padding:5px 11px;border-radius:999px;background:var(--glass-lo);box-shadow:inset 0 0 0 1px var(--edge);color:var(--ink-2)}
+.gl-lv b{color:var(--ink);margin-right:4px}
+.gl-go{margin-top:22px;display:inline-flex;align-items:center;gap:10px;border:0;border-radius:999px;padding:14px 22px;font-size:16px;font-weight:750;background:var(--accent);color:var(--accent-ink);box-shadow:0 10px 26px -10px var(--shadow)}
+.gl-go svg{width:20px;height:20px}
+.gl-swatch{display:block;width:44px;height:6px;border-radius:3px;margin-top:16px;background:var(--cat)}
+.gl-deckwrap{padding:22px;container-type:inline-size}
+.gl-tracks{--vt-acc:var(--cat);--vt-ink2:var(--ink-2);--vt-ink3:var(--ink-3);--vt-line:var(--edge);--vt-hover:var(--glass-hi);max-height:calc(100svh - 120px);overflow:auto}
+.gl-th{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.gl-th h2{margin:0;font:900 30px/1 Archivo,sans-serif;font-stretch:125%;text-transform:uppercase}
+.gl-th span{color:var(--ink-2);font-weight:650}
+.gl-back{margin-left:auto;display:inline-flex;align-items:center;gap:6px;border:0;border-radius:999px;padding:8px 14px;font-size:13px;font-weight:650;background:var(--glass-hi);box-shadow:inset 0 1px 0 var(--rim),inset 0 0 0 1px var(--edge)}
+.gl-back svg{width:16px;height:16px}
+/* 底部浮動 dock：8 張小唱片 */
+.gl-dock{position:fixed;left:50%;bottom:max(14px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:5;display:flex;gap:4px;padding:6px;max-width:calc(100% - 20px);overflow-x:auto;scrollbar-width:none;transition:transform .45s cubic-bezier(.3,.7,.2,1),opacity .3s}
+.gl-dock::-webkit-scrollbar{display:none}
+.gl-dock.away{transform:translate(-50%,140%);opacity:0}
+.gl-chip{display:flex;align-items:center;gap:8px;border:0;border-radius:999px;padding:5px 14px 5px 5px;background:none;white-space:nowrap;font-size:14px;font-weight:650;color:var(--ink-2);transition:background .2s,color .2s}
+.gl-chip .gl-mini{width:38px;flex:none;container-type:inline-size}
+.gl-chip .vd{box-shadow:0 3px 8px rgba(0,0,0,.35)}
+.gl-chip[aria-selected="true"]{background:var(--glass-hi);color:var(--ink);box-shadow:inset 0 1px 0 var(--rim),inset 0 0 0 1px var(--edge),0 6px 16px -8px var(--shadow)}
+@media (max-width:900px){
+  .gl-main{grid-template-columns:1fr;margin-bottom:110px}
+  .gl-deckwrap{order:-1;padding:12px}
+  .gl-card{padding:20px}
+  .gl-ttl span{display:none}
+  .gl-chip{padding-right:10px;font-size:13px}
+  .gl-tracks{max-height:none}
+}
+@media (max-width:600px){.gl-chip span{display:none}.gl-chip{padding:4px}.gl-chip .gl-mini{width:44px}}

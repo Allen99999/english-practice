@@ -1,0 +1,89 @@
+/* 生活英文・黑膠唱片 lab 共用樣式（唱片、唱片機五種外觀、曲目、圖案選單） */
+/* ---------- 唱片 ---------- */
+.vd{position:relative;width:100%;aspect-ratio:1;border-radius:50%;box-shadow:0 1.4cqw 3.4cqw rgba(0,0,0,.42),0 .3cqw .8cqw rgba(0,0,0,.3)}
+.vd-rot{width:100%;height:100%;will-change:transform}
+.vd-rot svg{display:block;width:100%;height:100%}
+.vd-bands circle{stroke:#fff;opacity:0;transition:opacity .35s}
+.vd[data-band="1"] .b1,.vd[data-band="2"] .b2,.vd[data-band="3"] .b3{opacity:.2}
+/* 不轉的反光：固定在原地，唱片在底下轉才像真的 */
+.vd-gloss{position:absolute;inset:0;border-radius:50%;pointer-events:none;
+  background:conic-gradient(from 20deg,transparent 0 18deg,rgba(255,255,255,.2) 34deg,transparent 52deg 198deg,rgba(255,255,255,.14) 214deg,transparent 232deg 360deg);
+  -webkit-mask:radial-gradient(circle,transparent 34.5%,#000 36.5%,#000 98.6%,transparent 99%);mask:radial-gradient(circle,transparent 34.5%,#000 36.5%,#000 98.6%,transparent 99%)}
+.vd-pic .vd-gloss{opacity:.75}
+
+/* ---------- 唱片機 ---------- */
+.vdk{position:relative;width:100%;aspect-ratio:1200/1000;container-type:inline-size}
+.vdk-base,.vdk-arm{position:absolute;inset:0;width:100%;height:100%;display:block}
+.vdk-arm{pointer-events:none}
+.vdk-slot{position:absolute;left:5%;top:8%;width:70%;height:84%}
+.vdk-slot>.vd{position:absolute;inset:0}
+.vdk-armr{transform-origin:1040px 170px;transition:transform .9s cubic-bezier(.45,.05,.3,1)}
+.vdk .k-tube,.vdk .k-tubehi,.vdk .k-lift,.vdk .k-armsh path{fill:none}
+.vdk .k-btns text,.vdk .k-brand{font:700 24px Archivo,system-ui,sans-serif;letter-spacing:.18em}
+.vdk .k-led{transition:fill .4s,filter .4s}
+/* 深色（預設） */
+.t-dark .k-shadow{fill:rgba(0,0,0,.4)}
+.t-dark .k-plinth{fill:#1e1f22}.t-dark .k-top{fill:#26272b;stroke:rgba(255,255,255,.06);stroke-width:2}
+.t-dark .k-well{fill:#151517}.t-dark .k-platter{fill:#2e2f33}.t-dark .k-dots{fill:none;stroke:#47484d;stroke-width:6;stroke-dasharray:2 12}.t-dark .k-mat{fill:#111113}
+.t-dark .k-pbase{fill:#17181a}.t-dark .k-pring{fill:#2a2b2f;stroke:#3a3b40;stroke-width:3}.t-dark .k-rest{fill:#17181a;stroke:#3a3b40;stroke-width:2}
+.t-dark .k-btns rect{fill:#1a1b1e;stroke:#3a3b40;stroke-width:2}.t-dark .k-btns text{fill:#cfcac0}.t-dark .k-led{fill:#3a2a26}.t-dark .k-brand{fill:#5d5d63}
+.t-dark .k-armsh{opacity:.35}.t-dark .k-armsh path{stroke:#000}.t-dark .k-armsh rect{fill:#000}
+.t-dark .k-cw{fill:#3b3c41}.t-dark .k-tube{stroke:#c9c7c2}.t-dark .k-tubehi{stroke:#fff;opacity:.55}.t-dark .k-head{fill:#2b2c30}.t-dark .k-stylus{fill:#e8b04a}.t-dark .k-lift{stroke:#c9c7c2}.t-dark .k-pivot{fill:#c9c7c2}.t-dark .k-pivotin{fill:#55565b}
+/* 木頭（復古） */
+.t-wood .k-shadow{fill:rgba(0,0,0,.45)}
+.t-wood .k-plinth{fill:#6b3f22}.t-wood .k-grain{opacity:.55}
+.t-wood .k-top{fill:#d9d2c3;stroke:#a89c84;stroke-width:3}
+.t-wood .k-well{fill:#b9ae98}.t-wood .k-platter{fill:#c9c4bb}.t-wood .k-dots{fill:none;stroke:#8f8a80;stroke-width:6;stroke-dasharray:2 12}.t-wood .k-mat{fill:#1b1a18}
+.t-wood .k-pbase{fill:#bfb6a3}.t-wood .k-pring{fill:#e6e1d7;stroke:#9c937f;stroke-width:3}.t-wood .k-rest{fill:#bfb6a3;stroke:#8e846f;stroke-width:2}
+.t-wood .k-btns rect{fill:#efe9dd;stroke:#9c937f;stroke-width:2}.t-wood .k-btns text{fill:#5b3b22}.t-wood .k-led{fill:#7a5a3a}.t-wood .k-brand{fill:#7a6a52}
+.t-wood .k-armsh{opacity:.25}.t-wood .k-armsh path{stroke:#3a2a1a}.t-wood .k-armsh rect{fill:#3a2a1a}
+.t-wood .k-cw{fill:#3d3a35}.t-wood .k-tube{stroke:#e9e6df}.t-wood .k-tubehi{stroke:#fff}.t-wood .k-head{fill:#2d2a26}.t-wood .k-stylus{fill:#d8572a}.t-wood .k-lift{stroke:#e9e6df}.t-wood .k-pivot{fill:#e9e6df;stroke:#9c937f;stroke-width:2}.t-wood .k-pivotin{fill:#3d3a35}
+/* 玻璃（配合網站的 liquid glass） */
+.t-glass .k-shadow{fill:rgba(0,0,0,.18)}
+.t-glass .k-plinth{fill:rgba(255,255,255,.1);stroke:rgba(255,255,255,.35);stroke-width:2}
+.t-glass .k-top{fill:rgba(255,255,255,.06);stroke:rgba(255,255,255,.18);stroke-width:2}
+.t-glass .k-well{fill:rgba(0,0,0,.18)}.t-glass .k-platter{fill:rgba(255,255,255,.22);stroke:rgba(255,255,255,.5);stroke-width:2}.t-glass .k-dots{fill:none;stroke:rgba(255,255,255,.45);stroke-width:5;stroke-dasharray:2 12}.t-glass .k-mat{fill:rgba(10,10,14,.55)}
+.t-glass .k-pbase{fill:rgba(255,255,255,.14);stroke:rgba(255,255,255,.4);stroke-width:2}.t-glass .k-pring{fill:rgba(255,255,255,.22)}.t-glass .k-rest{fill:rgba(255,255,255,.2);stroke:rgba(255,255,255,.45);stroke-width:2}
+.t-glass .k-btns rect{fill:rgba(255,255,255,.14);stroke:rgba(255,255,255,.4);stroke-width:2}.t-glass .k-btns text{fill:#fff}.t-glass .k-led{fill:rgba(255,255,255,.3)}.t-glass .k-brand{fill:rgba(255,255,255,.6)}
+.t-glass .k-armsh{opacity:.25}.t-glass .k-armsh path{stroke:#000}.t-glass .k-armsh rect{fill:#000}
+.t-glass .k-cw{fill:rgba(255,255,255,.7)}.t-glass .k-tube{stroke:#f4f6fa}.t-glass .k-tubehi{stroke:#fff}.t-glass .k-head{fill:rgba(255,255,255,.85)}.t-glass .k-stylus{fill:#7de0c3}.t-glass .k-lift{stroke:#f4f6fa}.t-glass .k-pivot{fill:#f4f6fa}.t-glass .k-pivotin{fill:rgba(0,0,0,.35)}
+/* 銀色（白色極簡） */
+.t-silver .k-shadow{fill:rgba(0,0,0,.14)}
+.t-silver .k-plinth{fill:#e9e8e4}.t-silver .k-top{fill:#f6f5f1;stroke:#d9d7d0;stroke-width:2}
+.t-silver .k-well{fill:#dcdad4}.t-silver .k-platter{fill:#c9c8c4}.t-silver .k-dots{fill:none;stroke:#9e9d99;stroke-width:6;stroke-dasharray:2 12}.t-silver .k-mat{fill:#1c1c1e}
+.t-silver .k-pbase{fill:#e1dfd9}.t-silver .k-pring{fill:#f6f5f1;stroke:#c7c5be;stroke-width:3}.t-silver .k-rest{fill:#e1dfd9;stroke:#c7c5be;stroke-width:2}
+.t-silver .k-btns rect{fill:#fff;stroke:#d0cec7;stroke-width:2}.t-silver .k-btns text{fill:#55534d}.t-silver .k-led{fill:#d8d6cf}.t-silver .k-brand{fill:#a8a69f}
+.t-silver .k-armsh{opacity:.16}.t-silver .k-armsh path{stroke:#000}.t-silver .k-armsh rect{fill:#000}
+.t-silver .k-cw{fill:#2a2a2c}.t-silver .k-tube{stroke:#bdbcb7}.t-silver .k-tubehi{stroke:#fff}.t-silver .k-head{fill:#2a2a2c}.t-silver .k-stylus{fill:#e2573b}.t-silver .k-lift{stroke:#bdbcb7}.t-silver .k-pivot{fill:#d8d7d2;stroke:#b6b4ad;stroke-width:2}.t-silver .k-pivotin{fill:#2a2a2c}
+/* 唱針放下時 LED 亮 */
+.vdk.on .k-led{fill:#ff6a3d;filter:drop-shadow(0 0 10px #ff6a3d)}
+.t-glass.on .k-led{fill:#7de0c3;filter:drop-shadow(0 0 10px #7de0c3)}
+
+/* ---------- 曲目 ---------- */
+.vt-grp{border-top:1px solid var(--vt-line,rgba(255,255,255,.12));padding-top:10px}
+.vt-gh{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:2px}
+.vt-gh b{font:800 12px/1 Archivo,system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--vt-acc,#f06b4f)}
+.vt-gh span{font-size:11.5px;color:var(--vt-ink3,rgba(255,255,255,.45))}
+.vt-tr{display:grid;grid-template-columns:34px 1fr auto;align-items:center;gap:10px;text-align:left;background:none;border:0;border-radius:10px;padding:9px 10px;margin:0 -10px;width:calc(100% + 20px);color:inherit;font:inherit;cursor:pointer}
+.vt-tr:hover{background:var(--vt-hover,rgba(255,255,255,.06))}
+.vt-tr i{font-style:normal;position:relative;height:18px}
+.vt-num{font:600 13px/18px Archivo,system-ui,sans-serif;color:var(--vt-ink3,rgba(255,255,255,.45))}
+.vt-eq{position:absolute;left:0;top:2px;display:none;gap:2px;align-items:flex-end;height:14px}
+.vt-eq u{display:block;width:3px;height:100%;background:var(--vt-acc,#f06b4f);transform-origin:bottom;animation:vtEq .9s ease-in-out infinite alternate}
+.vt-eq u:nth-child(2){animation-delay:-.3s}.vt-eq u:nth-child(3){animation-delay:-.6s}
+@keyframes vtEq{from{transform:scaleY(.25)}to{transform:scaleY(1)}}
+.vt-tr.on .vt-num{display:none}.vt-tr.on .vt-eq{display:flex}
+.vt-tr.on b{color:var(--vt-acc,#f06b4f)}
+.vt-t b{display:block;font:600 15px/1.25 system-ui,sans-serif}
+.vt-t small{display:block;font-size:12.5px;color:var(--vt-ink2,rgba(255,255,255,.6));margin-top:2px}
+.vt-tr em{font:500 12px Archivo,system-ui,sans-serif;font-style:normal;color:var(--vt-ink3,rgba(255,255,255,.45))}
+.vt-prog{grid-column:2/4;height:2px;background:var(--vt-line,rgba(255,255,255,.12));border-radius:2px;overflow:hidden;margin-top:6px}
+.vt-prog u{display:block;height:100%;background:var(--vt-acc,#f06b4f);transform-origin:left;transform:scaleX(0)}
+
+/* ---------- 圖案選單 ---------- */
+.vn-pick{display:inline-flex;align-items:center;gap:8px;font:600 12px system-ui,sans-serif;color:inherit}
+.vn-pick span{opacity:.7;white-space:nowrap}
+.vn-pick select{font:600 13px system-ui,sans-serif;color:inherit;background:rgba(127,127,127,.16);border:1px solid rgba(127,127,127,.35);border-radius:999px;padding:7px 12px;max-width:52vw}
+.vn-pick select option,.vn-pick select optgroup{color:#111;background:#fff}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){.vdk-armr{transition:none}.vt-eq u{animation:none}}

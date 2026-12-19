@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>美術實驗｜黑膠版面・復古點唱機</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=Fraunces:ital,opsz,wght@1,9..144,700..900&family=Courier+Prime:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="vinyl/core.css?v=2">
+<link rel="stylesheet" href="vinyl/retro.css?v=2">
+</head>
+<body class="rt">
+<header class="rt-head">
+  <a class="rt-home" href="vinyl-gallery.html">‹ 圖案總覽</a>
+  <div class="rt-logo"><small>APX ENGLISH PRESENTS</small><h1>Life Records</h1><p>生活英文・黑膠點唱機</p></div>
+  <div class="rt-pick" id="pick"></div>
+</header>
+<main class="rt-main">
+  <section class="rt-box" id="box">
+    <div class="rt-box-top"><span>SELECT A RECORD</span><span>選一張唱片</span></div>
+    <div class="rt-strips" id="strips" role="listbox" aria-label="唱片"></div>
+    <div class="rt-box-foot"><div class="rt-code"><small>NOW LOADED</small><b id="code">A1</b></div><button class="rt-go" type="button" id="go"><i></i>PLAY・開始</button></div>
+  </section>
+  <section class="rt-box rt-tracks" id="tracks" hidden></section>
+  <section class="rt-stage">
+    <div id="deck"></div>
+    <div class="rt-vu" aria-hidden="true">
+      <svg viewBox="0 0 160 90"><path class="rt-arc" d="M18 78A70 70 0 0 1 142 78"/><path class="rt-red" d="M118 34A70 70 0 0 1 142 78"/><text x="80" y="62" text-anchor="middle">VU</text><g class="rt-needle"><path d="M80 84L80 22"/></g></svg>
+      <svg viewBox="0 0 160 90"><path class="rt-arc" d="M18 78A70 70 0 0 1 142 78"/><path class="rt-red" d="M118 34A70 70 0 0 1 142 78"/><text x="80" y="62" text-anchor="middle">VU</text><g class="rt-needle n2"><path d="M80 84L80 22"/></g></svg>
+    </div>
+  </section>
+</main>
+<script src="vinyl/core.js?v=2"></script>
+<script src="vinyl/art.js?v=2"></script>
+<script src="vinyl/retro.js?v=2"></script>
+</body>
+</html>

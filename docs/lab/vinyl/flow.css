@@ -1,0 +1,46 @@
+/* 唱片流：唱片立起來排成一排（3D），中間那張正對畫面 */
+*{box-sizing:border-box}
+body.fl{margin:0;min-height:100svh;overflow-x:hidden;color:#f4f1ea;font-family:system-ui,-apple-system,"PingFang TC","Noto Sans TC",sans-serif;background-color:color-mix(in srgb,var(--bgc,#1a1a1d) 50%,#0b0b0d);transition:background-color .7s}
+body.fl::before{content:"";position:fixed;inset:0;pointer-events:none;background:radial-gradient(90% 70% at 50% 38%,rgba(255,255,255,.12),transparent 60%),linear-gradient(180deg,rgba(0,0,0,.15),rgba(0,0,0,.72) 78%)}
+button{font:inherit;color:inherit;cursor:pointer}
+.fl-top{position:relative;z-index:3;display:flex;justify-content:space-between;align-items:center;padding:16px clamp(16px,3vw,40px)}
+.fl-top a{font-size:13px;color:rgba(244,241,234,.6);text-decoration:none}
+.fl-browse{position:relative;z-index:1;transition:opacity .45s,transform .6s cubic-bezier(.3,.7,.2,1)}
+.fl-browse.out{opacity:0;transform:translateY(-6%) scale(.96);pointer-events:none}
+.fl-title{text-align:center;padding:0 16px}
+.fl-title p{margin:0;font:700 12px Archivo,sans-serif;letter-spacing:.3em;color:rgba(244,241,234,.55)}
+.fl-title h1{margin:6px 0 0;font:900 clamp(44px,8vw,120px)/.9 Archivo,sans-serif;font-stretch:125%;letter-spacing:-.02em;text-transform:uppercase}
+.fl-title div{margin-top:8px;font-size:clamp(17px,1.8vw,22px);font-weight:700;letter-spacing:.3em;color:var(--ui)}
+.fl-row{position:relative;height:min(50vh,40vw,520px);margin-top:clamp(20px,4vh,44px);perspective:1500px;perspective-origin:50% 40%;touch-action:pan-y}
+.fl-it{position:absolute;left:50%;top:0;height:100%;aspect-ratio:1;margin-left:calc(min(50vh,40vw,520px) / -2);border:0;padding:0;background:none;transform-style:preserve-3d;transition:transform .7s cubic-bezier(.25,.8,.25,1),opacity .5s,filter .5s;container-type:inline-size}
+.fl-it .vd{-webkit-box-reflect:below 2px linear-gradient(transparent 64%,rgba(255,255,255,.2))}
+.fl-it[data-o="0"]{cursor:default}
+.fl-it:not([data-o="0"]){filter:brightness(.62)}
+.fl-ctrl{display:flex;justify-content:center;align-items:center;gap:14px;margin-top:clamp(56px,10vh,110px)}
+.fl-arr{width:52px;height:52px;border-radius:50%;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.06);display:grid;place-items:center}
+.fl-arr svg{width:22px;height:22px}
+.fl-go{display:inline-flex;align-items:center;gap:10px;border:0;border-radius:999px;padding:15px 26px;font-size:16px;font-weight:750;background:#f4f1ea;color:#141416}
+.fl-go svg{width:20px;height:20px}
+.fl-dots{display:flex;justify-content:center;gap:8px;margin:18px 0 30px}
+.fl-dots i{width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.28);transition:background .3s,transform .3s}
+.fl-dots i.on{background:#fff;transform:scale(1.35)}
+/* 播放：唱片機從下面升上來 */
+.fl-play{position:relative;z-index:2;display:grid;grid-template-columns:1.25fr 1fr;gap:clamp(20px,3vw,48px);align-items:center;width:min(1300px,calc(100% - 32px));margin:-2vh auto 30px}
+.fl-play.in .fl-deck{animation:flUp .8s cubic-bezier(.2,.8,.2,1) both}
+.fl-play.in .fl-tracks{animation:flFade .6s .5s both}
+@keyframes flUp{from{transform:translateY(45%) rotateX(28deg);opacity:0}to{transform:none;opacity:1}}
+@keyframes flFade{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+.fl-deck{perspective:1200px}
+.fl-tracks{--vt-acc:var(--ui);max-height:calc(100svh - 120px);overflow:auto;padding-right:6px}
+.fl-th{display:flex;align-items:center;gap:12px;margin-bottom:12px}
+.fl-th h2{margin:0;font:900 34px/1 Archivo,sans-serif;font-stretch:125%;text-transform:uppercase}
+.fl-th span{color:rgba(244,241,234,.7);font-weight:700}
+.fl-back{margin-left:auto;display:inline-flex;align-items:center;gap:6px;border:1px solid rgba(255,255,255,.25);background:none;border-radius:999px;padding:8px 14px;font-size:13px}
+.fl-back svg{width:16px;height:16px}
+@media (max-width:860px){
+  .fl-row{height:min(46vw,300px)}
+  .fl-it{margin-left:calc(min(46vw,300px) / -2)}
+  .fl-play{grid-template-columns:1fr;margin-top:0}
+  .fl-tracks{max-height:none}
+}
+@media (prefers-reduced-motion:reduce){.fl-it,.fl-browse{transition:none}.fl-play.in .fl-deck,.fl-play.in .fl-tracks{animation:none}}
