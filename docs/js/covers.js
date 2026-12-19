@@ -19,7 +19,10 @@ const COVERS = [
   { id: "toeic", en: "TOEIC", zh: "多益", sub: "Listening & Reading", foot: "Listening · Reading", no: "07", match: b => /toeic/i.test(b.id),
     art: "ruysch", cut: true, ink: "#f3ead8", vert: "left", credit: "Rachel Ruysch, Summer Flowers in a Vase, c. 1685" },
   /* 統測（2026-12-15）：Allen 選備用封面庫的博斯查特《窗邊花瓶》 */
-  { id: "tcte", zhMain: true, art: "window", ink: "#2b2a2c", dark: true, credit: "Ambrosius Bosschaert the Elder, Vase of Flowers in a Window, c. 1618", en: "TVE Joint Exam", zh: "統測", zh2: "四技二專", sub: "Technological & Vocational Colleges", foot: "官方試題・111～115 學年度", no: "08", match: b => b.id === "tcte" }
+  { id: "tcte", zhMain: true, art: "window", ink: "#2b2a2c", dark: true, credit: "Ambrosius Bosschaert the Elder, Vase of Flowers in a Window, c. 1618", en: "TVE Joint Exam", zh: "統測", zh2: "四技二專", sub: "Technological & Vocational Colleges", foot: "官方試題・111～115 學年度", no: "08", match: b => b.id === "tcte" },
+  /* 雅思（2026-12-20）：Allen 選備用封面庫的弗里德里希《冰海》。天空很淺、下方冰塊偏灰，所以 IELTS 用深藍字、下方加暗色讓白色「雅思」浮出來（style.css 的 .cv-ielts） */
+  { id: "ielts", en: "IELTS", zh: "雅思", sub: "Academic", foot: "Listening · Reading · Writing · Speaking", no: "09", match: b => /ielts/i.test(b.id),
+    art: "ice", ink: "#f6f3ec", vert: "left", credit: "Caspar David Friedrich, The Sea of Ice, 1823–24" }
 ];
 /* 這個題庫屬於哪一張封面（沒有對應的自己一張） */
 function coverOf(b) { return COVERS.find(c => c.match(b)) || null; }

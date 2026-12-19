@@ -1490,6 +1490,11 @@ html.ae-open{overflow:hidden}
 .cv-cut{z-index:1}.cv-front{z-index:2}
 /* 統測《窗邊花瓶》：花束一路長到畫面上方，字直接疊上去看不清楚 → 上半部加一層和石窗同色的淡霧，字放在霧上（只有這張） */
 .cv-tcte .cv-front{background:linear-gradient(180deg,rgba(226,214,184,.92) 0%,rgba(226,214,184,.86) 36%,rgba(226,214,184,.45) 50%,rgba(226,214,184,0) 62%),linear-gradient(0deg,rgba(226,214,184,.9) 0%,rgba(226,214,184,.75) 7%,rgba(226,214,184,0) 15%)}
+/* 雅思《冰海》：上方天空淺，標題與編號用深藍；下方冰塊灰，加暗色讓淺色「雅思」與底部小字清楚 */
+.cv-ielts .cv-en{color:#16243a;text-shadow:0 0 2.4cqw rgba(255,255,255,.5)}
+.cv-ielts .cv-no{color:#16243a;border-color:rgba(22,36,58,.55);text-shadow:none}
+.cv-ielts .cv-front{background:linear-gradient(0deg,rgba(14,18,24,.72) 0%,rgba(14,18,24,.45) 18%,rgba(14,18,24,0) 40%)}
+.cv-ielts .cv-zh,.cv-ielts .cv-sub,.cv-ielts .cv-foot{text-shadow:0 .2cqw 1.6cqw rgba(0,0,0,.7)}
 .cv-en{position:absolute;left:0;right:0;top:11cqw;text-align:center;font-family:"Bodoni Moda",Didot,"Bodoni 72",serif;font-weight:900;font-optical-sizing:auto;
   font-size:23.5cqw;line-height:.84;letter-spacing:-.01em;color:var(--ink);text-shadow:0 .4cqw 1.6cqw rgba(0,0,0,.35)}
 .cv-en.long{font-size:17cqw;letter-spacing:.01em}

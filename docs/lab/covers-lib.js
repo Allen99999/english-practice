@@ -7,7 +7,7 @@ const CL_LIB = [
   { art: "huysum", ink: "#f3ead8", vert: "left", name: "范霍以森・瓶中花", credit: "Jan van Huysum, Flowers in an Urn, c. 1720–22" },
   { art: "temeraire", ink: "#fbf1dc", vert: "right", name: "透納・戰艦無畏號", credit: "J. M. W. Turner, The Fighting Temeraire, 1839" },
   { art: "parliament", ink: "#fff3e2", vert: "left", name: "莫內・國會大廈夕照", credit: "Claude Monet, The Houses of Parliament, Sunset, 1903" },
-  { art: "ice", ink: "#f4f7fb", vert: "left", name: "弗里德里希・冰海", credit: "Caspar David Friedrich, The Sea of Ice, 1823–24" },
+  { art: "ice", ink: "#f4f7fb", vert: "left", name: "弗里德里希・冰海（雅思已用）", credit: "Caspar David Friedrich, The Sea of Ice, 1823–24" },
   { art: "wave", ink: "#1f2b45", dark: true, vert: "right", name: "北齋・神奈川沖浪裏", credit: "Katsushika Hokusai, The Great Wave off Kanagawa, c. 1831" },
   { art: "birch", ink: "#fbf4e6", vert: "left", name: "克林姆・白樺林", credit: "Gustav Klimt, Birch Forest, 1903" },
   { art: "wheat", ink: "#1d2b3f", dark: true, vert: "left", name: "梵谷・麥田與絲柏", credit: "Vincent van Gogh, A Wheatfield, with Cypresses, 1889" },
