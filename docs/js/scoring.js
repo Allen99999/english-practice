@@ -65,6 +65,17 @@ const RUBRICS = {
     [6, "4 級分：能充分表達原文題意，文法、標點正確，用字遣詞沒有不當之處。"], [4.5, "3 級分：能適切表達原文題意，文法、標點、用字遣詞僅有少數不當之處。"],
     [3, "2 級分：僅能部分表達原文題意，文法、標點、用字遣詞有多處失當之處。"], [1.5, "1 級分：無法表達原文題意，文法、標點、用字遣詞僅有少數正確之處。"],
     [0, "0 級分：空白、文字瑣碎形同未答、只抄題目或其他試題、內容完全離題或錯誤。"]] },
+  /* 雅思寫作、口說：官方 0～9 Band（AI 不能用時自評；描述是官方 band descriptors 的中文摘要，完整英文原文在「雅思 Academic 寫作口說 評分與回饋系統.md」） */
+  iw: { name: "IELTS Writing 評分（官方 Band 0～9）", max: 9, pass: 6, selfFull: true, levels: [
+    [9, "Band 9：完全切題、發展完整；連貫毫不費力；用字精確自然；文法幾乎沒有錯"], [8, "Band 8：充分回應題目、論點發展好；組織清楚；用字廣、偶有小失誤；多數句子無誤"],
+    [7, "Band 7：回應所有要求、立場清楚；有條理、連接詞運用得當；用字有彈性；常寫出無誤的複雜句"], [6, "Band 6：回應題目，但有些部分發展不足；大致連貫；用字足以完成任務、有些錯；簡單句複雜句混用、有錯但不太影響理解"],
+    [5, "Band 5：只部分回應題目、發展有限；組織有但不夠清楚；用字有限、錯誤可能造成理解困難；複雜句少、錯誤多"], [4, "Band 4：回應很少或偏題；連貫性差；用字基本、重複；文法錯誤多、影響理解"],
+    [3, "Band 3：沒有適當回應題目；組織混亂；字彙極少；幾乎沒有正確句子"], [2, "Band 2：幾乎沒有回應題目"], [1, "Band 1：和題目無關，或 20 字以下"], [0, "Band 0：沒有作答、完全背誦或非英文"]] },
+  isp: { name: "IELTS Speaking 評分（官方 Band 0～9）", max: 9, pass: 6, selfFull: true, levels: [
+    [9, "Band 9：流暢、少有停頓；用字精確自然；文法完全正確；發音輕鬆易懂"], [8, "Band 8：流暢、偶爾為了找字停頓；用字廣而有彈性；多數句子無誤；發音清楚、口音幾乎不影響理解"],
+    [7, "Band 7：能長篇說下去、不太費力；會用較不常見的字和慣用語；常說出無誤的複雜句；大致容易聽懂"], [6, "Band 6：願意長篇說但有時重複、自我修正或停頓；字彙足以討論、偶有用錯；簡單句與複雜句混用；大致聽得懂、偶有發音不清"],
+    [5, "Band 5：能說下去但要靠重複、放慢；字彙夠談熟悉話題；基本句型大致正確、複雜句有錯；發音問題有時造成理解困難"], [4, "Band 4：回答常停頓、無法長篇；只能談熟悉話題；基本句型常錯；發音錯誤常造成理解困難"],
+    [3, "Band 3：停頓很長；只能用簡單字表達基本訊息；只有零星的正確句型；大多難以聽懂"], [2, "Band 2：只有零散的字或背好的句子"], [1, "Band 1：幾乎無法溝通"], [0, "Band 0：沒有應考"]] },
   ti: { name: "Take an Interview 評分（ETS 0～5 分）", max: 5, pass: 3, levels: [
     [5, "完全成功：完整回答、充分展開；語速自然、很容易聽懂；文法字彙多樣正確"], [4, "大致成功：有回答也有展開，可能缺少連接；偶有停頓或要稍微用力聽的字"],
     [3, "部分成功：有回答但展開有限；停頓多、斷斷續續；文法字彙明顯限制表達"], [2, "大多不成功：只沾到問題的邊、幾乎沒有展開或照念題目；常常聽不出意思"],
@@ -72,6 +83,8 @@ const RUBRICS = {
 };
 function rubricOf(q, bank) {
   if (!q) return null;
+  if (q.ielts && q.type === "essay") return RUBRICS.iw;   // 雅思：0～9 Band
+  if (q.ielts && q.type === "speak") return RUBRICS.isp;
   if (q.type === "essay" && q.tcte) return RUBRICS.vt;   // 統測中譯英：0～4 級分 × 1.5
   if (q.type === "essay" && q.gsat) return RUBRICS[q.part === "trans" ? "gt" : "gc"];   // 高中學測：中譯英 4 分、作文 20 分
   if (q.type === "essay") return RUBRICS[q.gi ? (q.part === "trans" ? "it" : "ic") : q.label ? "tw" : "ge"];   // gi：英檢中級
@@ -416,6 +429,12 @@ function officialRing(att) {
   const qs = att.qs || [], banks = new Set(qs.map((_, i) => { const X = getQ(i, att); return X && X.bank ? X.bank.id.replace(/-.*$/, m => /^-i/.test(m) ? "-i" : "") : ""; }));
   if (banks.size !== 1) return null;
   const b = [...banks][0];
+  if (b === "ielts" && typeof ieltsCalc === "function") {   // 雅思：Overall（四科都有）或單科 Band
+    const c = ieltsCalc(att), one = [["lb", "聽力"], ["rb", "閱讀"], ["wb", "寫作"], ["sb", "口說"]].filter(([k]) => typeof c[k] === "number");
+    if (typeof c.ob === "number") return { big: c.ob.toFixed(1), small: "IELTS Overall<br>（估算）" };
+    if (one.length === 1) return { big: c[one[0][0]].toFixed(1), small: `IELTS ${one[0][1]} Band<br>（估算）` };
+    return null;
+  }
   if (b === "toeic") {
     const P = { l: [0, 0], r: [0, 0] };
     qs.forEach((_, i) => { const X = getQ(i, att), t = X && (X.q.tag || (X.group && X.group.tag) || ""), k = /^p[1-4]$/.test(t) ? "l" : /^p[5-7]$/.test(t) ? "r" : null; if (!k) return; P[k][1]++; if ((att.ans || {})[i] && att.ans[i].correct) P[k][0]++; });

@@ -19,7 +19,7 @@ for (const b of BANKS) for (const it of b.items) {
     continue;
   }
   // 托福：只做聽力（聽一句選回應、聽力題組的錄音）和口說的語音；閱讀、寫作、題目文字都不朗讀
-  if (/^to(efl|eic)/.test(b.id)) {   // 多益（2026-12-14）也一樣：只做聽力
+  if (/^(to(efl|eic)|ielts)/.test(b.id)) {   // 多益（2026-12-14）、雅思（2026-12-20）也一樣：只做聽力和口說
     if (it.type === "group" && it.kind === "listening") ctx.passageSpeech(it).forEach(s => add(s.voice, s.text));
     else if (it.type === "listen" || it.type === "speak") ctx.questionSpeech(it).forEach(s => add(s.voice, s.text));
     ctx.gsModelSpeech(it).forEach(s => add(s.voice, s.text));   // 訪談的參考回答（AI 批改後可以聽）

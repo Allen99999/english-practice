@@ -36,10 +36,12 @@ function passageSpeech(g) {
   const map = {};
   if (g.kind === "ctest") return [];
   if (g.v2) { map._female = 1; map._male = 1; }
-  return g.passage.map(p => {
+  return g.passage.map((p, k) => {
     if (g.kind === "doc") return { text: ttsClean(docPlain(p)), voice: ttsVoice(null, map) };
     const s = g.kind === "dialogue" || g.kind === "listening" ? ttsSpeaker(p) : { who: null, text: p };
-    return { text: ttsClean(s.text), voice: ttsVoice(s.who, map) };
+    const o = { text: ttsClean(s.text), voice: ttsVoice(s.who, map) };
+    if (g.pauses && g.pauses[k]) o.gap = (typeof S !== "undefined" && S && !S.blind ? Math.min(5, g.pauses[k]) : g.pauses[k]) * 1000;   // 雅思：讀題、檢查的停頓（練習最多停 5 秒）
+    return o;
   });
 }
 /* 單題：題幹、方框、補充說明、改寫原句、挑錯句子 */
@@ -66,7 +68,7 @@ function questionSpeech(q) {
   return out;
 }
 /* 英檢口說「回答問題」的參考回答（作答後可以聽） */
-function gsModelSpeech(q) { return (q.gept || q.gi || q.mode === "interview") && q.model ? [{ text: ttsClean(q.model), voice: SITE_CONFIG.TTS.narrator }] : []; }
+function gsModelSpeech(q) { return (q.gept || q.gi || q.ielts || q.mode === "interview") && q.model ? [{ text: ttsClean(q.model), voice: SITE_CONFIG.TTS.narrator }] : []; }
 /* 檔名：FNV-1a 32 位元雜湊（UTF-8）＋位元組長度 */
 function ttsName(voice, text) {
   const bytes = new TextEncoder().encode(voice + "|" + text);

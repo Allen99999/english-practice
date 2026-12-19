@@ -16,11 +16,15 @@ const GS_PART = {
   "i-answer": ["第二部分・回答問題", "題目不印在試卷上，每題播出兩次。聽完請立即回答：第 1～5 題每題回答 15 秒，第 6～10 題每題回答 30 秒；不一定要用完整的句子，請在作答時間內儘量表達。"],
   "i-pic": ["第三部分・看圖敘述", "下面有一張圖片和幾個相關的問題。請先用 30 秒看圖和問題，聽到嗶聲後在 1 分半內回答；直接回答，不需要唸出題號和題目。"],
   "repeat": ["Listen and Repeat", "句子只播一次。聽到嗶聲後，照你聽到的原句完整說一次（只能說一次）。"],
+  "ie-p1": ["Part 1・Introduction and interview", "考官的問題只播一次。聽到嗶聲後直接回答，每題最多 30 秒；不用背稿，自然地回答並加一點理由或例子。"],
+  "ie-p2": ["Part 2・Individual long turn", "先看題卡，有 1 分鐘準備（可以在紙上做筆記），聽到嗶聲後連續說 1～2 分鐘；到 2 分鐘會自動停止。題卡上的每一點都要講到。"],
+  "ie-p2r": ["Part 2・Rounding-off question", "題卡說完後，考官會再問一個和題卡有關的簡短問題。問題只播一次，聽到嗶聲後簡短回答，最多 20 秒。"],
+  "ie-p3": ["Part 3・Two-way discussion", "問題和 Part 2 的主題有關、比較抽象。考官的問題只播一次，聽到嗶聲後回答，每題最多 60 秒；要說明理由、比較不同看法、舉例。"],
   "interview": ["Take an Interview", "訪談者的問題只播一次。聽到嗶聲後馬上回答，作答時間 45 秒，沒有準備時間；請回答問題並說明理由或例子。"]
 };
 const gsAudioQ = q => !gsPrep(q);                               // 題目是用聽的（可以重聽）：複誦、回答問題、托福兩題
 const gsRead = q => q.mode === "g-read" || q.mode === "i-read";   // 先看再唸（英檢初級朗讀、中級朗讀短文）
-const gsPrep = q => gsRead(q) || q.mode === "i-pic";            // 有準備時間的題型（中級看圖敘述：先看 30 秒）
+const gsPrep = q => gsRead(q) || q.mode === "i-pic" || q.mode === "ie-p2";            // 有準備時間的題型（中級看圖敘述：先看 30 秒）
 const gsTwice = q => q.gept || q.gi;                            // 英檢（初級、中級）題目播兩次；托福只播一次
 const gsKey = i => S.id + ":" + ctSpan(i)[0];
 const gsCur = i => GSP && GSP.key === gsKey(i) ? GSP : null;
@@ -33,7 +37,9 @@ function gsRender() { if (view === "quiz") rerenderKeep(); }
 /* ---------- 畫面 ---------- */
 function geptSpeakHTML(q, i, a) {
   const X = getQ(i), mock = gsMock(), G = gsCur(i), done = gsAnswered(i), [part, instr] = GS_PART[q.mode], s0 = ctSpan(i)[0];
-  let h = `<div class="eyebrow">${q.gept ? "全民英檢初級口說" : q.gi ? "全民英檢中級口說" : "TOEFL Speaking"}・${part}</div><div class="instr">${instr}</div>`;
+  let h = `<div class="eyebrow">${q.gept ? "全民英檢初級口說" : q.gi ? "全民英檢中級口說" : q.ielts ? "IELTS Speaking" : "TOEFL Speaking"}・${part}</div><div class="instr">${instr}</div>`;
+  if (q.mode === "ie-p1" && q.topic) h += `<div class="ie-topic"><span class="step-label">Topic</span><b>${esc(q.topic)}</b></div>`;
+  if (q.mode === "ie-p2") h += `<div class="ie-card"><div class="ie-card-t">${esc(q.card[0])}</div><div class="ie-card-s">You should say:</div><ul>${q.card.slice(1, -1).map(t => `<li>${esc(t)}</li>`).join("")}</ul><div>${esc(q.card[q.card.length - 1])}</div></div>`;
   if (q.scenario) h += `<div class="boxed" style="font-size:15px">${esc(q.scenario)}</div>`;
   if (q.mode === "i-pic") h += `${q.img ? `<img class="essay-img" src="${esc(q.img)}" alt="看圖敘述的圖片" data-err="rm">` : ""}<ol class="gsp-qs">${q.qlist.map(t => `<li>${esc(t)}</li>`).join("")}</ol>`;
   if (gsRead(q)) h += `<div class="gsp-read">${X.group.passage.map((t, k, arr) => `<div class="gsp-line ${k === arr.length - 1 || q.mode === "i-read" ? "psg" : ""}"><span class="tag">${s0 + k + 1}</span><span>${esc(t)}</span></div>`).join("")}</div>`;
@@ -45,13 +51,13 @@ function gsStatusHTML(q, G, done, mock) {
   if (done && mock) return `<span class="gsp-st">${I.check}<span>這題已錄音${(S.ans[ctSpan(S.idx)[0]].resp || {}).rec ? "" : "（沒有錄到聲音）"}。正式考試不能重錄。</span></span>`;
   if (done && (!G || G.sent)) return `<button class="btn" data-act="gsp-redo">重新作答</button>`;   // 2026-12-18：錄音不保留，送出後不能重聽
   if (!G) {
-    const label = mock ? (S.gspStarted ? "繼續口說測驗" : "開始口說測驗") : gsRead(q) ? "開始（先看 1 分鐘）" : q.mode === "i-pic" ? "開始（先看圖 30 秒）" : "播放題目";
+    const label = mock ? (S.gspStarted ? "繼續口說測驗" : "開始口說測驗") : gsRead(q) ? "開始（先看 1 分鐘）" : q.mode === "i-pic" ? "開始（先看圖 30 秒）" : q.mode === "ie-p2" ? "開始（準備 1 分鐘）" : "播放題目";
     return `<button class="btn primary" data-act="gsp-go">${gsPrep(q) ? I.play : I.speaker}<span>${label}</span></button>
     <span class="muted" style="font-size:13px">${mock ? "開始後會一路自動進行到口說測驗結束：播題目 → 嗶聲 → 錄音 → 下一題，中間不能重聽或重錄。請先確認麥克風可以使用、周圍安靜。" : (gsPrep(q) ? "準備時間結束會嗶一聲，接著自動錄音。" : "播完題目會嗶一聲，接著自動錄音。")}錄音只用來 AI 評分，評完就刪除，不會保留。</span>`;
   }
   if (G.phase === "play") return `<span class="gsp-st">${I.speaker}<span>${!G.n ? "重新播放題目，聽完會嗶一聲再開始錄音…" : gsTwice(q) ? `播放題目中（第 ${G.n} 次，共 2 次）…` : "播放中，仔細聽…"}</span></span>`;
-  if (G.phase === "prep") return `<span class="gsp-st">${q.mode === "i-pic" ? "看圖準備時間" : "閱讀準備時間"}，剩 <b class="tnum" id="gsp-time">${fmtTime(G.dur)}</b></span>${mock ? "" : `<button class="btn" data-act="gsp-skip">準備好了，開始${q.mode === "i-pic" ? "回答" : "朗讀"}</button>`}`;
-  if (G.phase === "rec") return `<span class="gsp-st"><span class="rec-dot"></span>錄音中 <b class="tnum" id="gsp-time">0:00 / ${fmtTime(G.dur)}</b></span>${mock ? "" : `<div class="row" style="gap:10px"><button class="btn danger" data-act="gsp-stop"><span class="rec-dot"></span>${gsRead(q) ? "唸完了" : "停止錄音"}</button>${gsAudioQ(q) ? `<button class="btn" data-act="gsp-replay">${I.speaker}<span>重聽題目</span></button>` : ""}</div>`}`;
+  if (G.phase === "prep") return `<span class="gsp-st">${q.mode === "i-pic" ? "看圖準備時間" : q.mode === "ie-p2" ? "準備時間（可以做筆記）" : "閱讀準備時間"}，剩 <b class="tnum" id="gsp-time">${fmtTime(G.dur)}</b></span>${mock ? "" : `<button class="btn" data-act="gsp-skip">準備好了，開始${q.mode === "i-pic" ? "回答" : q.mode === "ie-p2" ? "說" : "朗讀"}</button>`}`;
+  if (G.phase === "rec") return `<span class="gsp-st"><span class="rec-dot"></span>錄音中 <b class="tnum" id="gsp-time">0:00 / ${fmtTime(G.dur)}</b></span>${mock && q.ielts ? `<div class="row"><button class="btn" data-act="gsp-stop">${I.check}<span>我答完了</span></button></div>` : mock ? "" : `<div class="row" style="gap:10px"><button class="btn danger" data-act="gsp-stop"><span class="rec-dot"></span>${gsRead(q) ? "唸完了" : "停止錄音"}</button>${gsAudioQ(q) ? `<button class="btn" data-act="gsp-replay">${I.speaker}<span>重聽題目</span></button>` : ""}</div>`}`;
   if (mock) return `<span class="gsp-st">${I.check}<span>錄音完成，準備下一題…</span></span>`;
   if (!G.sent) return `${G.url ? `<audio controls src="${G.url}" style="width:100%"></audio>` : `<span class="muted">沒有錄到聲音，請重錄。</span>`}
     <div class="row" style="gap:10px">${G.url ? `<button class="btn primary" data-act="gsp-send">${I.check}<span>${gsAI() ? "送出批改" : "送出"}</span></button>` : ""}<button class="btn" data-act="gsp-rerec">${I.redo}<span>重錄</span></button>${gsAudioQ(q) ? `<button class="btn" data-act="gsp-replay">${I.speaker}<span>重聽題目再錄</span></button>` : ""}</div>
@@ -66,6 +72,9 @@ function gsRevealHTML(q, X, done) {
   if (gsRead(q)) h += `<div class="model"><div class="step-label">示範朗讀</div>${btn("聽示範朗讀")}</div>`;
   if (q.mode === "i-answer") h += `<div class="model"><div class="step-label">題目</div><div class="ptext" style="font-size:16px">${esc(q.text)}</div>${btn("再聽一次題目", "q")}
     <div class="step-label" style="margin-top:8px">參考回答</div><div class="ptext" style="font-size:16px">${esc(q.model)}</div>${btn("聽參考回答")}</div>`;
+  if (q.mode === "ie-p1" || q.mode === "ie-p2r" || q.mode === "ie-p3") h += `<div class="model"><div class="step-label">考官的問題</div><div class="ptext" style="font-size:16px">${esc(q.text)}</div>${btn("再聽一次問題", "q")}
+    ${q.model ? `<div class="step-label" style="margin-top:8px">參考回答（約 Band 8）</div><div class="ptext" style="font-size:16px">${esc(q.model)}</div>${btn("聽參考回答")}` : ""}</div>`;
+  if (q.mode === "ie-p2") h += `<div class="model"><div class="step-label">參考回答（約 Band 8）</div><div class="ptext" style="font-size:16px">${esc(q.model)}</div>${btn("聽參考回答")}</div>`;
   if (q.mode === "i-pic") h += `<div class="model"><div class="step-label">參考回答</div><div class="ptext" style="font-size:16px">${esc(q.model)}</div>${btn("聽參考回答")}</div>`;
   if (q.mode === "g-answer") h += `<div class="model"><div class="step-label">題目</div><div class="ptext" style="font-size:16px">${esc(q.text)}</div>
     <div class="step-label" style="margin-top:8px">參考回答</div><div class="ptext" style="font-size:16px">${esc(q.model)}</div>${btn("聽參考回答")}</div>`;
@@ -204,7 +213,7 @@ function gsModelSync() { document.querySelectorAll(".gsm").forEach(b => { b.oute
 function gsModelStop() { if (GSM) { GSM = null; stopReading(); } }
 function gsModelPlay(w) {
   const X = getQ(S.idx), q = X.q;
-  const items = gsRead(q) ? passageSpeech(X.group).map(x => Object.assign({ gap: 500 }, x)) : ["g-answer", "interview", "i-answer", "i-pic"].includes(q.mode) && w !== "q" ? gsModelSpeech(q) : questionSpeech(q);
+  const items = gsRead(q) ? passageSpeech(X.group).map(x => Object.assign({ gap: 500 }, x)) : ["g-answer", "interview", "i-answer", "i-pic", "ie-p1", "ie-p2", "ie-p2r", "ie-p3"].includes(q.mode) && w !== "q" ? gsModelSpeech(q) : questionSpeech(q);
   if (!PLAYER.gsmHook) { PLAYER.gsmHook = true; PLAYER.addEventListener("play", () => { if (GSM && GSM.paused) PLAYER.pause(); }); }   // 暫停時剛好遇到句子之間的空檔：下一句一開始就停住
   const G0 = GSM = { key: gsmKey() + (w || ""), paused: false };
   playItems(items, () => { if (GSM === G0) { GSM = null; gsModelSync(); } });
@@ -219,7 +228,7 @@ document.addEventListener("click", e => {
   const a = el.dataset.act, i = S.idx, G = gsCur(i);
   if (a === "gsp-go" && !G) gsGo(i);
   if (a === "gsp-skip" && G && G.phase === "prep" && !gsMock()) { clearInterval(G.timer); gsRec(G, getQ(i).q.secs); }
-  if (a === "gsp-stop" && G && G.mr && G.mr.state === "recording" && !gsMock()) G.mr.stop();
+  if (a === "gsp-stop" && G && G.mr && G.mr.state === "recording" && (!gsMock() || getQ(S.idx).q.ielts)) G.mr.stop();   // 雅思正式卷：說完可以按「我答完了」（考官也會在你說完就換題）
   if (a === "gsp-replay" && G && !gsMock() && gsAudioQ(getQ(i).q)) {
     if (G.phase === "rec" && G.mr && G.mr.state === "recording") { clearInterval(G.timer); G.replay = true; G.mr.stop(); }
     else if (G.phase === "done" && !G.sent) { if (G.url) URL.revokeObjectURL(G.url); G.url = null; G.blob = null; gsReplay(G, getQ(i).q); }
