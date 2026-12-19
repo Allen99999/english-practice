@@ -256,7 +256,7 @@ gh api -X POST "repos/<帳號>/english-practice/pages" -f "source[branch]=main" 
   - 畫面：估分卡（四面向＋封頂規則）、一句診斷、任務檢核、原文標註＋錯誤清單、語域檢查、替換字、錯誤日誌與分數趨勢、5 分鐘限時重寫、C1／C2 範文。
     隨機組卷只計時；正式模擬卷（`S.mock`）每題限時 7 分鐘、時間到自動送出。AI 分數就是這題的分數，老師在待批改改分會覆蓋。
   - Email 題 `EM(..., 收件人, 主旨, C1範文, C2範文, 解析)`。隨機組卷的題數可以選「1 題」（適合專練寫作、口說）。
-- **多益 TOEIC L&R（2026-12-15 上線）**：`docs/js/banktoeic.js`（題庫 `toeic`，隨機組卷 150 題）、`banktoeicmock.js`（正式模擬卷 1＝`toeic-m1`，200 題，`hidden`、`fixed`、`blind`），字典 `dict11.js`（多益新字約 630 個，不做 MP3）。
+- **多益 TOEIC L&R（2026-12-15 上線）**：`docs/js/banktoeic.js`（題庫 `toeic`，隨機組卷 350 題）、`banktoeicmock.js`（正式模擬卷 1＝`toeic-m1`，200 題，`hidden`、`fixed`、`blind`），字典 `dict11.js`（多益新字約 630 個，不做 MP3）。
   - 題型照 ETS 官方：聽力 Part 1 照片描述 6、Part 2 應答問題 25（三選一）、Part 3 簡短對話 39（13 組，含三人對話、看圖表題）、Part 4 簡短獨白 30（10 組）；閱讀 Part 5 句子填空 30、Part 6 段落填空 16（4 篇，每篇一題選整句）、Part 7 閱讀理解 54（單篇 29＋雙篇 10＋三篇 15）。聽力約 45 分鐘、閱讀 75 分鐘。
   - 出題工具在 banktoeic.js 開頭：`TP(id, tag, part, opts, ans, voice, hint, exp, x)`＝Part 1／2（選項用念的、答案位置固定不平衡；Part 1 圖檔 `img/toeic/<題庫>-<題號>.jpg` 灰階照片），`QB(Q(...), box)`＝看圖表題；Part 3／4 用 `LG`，Part 5 `M`，Part 6 `G`＋`B`，Part 7 `G`＋`Q`。題號字首 a～g＝Part 1～7。模擬卷題組標題照正式卷題號（Questions 32 through 34…），隨機組卷寫 Listen to／Read the following…。
   - **聽力題組三題一頁**（2026-12-15 Allen）：正式多益的題本上印著 Part 3／4 每段錄音的三題和選項，聽的時候就看得到，所以網站把一組三題放在同一頁（app.js 的 `lgPage`，沿用 `ctSpan` 整段一頁：題號 Q32–34、「下一題」跳整組、上一題回上一頁開頭；點選項用 `lgFocus` 切到那一小題，判分、已答數仍逐小題算）。正式卷錄音只播一遍、不顯示對錯；隨機組卷可重聽、三題答完顯示原文。手機版播放器 sticky 在頂端（不透明底）。托福不改：正式托福本來就是錄音播完才一題一題出現。
@@ -276,6 +276,10 @@ gh api -X POST "repos/<帳號>/english-practice/pages" -f "source[branch]=main" 
     交叉比對（`runverify2.mjs`：Gemini 2.5 Pro 盲作答＋估難度，同一套標準給 ETS 官方範例與模擬卷 1 打分）→ `harden2.mjs` 加難三輪 → 400 題盲作答全對；最後一輪難度（官方範例／模擬卷 1／卷 2／卷 3）：P1 175／225／275／250、P2 255／333／319／329、P3 250／258／285／295、P4 223／259／297／263、P5 324／356／385／345、P6 300／295／326／317、P7 278／301／305／307（估分本身每次有 ±20 的誤差）。
     Part 1 照片 12 張用 Vertex（`photo2.mjs`＋`photocheck2.mjs`，只看圖作答、只有正解成立、圖中沒字）；Part 7 文章圖 23 組（`layout/` 同一套，`verify2.mjs` 只看圖作答全對）；新字 455 個加在 dict11.js 最後。上線前三份卷照標準答案作答都是 200/200。
     同一天順便修：Part 6 句子插入空格後面多一個句點（「[[2]].」，選項本身就有句點，卷 1 和隨機組卷 7 處）、題組標題「text message chain」→「text-message chain」、「e-mail, and e-mail」→「e-mails」。`tools/build_tts_jobs.mjs` 改成白名單（只載入 config、data、helpers、bank*、dict*、phrases、lex、scoring），以前新增的畫面程式（aipause.js、howto.js…）一用到 document 就讓它整支壞掉。退回：`git checkout toeic-m23-before-20261216 -- docs/index.html docs/js` 再把 `?v=` 加一。
+  - **隨機組卷第二批（2026-12-20 Allen，`?v=219`）**：從 150 題擴充到 350 題，新增 200 題＝一份正式卷的比例（P1 2、P2 24、P3 15 組（三人對話 2、看圖表 3）、P4 11 組（看圖表 2）、P5 14、P6 4 篇、P7 單篇 12 組 36 題＋雙篇 3 組＋三篇 3 組）；加上第一批後各 Part 12／44／69／51／52／28／94，和正式卷 6／25／39／30／30／16／54 同比例。題號接在第一批後面（a11～、b21～、c09～、d07～、e39～、f04～、g09～），整批放在題庫最後，舊題位置不動。
+    **出題和交叉比對都用 Claude（Allen：Vertex 額度省著用）**，只有 Part 1 照片用 Vertex（`photo3.mjs`，我自己看圖確認只有正解成立、圖中沒字）。規格在本機 scratchpad 的 spec.md（照 gen2.mjs 的規則與正式卷藍圖，另加「用字像真實考卷、不堆砌艱澀同義字」），產出 `題庫產線/toeic/out/r2-*.json`，`build.mjs` 的 `r2`（`off` 設定題號起點）。
+    交叉比對 `blind2.mjs`（新題＋ETS 官方範例題混在一起、選項打亂、不附答案）→ Claude 子代理盲作答＋估難度 → `score2.mjs`：新題 200/200 全對；平均難度（新題／官方範例，同一位評審同一把尺）P2 277／235、P3 265／228、P4 254／214、P5 286／280、P6 273／285、P7 266～273／288（官方 P7 題本缺原文，估分偏不準）。修掉 15 處（照抄原文的正解、圖表標題洩題、字義題行號、跨篇算總額題換掉）。
+    Part 7 文章圖新增 14 組（共 20 組，`layout/` 同一套，`overrides.json` 補網址）；新字 64 個加在 dict11.js 最後；聽力 MP3 215 段。退回：`git checkout toeic-r2-before-20261220 -- docs/index.html docs/js docs/img/toeic docs/audio` 再把 `?v=` 加一。
   - 新增模擬卷：gen.mjs 的 jobs 加一份 → 照上面流程 → mhead.js 的 `toeicMock(n, …)`、`mockPapers` 加一行。退回：`git checkout toeic-before-20261215 -- docs/index.html docs/js` 再把 `?v=` 加一。
 - **會考、學測、統測：隨機組卷和正式卷不重複（2026-12-16 Allen，`?v=205`）**：隨機組卷＝111 年官方題＋AI 原創題；正式卷＝112～115（四回）。學生先做隨機練習再考正式卷，不會遇到做過的題。
   - 做法在三個題庫檔最後（`bankcap.js`、`bankgsat.js`、`banktcte.js`；產生器 `題庫產線/off/build_site.mjs`、`tcte/build.mjs` 也加了同一段）：112～115 官方題在隨機組卷題庫裡標 `stage: "retired"`（app.js 的 `unitsFor` 不抽 retired，題目留著舊紀錄才找得到）；111 年正式卷從 `mockPapers` 移到 `oldPapers`（首頁不列，`canonRef`／`famRoot`／`skillStats` 照樣認得舊紀錄）。
