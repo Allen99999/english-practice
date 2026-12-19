@@ -217,3 +217,24 @@ details.st-card > .in{padding:0 20px 18px}
   details.st-card > .in{padding:0 14px 14px}
 }
 @media (prefers-reduced-motion:reduce){.st-btn.spin svg,.st-skel{animation:none}}
+/* 註冊使用者卡＝按鈕，展開新註冊名單（2026-12-20） */
+.kbtn{font:inherit;color:inherit;text-align:left;cursor:pointer;width:100%;transition:border-color .15s,background .15s}
+.kbtn:hover{border-color:var(--ink-3)}
+.kbtn:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.kbtn .lab{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.kbtn .more{display:inline-flex;align-items:center;gap:3px;font-size:12px;font-weight:600;color:var(--ink-3)}
+.kbtn .more svg{width:12px;height:12px;transition:transform .2s}
+.kbtn.on .more svg{transform:rotate(180deg)}
+.kbtn.on{border-color:var(--ink-3)}
+.reg .rg-ctl{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin:4px 0 10px}
+.reg .rg-ctl input[type=range]{flex:1 1 240px;accent-color:var(--ink);height:28px}
+.reg .rg-ctl output{font-size:14px;color:var(--ink-2);display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.reg .rg-ctl output b{color:var(--ink);font-weight:700}
+.reg .rg-ctl output small{font-size:12px;color:var(--ink-3)}
+.reg #rgbody{max-height:460px;overflow:auto;display:flex;flex-direction:column;gap:12px;padding-right:4px}
+.reg .rg-h{display:flex;align-items:baseline;gap:8px;font-size:13px;margin-bottom:6px}
+.reg .rg-h span{color:var(--ink-3);font-size:12px}
+.reg .rg-names{display:flex;flex-wrap:wrap;gap:6px}
+.reg .rg-n{display:inline-flex;align-items:baseline;gap:6px;padding:4px 10px;border-radius:999px;background:var(--grid);font-size:13.5px;font-weight:600;max-width:100%;overflow-wrap:anywhere}
+.reg .rg-n small{font-size:11px;font-weight:500;color:var(--ink-3)}
+.reg .rg-n.ro{box-shadow:inset 0 0 0 1.5px var(--ink-2)}

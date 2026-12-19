@@ -39,7 +39,7 @@
   }
 
   /* ===== 讀資料 ===== */
-  let DATA = null, EXTRA = {}, RANGE = "week", ARANGE = 30;
+  let DATA = null, EXTRA = {}, RANGE = "week", ARANGE = 30, REG_OPEN = false, REG_DAYS = 7;
   async function ping() {
     const t0 = performance.now();
     try { const r = await fetch(SITE_CONFIG.SYNC_URL + "?action=ping", { cache: "no-store" }); const j = await r.json(); return { ok: !!j.ok, ms: Math.round(performance.now() - t0) }; }
@@ -160,12 +160,17 @@
     /* 數字卡 */
     const u = D.users || {}, newSeries = days.map(d => d.newUsers || 0), subSeries = days.map(d => d.sub || 0), aiSeries = days.map(d => (d.ai.essay || 0) + (d.ai.sent || 0) + (d.ai.speak || 0));
     const sum7 = a => a.slice(-7).reduce((s, x) => s + x, 0);
+    const SU = u.signups || [], REG_MAX = Math.max(1, Math.min(365, SU.length ? Math.ceil((Date.now() - SU[SU.length - 1].t) / 864e5) + 1 : 30));
     const kpis = `<div class="st-row st-r4">
-      <section class="st-card kpi"><div class="lab">註冊使用者</div><div class="val">${fmt(u.total)}</div><div class="meta"><span>今天新增 <b>+${fmt(u.newToday)}</b></span><span>7 天 <b>+${fmt(sum7(newSeries))}</b></span></div><div class="spark">${spark(newSeries)}</div></section>
+      <button type="button" id="regbtn" class="st-card kpi kbtn${REG_OPEN ? " on" : ""}" aria-expanded="${REG_OPEN}" aria-controls="reg"><div class="lab">註冊使用者<span class="more">${REG_OPEN ? "收起名單" : "看名單"}<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span></div><div class="val">${fmt(u.total)}</div><div class="meta"><span>今天新增 <b>+${fmt(u.newToday)}</b></span><span>7 天 <b>+${fmt(sum7(newSeries))}</b></span></div><div class="spark">${spark(newSeries)}</div></button>
       <section class="st-card kpi"><div class="lab">今天交卷</div><div class="val">${fmt(D.today.sub)}<small>份</small></div><div class="meta"><span><b>${fmt(D.today.ppl)}</b> 人交卷</span><span>7 天 <b>${fmt(sum7(subSeries))}</b> 份</span></div><div class="spark">${spark(subSeries)}</div></section>
       <section class="st-card kpi"><div class="lab">今天 AI 批改</div><div class="val">${fmt(aiToday)}<small>次</small></div><div class="meta"><span>今天 <b>${nt(costToday)}</b></span><span>本月 <b>${nt(costMonth)}</b></span></div><div class="spark">${spark(aiSeries)}</div></section>
       <section class="st-card kpi"><div class="lab">回報問題</div><div class="val">${fmt(b.pending)}<small>待確認</small></div><div class="meta"><span>處理中 <b>${fmt(b.working)}</b></span><span>本週修好 <b>${fmt(b.fixedWeek)}</b></span></div></section>
-    </div>`;
+    </div>
+    <section class="st-card reg" id="reg"${REG_OPEN ? "" : " hidden"}><h2>新註冊名單</h2><p class="sub">拉動選最近幾天，最多一年；有外框的是學生名單上的人</p>
+      <div class="rg-ctl"><input type="range" id="rgr" min="1" max="${REG_MAX}" step="1" value="${Math.min(REG_DAYS, REG_MAX)}" aria-label="最近幾天"><output id="rgo"></output></div>
+      <div class="seg" id="rgseg">${[[1, "今天"], [7, "7 天"], [30, "30 天"], [90, "90 天"], [REG_MAX, "全部"]].filter((x, i, a) => x[0] <= REG_MAX && a.findIndex(y => y[0] === x[0]) === i).map(([k, t]) => `<button type="button" data-g="${k}">${t}</button>`).join("")}</div>
+      <div id="rgbody"></div></section>`;
 
     /* AI 暫停 */
     const pause = `<section class="st-card pause${D.aiPaused ? " on" : ""}"><div class="txt"><b>${D.aiPaused ? "⏸ 學生的 AI 批改已暫停" : "AI 批改開放中"}</b><p>和 LINE 回「暫停AI」「恢復AI」是同一個開關；暫停時學生會看到維護提示，老師代碼照常可用。</p></div>
@@ -253,8 +258,26 @@
     window.onresize = () => { clearTimeout(window.__rz); window.__rz = setTimeout(drawCharts, 150); };
     document.querySelectorAll(".seg:not(#aseg) button").forEach(bt => bt.onclick = () => { RANGE = bt.dataset.r; document.querySelectorAll(".seg:not(#aseg) button").forEach(x => x.classList.toggle("on", x === bt)); drawRank(); });
     $("#pausebtn").onclick = togglePause;
+    $("#regbtn").onclick = () => { REG_OPEN = !REG_OPEN; const b = $("#regbtn"); b.classList.toggle("on", REG_OPEN); b.setAttribute("aria-expanded", REG_OPEN); b.querySelector(".more").firstChild.textContent = REG_OPEN ? "收起名單" : "看名單"; $("#reg").hidden = !REG_OPEN; if (REG_OPEN) { drawReg(); $("#reg").scrollIntoView({ behavior: "smooth", block: "nearest" }); } };
+    $("#rgr").oninput = e => { REG_DAYS = Number(e.target.value); drawReg(); };
+    document.querySelectorAll("#rgseg button").forEach(bt => bt.onclick = () => { REG_DAYS = Number(bt.dataset.g); $("#rgr").value = REG_DAYS; drawReg(); });
+    if (REG_OPEN) drawReg();
     document.querySelectorAll("#aseg button").forEach(bt => bt.onclick = () => { ARANGE = Number(bt.dataset.a); document.querySelectorAll("#aseg button").forEach(x => x.classList.toggle("on", x === bt)); drawCharts(); });
   }
+  /* 新註冊名單：最近 REG_DAYS 天（今天算第 1 天），依日期分組 */
+  function drawReg() {
+    const SU = ((DATA.users || {}).signups) || [], mx = Number($("#rgr").max), n = Math.min(REG_DAYS, mx);
+    const keep = {}; for (let i = 0; i < n; i++) keep[dayAgo(i)] = 1;
+    const list = SU.filter(x => keep[x.d]), ro = list.filter(x => x.r).length;
+    $("#rgo").innerHTML = `最近 <b>${n === 1 ? "今天" : n + " 天"}</b>・<b>${fmt(list.length)}</b> 人<small>學生名單 ${fmt(ro)}・公開 ${fmt(list.length - ro)}</small>`;
+    document.querySelectorAll("#rgseg button").forEach(b => b.classList.toggle("on", Number(b.dataset.g) === n));
+    const by = []; list.forEach(x => { const g = by[by.length - 1]; if (g && g.d === x.d) g.a.push(x); else by.push({ d: x.d, a: [x] }); });
+    const hm2 = t => { const d = new Date(t); return String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0"); };
+    $("#rgbody").innerHTML = by.length ? by.map(g => `<div class="rg-day"><div class="rg-h"><b>${g.d === dayAgo(0) ? "今天" : g.d === dayAgo(1) ? "昨天" : md(g.d)}</b><span>${fmt(g.a.length)} 人</span></div>
+      <div class="rg-names">${g.a.map(x => `<span class="rg-n${x.r ? " ro" : ""}" title="${esc(hm2(x.t))} 註冊${x.r ? "・學生名單" : ""}">${esc(x.n)}<small>${esc(hm2(x.t))}</small></span>`).join("")}</div></div>`).join("")
+      : `<p class="empty">這段時間沒有新註冊</p>`;
+  }
+  function dayAgo(i) { const d = new Date(Date.now() - i * 864e5); return d.getFullYear() + String(d.getMonth() + 1).padStart(2, "0") + String(d.getDate()).padStart(2, "0"); }
   function drawRank() {
     const m = (DATA.banks || {})[RANGE] || {}, list = Object.keys(m).map(k => [k, m[k]]).sort((a, b) => b[1] - a[1]);
     const max = Math.max(1, ...list.map(x => x[1]));
@@ -285,7 +308,7 @@
     }
     const now = Date.now(), H = 3600000, reset = (Math.floor(now / (12 * H)) + 1) * 12 * H;
     return Promise.resolve({ ok: true, at: now, deploy: 49, trigger: true, notes: [],
-      users: { total: 212, newToday: 14, roster: 19, public: 193 }, today: { sub: days[29].sub, ppl: days[29].ppl }, days,
+      users: { total: 212, newToday: 14, roster: 19, public: 193, signups: (() => { const nm = ["Kevin", "Mia_07", "小安", "Leo.English", "Ivy", "Chen88", "Sunny", "Ray", "Zoe", "Max_12", "Nina", "阿哲", "Ken", "Lily"], out = []; let t = Date.now() - 20 * 60e3; for (let i = 0; i < 70; i++) { t -= Math.round(rnd() * 30 * 36e5); const d = new Date(t); out.push({ n: nm[i % nm.length] + (i > 13 ? i : ""), d: d.getFullYear() + String(d.getMonth() + 1).padStart(2, "0") + String(d.getDate()).padStart(2, "0"), t, r: i % 9 === 0 }); } return out; })() }, today: { sub: days[29].sub, ppl: days[29].ppl }, days,
       banks: { today: { "英檢初級": 31, "會考": 18, "多益": 12, "國中翰林": 9, "托福": 6, "學測": 4, "統測": 2 }, week: { "英檢初級": 120, "會考": 96, "國中翰林": 71, "多益": 54, "學測": 33, "托福": 28, "英檢中級": 19, "統測": 11, "學生專區": 8 }, month: { "英檢初級": 402, "國中翰林": 330, "會考": 280, "多益": 150, "學測": 102, "托福": 97, "英檢中級": 66, "學生專區": 41, "統測": 25 } },
       ai: { essay: { today: { n: 19, fail: 1, fb: 2, cost: 23.1 }, week: { n: 70, fail: 3, fb: 6 }, monthCost: 182.4, quota: { used: 41, max: 300, hours: 12, resetAt: reset } },
         sent: { today: { n: 96, fail: 0, fb: 1, cost: 3.9 }, week: { n: 400, fail: 2, fb: 4 }, monthCost: 22.6, quota: { used: 3320, max: 4000, hours: 12, resetAt: reset } },

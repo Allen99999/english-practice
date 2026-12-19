@@ -12,7 +12,7 @@
  */
 
 /* 後端部署編號：每次 clasp deploy 後加一（狀態頁顯示用） */
-const STATS_DEPLOY = 56;
+const STATS_DEPLOY = 57;
 
 /* 每次 AI 呼叫的估算費用（新台幣）。key＝kind 或 kind:sub；找不到就用同一種 AI 的 default。
    來源：CLAUDE.md 記的實測（托福訪談 0.7＋發音檢查 0.4、Listen and Repeat 0.01、一份英檢初級口說模擬卷約 2 元、回報分流 0.1），其他是依模型與長度推估。
@@ -152,11 +152,17 @@ function statsBuild_() {
   const all = P.getProperties(), sget = d => { try { return Object.assign(statEmpty_(), JSON.parse(all["sd:" + d] || "{}")); } catch (x) { return statEmpty_(); } };
   /* 使用者 */
   const st = students_(), nSt = Math.max(0, st.getLastRow() - 1), roster = rosterKeys_();
-  let inRoster = 0, newToday = 0; const newByDay = {};
+  let inRoster = 0, newToday = 0; const newByDay = {}, signups = [], since = now - 365 * 864e5;
   if (nSt) st.getRange(2, 1, nSt, 3).getValues().forEach(r => {
-    if (roster[key_(r[0])]) inRoster++;
-    if (r[2] instanceof Date) { const d = statDay_(r[2]); newByDay[d] = (newByDay[d] || 0) + 1; if (d === today) newToday++; }
+    const inR = !!roster[key_(r[0])];
+    if (inR) inRoster++;
+    if (r[2] instanceof Date) {
+      const d = statDay_(r[2]); newByDay[d] = (newByDay[d] || 0) + 1; if (d === today) newToday++;
+      /* 新註冊名單（2026-12-20 Allen：狀態頁要看得到名字，只給老師代碼） */
+      if (r[2].getTime() >= since) signups.push({ n: String(r[0]).slice(0, 40), d, t: r[2].getTime(), r: inR });
+    }
   });
+  signups.sort((a, b) => b.t - a.t);
   /* 30 天每天的數字 */
   const days = [];
   for (let i = 29; i >= 0; i--) {
@@ -196,7 +202,7 @@ function statsBuild_() {
   try { const a = statsActive_(P); active = { days: a.days, dau: a.dau, wau: a.wau, mau: a.mau }; retention = statsRetention_(a.sets); } catch (e) { notes.push("活躍／回訪讀取失敗：" + e); }
   return {
     ok: true, at: now, deploy: STATS_DEPLOY, online, active, retention, trigger: trig, notes,
-    users: { total: nSt, newToday, roster: inRoster, public: nSt - inRoster },
+    users: { total: nSt, newToday, roster: inRoster, public: nSt - inRoster, signups },
     today: { sub: days[29].sub, ppl: days[29].ppl },
     days: days.map(x => ({ d: x.d, sub: x.sub, ppl: x.ppl, newUsers: x.newUsers, ai: { essay: ((x.ai || {}).essay || {}).n || 0, sent: ((x.ai || {}).sent || {}).n || 0, speak: ((x.ai || {}).speak || {}).n || 0 } })),
     banks: { today: sumBanks(1), week: sumBanks(7), month: sumBanks(30) },
