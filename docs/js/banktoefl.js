@@ -20,7 +20,7 @@ BANKS.push({
     w1: "Writing・Build a Sentence", w2: "Writing・Write an Email", w3: "Writing・Academic Discussion",
     s1: "Speaking・Listen and Repeat", s2: "Speaking・Take an Interview"
   },
-  mockPapers: ["toefl-m1", "toefl-m2"],
+  mockPapers: ["toefl-m1", "toefl-m2", "toefl-m3"],
   officialLinks: [["ETS 官方備考（TOEFL TestReady 免費模擬考）", "https://www.ets.org/toefl/test-takers/ibt/prepare.html"]],
   items: [
 

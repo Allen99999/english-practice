@@ -1298,4 +1298,191 @@ oil|n.|油
 propose|v.|提議
 resume|n.|履歷（résumé）
 tomas|n.|人名
+acquaintance|n.|點頭之交；熟人
+aerodynamic|adj.|空氣動力學的；流線型的
+affordability|n.|價格可負擔；便宜
+altarpieces|n.|祭壇畫（altarpiece 的複數）
+alterations|n.|改變；更動（alteration 的複數）
+amber|adj.|琥珀色的；n. 琥珀
+amygdala|n.|杏仁核（大腦中與恐懼有關的區域）
+anthropologists|n.|人類學家（anthropologist 的複數）
+archaeologist|n.|考古學家
+archaeologists|n.|考古學家（archaeologist 的複數）
+armbands|n.|臂環；臂章（armband 的複數）
+artistic|adj.|藝術的
+atoms|n.|原子（atom 的複數）
+azurite|n.|藍銅礦（藍色礦物顏料）
+bladders|n.|（動物的）膀胱（bladder 的複數）
+buyback|n.|回收；買回（textbook buyback 二手教科書收購）
+calculations|n.|計算（calculation 的複數）
+canoe|n.|獨木舟
+captive|adj.|圈養的；被捕獲的
+clinicians|n.|臨床醫師（clinician 的複數）
+closeness|n.|親密；接近
+coincides|v.|同時發生（coincide 的第三人稱單數）
+collapsible|adj.|可摺疊的；可壓扁的
+colonial|adj.|殖民的；殖民時期的
+columnar|adj.|柱狀的（columnar jointing 柱狀節理）
+columns|n.|柱子；柱狀物（column 的複數）
+complementary|adj.|互補的
+comprehensive|adj.|全面的；綜合的
+conferred|v.|授予；賦予（confer 的過去式、過去分詞）
+crumb|n.|（麵包的）內部組織；麵包屑
+crushed|adj.|壓碎的；v. 壓碎（crush 的過去式、過去分詞）
+cutters|n.|切割機（laser cutter 雷射切割機）（cutter 的複數）
+dampers|n.|阻尼器；減震裝置（damper 的複數）
+dizzy|adj.|頭暈的
+docent|n.|（美術館、博物館的）導覽員
+docents|n.|導覽員（docent 的複數）
+dorm|n.|宿舍（dormitory 的簡稱）
+dough|n.|麵糰
+drawers|n.|抽屜（drawer 的複數）
+drawings|n.|圖；素描（drawing 的複數）
+economized|v.|節省（economize 的過去式、過去分詞）
+electronically|adv.|以電子方式
+enzyme|n.|酵素
+epidemiology|n.|流行病學
+exaggeration|n.|誇大；誇張
+exhaustion|n.|筋疲力盡；衰竭
+eyewitnesses|n.|目擊者（eyewitness 的複數）
+fatty|adj.|含脂肪的；油脂的
+finest|adj.|最好的；最精細的（fine 的最高級）
+flaky|adj.|易剝落的；片狀的
+flattering|adj.|討好的；奉承的
+froze|v.|僵住不動；結冰（freeze 的過去式）
+glazes|n.|（陶瓷的）釉料（glaze 的複數）
+granules|n.|顆粒；細粒（granule 的複數）
+grayish|adj.|帶灰色的；灰灰的
+handout|n.|講義；（發給大家的）資料
+hardens|v.|變硬（harden 的第三人稱單數）
+hatchlings|n.|剛孵出的幼體（hatchling 的複數）
+heap|n.|一堆
+heaps|n.|堆（heap 的複數）
+hexagons|n.|六邊形（hexagon 的複數）
+impractical|adj.|不實際的；不實用的
+impurities|n.|雜質（impurity 的複數）
+injustice|n.|不公正；不義
+inland|adv.|往內陸；adj. 內陸的
+interpret|v.|解讀；詮釋
+interpreted|v.|解讀；詮釋（interpret 的過去式、過去分詞）
+intimidating|adj.|令人畏懼的；令人卻步的
+irritating|adj.|令人惱火的
+jointing|n.|（岩石的）節理（columnar jointing 柱狀節理）
+jolt|v.|猛然一動；震一下
+kennel|n.|狗舍；犬籠
+knead|v.|揉（麵糰等）；揉捏
+laborious|adj.|費力的；辛苦的
+lapis|n.|青金石（lapis lazuli）
+lava|n.|熔岩
+lawyers|n.|律師（lawyer 的複數）
+lazuli|n.|青金石（lapis lazuli）
+leashes|n.|牽繩（leash 的複數）
+literal|adj.|字面上的；實際的
+makerspace|n.|創客空間（共用工具的工作室）
+meanders|n.|（河流的）曲流；蜿蜒處（meander 的複數）
+midden|n.|貝塚；垃圾堆（古代遺址）
+middens|n.|貝塚（midden 的複數）
+mold|n.|模子；模具
+momentary|adj.|片刻的；短暫的
+mucus|n.|黏液
+musicians|n.|音樂家（musician 的複數）
+mussels|n.|淡菜；貽貝（mussel 的複數）
+mutualism|n.|互利共生
+neuroscientists|n.|神經科學家（neuroscientist 的複數）
+neutralizes|v.|中和（neutralize 的第三人稱單數）
+nonreligious|adj.|非宗教的
+notable|adj.|著名的；值得注意的
+noticeably|adv.|明顯地
+nozzles|n.|噴嘴（nozzle 的複數）
+obligation|n.|義務；責任
+obligations|n.|義務（obligation 的複數）
+obliged|adj.|有義務的（be obliged to 必須）
+obscure|v.|掩蓋；使模糊；adj. 不清楚的
+observatory|n.|天文台
+occasional|adj.|偶爾的；不常的
+overstates|v.|誇大（overstate 的第三人稱單數）
+oxbow|n.|牛軛（oxbow lake 牛軛湖）
+oxide|n.|氧化物（iron oxide 氧化鐵）
+pianoforte|n.|鋼琴（舊稱）
+plaza|n.|廣場
+plucked|v.|撥（弦）；摘（pluck 的過去式、過去分詞）
+plucking|v.|撥（弦）；摘（pluck 的 -ing 形）
+poked|v.|戳（poke 的過去式、過去分詞）
+prawn|n.|明蝦；大蝦
+pre|prefix|預先（pre-approved 事先核准的）
+predatory|adj.|掠食性的
+prestige|n.|聲望；威望
+printmaking|n.|版畫製作
+protested|v.|抗議（protest 的過去式、過去分詞）
+pyramid|n.|金字塔
+pyramids|n.|金字塔（pyramid 的複數）
+rarity|n.|稀有；罕見
+realign|v.|重新排列；重新對齊
+rearranged|v.|重新排列（rearrange 的過去式、過去分詞）
+reciprocate|v.|回報；互換
+reciprocity|n.|互惠；互相回報
+reconsolidation|n.|（記憶的）再鞏固
+reddish|adj.|帶紅色的；微紅的
+redo|v.|重做
+refined|v.|改進；修正（refine 的過去式、過去分詞）
+reindeer|n.|馴鹿
+rejection|n.|拒絕；排斥
+relabel|v.|重新貼標籤
+reprint|v.|重印；n. 重印本
+reprinting|v.|重印（reprint 的 -ing 形）
+reprints|v.|重印（reprint 的第三人稱單數）；n. 重印本
+reprogramming|n.|重新設定程式
+resealed|v.|重新封好（reseal 的過去式、過去分詞）
+restated|v.|重述（restate 的過去式、過去分詞）
+riverbank|n.|河岸
+robes|n.|長袍（robe 的複數）
+rust|n.|鐵鏽；v. 生鏽
+saltier|adj.|更鹹的（salty 的比較級）
+scholar|n.|學者
+seasick|adj.|暈船的
+semiprecious|adj.|半寶石的（semiprecious stone 半寶石）
+shellfish|n.|貝類；有殼的海鮮
+silhouette|n.|輪廓；剪影
+skyline|n.|（城市的）天際線
+skyscraper|n.|摩天大樓
+skyscrapers|n.|摩天大樓（skyscraper 的複數）
+sociologist|n.|社會學家
+sparse|adj.|稀疏的；簡略的
+stale|adj.|（麵包）不新鮮的；變硬的
+stickiness|n.|僵固性（price stickiness 價格僵固）；黏性
+swings|v.|擺動（swing 的第三人稱單數）
+tack|n.|圖釘；平頭釘
+tempting|adj.|誘人的；令人想要的
+texture|n.|口感；質地
+tone|n.|音調；聲音
+traumatic|adj.|造成創傷的
+tropics|n.|熱帶地區（the tropics）
+ultramarine|n.|群青（深藍色顏料）
+underlayer|n.|底層
+unimpressive|adj.|不起眼的；不令人印象深刻的
+unopened|adj.|未開封的
+unstable|adj.|不穩定的
+unsuitable|adj.|不適合的
+upside|n.|上面（upside down 上下顛倒）
+upstream|adv.|往上游；adj. 上游的
+usefulness|n.|用處；有用
+vaccinated|adj.|接種過疫苗的；v. 接種疫苗（vaccinate 的過去式、過去分詞）
+vaccination|n.|疫苗接種
+vibrate|v.|震動；振動
+voluntary|adj.|自願的
+weakest|adj.|最弱的（weak 的最高級）
+who'd|—|who had／who would 的縮寫
+who've|—|who have 的縮寫
+woodblock|n.|木刻版（woodblock print 木刻版畫）
+worthwhile|adj.|值得的
+wrasse|n.|隆頭魚（cleaner wrasse 裂唇魚，會幫其他魚清潔）
+zinc|n.|鋅
+kula|n.|庫拉交換圈（新幾內亞一帶島嶼間的禮物交換制度）
+awkward|adj.|不方便的；笨拙的；尷尬的
+reactivated|v.|重新啟動；重新喚起（reactivate 的過去式、過去分詞）
+syringe|n.|注射筒；針筒
+tin|n.|錫；錫罐
+vouch|v.|擔保；證明（vouch for 為…作保）
+quill|n.|羽管；羽毛筆（大鍵琴用來撥弦的撥片）
+quills|n.|羽管（quill 的複數）
 `;

@@ -216,7 +216,7 @@ gh api -X POST "repos/<帳號>/english-practice/pages" -f "source[branch]=main" 
   （官方是整份一個級分，網站依作答時間加權：朗讀 28%、回答 52%、看圖 20%，取到 0.5，×20，80 分通過）。有 AI 結果時 scoring.js 的中級口說平均卡不顯示。
 - **有正式模擬卷的題庫（英檢、托福）**：題庫設 `mockPapers`；首頁選這個題庫時，「正式模擬卷 N」＝模擬段考、「隨機組卷」＝自訂練習（不顯示「模式」切換）。
   模擬卷題庫設 `hidden`、`fixed`、`exams`（可考的部分）、`partNotes`、`timeLimits`、`blind`（不顯示對錯的部分）。
-- **托福（2026 新制）**：練習題在 `banktoefl.js`（題庫設定＋閱讀）、`banktoefl2.js`（聽力、寫作、口說），共約 236 題；正式模擬卷在 `banktoeflmock.js`、`banktoeflmock2.js`（各 128 題）。
+- **托福（2026 新制）**：練習題在 `banktoefl.js`（題庫設定＋閱讀）、`banktoefl2.js`（聽力、寫作、口說），共 344 題；正式模擬卷在 `banktoeflmock.js`、`banktoeflmock2.js`、`banktoeflmock3.js`（卷 3 是 155 題＝第一階段＋lower＋upper 全部，一次考 120 題）。
   - 2026-10 依「多次元托福 10/25 全科預測」的難度全部重寫（B2～C1）：學術文章約 230～290 字、5 題（推論、字義、EXCEPT、作者目的、句子插入）；Choose a Response 以間接回應為主。
     預測題本放在 `多次元托福*/`（已 gitignore）。
   - 出題工具（helpers.js）：
@@ -236,6 +236,12 @@ gh api -X POST "repos/<帳號>/english-practice/pages" -f "source[branch]=main" 
   - 隨機組卷有指定題數時用 `balancedPick`：題數平均分給選到的部分（聽說讀寫），每部分裡輪流抽各題型，題組放不下就換下一個，不會超過指定題數（2026-12-13 F3）。
   - 正式模擬卷「考哪一部分」直接點就能複選（2026-12-15 Allen 拿掉「複選」鍵；`sel.gMulti` 一律 true，選了哪些存在 `sel.gParts`，再點一次取消、至少留一個），所有有模擬卷的題庫都一樣。
   - 語音只做聽力和口說（build_tts_jobs.mjs 會跳過托福的閱讀、寫作和 dict7.js、dict8.js 的單字），托福頁面也不顯示「念題目／朗讀全文」。
+  - **隨機組卷第二批＋正式模擬卷 3（2026-12-20 Allen，`?v=220`）**：出題和交叉比對都用 Claude（托福不用生圖）。規格與檢查工具在本機 scratchpad 的 `toefl3/`（spec.md、`gen.mjs` 把 out/*.json 轉成網站檔、`blind3.mjs` 產生打亂選項不附答案的題本、`score3.mjs` 統計）。
+    - 隨機組卷 +100 題（banktoefl2.js 最後的 `TOEFL-R2 BEGIN／END` 區塊，gen.mjs 重跑會取代這段）：閱讀 39（補字母 nc06、nc07，生活閱讀 nd12～nd14，學術文章 na07、na08）、聽力 40（cr nr25～nr40、對話 nv09～nv11、公告 nn07～nn08、講座 nl06～nl08）、寫作口說 21（BS nb26～nb33、Email ne07、討論 nx05、SR ns22～ns28、訪談 ni09～ni12）。
+    - 正式模擬卷 3（`toefl-m3`，結構和卷 2 一樣：閱讀 router 32＋lower／upper 各 18、聽力 router 30＋各 17、寫作 12、口說 11）。用更高標準：每份新題本和卷 2 的題目混在一起給 Claude 子代理盲作答（同一把尺比難度），卷 3 閱讀、聽力各兩位評審、修題後再換一位全部重做一次；最後一輪閱讀 68/68、聽力 64/64 全對，沒有雙解題，講座和文章的史實都核對過（修掉丹麥貝塚 10 公尺、大鍵琴「鉤子」撥弦、顏料管前畫家都自己磨顏料等說法）。平均估計難度（1～6 級分）新題 2.5～2.8、卷 2 基準 1.9～2.9。
+    - 同時修卷 2：m2c1 補字母加 analysing、m2b04 干擾字卡、m2b09 可接受語序、m2r20、m2r27 太像答案的干擾選項、m2n3c 標成推論卻是原文直接說的、m2a1b 和 m2a2b 插入句有第二個說得通的位置。
+    - 新字 187 個加在 dict8.js 最後（人名不收）。後端 Xp.gs 的 `XP_MOCK_N` 要加 `"toefl-m3":120`（多益 toeic-m2、toeic-m3 各 200 也還沒加），由後端 session 處理。
+    - 退回：`git checkout toefl-r2-before-20261220 -- docs/index.html docs/js docs/audio` 再把 `?v=` 加一。
   - 托福題目用到的字收在 `dict7.js`、`dict8.js`（點字時用瀏覽器內建語音）；題目裡不要用 é、ā 這類字母（點字查詢會拆錯），寫成 cafe、resume、Maori。
   - 寫作、口說都有 AI 批改（見下方），AI 不能用時才自評；口說錄音不保留（見下方「口說錄音」）。結果頁會顯示依答對率估算的 1～6 級分。
 - **托福口說 AI 批改（2026-11-01 加入）**：評分基準＝本機 `新制托福 Speaking 評分與回饋系統.md`（ETS 官方量表 © 2025，不可改；第十節是 A／B／C 三方案比較測試結果，改提示詞或模型後要重跑）。
