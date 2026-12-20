@@ -294,6 +294,7 @@ gh api -X POST "repos/<帳號>/english-practice/pages" -f "source[branch]=main" 
   - **口說、寫作的 AI 批改由「A/E 批改系統」session 做**：做好之前寫作、口說都是看範文自評 0～9 Band（RUBRICS `iw`、`isp`）；口說要等它把 `IELTS_SPEAK_AI` 設成 true 才送 AI（geptspeak.js 的 `gsIeOff`）。
   - 產線（本機 scratchpad `ielts/`，`gen/build.mjs` 把 `out/*.json` 轉成兩個 js＋畫圖）：出題 → `validate.mjs`（格式、字數、答案在原文）→ `quotes.mjs`（解析引用的英文必須逐字在文章／錄音稿裡）→ 事實查核（真實研究、史實逐一上網核對）→ `blind.mjs` 產生打亂、不附答案的題本 → Claude 子代理盲作答＋對照劍橋真題估難度 → `score.mjs` 用網站的判分程式算分。兩份模擬卷各兩位評審＋修題後再換新評審重做：最後一輪卷 1 80/80、卷 2 80/80、隨機聽力 60/60、閱讀 66/66。瀏覽器照標準答案（含每種可接受寫法、大寫、多空白）全部判對，錯的選項和亂寫都判錯。
   - 單字查詢 `lex.js` 加了英式拼法對應（`brToUs`：colour→color、centre→center、organise→organize、traveller→traveler、programme→program…）和最高級 -est／-ier，原本查不到的才試，全站適用。
+  - 後端 @59（A/E 後台）：Xp.gs `XP_MOCK_N` 的 "ielts-m1"、"ielts-m2" 都是 96（網站小題數：Choose TWO 官方佔 2 個題號、網站算 1 小題，所以不是 99／98），Stats.gs 熱門考試加 ^ielts 分組。
   - 退回：`git checkout ielts-before-20261220 -- docs/index.html docs/js docs/css docs/img tools` 再把 `?v=` 加一。
 - **會考、學測、統測：隨機組卷和正式卷不重複（2026-12-16 Allen，`?v=205`）**：隨機組卷＝111 年官方題＋AI 原創題；正式卷＝112～115（四回）。學生先做隨機練習再考正式卷，不會遇到做過的題。
   - 做法在三個題庫檔最後（`bankcap.js`、`bankgsat.js`、`banktcte.js`；產生器 `題庫產線/off/build_site.mjs`、`tcte/build.mjs` 也加了同一段）：112～115 官方題在隨機組卷題庫裡標 `stage: "retired"`（app.js 的 `unitsFor` 不抽 retired，題目留著舊紀錄才找得到）；111 年正式卷從 `mockPapers` 移到 `oldPapers`（首頁不列，`canonRef`／`famRoot`／`skillStats` 照樣認得舊紀錄）。
