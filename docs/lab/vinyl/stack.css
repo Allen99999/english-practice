@@ -1,0 +1,41 @@
+/* 唱片堆：手機優先，像翻一疊唱片；按「放上唱盤」唱片飛到唱片機 */
+*{box-sizing:border-box}
+body.st{margin:0;min-height:100svh;color:#f2efe8;font-family:system-ui,-apple-system,"PingFang TC","Noto Sans TC",sans-serif;background:#17161a;
+  background-image:radial-gradient(80% 60% at 50% 30%,color-mix(in srgb,var(--acc,#666) 28%,transparent),transparent 70%);transition:background-image .6s}
+button{font:inherit;color:inherit;cursor:pointer}
+.st-top{display:flex;justify-content:space-between;align-items:center;padding:14px 18px}
+.st-top a{font-size:13px;color:rgba(242,239,232,.6);text-decoration:none}
+.st-main{width:min(520px,100%);margin:0 auto;padding:0 18px 40px}
+.st-pile{position:relative;width:min(84vw,440px,52svh);aspect-ratio:1;margin:14px auto 0;touch-action:pan-y;user-select:none}
+.st-card{position:absolute;inset:0;container-type:inline-size;transition:transform .5s cubic-bezier(.3,.75,.2,1),opacity .4s,filter .4s}
+.st-card[data-o="0"]{z-index:5;cursor:grab}
+.st-card[data-o="1"]{z-index:4;transform:translateY(-7%) scale(.9);filter:brightness(.55)}
+.st-card[data-o="2"]{z-index:3;transform:translateY(-13%) scale(.81);filter:brightness(.35)}
+.st-card[data-o="3"]{z-index:2;transform:translateY(-18%) scale(.73);filter:brightness(.2);opacity:.6}
+.st-card.far{opacity:0;transform:translateY(-20%) scale(.7)}
+.st-card.drag{transition:none}
+.st-info{text-align:center;margin-top:22px}
+.st-info p{margin:0;font:700 11px Archivo,sans-serif;letter-spacing:.3em;color:rgba(242,239,232,.5)}
+.st-info h1{margin:6px 0 0;font:900 40px/.95 Archivo,sans-serif;font-stretch:125%;text-transform:uppercase}
+.st-info b{display:block;margin-top:6px;font-size:18px;letter-spacing:.2em;color:var(--ui)}
+.st-info span{display:block;margin-top:6px;color:rgba(242,239,232,.65);font-size:14px}
+.st-btns{display:flex;gap:10px;justify-content:center;margin-top:20px}
+.st-skip{border:1px solid rgba(255,255,255,.25);background:none;border-radius:999px;padding:13px 20px;font-size:15px}
+.st-go{display:inline-flex;align-items:center;gap:8px;border:0;border-radius:999px;padding:13px 22px;font-size:15px;font-weight:750;background:#f2efe8;color:#17161a}
+.st-go svg{width:19px;height:19px}
+.st-hint{text-align:center;font-size:12px;color:rgba(242,239,232,.4);margin:14px 0 0}
+.st-play{padding-top:8px}
+.st-deck{width:100%}
+.st-tracks{margin-top:18px;--vt-acc:var(--ui);animation:stUp .5s .5s both}
+@keyframes stUp{from{opacity:0;transform:translateY(14px)}}
+.st-th{display:flex;flex-wrap:wrap;row-gap:6px;align-items:center;gap:10px;margin-bottom:10px}
+.st-th h2{margin:0;font:900 26px/1 Archivo,sans-serif;font-stretch:125%;text-transform:uppercase}
+.st-th span{color:rgba(242,239,232,.65);font-weight:650}
+.st-back{white-space:nowrap;flex:none;margin-left:auto;display:inline-flex;align-items:center;gap:6px;border:1px solid rgba(255,255,255,.25);background:none;border-radius:999px;padding:7px 13px;font-size:13px}
+.st-back svg{width:16px;height:16px}
+@media (min-width:1000px){
+  .st-main{width:min(1200px,100%)}
+  .st-play:not([hidden]){display:grid;grid-template-columns:1.2fr 1fr;gap:40px;align-items:center}
+  .st-tracks{margin-top:0}
+}
+@media (prefers-reduced-motion:reduce){.st-card{transition:none}.st-tracks{animation:none}}

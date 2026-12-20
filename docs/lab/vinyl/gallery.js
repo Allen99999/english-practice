@@ -1,5 +1,5 @@
 /* 圖案總覽：每組 8 張唱片（不轉），點了放大（放大的會轉一下再停正，順便看轉起來的樣子） */
-const VG_LAYS = [["vinyl-retro.html", "復古點唱機"], ["vinyl-glass.html", "液態玻璃"], ["vinyl-flow.html", "唱片流"]];
+const VG_LAYS = [["vinyl-retro.html", "復古點唱機"], ["vinyl-glass.html", "液態玻璃"], ["vinyl-flow.html", "唱片流"], ["vinyl-wall.html", "唱片牆"], ["vinyl-moon.html", "半月"], ["vinyl-stack.html", "唱片堆（手機）"]];
 document.getElementById("lays").innerHTML = VG_LAYS.map(([h, n]) => `<a href="${h}">${n}</a>`).join("");
 document.getElementById("rows").innerHTML = VN_ART_GROUPS.map(([g]) => Object.entries(VN_ART).filter(([, a]) => a.group === g).map(([id, a]) => `<section class="vg-row">
   <div class="vg-rh"><span class="vg-tag ${g}">${VN_ART_GROUPS.find(x => x[0] === g)[1]}</span><h2>${vnEsc(a.name)}</h2><a href="vinyl-retro.html?art=${id}">用這組看版面</a></div>

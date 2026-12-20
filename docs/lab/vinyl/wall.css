@@ -1,0 +1,35 @@
+/* 唱片牆：淺色牆面、唱片掛成格子，點了以 FLIP 飛到全螢幕唱盤 */
+*{box-sizing:border-box}
+body.wl{margin:0;min-height:100svh;color:#1d1c1a;font-family:system-ui,-apple-system,"PingFang TC","Noto Sans TC",sans-serif;background:#efebe4;
+  background-image:radial-gradient(120% 80% at 50% 0%,#faf8f4,transparent 70%),repeating-linear-gradient(90deg,rgba(0,0,0,.018) 0 2px,transparent 2px 7px)}
+button{font:inherit;color:inherit;cursor:pointer}
+.wl-top{display:flex;justify-content:space-between;align-items:center;padding:16px clamp(16px,3vw,40px)}
+.wl-top a{font-size:13px;color:rgba(29,28,26,.55);text-decoration:none}
+.wl-head{text-align:center;padding:4px 16px 10px}
+.wl-head p{margin:0;font:700 11px Archivo,sans-serif;letter-spacing:.32em;text-transform:uppercase;color:rgba(29,28,26,.5)}
+.wl-head h1{margin:8px 0 6px;font:italic 700 clamp(40px,6vw,84px)/1 Fraunces,serif;letter-spacing:-.02em}
+.wl-head span{color:rgba(29,28,26,.6);font-size:15px}
+.wl-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:clamp(18px,3vw,46px) clamp(16px,2.6vw,40px);width:min(1240px,calc(100% - 32px));margin:clamp(24px,4vh,48px) auto 80px}
+.wl-it{border:0;background:none;padding:0;text-align:center;container-type:inline-size}
+.wl-it .vd{transition:transform .35s cubic-bezier(.3,.7,.2,1),box-shadow .35s}
+.wl-it:hover .vd,.wl-it:focus-visible .vd{transform:translateY(-6px)}
+.wl-pin{display:block;width:10px;height:10px;margin:0 auto 10px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff,#9a968f 60%,#5d5a55);box-shadow:0 2px 3px rgba(0,0,0,.3)}
+.wl-cap{display:block;margin-top:14px}
+.wl-cap b{display:block;font:800 13px Archivo,sans-serif;letter-spacing:.14em;text-transform:uppercase}
+.wl-cap small{display:block;margin-top:3px;color:rgba(29,28,26,.6);font-size:13px}
+.wl-ov{position:fixed;inset:0;z-index:10;background:rgba(239,235,228,.9);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);overflow:auto;animation:wlIn .35s both}
+@keyframes wlIn{from{opacity:0}}
+.wl-ov.out{animation:wlOut .3s both}@keyframes wlOut{to{opacity:0}}
+.wl-pl{display:grid;grid-template-columns:1.2fr 1fr;gap:clamp(20px,3vw,48px);align-items:center;width:min(1300px,calc(100% - 32px));min-height:100svh;margin:0 auto;padding:24px 0}
+.wl-tracks{--vt-acc:var(--acc);--vt-ink2:rgba(29,28,26,.62);--vt-ink3:rgba(29,28,26,.42);--vt-line:rgba(29,28,26,.12);--vt-hover:rgba(29,28,26,.05);animation:wlUp .5s .35s both}
+@keyframes wlUp{from{opacity:0;transform:translateY(14px)}}
+.wl-th{display:flex;flex-wrap:wrap;row-gap:6px;align-items:center;gap:12px;margin-bottom:12px}
+.wl-th h2{margin:0;font:italic 700 40px/1 Fraunces,serif}
+.wl-th span{color:rgba(29,28,26,.6);font-weight:650}
+.wl-back{white-space:nowrap;flex:none;margin-left:auto;display:inline-flex;align-items:center;gap:6px;border:1px solid rgba(29,28,26,.2);background:#fff;border-radius:999px;padding:8px 14px;font-size:13px}
+.wl-back svg{width:16px;height:16px}
+@media (max-width:860px){
+  .wl-grid{grid-template-columns:repeat(2,1fr)}
+  .wl-pl{grid-template-columns:1fr;align-items:start}
+}
+@media (prefers-reduced-motion:reduce){.wl-ov,.wl-tracks{animation:none}}

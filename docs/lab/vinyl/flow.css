@@ -32,10 +32,10 @@ button{font:inherit;color:inherit;cursor:pointer}
 @keyframes flFade{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
 .fl-deck{perspective:1200px}
 .fl-tracks{--vt-acc:var(--ui);max-height:calc(100svh - 120px);overflow:auto;padding-right:6px}
-.fl-th{display:flex;align-items:center;gap:12px;margin-bottom:12px}
+.fl-th{display:flex;flex-wrap:wrap;row-gap:6px;align-items:center;gap:12px;margin-bottom:12px}
 .fl-th h2{margin:0;font:900 34px/1 Archivo,sans-serif;font-stretch:125%;text-transform:uppercase}
 .fl-th span{color:rgba(244,241,234,.7);font-weight:700}
-.fl-back{margin-left:auto;display:inline-flex;align-items:center;gap:6px;border:1px solid rgba(255,255,255,.25);background:none;border-radius:999px;padding:8px 14px;font-size:13px}
+.fl-back{white-space:nowrap;flex:none;margin-left:auto;display:inline-flex;align-items:center;gap:6px;border:1px solid rgba(255,255,255,.25);background:none;border-radius:999px;padding:8px 14px;font-size:13px}
 .fl-back svg{width:16px;height:16px}
 @media (max-width:860px){
   .fl-row{height:min(46vw,300px)}
