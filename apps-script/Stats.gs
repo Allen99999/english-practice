@@ -12,7 +12,7 @@
  */
 
 /* 後端部署編號：每次 clasp deploy 後加一（狀態頁顯示用） */
-const STATS_DEPLOY = 59;
+const STATS_DEPLOY = 60;
 
 /* 每次 AI 呼叫的估算費用（新台幣）。key＝kind 或 kind:sub；找不到就用同一種 AI 的 default。
    來源：CLAUDE.md 記的實測（托福訪談 0.7＋發音檢查 0.4、Listen and Repeat 0.01、一份英檢初級口說模擬卷約 2 元、回報分流 0.1），其他是依模型與長度推估。
@@ -22,7 +22,7 @@ const STATS_COST = {
     default: 1.2,
     "email": 1.2, "disc": 1.3, "gept-para": 1.2,
     "gept-i:trans": 0.6, "gept-i:comp": 1.2,
-    "gsat:comp": 1.5
+    "gsat:comp": 1.5, "ielts:w1": 2.1, "ielts:w2": 2.3
   },
   sent: {
     default: 0.03,
@@ -32,6 +32,7 @@ const STATS_COST = {
     default: 0.1,
     "gept-speak:repeat": 0.02, "gept-speak:answer": 0.03, "gept-speak:read": 0.5, "gept-speak:report": 0.05,
     "toefl-speak:lr": 0.01, "toefl-speak:iv": 1.1, "toefl-speak:report": 0.05,
+    "ielts-speak:p1": 0.8, "ielts-speak:p2r": 0.7, "ielts-speak:p2": 1.3, "ielts-speak:p3": 1.2, "ielts-speak:report": 0.05,
     "gepti-speak:read": 0.5, "gepti-speak:answer": 0.03, "gepti-speak:pic": 0.9, "gepti-speak:report": 0.05
   }
 };

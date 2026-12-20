@@ -1,0 +1,19 @@
+/* 雅思寫作、口說 AI 批改回饋（ieltsai.js，2026-12-20 A/E 批改系統） */
+.ie-crits{display:flex;flex-direction:column;gap:14px}
+.ie-crit{display:flex;flex-direction:column;gap:6px;padding:12px 14px;border-radius:var(--r-md);background:var(--glass-lo)}
+.ie-ch{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.ie-ch b{font-size:15.5px}
+.ie-ch .muted{font-size:12.5px}
+.ie-cb{margin-left:auto;font-size:24px;font-weight:800;line-height:1}
+.ie-crit .sk-bar{height:8px}
+.ie-ev{display:flex;flex-direction:column;gap:3px;font-size:13.5px}
+.ie-next{display:flex;flex-direction:column;gap:3px;padding:8px 10px;border-left:3px solid var(--accent);background:var(--glass-lo);border-radius:0 var(--r-sm,8px) var(--r-sm,8px) 0;font-size:14px}
+.ie-next .step-label{margin:0}
+.ie-desc{font-style:italic;color:var(--ink-2)}
+.ie-errs{margin:8px 0 0;padding-left:22px;display:flex;flex-direction:column;gap:6px;font-size:14.5px}
+.ie-errs .tag{margin-right:4px}
+.ie-voc,.ie-idea{padding:6px 0;border-bottom:1px solid var(--edge);font-size:14.5px}
+.ie-voc:last-child,.ie-idea:last-child{border-bottom:0}
+.gx-req .ie-dot{flex:0 0 10px;width:10px;height:10px;margin-top:6px;border-radius:50%;background:var(--good)}
+.gx-req.thin .ie-dot{background:var(--gold,#d9a400)}
+.gx-req.missing .ie-dot{background:var(--bad)}

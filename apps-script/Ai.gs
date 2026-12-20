@@ -297,6 +297,8 @@ function aiGrade_(body) {
   if (body.kind === "gept-speak") return speakGrade_(body);   // 英檢初級口說（AiSpeak.gs）
   if (body.kind === "toefl-speak") return toeflSpeakGrade_(body);   // 托福口說（AiToeflSpeak.gs）
   if (body.kind === "gepti-speak") return geptISpeakGrade_(body);   // 英檢中級口說（AiGeptISpeak.gs）
+  if (body.kind === "ielts") return ieltsGrade_(body);   // 雅思寫作 Task 1／2（AiIelts.gs）
+  if (body.kind === "ielts-speak") return ieltsSpeakGrade_(body);   // 雅思口說（AiIelts.gs）
   const teacher = teacherOk_(body);   // 2026-12-18：統一走 teacherErr_（猜錯計次、鎖定）
   const name = name_(body.name);
   if (!teacher) { const err = check_(name, code_(body.code)); if (err) return json_({ ok: false, error: err }); }
