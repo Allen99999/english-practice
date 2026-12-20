@@ -58,8 +58,12 @@ function ieSelIn(j) {
 function ieLine(l, js, k) {
   return esc(l).replace(/\[\[\]\]/g, () => { const j = js[k.n++]; return j === undefined ? "____" : getQ(j).q.type === "gap" ? ieGapIn(j) : ieSelIn(j); });
 }
+/* 圖片標示題：圖上的空白框標上這次的題號（題號依組卷而不同，所以不畫進圖裡） */
+function ieFigNo(s, js) {
+  return `<div class="limg ie-fig" style="margin-bottom:12px;max-width:760px"><div class="ie-figw"><img src="${esc(s.img)}" alt="題目附圖" data-err="limg">${s.gapPos.map((p, x) => js[x] === undefined ? "" : `<b class="ie-fn" style="left:${+p[0]}%;top:${+p[1]}%">${esc(ieNoTxt(js[x]))}</b>`).join("")}</div><button class="zbtn" data-zoom="${esc(s.img)}" aria-label="放大圖片">${I.zoom || "⤢"} 放大</button></div>`;
+}
 function ieGapHTML(s, js) {
-  const k = { n: 0 }; let h = s.img ? figHTML(s.img, "題目附圖", 760) : "";
+  const k = { n: 0 }; let h = !s.img ? "" : s.gapPos ? ieFigNo(s, js) : figHTML(s.img, "題目附圖", 760);
   if (s.t === "wlist") h += `<div class="ie-box">${s.box ? `<div class="ie-box-t">${esc(s.box)}</div>` : ""}<div class="ie-wl">${s.opts.map((o, x) => `<div class="ie-bo"><b>${IE_L[x]}</b><span data-ctx>${wrapWords(o, S.words)}</span></div>`).join("")}</div></div>`;
   h += s.title ? `<div class="ie-ttl">${esc(s.title)}</div>` : "";
   if (s.form === "table") {
@@ -101,7 +105,7 @@ function ieltsBody(X, i) {
     else if (s.t === "pick") h += js.map(iePickHTML).join("");
     else if (s.t === "match" || s.t === "map" || s.t === "head") {
       if (s.t === "map" && s.img) h += figHTML(s.img, "地圖／平面圖", 720);
-      if (s.t !== "map") h += `<div class="ie-box">${s.box ? `<div class="ie-box-t">${esc(s.box)}</div>` : ""}${s.opts.map((o, k) => `<div class="ie-bo"><b>${(s.t === "head" ? IE_ROMAN : IE_L)[k]}</b><span data-ctx>${wrapWords(o, S.words)}</span></div>`).join("")}</div>`;
+      if (s.t !== "map" && !s.opts.every(o => String(o).length === 1)) h += `<div class="ie-box">${s.box ? `<div class="ie-box-t">${esc(s.box)}</div>` : ""}${s.opts.map((o, k) => `<div class="ie-bo"><b>${(s.t === "head" ? IE_ROMAN : IE_L)[k]}</b><span data-ctx>${wrapWords(o, S.words)}</span></div>`).join("")}</div>`;
       h += js.map(j => ieLetHTML(j, s)).join("");
     } else h += js.map(j => { const Xj = getQ(j), aj = S.blind ? null : S.ans[j];
       return `<div class="lsub" data-i="${j}"><div class="lsub-no">${esc(ieNoTxt(j))}</div>${questionBody(Xj, j, aj, false)}${aj ? feedbackHTML(Xj, aj) : ""}</div>`; }).join("");
@@ -217,7 +221,6 @@ questionReview = function (q, bank) {
 /* ---------- 口說 AI：批改系統做好雅思口說批改前（IELTS_SPEAK_AI 還沒設成 true），雅思口說不送 AI，錄完直接自評 0～9 Band ---------- */
 var IELTS_SPEAK_AI = typeof IELTS_SPEAK_AI !== "undefined" ? IELTS_SPEAK_AI : false;
 if (typeof gsaOn === "function") {
-  const _ieOn = gsaOn, _ieRun = gsaRun;
-  gsaOn = function () { if (!IELTS_SPEAK_AI && S && ieQ(getQ(S.idx))) return false; return _ieOn(); };
+  const _ieRun = gsaRun;   // 要不要送 AI 由 geptspeak.js 的 gsIeOff 決定；這裡只是保險
   gsaRun = function (sess, i, blob) { const X = getQ(i, sess); if (X && X.q.ielts && !IELTS_SPEAK_AI) return Promise.resolve(null); return _ieRun(sess, i, blob); };
 }

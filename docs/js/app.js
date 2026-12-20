@@ -224,7 +224,9 @@ function unitsFor(sel) {
       if (it.stage === "retired" && !b.fixed) return;   // 不再抽的題（例：會考／學測／統測 112～115 官方題只在正式卷，2026-12-16）；題目留著，舊紀錄才找得到
       if (it.type === "group") units.push({ type: unitType(it), bank: b.id, tag: it.tag, stage: it.stage, refs: it.qs.map(q => b.id + ":" + q.id) });
       else {   // 統測填充：同一句的兩格（u115-f1、f2）一起抽，不會只出一格、另一格空著（2026-12-15 統測測試）
-        const last = units[units.length - 1], pre = it.type === "gap" && it.no && it.id.replace(/\d+$/, "");
+        const last = units[units.length - 1];
+        if (it.withPrev && last && last.bank === b.id) { last.refs.push(b.id + ":" + it.id); return; }   // 雅思 Part 2 追問：跟著前面的題卡一起抽（2026-12-20）
+        const pre = it.type === "gap" && it.no && it.id.replace(/\d+$/, "");
         if (pre && last && last.type === "gap" && last.bank === b.id && last.pair === pre) { last.refs.push(b.id + ":" + it.id); return; }
         units.push({ type: it.type, bank: b.id, tag: it.tag, stage: it.stage, refs: [b.id + ":" + it.id], pair: pre || undefined });
       }

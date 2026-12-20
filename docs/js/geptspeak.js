@@ -29,7 +29,8 @@ const gsTwice = q => q.gept || q.gi;                            // 英檢（初�
 const gsKey = i => S.id + ":" + ctSpan(i)[0];
 const gsCur = i => GSP && GSP.key === gsKey(i) ? GSP : null;
 const gsMock = () => !!(S && S.mock);
-const gsAI = () => typeof gsaOn === "function" && gsaOn() && !(typeof aiPausedNow === "function" && aiPausedNow());   // AI 維護中：按鈕只寫「送出」
+const gsIeOff = () => { const X = S && getQ(S.idx); return !!(X && X.q.ielts) && !(typeof IELTS_SPEAK_AI !== "undefined" && IELTS_SPEAK_AI); };   // 雅思口說：批改系統還沒做好前不送 AI、直接自評（2026-12-20）
+const gsAI = () => typeof gsaOn === "function" && gsaOn() && !(typeof aiPausedNow === "function" && aiPausedNow()) && !gsIeOff();   // AI 維護中：按鈕只寫「送出」
 function gsAnswered(i) { const [a, b] = ctSpan(i); for (let k = a; k <= b; k++) if (!S.ans[k]) return false; return true; }
 const gsAlive = G => GSP === G && view === "quiz" && S && gsKey(S.idx) === G.key;
 function gsRender() { if (view === "quiz") rerenderKeep(); }
@@ -66,7 +67,7 @@ function gsStatusHTML(q, G, done, mock) {
 }
 function gsRevealHTML(q, X, done) {
   const btn = (t, w) => gsModelBtn(t, w), i = S.idx;
-  const aiH = typeof gsaQuizHTML === "function" ? gsaQuizHTML(q, i) : "", aiWait = typeof gsaBusy === "function" && (gsaBusy(S, i) || gsaHasAi(i) || (gsaOn() && !(S.work[ctSpan(i)[0]] || {}).gsaErr));
+  const aiH = typeof gsaQuizHTML === "function" ? gsaQuizHTML(q, i) : "", aiWait = typeof gsaBusy === "function" && (gsaBusy(S, i) || gsaHasAi(i) || (gsaOn() && !gsIeOff() && !(S.work[ctSpan(i)[0]] || {}).gsaErr));
   let h = aiH;
   if (q.mode === "g-repeat") h += `<div class="model"><div class="step-label">原句</div><div class="ptext" style="font-size:16px">${esc(q.text)}</div>${btn("再聽一次")}</div>`;
   if (gsRead(q)) h += `<div class="model"><div class="step-label">示範朗讀</div>${btn("聽示範朗讀")}</div>`;

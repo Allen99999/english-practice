@@ -20,7 +20,7 @@ async def one(job, sem, stats):
     async with sem:
         for attempt in range(4):
             try:
-                await edge_tts.Communicate(job["text"], job["voice"]).save(path + ".part")
+                await asyncio.wait_for(edge_tts.Communicate(job["text"], job["voice"], rate=job.get("rate", "+0%")).save(path + ".part"), 90)   # 卡住 90 秒就重試
                 os.replace(path + ".part", path); stats["ok"] += 1
                 if stats["ok"] % 100 == 0: print(f"  已完成 {stats['ok']} 個", flush=True)
                 return
