@@ -12,7 +12,7 @@
  */
 
 /* 後端部署編號：每次 clasp deploy 後加一（狀態頁顯示用） */
-const STATS_DEPLOY = 58;
+const STATS_DEPLOY = 59;
 
 /* 每次 AI 呼叫的估算費用（新台幣）。key＝kind 或 kind:sub；找不到就用同一種 AI 的 default。
    來源：CLAUDE.md 記的實測（托福訪談 0.7＋發音檢查 0.4、Listen and Repeat 0.01、一份英檢初級口說模擬卷約 2 元、回報分流 0.1），其他是依模型與長度推估。
@@ -39,7 +39,7 @@ const STATS_COST = {
 const STATS_ZONE_OLD = ["nlqra", "lhev", "wbiv", "jrv"].map(function (x) { return x.replace(/[a-z]/g, function (c) { return String.fromCharCode((c.charCodeAt(0) - 97 + 13) % 26 + 97); }); });
 /* 題庫 id → 考試（照順序比對，第一個符合的算；模擬卷算進原本的考試） */
 const STATS_GROUPS = [
-  ["^gept-i", "英檢中級"], ["^gept", "英檢初級"], ["^toeic", "多益"], ["^toefl", "托福"],
+  ["^gept-i", "英檢中級"], ["^gept", "英檢初級"], ["^toeic", "多益"], ["^toefl", "托福"], ["^ielts", "雅思"],
   ["^cap", "會考"], ["^gsat", "學測"], ["^tcte", "統測"], ["^hl", "國中翰林"],
   ["^(s[a-d]-|" + STATS_ZONE_OLD.join("|") + ")", "學生專區"]
 ];

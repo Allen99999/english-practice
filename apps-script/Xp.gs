@@ -16,7 +16,8 @@ const XP_MOCK_N = {
   "gept-i-m1": 85, "gept-i-m2": 85, "gept-i-m3": 85,
   "gsat-111": 53, "gsat-112": 53, "gsat-113": 53, "gsat-114": 53, "gsat-115": 53,
   "tcte-111": 46, "tcte-112": 46, "tcte-113": 46, "tcte-114": 46, "tcte-115": 46,
-  "toefl-m1": 120, "toefl-m2": 120, "toefl-m3": 120, "toeic-m1": 200, "toeic-m2": 200, "toeic-m3": 200
+  "toefl-m1": 120, "toefl-m2": 120, "toefl-m3": 120, "toeic-m1": 200, "toeic-m2": 200, "toeic-m3": 200,
+  "ielts-m1": 96, "ielts-m2": 96   // 網站小題數（官方「選兩個」算 2 題，這裡算 1 小題）
 };
 /* 和 card.js 的 QUESTS 同順序：[id, 簡單, 目標] */
 const XP_QUESTS = [["finish", 1, 1], ["time", 1, 15], ["words", 1, 5], ["correct", 0, 15], ["combo", 0, 8], ["acc", 0, 1], ["two", 0, 2], ["review", 0, 1]];
