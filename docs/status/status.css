@@ -238,3 +238,7 @@ details.st-card > .in{padding:0 20px 18px}
 .reg .rg-n{display:inline-flex;align-items:baseline;gap:6px;padding:4px 10px;border-radius:999px;background:var(--grid);font-size:13.5px;font-weight:600;max-width:100%;overflow-wrap:anywhere}
 .reg .rg-n small{font-size:11px;font-weight:500;color:var(--ink-3)}
 .reg .rg-n.ro{box-shadow:inset 0 0 0 1.5px var(--ink-2)}
+/* AI 批改失敗（2026-12-23） */
+.aif-bad,.kpi .meta .aif-bad b{color:var(--bad)}
+.aif-sum{margin:0 0 12px;font-weight:600}
+#aifbody h3{font-size:13.5px;font-weight:700;margin:18px 0 8px}

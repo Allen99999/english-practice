@@ -12,7 +12,7 @@
  */
 
 /* 後端部署編號：每次 clasp deploy 後加一（狀態頁顯示用） */
-const STATS_DEPLOY = 60;
+const STATS_DEPLOY = 61;
 
 /* 每次 AI 呼叫的估算費用（新台幣）。key＝kind 或 kind:sub；找不到就用同一種 AI 的 default。
    來源：CLAUDE.md 記的實測（托福訪談 0.7＋發音檢查 0.4、Listen and Repeat 0.01、一份英檢初級口說模擬卷約 2 元、回報分流 0.1），其他是依模型與長度推估。
@@ -53,9 +53,9 @@ function statDayAgo_(n) { return statDay_(Date.now() - n * 86400000); }
 function statEmpty_() { return { sub: 0, ppl: 0, bank: {}, ai: {} }; }
 function statGet_(P, day) { try { return Object.assign(statEmpty_(), JSON.parse(P.getProperty("sd:" + day) || "{}")); } catch (x) { return statEmpty_(); } }
 /* 改當天的計數：已經在鎖裡（doPost 的交卷）就直接改；不在就短暫上鎖（等不到就不記，不影響原本的功能） */
-function statBump_(fn) {
+function statBump_(fn, wait) {
   const lock = LockService.getScriptLock(), had = lock.hasLock();
-  if (!had && !lock.tryLock(5000)) return;
+  if (!had && !lock.tryLock(wait || 5000)) return;
   try {
     const P = PropertiesService.getScriptProperties(), day = statDay_(), o = statGet_(P, day);
     fn(o, P, day);
@@ -104,6 +104,7 @@ function statAiWrap_(body) {
     if (r.ok && r.model && !/^(none|rule)$/.test(r.model)) statAi_(bucket, ck, true);
     if (r.ok && body.name && !body.teacherCode) statSeen_(body.name);
     else if (!r.ok && !/^(busy|s?limit-|klimit-|wrong |locked|no such|bad |empty|missing|not |reserved|ai paused)/.test(String(r.error || ""))) statAi_(bucket, ck, false);
+    else if (!r.ok) statAiReject_(bucket, String(r.error || ""));
   } catch (x) { }
   return out;
 }
@@ -115,11 +116,22 @@ function statAi_(bucket, ck, ok) {
     a.cost = Math.round((a.cost + cost) * 1000) / 1000;
   });
 }
+/* 還沒送到 AI 就被擋下（2026-12-23）：不算失敗，另外記原因。每 10 分鐘最多記 200 次、等鎖最多 0.5 秒，亂送的請求不會拖慢交卷 */
+function statAiReject_(bucket, err) {
+  const why = /limit-/.test(err) ? "quota" : /^busy/.test(err) ? "busy" : /^ai paused/.test(err) ? "paused" : /^(wrong |locked|no such)/.test(err) ? "code" : "input";
+  if (rateLimited_("statrej", 200)) return;
+  statBump_(o => {
+    const a = o.ai[bucket] || (o.ai[bucket] = { n: 0, fail: 0, fb: 0, cost: 0 }), j = a.rej || (a.rej = {});
+    j[why] = (j[why] || 0) + 1;
+  }, 500);
+}
 /* gemini_（Ai.gs）、gsGemini_（AiSpeak.gs）用了備用模型時呼叫；只計數 */
 function statFallback_() {
   const bucket = STAT_CUR || "other";
   statBump_(o => { const a = o.ai[bucket] || (o.ai[bucket] = { n: 0, fail: 0, fb: 0, cost: 0 }); a.fb++; });
 }
+
+function statPick_(ai, k) { const r = {}; ["essay", "sent", "speak"].forEach(b => { const v = ((ai || {})[b] || {})[k]; if (v) r[b] = v; }); return r; }
 
 /* ===== 狀態頁端點 ===== */
 function statsRoute_(body) {
@@ -205,7 +217,7 @@ function statsBuild_() {
     ok: true, at: now, deploy: STATS_DEPLOY, online, active, retention, trigger: trig, notes,
     users: { total: nSt, newToday, roster: inRoster, public: nSt - inRoster, signups },
     today: { sub: days[29].sub, ppl: days[29].ppl },
-    days: days.map(x => ({ d: x.d, sub: x.sub, ppl: x.ppl, newUsers: x.newUsers, ai: { essay: ((x.ai || {}).essay || {}).n || 0, sent: ((x.ai || {}).sent || {}).n || 0, speak: ((x.ai || {}).speak || {}).n || 0 } })),
+    days: days.map(x => ({ d: x.d, sub: x.sub, ppl: x.ppl, newUsers: x.newUsers, ai: { essay: ((x.ai || {}).essay || {}).n || 0, sent: ((x.ai || {}).sent || {}).n || 0, speak: ((x.ai || {}).speak || {}).n || 0 }, aiFail: statPick_(x.ai, "fail"), aiRej: statPick_(x.ai, "rej") })),
     banks: { today: sumBanks(1), week: sumBanks(7), month: sumBanks(30) },
     ai, aiPaused: all.aiPaused === "1", bugs, ailog
   };
