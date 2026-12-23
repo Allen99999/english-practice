@@ -151,6 +151,7 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 /* segmented */
 .seg{display:inline-flex;padding:4px;border-radius:999px;background:var(--glass-lo);box-shadow:inset 0 0 0 1px var(--edge);gap:2px;flex-wrap:wrap}
 .seg button{min-height:36px;padding:0 16px;border-radius:999px;font-size:14px;font-weight:650;color:var(--ink-2)}
+.seg button:disabled{opacity:.35;cursor:not-allowed;pointer-events:none}
 .seg button[aria-pressed="true"]{background:var(--glass-hi);color:var(--ink);box-shadow:0 3px 10px -4px var(--shadow),inset 0 1px 0 var(--rim)}
 
 /* ---------- home ---------- */

@@ -263,7 +263,7 @@ gh api -X POST "repos/<帳號>/english-practice/pages" -f "source[branch]=main" 
   - 防濫用：學生要名字＋個人代碼（老師可用老師代碼），每個名字每小時 5 篇（2026-12-13 從 3 篇調高）、每 5 小時 10 篇（Test、Allen 和老師代碼不受每人限制），全站每 12 小時 300 篇；計數存在 Script Properties（固定時段）。aigrade 不進 doPost 的鎖（只在計數時短暫上鎖）。
   - 畫面：估分卡（四面向＋封頂規則）、一句診斷、任務檢核、原文標註＋錯誤清單、語域檢查、替換字、錯誤日誌與分數趨勢、5 分鐘限時重寫、C1／C2 範文。
     隨機組卷只計時；正式模擬卷（`S.mock`）每題限時 7 分鐘、時間到自動送出。AI 分數就是這題的分數，老師在待批改改分會覆蓋。
-  - Email 題 `EM(..., 收件人, 主旨, C1範文, C2範文, 解析)`。隨機組卷的題數可以選「1 題」（適合專練寫作、口說）。
+  - Email 題 `EM(..., 收件人, 主旨, C1範文, C2範文, 解析)`。隨機組卷的「1 題」只出作文（2026-12-23 Allen，`?v=227`，app.js 的 `countOf`／`isEssayUnit`／`countBlockHTML`）：作文＝`type: "essay"` 而且 `part` 不是 `trans`（中譯英不算）；勾選的範圍沒有作文時「1 題」不能選（存著 1 題就當 10 題），同時勾了其他題型時顯示「選 1 題只會出作文」。題數一律用 `countOf(sel)` 讀。
 - **多益 TOEIC L&R（2026-12-15 上線）**：`docs/js/banktoeic.js`（題庫 `toeic`，隨機組卷 350 題）、`banktoeicmock.js`（正式模擬卷 1＝`toeic-m1`，200 題，`hidden`、`fixed`、`blind`），字典 `dict11.js`（多益新字約 630 個，不做 MP3）。
   - 題型照 ETS 官方：聽力 Part 1 照片描述 6、Part 2 應答問題 25（三選一）、Part 3 簡短對話 39（13 組，含三人對話、看圖表題）、Part 4 簡短獨白 30（10 組）；閱讀 Part 5 句子填空 30、Part 6 段落填空 16（4 篇，每篇一題選整句）、Part 7 閱讀理解 54（單篇 29＋雙篇 10＋三篇 15）。聽力約 45 分鐘、閱讀 75 分鐘。
   - 出題工具在 banktoeic.js 開頭：`TP(id, tag, part, opts, ans, voice, hint, exp, x)`＝Part 1／2（選項用念的、答案位置固定不平衡；Part 1 圖檔 `img/toeic/<題庫>-<題號>.jpg` 灰階照片），`QB(Q(...), box)`＝看圖表題；Part 3／4 用 `LG`，Part 5 `M`，Part 6 `G`＋`B`，Part 7 `G`＋`Q`。題號字首 a～g＝Part 1～7。模擬卷題組標題照正式卷題號（Questions 32 through 34…），隨機組卷寫 Listen to／Read the following…。

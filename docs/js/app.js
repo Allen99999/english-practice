@@ -313,6 +313,14 @@ function ansClash(u, picked) {
   const w = ansWords(u); if (!w.size) return false;
   return picked.some(p => p !== u && /^gept/.test(p.bank || "") && [...ansWords(p)].some(x => w.has(x)));
 }
+/* 「1 題」只給作文練習（2026-12-23 Allen）：英文作文、段落寫作、Email、學術討論、雅思 Task 1／2；中譯英不算。
+   勾選的範圍裡沒有作文時不能選 1 題；原本存著 1 題、後來換了測驗或題型的，一律當成 10 題。題數只從 countOf 讀，不要直接讀 sel.count */
+function isEssayUnit(u) { const X = QX[u.refs[0]]; return !!X && X.q.type === "essay" && X.q.part !== "trans"; }
+function countOf(sel) { return sel.count === 1 && !unitsFor(sel).some(isEssayUnit) ? 10 : sel.count; }
+function countBlockHTML(sel) {
+  const us = unitsFor(sel), can = us.some(isEssayUnit), n = countOf(sel);
+  return `<div class="opt-block"><label>題數</label><div class="seg">${[1, 10, 20, 30, 0].map(c => `<button data-act="count" data-v="${c}" aria-pressed="${n === c}"${c === 1 && !can ? ` disabled title="1 題只給作文練習，目前勾選的範圍沒有作文"` : ""}>${c === 1 ? "1 題" : c || "全部"}</button>`).join("")}</div>${n === 1 && !us.every(isEssayUnit) ? `<div class="muted" style="font-size:13.5px">選 1 題只會出作文，不會出其他題型</div>` : ""}</div>`;
+}
 function buildRefs(sel, countOnly) {
   const seen = countOnly ? null : seenRefs(((document.getElementById("who") || {}).value || store.who || "").trim());
   const mix = countOnly ? (x => x) : (u => freshFirst(u, seen));
@@ -349,8 +357,10 @@ function buildRefs(sel, countOnly) {
   }
   units = mix(units);
   let out = [];
-  if (sel.count) out = ratioPick(units, sel.count); else out = units;   // 照正式考試的題型比例（2026-12-23）；「全部」＝整個題庫
-  if (sel.count && !out.length && units.length) out = [units.reduce((m, u) => u.refs.length < m.refs.length ? u : m)];   // 每個題組都比選的題數大：只放最小的一組
+  const count = countOf(sel);
+  if (count === 1) out = units.filter(isEssayUnit).slice(0, 1);   // 1 題＝只出一題作文，沒做過的優先
+  else if (count) out = ratioPick(units, count); else out = units;   // 照正式考試的題型比例（2026-12-23）；「全部」＝整個題庫
+  if (count && !out.length && units.length) out = [units.reduce((m, u) => u.refs.length < m.refs.length ? u : m)];   // 每個題組都比選的題數大：只放最小的一組
   const tagIdx = u => { const b = bankById(u.bank), ks = b && b.tagIsType ? Object.keys(b.tags) : []; return ks.indexOf(u.tag); };
   const okey = u => tagIdx(u) >= 0 ? BANKS.findIndex(b => b.id === u.bank) * 1000 + tagIdx(u) : 1e6 + TYPE_ORDER.indexOf(u.type);
   return out.slice().sort((a, b) => okey(a) - okey(b)).flatMap(u => u.refs);   // 一律照題型順序（2026-12-23 Allen 取消「完全隨機」）
@@ -781,7 +791,7 @@ function homeHTML() {
   const sess = store.sessions;
   const avail = unitsFor(sel).reduce((n, u) => n + u.refs.length, 0);
   const gm0 = geptMock(sel);   // 適應性模擬卷：第二階段的題數也算進去
-  const examN = sel.mode === "exam" ? buildRefsCount(sel) + (gm0 && gm0.adaptive ? (adaptivePlan(gm0) || []).reduce((t, p) => t + Math.max(p.lower.length, p.upper.length), 0) : 0) : Math.min(avail, sel.count || avail);
+  const examN = sel.mode === "exam" ? buildRefsCount(sel) + (gm0 && gm0.adaptive ? (adaptivePlan(gm0) || []).reduce((t, p) => t + Math.max(p.lower.length, p.upper.length), 0) : 0) : Math.min(avail, countOf(sel) || avail);
   const last = store.attempts[0];
   let h = `<section class="view">${typeof homeHeroHTML === "function" ? homeHeroHTML() + homeSkillsCardHTML() : ""}`;   // 首頁第一屏（home.js，2026-12-14 改版）
   h += zoneHTML();
@@ -812,8 +822,8 @@ function homeHTML() {
       const c = countBy(sel, t); const dis = false; if (!c) return "";
       return `<button class="chip" data-act="type" data-t="${t}" aria-pressed="${sel.types.includes(t) && !dis}" ${dis ? "disabled style=\"opacity:.4\"" : ""}>${TYPE_LABEL[t]}<span class="n">${c}</span></button>`;
     }).join("")}</div>`)}
-    ${sel.mode === "custom" ? `<div class="opt-block"><label>題數</label><div class="seg">${[1, 10, 20, 30, 0].map(c => `<button data-act="count" data-v="${c}" aria-pressed="${sel.count === c}">${c === 1 ? "1 題" : c || "全部"}</button>`).join("")}</div></div>` : ""}
-    <div class="start-bar"><div class="muted tnum">這次共 <b style="color:var(--ink);font-size:18px">${examN}</b> 題${store.who && !gm ? (() => { const seen = seenRefs(store.who), all = unitsFor(sel).flatMap(u => u.refs), left = all.filter(r => !seen.has(r)).length; return `<div style="font-size:12.5px">${esc(store.who)} 在這個範圍還有 ${left} / ${all.length} 題沒做過，會優先出</div>`; })() : ""}</div>
+    ${sel.mode === "custom" ? countBlockHTML(sel) : ""}
+    <div class="start-bar"><div class="muted tnum">這次共 <b style="color:var(--ink);font-size:18px">${examN}</b> 題${store.who && !gm ? (() => { const seen = seenRefs(store.who), all = unitsFor(sel).filter(u => sel.mode !== "custom" || countOf(sel) !== 1 || isEssayUnit(u)).flatMap(u => u.refs), left = all.filter(r => !seen.has(r)).length; return `<div style="font-size:12.5px">${esc(store.who)} 在這個範圍還有 ${left} / ${all.length} 題沒做過，會優先出</div>`; })() : ""}</div>
     <button class="btn primary big" data-act="start" ${examN ? "" : "disabled"}>${I.play}開始作答</button></div>
   </div>${examN ? `<button class="btn primary start-float" data-act="start-jump" hidden>${I.play}開始作答・${examN} 題</button>` : ""}`;
     h += coverStageHTML({ shown, sel, gm, opts, bankCard: b => bankCardHTML(b, sel, gm) });
@@ -844,8 +854,8 @@ function homeHTML() {
       const c = countBy(sel, t); const dis = false; if (!c) return "";
       return `<button class="chip" data-act="type" data-t="${t}" aria-pressed="${sel.types.includes(t) && !dis}" ${dis ? "disabled style=\"opacity:.4\"" : ""}>${TYPE_LABEL[t]}<span class="n">${c}</span></button>`;
     }).join("")}</div></div>`}
-    ${sel.mode === "custom" ? `<div class="opt-block"><label>題數</label><div class="seg">${[1, 10, 20, 30, 0].map(c => `<button data-act="count" data-v="${c}" aria-pressed="${sel.count === c}">${c === 1 ? "1 題" : c || "全部"}</button>`).join("")}</div></div>` : ""}
-    <div class="start-bar"><div class="muted tnum">這次共 <b style="color:var(--ink);font-size:18px">${examN}</b> 題${store.who && !gm ? (() => { const seen = seenRefs(store.who), all = unitsFor(sel).flatMap(u => u.refs), left = all.filter(r => !seen.has(r)).length; return `<div style="font-size:12.5px">${esc(store.who)} 在這個範圍還有 ${left} / ${all.length} 題沒做過，會優先出</div>`; })() : ""}</div>
+    ${sel.mode === "custom" ? countBlockHTML(sel) : ""}
+    <div class="start-bar"><div class="muted tnum">這次共 <b style="color:var(--ink);font-size:18px">${examN}</b> 題${store.who && !gm ? (() => { const seen = seenRefs(store.who), all = unitsFor(sel).filter(u => sel.mode !== "custom" || countOf(sel) !== 1 || isEssayUnit(u)).flatMap(u => u.refs), left = all.filter(r => !seen.has(r)).length; return `<div style="font-size:12.5px">${esc(store.who)} 在這個範圍還有 ${left} / ${all.length} 題沒做過，會優先出</div>`; })() : ""}</div>
     <button class="btn primary big" data-act="start" ${examN ? "" : "disabled"}>${I.play}開始作答</button></div>
   </div>${examN ? `<button class="btn primary start-float" data-act="start-jump" hidden>${I.play}開始作答・${examN} 題</button>` : ""}`;
   }
@@ -2042,7 +2052,7 @@ document.addEventListener("click", e => {
     case "tag": { const i = sel.tags.indexOf(d.k); if (i >= 0) sel.tags.splice(i, 1); else sel.tags.push(d.k); save(); rerenderKeep(); break; }
     case "type": { const i = sel.types.indexOf(d.t); if (i >= 0) sel.types.splice(i, 1); else sel.types.push(d.t); save(); rerenderKeep(); break; }
     case "mode": sel.mode = d.v; if (d.v === "exam") TYPE_ORDER.slice(0, 5).forEach(t => { if (!sel.types.includes(t)) sel.types.push(t); }); save(); rerenderKeep(); break;
-    case "count": sel.count = +d.v; save(); rerenderKeep(); break;
+    case "count": sel.count = +d.v; if (countOf(sel) !== sel.count) sel.count = countOf(sel); save(); rerenderKeep(); break;
     case "start-jump": case "start": {
       if (!sel.banks.length) { toast("先勾選一個考試範圍"); break; }
       const refs = buildRefs(sel); if (!refs.length) { toast("這個範圍沒有題目"); break; }
