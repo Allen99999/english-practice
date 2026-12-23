@@ -138,11 +138,14 @@ let S = null;          // 進行中的 session（= store.session）
 let wordMode = false, showHint = false;
 let tick = null, animNext = true;
 
+/* 新裝置的預設（2026-12-23 Allen，暫時）：學測隨機組卷、題型全選、20 題、完全隨機 */
 function defaultSel() {
-  const b = BANKS.filter(x => !x.fixed).slice(-1)[0];
-  return { banks: [b.id], tags: Object.keys(b.tags), types: TYPE_ORDER.slice(), count: 20, mode: "exam", order: "type" };
+  const b = bankById("gsat") || BANKS.filter(x => !x.fixed).slice(-1)[0];
+  return { banks: [b.id], tags: Object.keys(b.tags), types: TYPE_ORDER.slice(), count: 20, mode: "custom", gMock: 0, order: "random" };
 }
 if (!store.sel) store.sel = defaultSel();
+// 12/20～12/23 的新裝置被存成舊預設（雅思正式模擬卷）：沒選過卷（gMock 沒設定）也沒做過題的，換成新預設
+if (store.sel.gMock === undefined && (store.sel.banks || []).join() === "ielts" && !(store.attempts || []).length && !(store.sessions || []).length) store.sel = defaultSel();
 store.sel.banks = store.sel.banks.filter(id => bankById(id) && !bankById(id).hidden);
 if (!store.sel.multi && store.sel.banks.length > 1) store.sel.banks = store.sel.banks.slice(-1);
 if (!store.sel.banks.length) store.sel = Object.assign(store.sel, { banks: defaultSel().banks, tags: defaultSel().tags });
