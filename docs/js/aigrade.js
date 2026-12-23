@@ -50,7 +50,7 @@ function emailHTML(X, i, a, st, m) {
   const q = X.q, K = aiCfg(q), res = a && a.resp, sub = !!a || st.submitted, txt = res ? res.text : (st.val || "");
   const secs = res ? (res.secs || 0) : (st.secs || 0), mock = S.mock, left = K.limit - secs;
   let h = `<div class="eyebrow">${K.name === "Email" ? "Write an Email" : "Academic Discussion"}${mock ? `・限時 ${K.limit / 60} 分鐘` : ""}</div><div class="stem" style="font-size:17px">${esc(q.prompt)}</div>`;
-  if (q.gsat || q.tcte) h = `<div class="eyebrow">${q.tcte ? "統測英文" : "學測英文"}・${esc(q.label)}（${gsMax(q)} 分）</div><div class="stem" style="font-size:17px">${esc(q.prompt)}</div>
+  if (q.gsat || q.tcte) h = `<div class="eyebrow">${q.tcte ? "統測英文" : "學測英文"}・${esc(q.label)}（${gsMax(q)} 分）</div><div class="stem" style="font-size:17px">${esc(q.prompt)}</div>${q.pairZh ? `<div class="muted" style="font-size:14px">兩句是同一個主題。第 ${3 - q.pairNo} 句：${esc(q.pairZh)}</div>` : ""}
     ${q.img ? `<img class="essay-img" src="${esc(q.img)}" alt="英文作文題目的圖片" data-err="rm">` : ""}`;
   else if (q.ielts) h = `<div class="eyebrow">IELTS Academic Writing・Task ${q.part === "t1" ? "1（約 20 分鐘，至少 150 字）" : "2（約 40 分鐘，至少 250 字）"}</div><div class="stem" style="font-size:17px;white-space:pre-line">${esc(q.prompt)}</div>
     ${q.img ? `<img class="essay-img" src="${esc(q.img)}" alt="Task 1 的圖表" data-err="rm">` : ""}`;
@@ -65,7 +65,7 @@ function emailHTML(X, i, a, st, m) {
   if (!sub) h += `<div class="etimer ${mock && left < 60 ? "low" : !mock && secs > K.limit ? "over" : ""}" id="etime">${emailTimerText(secs, mock, K)}</div>`;
   h += `<textarea class="field essay" id="essayin" spellcheck="false" autocorrect="off" autocapitalize="sentences" placeholder="${q.ielts ? "Write your answer…" : isGsatQ(q) ? (q.part === "trans" ? "Write your translation…" : "Write your essay (two paragraphs)…") : q.gi ? (q.part === "trans" ? "Write your translation…" : "Write your essay…") : isGeptQ(q) ? "Write your paragraph…" : isDiscQ(q) ? "Write your post…" : "Dear …,"}" ${sub ? "readonly" : ""}>${esc(txt)}</textarea>
   <div class="muted tnum" id="wc" style="font-size:13.5px">${wcText(q, txt)}</div>`;
-  if (!sub && typeof aiPausedNow === "function" && aiPausedNow()) h += `<div class="muted" style="font-size:13px;margin-top:4px">🛠️ AI 批改系統維護中：${mock && (q.gi || q.gsat || q.tcte) ? "寫完直接做下一題，交卷時不會送 AI，你寫的內容會保留下來" : "按下送出後會保留你寫的內容，改用範文自評"}。</div>`;
+  if (!sub && typeof aiPausedNow === "function" && aiPausedNow()) h += `<div class="muted" style="font-size:13px;margin-top:4px">🛠️ AI 批改系統維護中：${mock && (q.gi || q.gsat || q.tcte) ? "寫完直接做下一題，交卷時不會送 AI，你寫的內容會保留下來" : "按下送出後會保留你寫的內容，改用" + (q.part === "trans" ? "參考譯文" : "範文") + "自評"}。</div>`;
   if (!sub && q.gi && mock) return h + `<div class="muted" style="font-size:13px">正式考：寫完直接做下一題，<b>交卷時兩題會一起交給 AI 批改</b>（依全民英檢官方 0～5 級分，約需 1～2 分鐘）。</div>`;   // 2026-12-14 I4
   if (!sub && q.gsat && mock) return h + `<div class="muted" style="font-size:13px">正式考：寫完直接做下一題，<b>交卷時中譯英和英文作文會一起交給 AI 批改</b>（依大考中心評分原則，約需 1～2 分鐘）。</div>`;
   if (!sub && q.ielts && mock) return h + `<div class="muted" style="font-size:13px">正式考：寫完直接做下一題，<b>交卷時兩題會一起交給 AI 批改</b>（依 IELTS 官方 Band Descriptors，約需 1～2 分鐘）。</div>`;
@@ -75,11 +75,11 @@ function emailHTML(X, i, a, st, m) {
   if (st.aiBusy && !a && !AI_LIVE.has(S.id + ":" + i + ":first")) { st.aiBusy = false; st.aiErr = "interrupted"; }   // 暫存裡的「批改中」，但這次開網頁沒有送出過＝請求已經斷了
   if (st.aiBusy && !a) return h + aiBusyHTML(`AI 正在依${q.ielts ? " IELTS 官方評分標準" : q.tcte ? "測驗中心評閱等級" : q.gsat ? "大考中心評分原則" : isGeptQ(q) ? "全民英檢官方標準" : " ETS 標準"}批改你的${K.what}…`, st.aiT0);
   if (!a && st.aiErr === "ai paused" && S && S.blind) return h + `<div class="feedback"><span class="fb-ic">🛠️</span><div><b>AI 批改系統維護中</b><p>你寫的內容已經保留下來，<b>直接交卷就可以</b>，不用等。交卷後在解析看參考答案；維護結束後要評分，按「申訴這題」請老師批改。</p></div></div>`;
-  if (!a && st.aiErr === "ai paused") return h + `<div class="feedback"><span class="fb-ic">🛠️</span><div><b>AI 批改系統維護中</b><p>${esc(aiErrText(st.aiErr))}</p></div></div>
-    <div class="muted" style="font-size:13px">先看範文自評：</div>${modelsHTML(q)}${selfButtonsHTML(q, X.bank, "essay-rate")}`;
-  if (!a) return h + `<div class="feedback no"><span class="fb-ic">${I.x}</span><div><b>AI 批改沒有完成</b><p>${esc(aiErrText(st.aiErr))}</p></div></div>
+  if (!a && st.aiErr === "ai paused") return h + `<div class="feedback"><span class="fb-ic">🛠️</span><div><b>AI 批改系統維護中</b><p>${esc(aiErrText(st.aiErr, q))}</p></div></div>
+    <div class="muted" style="font-size:13px">先看${q.part === "trans" ? "參考譯文" : "範文"}自評：</div>${modelsHTML(q)}${selfButtonsHTML(q, X.bank, "essay-rate")}`;
+  if (!a) return h + `<div class="feedback no"><span class="fb-ic">${I.x}</span><div><b>AI 批改沒有完成</b><p>${esc(aiErrText(st.aiErr, q))}</p></div></div>
     <div class="row"><button class="btn primary" data-act="ai-retry">再試一次</button></div>
-    ${S && S.blind ? `<div class="muted" style="font-size:13px">正式考不顯示參考答案。一直失敗的話可以直接交卷，交卷後在解析看參考答案、按「申訴這題」請老師批改。</div>` : `<div class="muted" style="font-size:13px">也可以先看範文自評；覺得分數不對，交卷後可以在解析按「申訴這題」：</div>${modelsHTML(q)}${selfButtonsHTML(q, X.bank, "essay-rate")}`}`;
+    ${S && S.blind ? `<div class="muted" style="font-size:13px">正式考不顯示參考答案。一直失敗的話可以直接交卷，交卷後在解析看參考答案、按「申訴這題」請老師批改。</div>` : `<div class="muted" style="font-size:13px">也可以先看${q.part === "trans" ? "參考譯文" : "範文"}自評；覺得分數不對，交卷後可以在解析按「申訴這題」：</div>${modelsHTML(q)}${selfButtonsHTML(q, X.bank, "essay-rate")}`}`;
   if (!res.ai) return h + modelsHTML(q);   // 舊紀錄或自評（沒有 AI 結果）
   const fallback = () => `<div class="feedback"><span class="fb-ic">${I.check}</span><div><b>AI 給分：${esc(String(res.ai.score ?? res.level ?? "—"))} / ${q.ielts ? 9 : isGsatQ(q) ? gsMax(q) : 5}</b><p>詳細回饋這次無法顯示（批改結果的格式有問題），分數已經記錄；覺得不對可以在解析按「申訴這題」。</p></div></div>${modelsHTML(q)}`;
   try {
@@ -102,11 +102,15 @@ function aiWaitTick() {
   const s = Math.round((Date.now() - Number(el.dataset.t0)) / 1000);
   el.textContent = `（已等 ${fmtTime(s)}${s > 120 ? "，這次比較慢，可以先做其他題" : ""}）`;
 }
-function aiErrText(e) {
+function aiErrText(e, q) {
+  const t = aiErrMsg(e); return q && q.part === "trans" ? t.replace(/範文/g, "參考譯文") : t;   // 中譯英沒有範文
+}
+function aiErrMsg(e) {
   return { interrupted: "批改中斷了（網頁重新整理或離開過），請按「再試一次」重新送出。", timeout: "AI 批改超過 4 分鐘沒有回應，請按「再試一次」。", busy: "現在批改的人太多，請稍後再試。", "limit-1h": "AI 批改每小時最多 5 篇，請到下一個整點再試（可以先看範文自評）。", "limit-5h": "AI 批改每 5 小時最多 10 篇，請稍後再試（可以先看範文自評）。", empty: "內容太短，AI 無法批改。", "wrong code": "個人代碼不對，請到「設定」確認代碼（代碼有分大小寫）。", locked: "代碼輸錯太多次，請 15 分鐘後再試（代碼有分大小寫）。", "no such name": "這個名字還沒登記，請先完成一次作答讓系統產生代碼。", offline: "沒有網路連線。", "ai paused": "AI 批改系統維護中，暫時無法使用。你寫的內容已經保留下來，先看範文自評；維護結束後覺得分數不對，可以在解析按「申訴這題」。" }[e] || "連線逾時或發生錯誤，請再試一次。";
 }
 function modelsHTML(q) {
-  if (!q.models) return q.model ? `<div class="model"><div class="step-label">${q.part === "trans" ? "參考譯文" : "參考範文"}</div><div class="ptext" style="font-size:16px">${esc(q.model)}</div>${q.gi && q.exp ? `<div class="muted" style="font-size:13.5px;margin-top:6px">💡 ${esc(q.exp)}</div>` : ""}</div>` : "";
+  if (q.part === "trans" && q.type === "essay") return transRefsHTML(q) + (q.gi && q.exp ? `<div class="muted" style="font-size:13.5px;margin-top:6px">💡 ${esc(q.exp)}</div>` : "");
+  if (!q.models) return q.model ? `<div class="model"><div class="step-label">參考範文</div><div class="ptext" style="font-size:16px">${esc(q.model)}</div>${q.gi && q.exp ? `<div class="muted" style="font-size:13.5px;margin-top:6px">💡 ${esc(q.exp)}</div>` : ""}</div>` : "";
   return `<div class="ai-sec"><h4>📝 範文（C1／C2）</h4><div class="muted" style="font-size:13px">C1 約等於寫作 band 5～5.5、C2 約等於 band 6。比較兩篇的句型和用字差在哪裡。</div>
   ${Object.entries(q.models).map(([lv, t]) => `<details class="pfold model-fold" data-key="m-${lv}"><summary><span><b>${lv} 等級範文</b><span class="muted" style="font-size:13px">・本文約 ${bodyWords(t)} 字</span></span>${I.chevR.replace("<svg", '<svg width="16" height="16"')}</summary><div class="ptext mail-model">${esc(t)}</div></details>`).join("")}
   ${q.exp ? `<div class="muted" style="font-size:13.5px">💡 ${esc(q.exp)}</div>` : ""}</div>`;
@@ -241,6 +245,26 @@ function aiNorm(ai) {
   if (ai.dims != null && (typeof ai.dims !== "object" || Array.isArray(ai.dims))) ai.dims = {};
   return ai;
 }
+/* 中譯英的解析（q.exp）最後幾行是參考答案和可接受用字，批改也從那裡取（上面三支），資料不動；
+   顯示時拆成「解析」和「參考譯文」兩塊，每一句參考答案只列一次（2026-12-23 學測區測試報告） */
+function transParts(q) {
+  const out = { exp: String((q && q.exp) || ""), label: "參考譯文", refs: q && q.model ? [q.model] : [], acc: "" };
+  if (!q || q.type !== "essay" || q.part !== "trans") return out;
+  const keep = [];
+  out.exp.split("\n").forEach(l => {
+    const r = /^(.{0,60}(?:參考答案|公告答案))：(.+)$/.exec(l), c = /^.{0,60}接受的用字：(.+)$/.exec(l);
+    if (c) out.acc = c[1].trim();
+    else if (r) { out.label = r[1]; out.refs = r[2].split("／").map(x => x.trim()).filter(Boolean); }
+    else keep.push(l);
+  });
+  out.exp = keep.join("\n"); return out;
+}
+function transRefsHTML(q, skip) {
+  const p = transParts(q), refs = p.refs.filter(r => !skip || exactNorm(r) !== exactNorm(skip)), one = !skip && refs.length === 1;
+  if (!refs.length && !p.acc) return "";
+  return `<div class="model"><div class="step-label">${skip && refs.length ? "其他也可以拿滿分的寫法" : esc(p.label)}</div>${one ? `<div class="ptext" style="font-size:16px">${esc(refs[0])}</div>` : refs.length ? `<ul style="margin:4px 0 0;padding-left:22px">${refs.map(r => `<li style="font-size:15.5px">${esc(r)}</li>`).join("")}</ul>` : ""}
+    ${p.acc ? `<div class="muted" style="font-size:13.5px;margin-top:6px">可以接受的用字：${esc(p.acc)}</div>` : ""}</div>`;
+}
 /* 中譯英先對參考答案（2026-12-17 Allen）：和任何一個參考答案完全一樣就直接滿分、不送 AI（統測、學測、英檢中級中譯英）。
    只忽略多餘空白、標點前的空白、彎直引號；字、大小寫、句尾標點都要一樣（學測、統測會扣句首大寫和標點）。 */
 function exactRefs(q) {
@@ -256,11 +280,11 @@ function exactAi(q, ref) {
   return { score: mx, level: q.tcte ? 4 : q.gi ? 5 : undefined, exact: true, ref, errors: [], parts: [] };
 }
 function exactHTML(q, res) {
-  const mx = q.tcte ? 6 : q.gsat ? 4 : 5, unit = q.gi ? "級分" : "分", src = q.tcte ? "測驗中心公告答案" : q.gsat ? (q.refs ? "滿分參考答案" : "大考中心滿分參考答案") : "參考譯文";
+  const mx = q.tcte ? 6 : q.gsat ? 4 : 5, unit = q.gi ? "級分" : "分", src = q.tcte ? (q.gradeAs ? "參考答案" : "測驗中心公告答案") : q.gsat ? (q.refs ? "滿分參考答案" : "大考中心滿分參考答案") : "參考譯文";
   return `<div class="ai-card glass gx"><div class="ai-score"><div class="ai-big" style="color:${scoreColor(1)}">${mx}<span style="white-space:nowrap">/ ${mx} ${unit}</span></div><div style="min-width:0">
     <div class="eyebrow">和參考答案一致</div><b style="font-size:17px">你的譯文和${src}完全一樣，直接給滿分</b>
     <div class="muted" style="font-size:13px;margin-top:4px">一字不差（含大小寫和標點），所以不用送 AI 批改。</div></div></div>
-    <div class="ptext" style="font-size:16px">${esc(res.text)}</div></div>`;
+    <div class="ptext" style="font-size:16px">${esc(res.text)}</div></div>${transRefsHTML(q, res.text)}`;
 }
 /* 這一次開網頁送出、還在等結果的批改（不存進暫存）。重新整理或換裝置後，暫存裡的 aiBusy 其實已經沒有請求在跑 */
 const AI_LIVE = new Set();

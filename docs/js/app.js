@@ -576,7 +576,7 @@ function correctText(q) {
     case "gap": return q.ans.join("／");
     case "msel": return q.ans.map(k => `(${LETTERS[k]})`).join(" ") + (q.opts.some(o => o.length > 3) ? "　" + q.ans.map(k => q.opts[k]).join("／") : "");
     case "trans": case "rewrite": return q.ans.map(a => expand(a)[0]).filter((v, i, a) => a.indexOf(v) === i).slice(0, 2).join("／");
-    case "essay": return (q.part === "trans" ? "參考譯文：" : "參考範文：") + q.model;
+    case "essay": return q.part === "trans" ? "參考譯文：" + transParts(q).refs.join("／") : "參考範文：" + q.model;
     case "speak": return q.mode === "repeat" || q.mode === "g-repeat" || q.mode === "g-read" || q.mode === "i-read" ? q.text : "參考回答：" + (q.model || "");
     case "cword": return q.ans;
     case "scramble": return q.frame ? bsFill(q, q.tiles) : scrPQ(q) ? String(q.ans).replace(/[.?!]$/, "") + scrEndP(q) : q.ans;
@@ -1400,7 +1400,7 @@ function feedbackHTML(X, a) {
     <b>這篇沒有送出${isAiQ(q) ? "批改" : "自評"}，所以是 0 分</b><p>你寫的內容已經幫你保留下來（${wcount(a.resp && a.resp.text)} 字）。覺得要重新評分，可以按下面的「申訴這題」請老師看。</p>
     <p class="muted">下次寫完一定要先按「${isAiQ(q) ? "送出批改" : "寫好了，看範文和檢查表"}」，再按交卷。</p></div></div>`;
   if (q.type === "speak" || q.type === "essay") { const p = ptsOf(q, X.bank, a), m = maxPts(q, X.bank);
-    return `<div class="feedback ${a.correct ? "ok" : "no"}"><span class="fb-ic">${a.correct ? I.check : I.x}</span><div style="min-width:0"><b>自評 ${p} / ${m} 分</b><p>${esc(levelDesc(q, X.bank, p))}</p><p>${esc(q.exp || "")}</p></div></div>`; }
+    return `<div class="feedback ${a.correct ? "ok" : "no"}"><span class="fb-ic">${a.correct ? I.check : I.x}</span><div style="min-width:0"><b>自評 ${p} / ${m} 分</b><p>${esc(levelDesc(q, X.bank, p))}</p>${q.gi || q.models ? "" : `<p>${esc(transParts(q).exp)}</p>`}</div></div>`; }   // 英檢中級、托福 Email 的說明已經印在範文下面
   const cn = (q.type === "trans" || q.type === "rewrite") && !a.correct ? caseNote(q, a.resp) : "";
   const extra = a.punct && !a.correct && !a.tmark ? `<div class="diff"><div><b>句尾標點少了或用錯，扣 1 分（得 1 / 2 分）。</b>其他都對；官方評分「有小錯誤但不影響理解」給 1 分。</div></div>` : cn ? `<div class="diff"><div><b>大小寫有錯：</b>${esc(cn)}</div></div>` : (q.type === "trans" || q.type === "rewrite") && !a.correct ? diffHTML(q, a.resp) : "";
   const canClaim = (q.type === "trans" || q.type === "rewrite") && !a.correct && !a.claim && !a.self && !a.punct;
@@ -1844,15 +1844,16 @@ function reviewItem(att, i) {
   if (X.group && X.group.kind === "listening") body += `<details class="pfold"><summary><span class="muted">聽力原文：${esc(X.group.title)}</span>${I.chevR.replace("<svg", '<svg width="16" height="16"')}</summary><div class="ptext dialogue" style="margin-top:8px;font-size:15.5px">${listenGroupScript(X.group).map(l => `<p>${esc(l)}</p>`).join("")}</div></details>`;
   else if (X.group && X.group.kind === "ctest") body += `<div class="ptext" style="font-size:15.5px">${esc(X.group.passage[0].replace(/\{([^}]*)\}/g, "$1"))}</div>`;
   else if (X.group) body += `<details class="pfold"><summary><span class="muted">題組：${esc(groupName(X))}（展開文章）</span>${I.chevR.replace("<svg", '<svg width="16" height="16"')}</summary>${X.group.img ? `<div class="limg" style="max-width:${X.group.imgMode === "page" ? 760 : 520}px;margin-top:8px"><img src="${esc(X.group.img)}" alt="" data-err="prm"></div>` : ""}${X.group.imgMode === "page" ? "" : X.group.kind === "doc" ? docHTML(X.group.passage, {}) : toeicP7Like(X.group, X.bank) ? `<div class="ptext" style="margin-top:8px;font-size:15.5px">${insMarks(toeicP7HTML(X.group.passage, esc), X.group, true)}</div>` : `<div class="ptext ${X.group.kind}" style="margin-top:8px;font-size:15.5px">${insMarks(X.group.passage.map(p => `<p>${esc(p).replace(/\[\[(\d+)\]\]/g, '<span class="cz">$1</span>')}</p>`).join(""), X.group, true)}</div>`}</details>`;
-  body += `<div>${questionReview(q, X.bank)}</div>`;
+  const aiQ = typeof isAiQ === "function" && isAiQ(q), expT = transParts(q).exp;
+  body += `<div>${questionReview(q, X.bank, q.type === "essay")}</div>`;   // 範文、參考譯文只在下面印一次（2026-12-23）
   body += `<dl class="kv"><dt>你的答案</dt><dd class="${a && a.correct ? "ans-ok" : "ans-no"}" style="${a && a.correct ? "" : "text-decoration:none"}">${esc(respText(q, a))}${a && a.claim ? "（學生反應：我寫的也對）" : ""}${a && (a.self || a.tmark || rubricOf(q, X.bank) || q.pts) && !(q.type === "essay" && a.resp && typeof a.resp.level === "number" && !a.tmark) && !(q.type === "essay" && a.unsent && !a.tmark) ? `（${a.tmark ? "老師評分" : a.resp && a.resp.ai ? "AI 評分" : a.self || q.type === "essay" || q.type === "speak" ? "自評" : "得分"} ${ptsOf(q, X.bank, a)} / ${maxPts(q, X.bank)}）` : ""}${a && a.hint ? ` <span class="tag">用了提示</span>` : ""}</dd>
-  ${q.mail || (typeof isAiQ === "function" && isAiQ(q)) ? "" : `<dt>正確答案</dt><dd class="ans-ok">${esc(correctText(q))}</dd>`}
+  ${q.mail || aiQ || q.type === "speak" ? "" : `<dt>${q.type === "essay" ? "參考答案" : "正確答案"}</dt><dd class="ans-ok">${esc(correctText(q))}</dd>`}
   ${q.type === "trans" || q.type === "rewrite" ? `<dt>可接受</dt><dd class="muted" style="font-size:14px">${q.ans.map(x => esc(x).replace(/\{([^}]*)\}/g, (m, g) => `[${g.split("|").map(s => s || "∅").join(" / ")}]`)).join("<br>")}</dd>` : ""}
   ${a && a.aiSent && typeof sentAiHTML === "function" ? `<dt>AI 評分</dt><dd>${sentAiHTML(X, a, null)}</dd>` : ""}
-  ${q.exp ? `<dt>解析</dt><dd>${esc(q.exp)}</dd>` : ""}
+  ${expT ? `<dt>解析</dt><dd>${esc(expT)}</dd>` : ""}
   ${q.hint ? `<dt>提示</dt><dd class="muted">${esc(q.hint)}</dd>` : ""}</dl>`;
   if ((q.type === "trans" || q.type === "rewrite") && a && !a.correct) body += diffHTML(q, a.resp);
-  if (typeof isAiQ === "function" && isAiQ(q) && typeof aiReviewHTML === "function") body += aiReviewHTML(q, a, att, i);   // Email、AD：AI 批改結果、重寫、範文
+  if (typeof isAiQ === "function" && isAiQ(q) && typeof aiReviewHTML === "function") body += aiReviewHTML(q.exp && !(q.part === "trans" && isGsatQ(q)) ? Object.assign({}, q, { exp: "" }) : q, a, att, i);   // 解析上面已經印過，這裡不重複（學測、統測中譯英的參考答案要從 exp 取，所以保留）。Email、AD：AI 批改結果、重寫、範文
   if (q.type === "speak" && typeof gsaReviewHTML === "function") body += gsaReviewHTML(q, a, att, i);   // 英檢口說 AI 批改
   if (typeof gradeButtonsHTML === "function") body += gradeButtonsHTML(att, i);
   body += appealHTML(att, i);   // 學生申訴這題（只有申訴的才進老師的待批改）
@@ -1918,7 +1919,7 @@ document.addEventListener("click", e => {
   else if (a === "appeal-send") appealSend(t.dataset.att, Number(t.dataset.i), ($("#apin") || {}).value || "", false);
   else if (a === "appeal-undo") appealSend(t.dataset.att, Number(t.dataset.i), "", true);
 });
-function questionReview(q, bank) {
+function questionReview(q, bank, noModel) {   // noModel：外面另外會印範文、參考譯文
   const gt = q.box ? gfxTable(q, bank, esc) : "";
   const opts = q.opts ? `<ol type="A" style="margin:6px 0 0;padding-left:26px">${q.opts.map((o, k) => `<li style="${k === q.ans ? "color:var(--good);font-weight:700" : ""}">${esc(o)}</li>`).join("")}</ol>` : "";
   if (q.type === "listen") return `${q.box ? gt ? `<div style="max-width:420px">${gt}</div>` : `<div class="boxed ltab" style="max-width:420px">${q.box.map(l => `<div>${esc(l)}</div>`).join("")}</div>` : ""}${q.img ? `<div class="limg ${q.part === 4 ? "tri" : ""}" style="max-width:420px"><img src="${esc(q.img)}" alt="${q.part === 4 ? "選項圖片 A、B、C" : "題目圖片"}" data-err="prm">${q.part === 4 ? "<span>A</span><span>B</span><span>C</span>" : ""}</div>` : ""}${q.plabel ? `<div class="muted" style="font-size:13.5px;margin-bottom:6px">${esc(q.plabel)}</div>` : ""}<div class="script">${listenScript(q).map(l => `<div>${esc(l)}</div>`).join("")}</div>${q.part === 1 ? "" : opts}`;
@@ -1929,10 +1930,10 @@ function questionReview(q, bank) {
   if (q.type === "gap") return `${q.instr ? `<div class="muted" style="font-size:14px">${esc(q.instr)}</div>` : ""}<div style="font-weight:650">${esc(q.stem)}</div>`;
   if (q.type === "msel") return `<div style="font-weight:650">${esc(q.stem)}</div><ol type="A" style="margin:6px 0 0;padding-left:26px">${q.opts.map((o, k) => `<li style="${q.ans.includes(k) ? "color:var(--good);font-weight:700" : ""}">${esc(o)}</li>`).join("")}</ol>`;
   if (q.type === "rewrite") return `<div class="muted">${esc(q.instr)}</div>${[].concat(q.src).map(s => `<div style="font-weight:650">${esc(s)}</div>`).join("")}`;
-  if (q.type === "essay") return `<div>${esc(q.prompt)}</div>${q.scenario ? `<div class="muted">${esc(q.scenario)}</div>` : ""}${(q.bullets || []).map(b => `<div class="muted">• ${esc(b)}</div>`).join("")}${(q.posts || []).map(([w, t]) => `<div class="muted"><b>${esc(w)}：</b>${esc(t)}</div>`).join("")}${(q.scenes || []).map((s, k) => `<div class="muted">${k + 1}. ${esc(s)}</div>`).join("")}<div style="margin-top:8px"><b>參考範文：</b>${esc(q.model)}</div>`;
+  if (q.type === "essay") return `<div>${esc(q.prompt)}</div>${q.scenario ? `<div class="muted">${esc(q.scenario)}</div>` : ""}${(q.bullets || []).map(b => `<div class="muted">• ${esc(b)}</div>`).join("")}${(q.posts || []).map(([w, t]) => `<div class="muted"><b>${esc(w)}：</b>${esc(t)}</div>`).join("")}${(q.scenes || []).map((s, k) => `<div class="muted">${k + 1}. ${esc(s)}</div>`).join("")}${noModel ? "" : `<div style="margin-top:8px"><b>${q.part === "trans" ? "參考譯文" : "參考範文"}：</b>${esc(q.part === "trans" ? transParts(q).refs.join("／") : q.model)}</div>`}`;
   if (q.type === "scramble") return `${q.ctx ? `<div>${esc(q.ctx)}</div>` : ""}<div style="font-weight:650">${esc(q.frame ? q.frame.replace(/_/g, "____") : q.zh || "")}</div><div class="muted">${q.tiles.concat(q.extra || []).map(esc).join(" / ")}</div>`;
   if (q.type === "cword") return `<div>${esc(q.pre)}<b>${"_".repeat(q.miss.length)}</b></div>`;
-  if (q.type === "speak") return `${q.scenario ? `<div class="muted">${esc(q.scenario)}</div>` : ""}<div style="font-weight:650">${esc(q.text)}</div>${q.model ? `<div style="margin-top:8px"><b>參考回答：</b>${esc(q.model)}</div>` : ""}`;
+  if (q.type === "speak") return `${q.scenario ? `<div class="muted">${esc(q.scenario)}</div>` : ""}<div style="font-weight:650">${esc(q.text)}</div>${q.model && !noModel ? `<div style="margin-top:8px"><b>參考回答：</b>${esc(q.model)}</div>` : ""}`;
   if (q.type === "match") return `<div>${esc(q.stem)}</div>`;
   if (q.type === "error") return `<div style="font-weight:650">${esc(q.sent)}</div>`;
   return "";

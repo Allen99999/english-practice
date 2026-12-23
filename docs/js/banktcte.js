@@ -860,3 +860,16 @@ bank("tcte").items.forEach(it => { if (it.prov && it.prov.kind === "official" &&
 bank("tcte").oldPapers = ["tcte-111"];
 bank("tcte").mockPapers = bank("tcte").mockPapers.filter(id => id !== "tcte-111");
 bank("tcte").mockNames = bank("tcte").mockNames.filter(n => !/^111/.test(n));
+
+/* 隨機組卷裡的大題說明不寫原卷的大題編號、題號範圍、篇數和「作答於答案卷」（題號會對不上）；正式卷照原卷（2026-12-23 測試報告） */
+{
+  const gen = t => String(t)
+    .replace(/^非選擇題 \([^\n]*\n/, "")
+    .replace(/^[ⅠⅡⅢⅣⅤ]\. /, "")
+    .replace(/　說明：/, "：")
+    .replace(/第\d+至\d+題，/, "")
+    .replace(/以下[兩三四五]篇短文，共有\d+個空格，為/, "").replace(/以下有[兩三四五]篇短文，共有\d+個題目，為/, "")
+    .replace("請依各篇短文文意", "請依短文文意")
+    .replace(/將試題內空格①、②答案之完整單字\(含提示之字首\)，分別作答於答案卷之作答欄①、②之指定範圍內以完成句子。/, "寫出空格①、②的完整單字（含提示的字首），以完成句子。");
+  bank("tcte").items.forEach(it => { if (it.sec) it.sec = gen(it.sec); if (it.instr) it.instr = gen(it.instr); if (it.type === "scramble" && it.zh) it.zh = gen(it.zh); });
+}

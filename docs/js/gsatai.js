@@ -35,7 +35,7 @@ function tcteTransHTML(q, res, opt) {
     <div class="ptext ai-essay">${markEssay(res.text, errs)}</div>${gsatErrsHTML(errs)}</div>`;
   if (ai.corrected && lv < 4 && !(ai.zero || {}).isZero) h += gsatFold(`tc-fix-${opt.i ?? "x"}`, "✍️ 把你的譯文改到 4 級分（先自己改，再點開對照）", `<div class="ptext" style="font-size:16px;margin-top:8px">${esc(ai.corrected)}</div>`);
   const refs = typeof tcteRefs === "function" ? tcteRefs(q) : [], acc = typeof tcteAccept === "function" ? tcteAccept(q) : "";
-  if (refs.length) h += gsatFold(`tc-ref-${opt.i ?? "x"}`, "📄 測驗中心參考答案", `<ul style="margin:8px 0 0;padding-left:22px">${refs.map(r => `<li style="font-size:15.5px">${esc(r)}</li>`).join("")}</ul>${acc ? `<div class="muted" style="font-size:13.5px;margin-top:6px">評閱說明可接受的用字：${esc(acc)}</div>` : ""}`);
+  if (refs.length) h += gsatFold(`tc-ref-${opt.i ?? "x"}`, (q.gradeAs ? "📄 參考答案" : "📄 測驗中心參考答案"), `<ul style="margin:8px 0 0;padding-left:22px">${refs.map(r => `<li style="font-size:15.5px">${esc(r)}</li>`).join("")}</ul>${acc ? `<div class="muted" style="font-size:13.5px;margin-top:6px">${q.gradeAs ? "" : "評閱說明"}可以接受的用字：${esc(acc)}</div>` : ""}`);
   h += gsatFold(`tc-rub-${opt.i ?? "x"}`, "🏛️ 測驗中心評閱等級", `<ul style="margin:8px 0 0;padding-left:22px;font-size:13.5px">${TCTE_LV.slice().reverse().map(t => `<li>${esc(t)}</li>`).join("")}</ul><div class="muted" style="font-size:12.5px;margin-top:6px">得分＝級分 × 1.5（滿分 6 分）。兩位委員平均，所以會有 0.75、2.25、3.75、5.25 分。</div>`);
   return h;
 }

@@ -138,7 +138,7 @@ function teacherHTML() {
     const X = QX[m.r]; if (!X) return ""; const q = X.q;
     const sum = q.zh || q.zhPrompt || (q.blank ? `${X.group.title}・第 ${q.blank} 格` : [].concat(q.stem || q.sent || "").join(" "));
     return `<details class="rv"><summary><span class="st no">${m.wrong}</span><span class="sum">${esc(sum)}</span><span class="tag">錯 ${m.wrong}／${m.seen} 次</span><span class="tag">${esc(tagName(X.bank, q.tag))}</span></summary>
-    <div class="rv-body">${X.group ? `<div class="muted">題組：${esc(X.group.title)}</div>` : ""}<div>${questionReview(q, X.bank)}</div><dl class="kv"><dt>正確答案</dt><dd class="ans-ok">${esc(correctText(q))}</dd><dt>解析</dt><dd>${esc(q.exp)}</dd></dl></div></details>`;
+    <div class="rv-body">${X.group ? `<div class="muted">題組：${esc(X.group.title)}</div>` : ""}<div>${questionReview(q, X.bank, true)}</div><dl class="kv"><dt>${q.type === "essay" || q.type === "speak" ? "參考答案" : "正確答案"}</dt><dd class="ans-ok">${esc(correctText(q))}</dd><dt>解析</dt><dd>${esc(transParts(q).exp)}</dd></dl></div></details>`;
   }).join("")}</div>`;
 
   /* 生字 */

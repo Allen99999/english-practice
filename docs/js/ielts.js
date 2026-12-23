@@ -210,8 +210,8 @@ function ieltsHTML(att) {
 
 /* ---------- 解析頁 ---------- */
 const _ieRev = questionReview;
-questionReview = function (q, bank) {
-  let h = _ieRev(q, bank); if (!q.ielts) return h;
+questionReview = function (q, bank, noModel) {
+  let h = _ieRev(q, bank, noModel); if (!q.ielts) return h;
   if (q.lab && q.lab[0] === "i") h = h.replace('<ol type="A"', '<ol type="i"');                       // 段落標題：i、ii、iii
   if (q.letters && q.opts.every(o => o.length === 1)) h = h.replace(/<ol type="A"[\s\S]*?<\/ol>/, `<div style="color:var(--good);font-weight:700">答案：${esc(q.opts[q.ans])}</div>`);   // 地圖標示
   if (q.type === "essay" || q.type === "gap") h = h.replace(/^<div>/, '<div style="white-space:pre-line">').replace('<div class="muted" style="font-size:14px">', '<div class="muted" style="font-size:14px;white-space:pre-line">');

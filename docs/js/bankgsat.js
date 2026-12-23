@@ -955,3 +955,11 @@ bank("gsat").items.forEach(it => { if (it.prov && it.prov.kind === "official" &&
 bank("gsat").oldPapers = ["gsat-111"];
 bank("gsat").mockPapers = bank("gsat").mockPapers.filter(id => id !== "gsat-111");
 bank("gsat").mockNames = bank("gsat").mockNames.filter(n => !/^111/.test(n));
+
+/* 中譯英兩句是同一個主題、有先後順序（原卷印在一起）：題名標「第 1 句／第 2 句」，題目下面附另一句（2026-12-23 學測區測試報告）。
+   配對規則和 app.js unitsFor 的成對抽題一樣：題號單數是第 1 句、下一個雙數是第 2 句；新增題目要照這個順序成對加 */
+BANKS.filter(b => /^gsat/.test(b.id)).forEach(b => b.items.forEach(it => {
+  const m = it.gsat && it.part === "trans" && /^(.*\D)(\d+)$/.exec(it.id); if (!m) return;
+  const n = +m[2] % 2 ? 1 : 2, no = +m[2] + (n === 1 ? 1 : -1), mate = b.items.find(x => x.id === m[1] + no || x.id === m[1] + String(no).padStart(m[2].length, "0"));
+  if (mate) { it.label = `中譯英・第 ${n} 句`; it.pairNo = n; it.pairZh = mate.prompt; }
+}));
