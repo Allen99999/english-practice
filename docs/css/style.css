@@ -1226,6 +1226,8 @@ html.zoom-open,html.zoom-open body{overflow:hidden}
 .qbar .nav,.qbar .tb{white-space:nowrap;flex:none}
 @media (max-width:600px){.qbar{gap:2px;padding:5px}.qbar .tb{min-width:46px;padding:6px 3px 5px}.qbar .nav{padding:0 11px}}
 @media (max-width:400px){.qbar .nav span{display:none}.qbar .nav{padding:0 13px}}
+/* 最後一題：小螢幕也要看得出是「交卷」，寫字、不放旗子圖示 */
+@media (max-width:480px){.qbar .nav.fin span{display:inline}.qbar .nav.fin svg{display:none}.qbar .nav.fin{padding:0 14px}}
 /* 學測混合題：標出這一格是第幾題 */
 .gap-mk.cur{background:var(--gold-soft);color:var(--gold);border-radius:6px;padding:0 4px}
 .gap-which{font-size:14px;color:var(--ink-2)}

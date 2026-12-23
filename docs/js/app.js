@@ -229,9 +229,11 @@ function unitsFor(sel) {
       else {   // 統測填充：同一句的兩格（u115-f1、f2）一起抽，不會只出一格、另一格空著（2026-12-15 統測測試）
         const last = units[units.length - 1];
         if (it.withPrev && last && last.bank === b.id) { last.refs.push(b.id + ":" + it.id); return; }   // 雅思 Part 2 追問：跟著前面的題卡一起抽（2026-12-20）
+        const tn = it.gsat && it.part === "trans" && /^(.*\D)(\d+)$/.exec(it.id), tp = tn && tn[1] + +tn[2];   // 學測中譯英：同主題的兩句一起抽、照順序（t1＋t2、t3＋t4…，2026-12-23 學測區測試）
+        if (tn && +tn[2] % 2 === 0 && last && last.bank === b.id && last.tp === tn[1] + (tn[2] - 1)) { last.refs.push(b.id + ":" + it.id); return; }
         const pre = it.type === "gap" && it.no && it.id.replace(/\d+$/, "");
         if (pre && last && last.type === "gap" && last.bank === b.id && last.pair === pre) { last.refs.push(b.id + ":" + it.id); return; }
-        units.push({ type: it.type, bank: b.id, tag: it.tag, stage: it.stage, refs: [b.id + ":" + it.id], pair: pre || undefined });
+        units.push({ type: it.type, bank: b.id, tag: it.tag, stage: it.stage, refs: [b.id + ":" + it.id], pair: pre || undefined, tp: tp || undefined });
       }
     });
   });
@@ -276,10 +278,26 @@ function seenRefs(who) {
   store.sessions.filter(me).forEach(add);
   return set;
 }
-/* 打亂後，把沒做過的題目排前面（題組看裡面做過的比例） */
-function freshFirst(units, seen) {
+/* 打亂後，沒做過的排前面（題組看裡面做過的比例）；做過的程度一樣時，最近抽到過的往後排：題組少的題型（綜合測驗、文意選填…）會輪流出，
+   不會連續幾份卷都是同一篇。抽到過的記在這台裝置（store.drawn[名字]＝{ 大題第一題: 第幾次抽 }），沒作答也算（2026-12-23） */
+function freshFirst(units, seen, drawn = {}) {
   const rate = u => u.refs.filter(r => seen.has(r)).length / u.refs.length;
-  return shuffle(units).map((u, k) => [u, rate(u), k]).sort((a, b) => a[1] - b[1] || a[2] - b[2]).map(x => x[0]);
+  return shuffle(units).map((u, k) => [u, rate(u), drawn[u.refs[0]] || 0, k]).sort((a, b) => a[1] - b[1] || a[2] - b[2] || a[3] - b[3]).map(x => x[0]);
+}
+const whoNow = () => ((document.getElementById("who") || {}).value || store.who || "").trim();
+const drawnOf = who => { const d = store.drawn && store.drawn[who.toLowerCase()]; return d && typeof d === "object" ? d : {}; };
+function markDrawn(refs, who) {
+  const d = Object.assign({}, drawnOf(who)), n = Object.values(d).reduce((m, x) => Math.max(m, +x || 0), 0) + 1;
+  refs.forEach(r => { if (typeof r === "string") d[r] = n; });
+  const keep = Object.entries(d).sort((a, b) => b[1] - a[1]).slice(0, 800);
+  (store.drawn = store.drawn || {})[who.toLowerCase()] = Object.fromEntries(keep);
+}
+/* 隨機組卷：首頁先抽好，畫面寫的題數就是實際開出來的題數；條件或作答紀錄變了才重抽 */
+let DRAW = null;
+function drawFor(sel) {
+  const who = whoNow(), key = JSON.stringify([sel.banks, sel.tags, sel.types, countOf(sel), who, store.attempts.length, (store.attempts[0] || {}).id, store.sessions.map(x => [x.id, Object.keys(x.ans || {}).length]), Object.keys(drawnOf(who)).length]);
+  if (!DRAW || DRAW.key !== key) DRAW = { key, refs: buildRefs(sel) };
+  return DRAW.refs;
 }
 /* 選了段考範圍或部分單元時，標題寫出實際範圍，不寫「全冊」（2026-12-13 H4） */
 function scopeTitle(b) {
@@ -316,14 +334,17 @@ function ansClash(u, picked) {
 /* 「1 題」只給作文練習（2026-12-23 Allen）：英文作文、段落寫作、Email、學術討論、雅思 Task 1／2；中譯英不算。
    勾選的範圍裡沒有作文時不能選 1 題；原本存著 1 題、後來換了測驗或題型的，一律當成 10 題。題數只從 countOf 讀，不要直接讀 sel.count */
 function isEssayUnit(u) { const X = QX[u.refs[0]]; return !!X && X.q.type === "essay" && X.q.part !== "trans"; }
+/* 作文和其他題型一起勾：一份卷裡每種作文最多一題，選「全部」也一樣；只勾作文時不限 */
+function essayMixed(units) { return units.some(isEssayUnit) && !units.every(isEssayUnit); }
 function countOf(sel) { return sel.count === 1 && !unitsFor(sel).some(isEssayUnit) ? 10 : sel.count; }
 function countBlockHTML(sel) {
-  const us = unitsFor(sel), can = us.some(isEssayUnit), n = countOf(sel);
-  return `<div class="opt-block"><label>題數</label><div class="seg">${[1, 10, 20, 30, 0].map(c => `<button data-act="count" data-v="${c}" aria-pressed="${n === c}"${c === 1 && !can ? ` disabled title="1 題只給作文練習，目前勾選的範圍沒有作文"` : ""}>${c === 1 ? "1 題" : c || "全部"}</button>`).join("")}</div>${n === 1 && !us.every(isEssayUnit) ? `<div class="muted" style="font-size:13.5px">選 1 題只會出作文，不會出其他題型</div>` : ""}</div>`;
+  const us = unitsFor(sel), can = us.some(isEssayUnit), n = countOf(sel), got = us.length ? drawFor(sel).length : 0, mixed = essayMixed(us), nE = us.filter(isEssayUnit).length;
+  const note = n === 1 ? (mixed ? "選 1 題只會出作文，不會出其他題型" : "") : (got && n && got < n ? `勾選的題型這次湊得出 ${got} 題。` : "") + (mixed && nE > new Set(us.filter(isEssayUnit).map(u => u.bank + u.tag)).size && (!n || got < n) ? "作文類每種最多出 1 題，想一次練很多篇，請只勾作文。" : "");
+  return `<div class="opt-block"><label>題數</label><div class="seg">${[1, 10, 20, 30, 0].map(c => `<button data-act="count" data-v="${c}" aria-pressed="${n === c}"${c === 1 && !can ? ` disabled title="1 題只給作文練習，目前勾選的範圍沒有作文"` : ""}>${c === 1 ? "1 題" : c || "全部"}</button>`).join("")}</div>${note ? `<div class="muted" style="font-size:13.5px">${note}</div>` : ""}</div>`;
 }
 function buildRefs(sel, countOnly) {
-  const seen = countOnly ? null : seenRefs(((document.getElementById("who") || {}).value || store.who || "").trim());
-  const mix = countOnly ? (x => x) : (u => freshFirst(u, seen));
+  const seen = countOnly ? null : seenRefs(whoNow());
+  const mix = countOnly ? (x => x) : (u => freshFirst(u, seen, drawnOf(whoNow())));
   let units = unitsFor(sel);
   const gm = geptMock(sel);
   if (gm) return byTagOrder(unitsFor({ banks: [gm.bank.id], tags: gm.tags, types: TYPE_ORDER }).filter(u => !u.stage || u.stage === "router"), gm.bank).flatMap(u => u.refs);   // 正式考卷：照正式考試的題型順序
@@ -359,7 +380,8 @@ function buildRefs(sel, countOnly) {
   let out = [];
   const count = countOf(sel);
   if (count === 1) out = units.filter(isEssayUnit).slice(0, 1);   // 1 題＝只出一題作文，沒做過的優先
-  else if (count) out = ratioPick(units, count); else out = units;   // 照正式考試的題型比例（2026-12-23）；「全部」＝整個題庫
+  else if (count) out = ratioPick(units, count);   // 照正式考試的題型比例（2026-12-23）
+  else { const e = {}; out = essayMixed(units) ? units.filter(u => !isEssayUnit(u) || !e[u.bank + u.tag] && (e[u.bank + u.tag] = 1)) : units; }   // 「全部」＝整個題庫，但作文類各出一題
   if (count && !out.length && units.length) out = [units.reduce((m, u) => u.refs.length < m.refs.length ? u : m)];   // 每個題組都比選的題數大：只放最小的一組
   const tagIdx = u => { const b = bankById(u.bank), ks = b && b.tagIsType ? Object.keys(b.tags) : []; return ks.indexOf(u.tag); };
   const okey = u => tagIdx(u) >= 0 ? BANKS.findIndex(b => b.id === u.bank) * 1000 + tagIdx(u) : 1e6 + TYPE_ORDER.indexOf(u.type);
@@ -381,32 +403,35 @@ function paperMix(b) {
 }
 /* 照正式考試的比例抽題（2026-12-23 Allen；以前平均分給聽說讀寫，學測 20 題會出 5 篇作文）：
    每個題型的目標題數＝題數 × 正式卷的占比，題組不能拆，用機率決定要不要出，多份平均下來就是正式比例。
-   寫作、口說裡正式卷只有一大題的題型（作文、中譯英、Email、看圖敘述…）最多一題；只選這類題型，或其他題型湊不到題數時才不限。
+   寫作、口說裡正式卷只有一大題的題型（作文、中譯英、Email、看圖敘述…）最多一大題；其他題型湊不到題數時才放寬，但作文類只要有別的題型一起勾就一定最多一題。
    放寬順序：0 都遵守 → 1 題組可以占超過七成 → 2 不限一題。題數一律不超過選的數字 */
 function ratioPick(units, count) {
   const T = {};
   units.forEach(u => { const k = u.bank + ":" + u.tag; (T[k] = T[k] || { bank: bankById(u.bank), tag: u.tag, list: [], size: 0 }).list.push(u); T[k].size += u.refs.length; });
   const ts = Object.values(T), share = {};
   ts.forEach(t => { const m = (paperMix(t.bank) || {})[t.tag];
-    t.w = m ? m.n : paperMix(t.bank) ? 0 : t.size; t.one = !!m && m.u === 1 && /^[ws]$/.test(skillOf(t.bank, t.tag) || ""); share[t.bank.id] = (share[t.bank.id] || 0) + t.w; });
+    t.w = m ? m.n : paperMix(t.bank) ? 0 : t.size; const sk = skillOf(t.bank, t.tag) || "", q0 = QX[t.list[0].refs[0]];
+    t.one = !!m && m.u === 1 && /^[ws]$/.test(sk); t.essay = isEssayUnit(t.list[0]);
+    t.open = /^[ws]$/.test(sk) || !!q0 && /^(gap|msel)$/.test(q0.q.type) && !(q0.group && q0.group.ielts); share[t.bank.id] = (share[t.bank.id] || 0) + t.w; });
   ts.forEach(t => t.w = share[t.bank.id] ? t.w / share[t.bank.id] : 0);   // 複選好幾個題庫：各題庫平分
-  const goalN = Math.min(count, ts.reduce((s, t) => s + t.size, 0));
+  const mixed = essayMixed(units), goalN = Math.min(count, ts.reduce((s, t) => s + (t.essay && mixed ? 1 : t.size), 0));
   let best = [], bestN = 0;
   for (let lv = 0; lv < 3; lv++) for (let k = 0; k < 60; k++) {
     if (lv === 2 && bestN >= goalN * .9) break;   // 只差一兩題就不用多出作文來湊
     const L = new Map(ts.map(t => [t, k < 30 ? t.list : shuffle(t.list)]));   // 沒做過的優先；題組大小湊不到剛好的題數時才換順序試
     const big = lv ? count : Math.max(1, count * .7), out = [], used = new Set(), got = new Map(ts.map(t => [t, 0])); let n = 0;
-    const next = (t, max) => { if (lv < 2 && t.one && got.get(t)) return null;
+    const next = (t, max) => { if (got.get(t) && (t.essay && mixed || lv < 2 && t.one)) return null;
       const l = L.get(t).filter(u => !used.has(u) && u.refs.length <= Math.min(max, big)); return l.find(u => !ansClash(u, out)) || l[0] || null; };
     const take = (t, u) => { out.push(u); used.add(u); got.set(t, got.get(t) + u.refs.length); n += u.refs.length; };
     if (ts.length <= 3 && count > ts.length) ts.filter(t => t.one).forEach(t => { const u = next(t, count - n); if (u) take(t, u); });   // 特地只勾兩三種題型：作文這類至少出一題
-    // 題組大的先決定（最後才輪到就放不下了），其次是最多一題的，單題最後；每決定一種，剩下的題數再照比例分給還沒決定的題型
+    // 非選擇題（寫作、口說、混合題）先決定，再來是大題組（最後才輪到就放不下了），單題最後；每決定一種，剩下的題數再照比例分給還沒決定的題型。
+    // 要不要出用「系統抽樣」：同一類的機率一路累加，滿 1 就出一組，所以學測 20 題每份都有非選擇題、不會有時全沒有有時一堆
     const len = new Map(ts.map(t => { const u = next(t, count); return [t, u ? u.refs.length : 0]; }));
-    const todo = shuffle(ts.filter(t => len.get(t))).sort((a, b) => len.get(b) - len.get(a) || b.one - a.one);
+    const todo = shuffle(ts.filter(t => len.get(t))).sort((a, b) => b.open - a.open || (len.get(b) > 1) - (len.get(a) > 1) || (a.open ? b.one - a.one : 0) || len.get(b) - len.get(a) || b.one - a.one), acc = { o: Math.random(), g: Math.random(), s: Math.random() };
     while (todo.length && n < count) {
       const W = todo.reduce((s, t) => s + t.w, 0), t = todo.shift(), goal = W ? (count - n) * t.w / W : 0;
       for (let u; got.get(t) < goal && (u = next(t, count - n));) { const need = goal - got.get(t);
-        if (need < u.refs.length - 1e-9 && Math.random() >= need / u.refs.length) break;
+        if (need < u.refs.length - 1e-9) { const c = t.open ? "o" : u.refs.length > 1 ? "g" : "s"; acc[c] += need / u.refs.length; if (acc[c] < 1) break; acc[c] -= 1; take(t, u); break; }
         take(t, u); }
     }
     while (n < count) {   // 還不夠（題庫裡的題目用完、題組放不下）：放得下的題型照比例補
@@ -739,6 +764,7 @@ function render() {
   $("#tabbar").hidden = view === "quiz";
   $("#qbar").hidden = view !== "quiz";
   if (view === "quiz") { try { $("#qbar").innerHTML = qbarHTML(); } catch (e) { console.error(e); } }
+  if (view === "quiz") essayFit();
   document.querySelectorAll("#tabbar button").forEach(b => b.setAttribute("aria-current", b.dataset.v === (view === "result" ? resultBack : view === "grade" || view === "teacher" ? "settings" : view) ? "page" : "false"));
   moveTabIndicator();
 }
@@ -791,7 +817,7 @@ function homeHTML() {
   const sess = store.sessions;
   const avail = unitsFor(sel).reduce((n, u) => n + u.refs.length, 0);
   const gm0 = geptMock(sel);   // 適應性模擬卷：第二階段的題數也算進去
-  const examN = sel.mode === "exam" ? buildRefsCount(sel) + (gm0 && gm0.adaptive ? (adaptivePlan(gm0) || []).reduce((t, p) => t + Math.max(p.lower.length, p.upper.length), 0) : 0) : Math.min(avail, countOf(sel) || avail);
+  const examN = sel.mode === "exam" ? buildRefsCount(sel) + (gm0 && gm0.adaptive ? (adaptivePlan(gm0) || []).reduce((t, p) => t + Math.max(p.lower.length, p.upper.length), 0) : 0) : avail ? drawFor(sel).length : 0;
   const last = store.attempts[0];
   let h = `<section class="view">${typeof homeHeroHTML === "function" ? homeHeroHTML() + homeSkillsCardHTML() : ""}`;   // 首頁第一屏（home.js，2026-12-14 改版）
   h += zoneHTML();
@@ -866,10 +892,10 @@ function homeHTML() {
 }
 function bankCardHTML(b, sel, gm) {
   const on = sel.banks.includes(b.id);
-  const n = b.items.reduce((s, it) => s + (it.type === "group" ? it.qs.length : 1), 0);
+  const n = b.items.reduce((s, it) => s + (it.stage === "retired" ? 0 : it.type === "group" ? it.qs.length : 1), 0);   // 只算抽得到的（112～115 官方題在正式卷），和紀錄頁一致
   const papers = on && b.mockPapers && sel.banks.length === 1;   // 隨機組卷時也要顯示，才能切回正式模擬卷
   const chips = () => foldHTML("tag-" + b.id, b.tagIsType ? "題型（可複選）" : "細項", Object.keys(b.tags).filter(k => sel.tags.includes(k)).length, Object.keys(b.tags).length, `<div class="chips">${Object.entries(b.tags).map(([k, v]) => {
-      const c = b.items.filter(it => it.tag === k).reduce((s, it) => s + (it.type === "group" ? it.qs.length : 1), 0);
+      const c = b.items.filter(it => it.tag === k && it.stage !== "retired").reduce((s, it) => s + (it.type === "group" ? it.qs.length : 1), 0);
       return `<button class="chip" data-act="tag" data-k="${k}" aria-pressed="${sel.tags.includes(k)}">${esc(v)}<span class="n">${c}</span></button>`;
     }).join("")}</div>`);
   return `<div class="glass card bank">
@@ -923,6 +949,11 @@ function offOrig(i, sess = S) {
   const X = getQ(i, sess); if (!X || !X.bank || X.bank.fixed) return ""; const n = offNoRaw(i, sess), p = X.q.prov || (X.group && X.group.prov); if (!n || !p || !p.year) return "";
   return `原 ${p.year} 年${/^\d/.test(n) ? `第 ${n} 題` : n}`;
 }
+/* 整組一頁：寫整組的原題號「原 111 年第 11–15 題」，不要跟著目前選到的小題變 */
+function offOrigSpan(i) {
+  const [a, b] = grpPage(i) ? ctSpan(i) : [i, i], x = offOrig(a), y = offOrig(b), m = /^(.*第 )(\d+)( 題)$/.exec(x), k = /第 (\d+) 題$/.exec(y);
+  return a !== b && m && k ? `${m[1]}${m[2]}–${k[1]}${m[3]}` : offOrig(i);
+}
 function offNoRaw(i, sess = S) {
   const X = getQ(i, sess); if (!X || !X.bank || !/^(gsat|cap|tcte)/.test(X.bank.id)) return null;
   const m = /^[sou]\d{3}-0*(\d+[A-Z]?)$/.exec(X.q.id || ""); if (m) return m[1];
@@ -951,10 +982,19 @@ function qbarHTML() {
   ${hintOK ? `<button class="tb ${showHint ? "on" : ""}" data-act="hint" aria-pressed="${!!showHint}">${I.bulb}提示</button>` : ""}
   <button class="tb" data-act="grid">${I.grid}題號</button>
   ${bare ? "" : `<button class="tb ${wordMode ? "on" : ""}" data-act="wordmode" aria-pressed="${!!wordMode}" aria-label="生字模式：點選項裡的字加入生字">${I.aa}生字</button>`}
-  <button class="nav next" data-act="${last ? "finish" : "next"}"><span>${last ? "交卷" : "下一題"}</span>${last ? I.flag : I.chevR}</button>`;
+  <button class="nav next${last ? " fin" : ""}" data-act="${last ? "finish" : "next"}"><span>${last ? "交卷" : "下一題"}</span>${last ? I.flag : I.chevR}</button>`;
 }
 /* 作答頁版面（2026-12-15 Allen：電腦版多用左右空間）：題目卡裡有圖（照片、看圖寫作）時把圖和其他內容分成左右兩欄（.qm-l／.qm-r），
    多益聽力題組記下小題數（--n，電腦版排成並排欄），選項都很短時標 .short（電腦版排兩欄）。手機上這些包裝都是 display:contents，版面不變 */
+/* 寫作題：畫面放不下時，先把輸入框縮短（最矮 150px，打字後照樣長高），下面的字數、送出鈕、說明才不會被底部按鈕蓋住（2026-12-23 學測區測試） */
+function essayFit() {
+  const t = document.querySelector("#qcard textarea.essay"), c = document.getElementById("qcard"), b = document.querySelector(".qbar"); if (!t || !c || !b) return;
+  t.style.minHeight = "";
+  const z = +getComputedStyle(document.getElementById("app")).zoom || 1, over = c.getBoundingClientRect().bottom + scrollY - (innerHeight - b.offsetHeight - 26);
+  if (over > 0 && !t.readOnly) t.style.minHeight = Math.max(150, 240 - Math.ceil(over / z)) + "px";
+}
+addEventListener("resize", () => { if (S) essayFit(); });
+document.addEventListener("load", e => { if (e.target.closest && e.target.closest("#qcard")) essayFit(); }, true);   // 題目圖載入後高度才定
 function quizPost(html) {
   const t = document.createElement("template"); t.innerHTML = html;
   const lay = t.content.querySelector(".qlayout"), card = t.content.querySelector("#qcard");
@@ -987,7 +1027,7 @@ function quizHTML() {
     <div class="combo-mini ${S.combo ? "" : "zero"}" id="combomini">×${S.combo}</div></div>`;
   const passage = X.group ? passageHTML(X, i) : "";
   h += `<div class="qlayout ${passage ? "has-passage" : ""}${lgPage(i) ? " lgp" : ""}${rgPage(i) ? " rgp" : ""}">${passage}<div class="glass card qcard${typeof toeflLHide === "function" && toeflLHide(i) ? " lhide" : ""}" id="qcard" data-i="${i}">
-    <div class="qhead"><span class="qnum">${grpPage(i) && offNo(ctSpan(i)[0]) && offNo(ctSpan(i)[1]) ? `第 ${String(offNo(ctSpan(i)[0])).split("–")[0]}–${String(offNo(ctSpan(i)[1])).split("–").pop()} 題` : offNo(i) ? (/^\d/.test(offNo(i)) ? "第 " + offNo(i) + " 題" : offNo(i)) : `Q${ctSpan(i)[0] === ctSpan(i)[1] ? i + 1 : `${ctSpan(i)[0] + 1}–${ctSpan(i)[1] + 1}`}`}</span>${offOrig(i) ? `<span class="muted qorig" style="font-size:12.5px">${esc(offOrig(i))}</span>` : ""}${["trans", "essay", "listen", "cword", "speak"].includes(q.type) || (X.group && X.group.kind === "listening") || (X.bank && /^(to(efl|eic)|ielts)/.test(X.bank.id)) || q.zhPrompt || S.blind ? "" : `<button class="speak" data-act="read-q" aria-label="念題目" title="念題目">${I.speaker}</button>`}<span class="tag">${typeLabel}</span>${X.group || offTag(X) ? "" : X.bank ? `<span class="tag">${esc(tagName(X.bank, q.tag))}</span>` : ""}${srcTagHTML(X)}</div>
+    <div class="qhead"><span class="qnum">${grpPage(i) && offNo(ctSpan(i)[0]) && offNo(ctSpan(i)[1]) ? `第 ${String(offNo(ctSpan(i)[0])).split("–")[0]}–${String(offNo(ctSpan(i)[1])).split("–").pop()} 題` : offNo(i) ? (/^\d/.test(offNo(i)) ? "第 " + offNo(i) + " 題" : offNo(i)) : `Q${ctSpan(i)[0] === ctSpan(i)[1] ? i + 1 : `${ctSpan(i)[0] + 1}–${ctSpan(i)[1] + 1}`}`}</span>${offOrig(i) ? `<span class="muted qorig" style="font-size:12.5px">${esc(offOrigSpan(i))}</span>` : ""}${["trans", "essay", "listen", "cword", "speak"].includes(q.type) || (X.group && X.group.kind === "listening") || (X.bank && /^(to(efl|eic)|ielts)/.test(X.bank.id)) || q.zhPrompt || S.blind ? "" : `<button class="speak" data-act="read-q" aria-label="念題目" title="念題目">${I.speaker}</button>`}<span class="tag">${typeLabel}</span>${X.group || offTag(X) ? "" : X.bank ? `<span class="tag">${esc(tagName(X.bank, q.tag))}</span>` : ""}${srcTagHTML(X)}</div>
     ${grpPage(i) && typeof ieltsBody === "function" && X.group.ielts ? ieltsBody(X, i) : grpPage(i) ? groupIdx(X.group).sort((x, y) => x - y).map(j => { const Xj = getQ(j), aj = S.blind ? null : S.ans[j], rg = rgPage(j);
       return `<div class="lsub${rg ? " rsub" : ""}" data-i="${j}"><div class="lsub-no">${offNo(j) && /^\d/.test(offNo(j)) ? offNo(j) + "." : "Q" + (j + 1)}</div>${questionBody(Xj, j, aj, false)}${rg && showHint && !aj ? `<div class="hintbox">${I.bulb}<div>${esc(Xj.q.hint || "這題沒有提示")}</div></div>` : ""}${aj ? feedbackHTML(Xj, aj) : ""}</div>`; }).join("")
     : S.blind && S.ans[i] ? questionBody(X, i, a, false).replace(/class="btn primary" data-act="submit"([^>]*)>確認</g, 'class="btn" data-act="submit"$1>重新確認<') : questionBody(X, i, a, false)}
@@ -1785,17 +1825,25 @@ function resultHTML(id) {
   return h;
 }
 let rvWrongOnly = false;
+/* 解析列、題組的名稱：標題只寫「綜合測驗」的題組，改用文章開頭幾個字，才分得出是哪一篇 */
+function groupName(X) {
+  const g = X.group, t = g.title || ""; if (t && t !== offTag(X) && t !== tagName(X.bank, g.tag)) return t;
+  const l = [].concat(g.passage || []).map(x => String(x).replace(/^[#>\-\s]+/, "")).find(x => x.length > 12 && !/^(Read|Answer|根據|閱讀)/.test(x)) || "";
+  const w = l.replace(/\[\[\d+\]\]|\{\d+\}|_{2,}/g, "…").split(/\s+/); return l ? w.slice(0, 7).join(" ").replace(/[,.;:]$/, "") + (w.length > 7 ? "…" : "") : t;
+}
+/* 句子重組沒有中文題目、或中文只是大題說明時，用對方的話或字卡當標題 */
+function scrTitle(q) { return q.zh && !/句子重組|提示字詞/.test(q.zh) ? q.zh : q.ctx || (q.tiles || []).join(" / "); }
 function reviewItem(att, i) {
   const X = getQ(i, att);
   if (!X) return `<details class="rv"><summary><span class="st skip">?</span><span class="sum">題目已從題庫移除</span></summary></details>`;
   const q = X.q, a = att.ans[i];
   const st = !a ? "skip" : a.correct ? "ok" : "no";
-  const sumText = q.dictation ? q.ans : q.type === "cword" ? `${X.group.title}・第 ${q.blank} 格` : q.type === "speak" ? q.text : q.type === "listen" ? `${tagName(X.bank, q.tag)}・${(q.part === 1 ? listenScript(q)[0] : listenScript(q).slice(-1)[0]) || ""}` : q.gi && q.scenario ? q.scenario : q.zh || q.zhPrompt || q.prompt || (q.src ? [].concat(q.src).join(" ") : "") || (q.blank ? `${X.group.title}・第 ${q.blank} 格` : [].concat(q.stem || q.sent || "").join(" "));
+  const sumText = q.dictation ? q.ans : q.type === "cword" ? `${X.group.title}・第 ${q.blank} 格` : q.type === "scramble" ? scrTitle(q) : q.type === "speak" ? q.text : q.type === "listen" ? `${tagName(X.bank, q.tag)}・${(q.part === 1 ? listenScript(q)[0] : listenScript(q).slice(-1)[0]) || ""}` : q.gi && q.scenario ? q.scenario : q.zh || q.zhPrompt || q.prompt || (q.src ? [].concat(q.src).join(" ") : "") || (q.blank ? `${groupName(X)}・第 ${q.blank} 格` : [].concat(q.stem || q.sent || "").join(" "));
   const typeL = X.ftype === "vocab" ? "單字" : (q.gi || q.gsat || q.tcte || X.bank && X.bank.student) && q.label ? q.label : offTag(X) || (X.group && KIND_LABEL[X.group.kind] ? KIND_LABEL[X.group.kind] : TYPE_LABEL[X.ftype]);
   let body = "";
   if (X.group && X.group.kind === "listening") body += `<details class="pfold"><summary><span class="muted">聽力原文：${esc(X.group.title)}</span>${I.chevR.replace("<svg", '<svg width="16" height="16"')}</summary><div class="ptext dialogue" style="margin-top:8px;font-size:15.5px">${listenGroupScript(X.group).map(l => `<p>${esc(l)}</p>`).join("")}</div></details>`;
   else if (X.group && X.group.kind === "ctest") body += `<div class="ptext" style="font-size:15.5px">${esc(X.group.passage[0].replace(/\{([^}]*)\}/g, "$1"))}</div>`;
-  else if (X.group) body += `<details class="pfold"><summary><span class="muted">題組：${esc(X.group.title)}（展開文章）</span>${I.chevR.replace("<svg", '<svg width="16" height="16"')}</summary>${X.group.img ? `<div class="limg" style="max-width:${X.group.imgMode === "page" ? 760 : 520}px;margin-top:8px"><img src="${esc(X.group.img)}" alt="" data-err="prm"></div>` : ""}${X.group.imgMode === "page" ? "" : X.group.kind === "doc" ? docHTML(X.group.passage, {}) : toeicP7Like(X.group, X.bank) ? `<div class="ptext" style="margin-top:8px;font-size:15.5px">${insMarks(toeicP7HTML(X.group.passage, esc), X.group, true)}</div>` : `<div class="ptext ${X.group.kind}" style="margin-top:8px;font-size:15.5px">${insMarks(X.group.passage.map(p => `<p>${esc(p).replace(/\[\[(\d+)\]\]/g, '<span class="cz">$1</span>')}</p>`).join(""), X.group, true)}</div>`}</details>`;
+  else if (X.group) body += `<details class="pfold"><summary><span class="muted">題組：${esc(groupName(X))}（展開文章）</span>${I.chevR.replace("<svg", '<svg width="16" height="16"')}</summary>${X.group.img ? `<div class="limg" style="max-width:${X.group.imgMode === "page" ? 760 : 520}px;margin-top:8px"><img src="${esc(X.group.img)}" alt="" data-err="prm"></div>` : ""}${X.group.imgMode === "page" ? "" : X.group.kind === "doc" ? docHTML(X.group.passage, {}) : toeicP7Like(X.group, X.bank) ? `<div class="ptext" style="margin-top:8px;font-size:15.5px">${insMarks(toeicP7HTML(X.group.passage, esc), X.group, true)}</div>` : `<div class="ptext ${X.group.kind}" style="margin-top:8px;font-size:15.5px">${insMarks(X.group.passage.map(p => `<p>${esc(p).replace(/\[\[(\d+)\]\]/g, '<span class="cz">$1</span>')}</p>`).join(""), X.group, true)}</div>`}</details>`;
   body += `<div>${questionReview(q, X.bank)}</div>`;
   body += `<dl class="kv"><dt>你的答案</dt><dd class="${a && a.correct ? "ans-ok" : "ans-no"}" style="${a && a.correct ? "" : "text-decoration:none"}">${esc(respText(q, a))}${a && a.claim ? "（學生反應：我寫的也對）" : ""}${a && (a.self || a.tmark || rubricOf(q, X.bank) || q.pts) && !(q.type === "essay" && a.resp && typeof a.resp.level === "number" && !a.tmark) && !(q.type === "essay" && a.unsent && !a.tmark) ? `（${a.tmark ? "老師評分" : a.resp && a.resp.ai ? "AI 評分" : a.self || q.type === "essay" || q.type === "speak" ? "自評" : "得分"} ${ptsOf(q, X.bank, a)} / ${maxPts(q, X.bank)}）` : ""}${a && a.hint ? ` <span class="tag">用了提示</span>` : ""}</dd>
   ${q.mail || (typeof isAiQ === "function" && isAiQ(q)) ? "" : `<dt>正確答案</dt><dd class="ans-ok">${esc(correctText(q))}</dd>`}
@@ -2055,10 +2103,11 @@ document.addEventListener("click", e => {
     case "count": sel.count = +d.v; if (countOf(sel) !== sel.count) sel.count = countOf(sel); save(); rerenderKeep(); break;
     case "start-jump": case "start": {
       if (!sel.banks.length) { toast("先勾選一個考試範圍"); break; }
-      const refs = buildRefs(sel); if (!refs.length) { toast("這個範圍沒有題目"); break; }
+      const refs = sel.mode === "custom" && !geptMock(sel) ? drawFor(sel) : buildRefs(sel); if (!refs.length) { toast("這個範圍沒有題目"); break; }
       const nm = (($("#who") || {}).value || store.who || "").trim();
       if (!nm) { toast("請先輸入作答人名字"); const f = $("#who"); if (f) { f.focus(); f.scrollIntoView({ block: "center" }); } break; }
       store.who = nm; store.names = [nm, ...store.names.filter(n => n !== nm)].slice(0, 8);
+      if (sel.mode === "custom") { markDrawn(refs, nm); DRAW = null; }
       const titles = sel.banks.map(id => scopeTitle(bankById(id))).join("＋");
       // 英檢模擬考：照正式考試時間倒數（閱讀 35 分、寫作 40 分）
       let limit = 0;

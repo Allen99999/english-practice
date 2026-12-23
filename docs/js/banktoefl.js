@@ -7,7 +7,7 @@ BANKS.push({
   title: "TOEFL iBT（2026 新制）",
   range: "Reading・Listening・Writing・Speaking",
   added: "2026-10-22",
-  note: "依 ETS 2026 新制規格自編，難度對照近期考情（B2～C1）：閱讀＝Complete the Words、Read in Daily Life、Academic Passage（含推論、字義、EXCEPT、句子插入）；聽力＝Choose a Response（間接回應）、Conversation、Announcement、Academic Talk；寫作＝Build a Sentence、Email、Academic Discussion；口說＝Listen and Repeat、Interview。寫作口說是自評＋範文，也可以給老師批改。",
+  note: "依 ETS 2026 新制規格自編，難度對照近期考情（B2～C1）：閱讀＝Complete the Words、Read in Daily Life、Academic Passage（含推論、字義、EXCEPT、句子插入）；聽力＝Choose a Response（間接回應）、Conversation、Announcement、Academic Talk；寫作＝Build a Sentence、Email、Academic Discussion；口說＝Listen and Repeat、Interview。Email、Academic Discussion 和口說由 AI 依 ETS 標準批改。",
   exams: [
     { name: "Reading", tags: ["r1", "r2", "r3"] },
     { name: "Listening", tags: ["l1", "l2", "l3", "l4"] },
