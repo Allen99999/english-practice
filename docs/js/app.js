@@ -138,10 +138,10 @@ let S = null;          // 進行中的 session（= store.session）
 let wordMode = false, showHint = false;
 let tick = null, animNext = true;
 
-/* 新裝置的預設（2026-12-23 Allen，暫時）：學測隨機組卷、題型全選、20 題、完全隨機 */
+/* 新裝置的預設（2026-12-23 Allen，暫時）：學測隨機組卷、題型全選、20 題 */
 function defaultSel() {
   const b = bankById("gsat") || BANKS.filter(x => !x.fixed).slice(-1)[0];
-  return { banks: [b.id], tags: Object.keys(b.tags), types: TYPE_ORDER.slice(), count: 20, mode: "custom", gMock: 0, order: "random" };
+  return { banks: [b.id], tags: Object.keys(b.tags), types: TYPE_ORDER.slice(), count: 20, mode: "custom", gMock: 0 };
 }
 if (!store.sel) store.sel = defaultSel();
 // 12/20～12/23 的新裝置被存成舊預設（雅思正式模擬卷）：沒選過卷（gMock 沒設定）也沒做過題的，換成新預設
@@ -348,45 +348,66 @@ function buildRefs(sel, countOnly) {
     return mockOut.concat(out).flatMap(u => u.refs);
   }
   units = mix(units);
-  let out = []; let n = 0;
-  if (sel.count && units.some(u => skillOf(bankById(u.bank), u.tag))) out = balancedPick(units, sel.count);   // 英檢、托福：選到的部分平均出現
-  else for (const u of units) { if (sel.count && n >= sel.count) break; if (sel.count && n + u.refs.length > sel.count) continue; out.push(u); n += u.refs.length; }   // 題組放不下就換下一個，題數不超過選的數字
+  let out = [];
+  if (sel.count) out = ratioPick(units, sel.count); else out = units;   // 照正式考試的題型比例（2026-12-23）；「全部」＝整個題庫
   if (sel.count && !out.length && units.length) out = [units.reduce((m, u) => u.refs.length < m.refs.length ? u : m)];   // 每個題組都比選的題數大：只放最小的一組
   const tagIdx = u => { const b = bankById(u.bank), ks = b && b.tagIsType ? Object.keys(b.tags) : []; return ks.indexOf(u.tag); };
   const okey = u => tagIdx(u) >= 0 ? BANKS.findIndex(b => b.id === u.bank) * 1000 + tagIdx(u) : 1e6 + TYPE_ORDER.indexOf(u.type);
-  if (sel.order === "type") out.sort((a, b) => okey(a) - okey(b));   // F25：英檢、托福照題型（聽力一、二…）順序
-  return (sel.order === "type" || countOnly ? out : shuffle(out)).flatMap(u => u.refs);   // 選好題目後，完全隨機就再打亂一次
+  return out.slice().sort((a, b) => okey(a) - okey(b)).flatMap(u => u.refs);   // 一律照題型順序（2026-12-23 Allen 取消「完全隨機」）
 }
 
-/* 平均抽題：題數平均分給選到的部分（聽／說／讀／寫），每部分裡再輪流抽各題型；
-   題組（例如補字母 10 格）放不下就換下一個。2026-12-13：題數照選的數字，不再超出（某部分放不下時由其他部分補滿） */
-function balancedPick(units, count) {
-  const keyOf = u => skillOf(bankById(u.bank), u.tag) || u.tag;
-  const secs = {}; units.forEach(u => { const k = keyOf(u), t = u.tag; ((secs[k] = secs[k] || {})[t] = secs[k][t] || []).push(u); });
-  const keys = shuffle(Object.keys(secs)), base = Math.floor(count / keys.length);
-  const quota = {}; keys.forEach((k, i) => quota[k] = base + (i < count % keys.length ? 1 : 0));
-  const out = [], got = {}, turn = {}; keys.forEach(k => { got[k] = 0; turn[k] = 0; });
-  let total = 0, moved = true;
-  while (moved) {
-    moved = false;
-    for (const k of keys) {
-      const left = quota[k] - got[k]; if (left <= 0) continue;
-      const tags = Object.keys(secs[k]).filter(t => secs[k][t].length); if (!tags.length) continue;
-      const fits = u => u.refs.length <= left && total + u.refs.length <= count && !ansClash(u, out);
-      let pick = null;
-      for (let j = 0; j < tags.length && !pick; j++) {
-        const list = secs[k][tags[(turn[k] + j) % tags.length]], i = list.findIndex(fits);
-        if (i >= 0) { pick = list.splice(i, 1)[0]; turn[k] += j + 1; }
-      }
-      if (!pick) continue;
-      out.push(pick); got[k] += pick.refs.length; total += pick.refs.length; moved = true;
+/* 一份正式考卷各題型的題數（n）和大題組數（u）：有 b.mock 配分的照配分，其他照正式模擬卷第一份（托福＝第一階段＋upper）；
+   沒有正式卷的題庫（國中翰林）回傳 null，改照題庫裡各單元的題數 */
+const PAPER_MIX = new Map();
+function paperMix(b) {
+  if (PAPER_MIX.has(b.id)) return PAPER_MIX.get(b.id);
+  const all = Object.keys(b.tags), us = x => unitsFor({ banks: [x.id], tags: Object.keys(x.tags), types: TYPE_ORDER }), mix = {};
+  const m = b.mockPapers && bankById(b.mockPapers[0]);
+  if (b.mock) { const pool = us(b);
+    b.mock.forEach(([t, k]) => { const l = pool.filter(u => u.tag === t); if (l.length) mix[t] = { u: k, n: k * l.reduce((s, u) => s + u.refs.length, 0) / l.length }; }); }
+  else if (m) us(m).forEach(u => { if (u.stage === "lower" || u.stage === "retired" || !all.includes(u.tag)) return; const x = mix[u.tag] = mix[u.tag] || { u: 0, n: 0 }; x.u++; x.n += u.refs.length; });
+  const out = Object.keys(mix).length ? mix : null;
+  PAPER_MIX.set(b.id, out); return out;
+}
+/* 照正式考試的比例抽題（2026-12-23 Allen；以前平均分給聽說讀寫，學測 20 題會出 5 篇作文）：
+   每個題型的目標題數＝題數 × 正式卷的占比，題組不能拆，用機率決定要不要出，多份平均下來就是正式比例。
+   寫作、口說裡正式卷只有一大題的題型（作文、中譯英、Email、看圖敘述…）最多一題；只選這類題型，或其他題型湊不到題數時才不限。
+   放寬順序：0 都遵守 → 1 題組可以占超過七成 → 2 不限一題。題數一律不超過選的數字 */
+function ratioPick(units, count) {
+  const T = {};
+  units.forEach(u => { const k = u.bank + ":" + u.tag; (T[k] = T[k] || { bank: bankById(u.bank), tag: u.tag, list: [], size: 0 }).list.push(u); T[k].size += u.refs.length; });
+  const ts = Object.values(T), share = {};
+  ts.forEach(t => { const m = (paperMix(t.bank) || {})[t.tag];
+    t.w = m ? m.n : paperMix(t.bank) ? 0 : t.size; t.one = !!m && m.u === 1 && /^[ws]$/.test(skillOf(t.bank, t.tag) || ""); share[t.bank.id] = (share[t.bank.id] || 0) + t.w; });
+  ts.forEach(t => t.w = share[t.bank.id] ? t.w / share[t.bank.id] : 0);   // 複選好幾個題庫：各題庫平分
+  const goalN = Math.min(count, ts.reduce((s, t) => s + t.size, 0));
+  let best = [], bestN = 0;
+  for (let lv = 0; lv < 3; lv++) for (let k = 0; k < 60; k++) {
+    if (lv === 2 && bestN >= goalN * .9) break;   // 只差一兩題就不用多出作文來湊
+    const L = new Map(ts.map(t => [t, k < 30 ? t.list : shuffle(t.list)]));   // 沒做過的優先；題組大小湊不到剛好的題數時才換順序試
+    const big = lv ? count : Math.max(1, count * .7), out = [], used = new Set(), got = new Map(ts.map(t => [t, 0])); let n = 0;
+    const next = (t, max) => { if (lv < 2 && t.one && got.get(t)) return null;
+      const l = L.get(t).filter(u => !used.has(u) && u.refs.length <= Math.min(max, big)); return l.find(u => !ansClash(u, out)) || l[0] || null; };
+    const take = (t, u) => { out.push(u); used.add(u); got.set(t, got.get(t) + u.refs.length); n += u.refs.length; };
+    if (ts.length <= 3 && count > ts.length) ts.filter(t => t.one).forEach(t => { const u = next(t, count - n); if (u) take(t, u); });   // 特地只勾兩三種題型：作文這類至少出一題
+    // 題組大的先決定（最後才輪到就放不下了），其次是最多一題的，單題最後；每決定一種，剩下的題數再照比例分給還沒決定的題型
+    const len = new Map(ts.map(t => { const u = next(t, count); return [t, u ? u.refs.length : 0]; }));
+    const todo = shuffle(ts.filter(t => len.get(t))).sort((a, b) => len.get(b) - len.get(a) || b.one - a.one);
+    while (todo.length && n < count) {
+      const W = todo.reduce((s, t) => s + t.w, 0), t = todo.shift(), goal = W ? (count - n) * t.w / W : 0;
+      for (let u; got.get(t) < goal && (u = next(t, count - n));) { const need = goal - got.get(t);
+        if (need < u.refs.length - 1e-9 && Math.random() >= need / u.refs.length) break;
+        take(t, u); }
     }
+    while (n < count) {   // 還不夠（題庫裡的題目用完、題組放不下）：放得下的題型照比例補
+      const c = ts.map(t => [t, next(t, count - n)]).filter(x => x[1]); if (!c.length) break;
+      let r = Math.random() * c.reduce((s, [t]) => s + t.w + 1e-6, 0), i = 0;
+      while (i < c.length - 1 && (r -= c[i][0].w + 1e-6) > 0) i++;
+      take(...c[i]); }
+    if (n > bestN) { best = out; bestN = n; }
+    if (n === goalN) return out;
   }
-  // 有部分的題組都太大放不下：用其他部分剩下、放得下的題目補滿
-  const rest = shuffle(keys.flatMap(k => Object.values(secs[k]).flat()));
-  for (const pass of [1, 2]) for (const u of rest) { if (total >= count) break; if (out.includes(u) || (pass === 1 && ansClash(u, out))) continue; if (total + u.refs.length <= count) { out.push(u); total += u.refs.length; } }   // 先避開相同答案字，不夠再補
-  if (!out.length && rest.length) out.push(rest.reduce((m, u) => u.refs.length < m.refs.length ? u : m));   // 每個題組都比選的題數大：只放最小的一組
-  return out;
+  return best;
 }
 function newSession(refs, opts = {}) {
   S = {
@@ -786,13 +807,12 @@ function homeHTML() {
       <button data-act="mode" data-v="exam" aria-pressed="${sel.mode === "exam"}">模擬段考</button>
       <button data-act="mode" data-v="custom" aria-pressed="${sel.mode === "custom"}">自訂練習</button></div>`}
       <div class="muted" style="font-size:13.5px">${gm ? `${esc(gm.bank.title)}・${esc(gm.name)}：${gm.pis.map(k => esc((gm.bank.partNotes || [])[k] || "")).join(" ")}${gm.blind ? `作答時不顯示對錯、沒有提示，${gm.tags.some(t => skillOf(gm.bank, t) === "l") ? (/^cap/.test(gm.bank.id) ? "聽力每題只能按一次播放（官方音檔裡每題念兩次），" : /^gept/.test(gm.bank.id) ? "聽力自動連播、每題只播一遍，播完有作答倒數，時間到自動下一題，" : "聽力每題只播一遍，") : ""}交卷後才看成績和解析。` : ""}`
-      : sel.mode === "exam" ? (sel.banks.some(id => (bankById(id) || {}).mock) ? "依英檢各部分的題數，從練習題隨機抽題組卷" : "照段考配分抽題：單選 15・字典題 1・題組 3 組・文意字彙 10・翻譯 4；範圍小、某種題目不夠時，用重組、配對、挑錯補上（至少約 30 題）") + "。作答時不顯示對錯、沒有提示，交卷後才看成績和解析" : sel.banks.length && sel.banks.every(id => (bankById(id) || {}).tagIsType) ? "依上方勾選的題型，隨機抽題" : "依下方題型與題數隨機抽題"}</div></div>
+      : sel.mode === "exam" ? (sel.banks.some(id => (bankById(id) || {}).mock) ? "依英檢各部分的題數，從練習題隨機抽題組卷" : "照段考配分抽題：單選 15・字典題 1・題組 3 組・文意字彙 10・翻譯 4；範圍小、某種題目不夠時，用重組、配對、挑錯補上（至少約 30 題）") + "。作答時不顯示對錯、沒有提示，交卷後才看成績和解析" : sel.banks.length && sel.banks.every(id => (bankById(id) || {}).tagIsType) ? "依勾選的題型，照正式考試的題型比例和順序抽題" : "依下方題型與題數隨機抽題"}</div></div>
     ${gm || (sel.banks.length && sel.banks.every(id => (bankById(id) || {}).tagIsType)) ? "" : foldHTML("types", "題型", TYPE_ORDER.filter(t => countBy(sel, t)).filter(t => sel.types.includes(t)).length, TYPE_ORDER.filter(t => countBy(sel, t)).length, `<div class="chips">${TYPE_ORDER.map(t => {
       const c = countBy(sel, t); const dis = false; if (!c) return "";
       return `<button class="chip" data-act="type" data-t="${t}" aria-pressed="${sel.types.includes(t) && !dis}" ${dis ? "disabled style=\"opacity:.4\"" : ""}>${TYPE_LABEL[t]}<span class="n">${c}</span></button>`;
     }).join("")}</div>`)}
-    ${sel.mode === "custom" ? `<div class="opt-block"><label>題數</label><div class="seg">${[1, 10, 20, 30, 0].map(c => `<button data-act="count" data-v="${c}" aria-pressed="${sel.count === c}">${c === 1 ? "1 題" : c || "全部"}</button>`).join("")}</div></div>
-    <div class="opt-block"><label>順序</label><div class="seg"><button data-act="order" data-v="type" aria-pressed="${sel.order === "type"}">依題型排列</button><button data-act="order" data-v="random" aria-pressed="${sel.order === "random"}">完全隨機</button></div></div>` : ""}
+    ${sel.mode === "custom" ? `<div class="opt-block"><label>題數</label><div class="seg">${[1, 10, 20, 30, 0].map(c => `<button data-act="count" data-v="${c}" aria-pressed="${sel.count === c}">${c === 1 ? "1 題" : c || "全部"}</button>`).join("")}</div></div>` : ""}
     <div class="start-bar"><div class="muted tnum">這次共 <b style="color:var(--ink);font-size:18px">${examN}</b> 題${store.who && !gm ? (() => { const seen = seenRefs(store.who), all = unitsFor(sel).flatMap(u => u.refs), left = all.filter(r => !seen.has(r)).length; return `<div style="font-size:12.5px">${esc(store.who)} 在這個範圍還有 ${left} / ${all.length} 題沒做過，會優先出</div>`; })() : ""}</div>
     <button class="btn primary big" data-act="start" ${examN ? "" : "disabled"}>${I.play}開始作答</button></div>
   </div>${examN ? `<button class="btn primary start-float" data-act="start-jump" hidden>${I.play}開始作答・${examN} 題</button>` : ""}`;
@@ -819,13 +839,12 @@ function homeHTML() {
       <button data-act="mode" data-v="exam" aria-pressed="${sel.mode === "exam"}">模擬段考</button>
       <button data-act="mode" data-v="custom" aria-pressed="${sel.mode === "custom"}">自訂練習</button></div>`}
       <div class="muted" style="font-size:13.5px">${gm ? `${esc(gm.bank.title)}・${esc(gm.name)}：${gm.pis.map(k => esc((gm.bank.partNotes || [])[k] || "")).join(" ")}${gm.blind ? `作答時不顯示對錯、沒有提示，${gm.tags.some(t => skillOf(gm.bank, t) === "l") ? (/^cap/.test(gm.bank.id) ? "聽力每題只能按一次播放（官方音檔裡每題念兩次），" : /^gept/.test(gm.bank.id) ? "聽力自動連播、每題只播一遍，播完有作答倒數，時間到自動下一題，" : "聽力每題只播一遍，") : ""}交卷後才看成績和解析。` : ""}`
-      : sel.mode === "exam" ? (sel.banks.some(id => (bankById(id) || {}).mock) ? "依英檢各部分的題數，從練習題隨機抽題組卷" : "照段考配分抽題：單選 15・字典題 1・題組 3 組・文意字彙 10・翻譯 4；範圍小、某種題目不夠時，用重組、配對、挑錯補上（至少約 30 題）") + "。作答時不顯示對錯、沒有提示，交卷後才看成績和解析" : sel.banks.length && sel.banks.every(id => (bankById(id) || {}).tagIsType) ? "依上方勾選的題型，隨機抽題" : "依下方題型與題數隨機抽題"}</div></div>
+      : sel.mode === "exam" ? (sel.banks.some(id => (bankById(id) || {}).mock) ? "依英檢各部分的題數，從練習題隨機抽題組卷" : "照段考配分抽題：單選 15・字典題 1・題組 3 組・文意字彙 10・翻譯 4；範圍小、某種題目不夠時，用重組、配對、挑錯補上（至少約 30 題）") + "。作答時不顯示對錯、沒有提示，交卷後才看成績和解析" : sel.banks.length && sel.banks.every(id => (bankById(id) || {}).tagIsType) ? "依勾選的題型，照正式考試的題型比例和順序抽題" : "依下方題型與題數隨機抽題"}</div></div>
     ${gm || (sel.banks.length && sel.banks.every(id => (bankById(id) || {}).tagIsType)) ? "" : `<div class="opt-block"><label>題型</label><div class="chips">${TYPE_ORDER.map(t => {
       const c = countBy(sel, t); const dis = false; if (!c) return "";
       return `<button class="chip" data-act="type" data-t="${t}" aria-pressed="${sel.types.includes(t) && !dis}" ${dis ? "disabled style=\"opacity:.4\"" : ""}>${TYPE_LABEL[t]}<span class="n">${c}</span></button>`;
     }).join("")}</div></div>`}
-    ${sel.mode === "custom" ? `<div class="opt-block"><label>題數</label><div class="seg">${[1, 10, 20, 30, 0].map(c => `<button data-act="count" data-v="${c}" aria-pressed="${sel.count === c}">${c === 1 ? "1 題" : c || "全部"}</button>`).join("")}</div></div>
-    <div class="opt-block"><label>順序</label><div class="seg"><button data-act="order" data-v="type" aria-pressed="${sel.order === "type"}">依題型排列</button><button data-act="order" data-v="random" aria-pressed="${sel.order === "random"}">完全隨機</button></div></div>` : ""}
+    ${sel.mode === "custom" ? `<div class="opt-block"><label>題數</label><div class="seg">${[1, 10, 20, 30, 0].map(c => `<button data-act="count" data-v="${c}" aria-pressed="${sel.count === c}">${c === 1 ? "1 題" : c || "全部"}</button>`).join("")}</div></div>` : ""}
     <div class="start-bar"><div class="muted tnum">這次共 <b style="color:var(--ink);font-size:18px">${examN}</b> 題${store.who && !gm ? (() => { const seen = seenRefs(store.who), all = unitsFor(sel).flatMap(u => u.refs), left = all.filter(r => !seen.has(r)).length; return `<div style="font-size:12.5px">${esc(store.who)} 在這個範圍還有 ${left} / ${all.length} 題沒做過，會優先出</div>`; })() : ""}</div>
     <button class="btn primary big" data-act="start" ${examN ? "" : "disabled"}>${I.play}開始作答</button></div>
   </div>${examN ? `<button class="btn primary start-float" data-act="start-jump" hidden>${I.play}開始作答・${examN} 題</button>` : ""}`;
@@ -2024,7 +2043,6 @@ document.addEventListener("click", e => {
     case "type": { const i = sel.types.indexOf(d.t); if (i >= 0) sel.types.splice(i, 1); else sel.types.push(d.t); save(); rerenderKeep(); break; }
     case "mode": sel.mode = d.v; if (d.v === "exam") TYPE_ORDER.slice(0, 5).forEach(t => { if (!sel.types.includes(t)) sel.types.push(t); }); save(); rerenderKeep(); break;
     case "count": sel.count = +d.v; save(); rerenderKeep(); break;
-    case "order": sel.order = d.v; save(); rerenderKeep(); break;
     case "start-jump": case "start": {
       if (!sel.banks.length) { toast("先勾選一個考試範圍"); break; }
       const refs = buildRefs(sel); if (!refs.length) { toast("這個範圍沒有題目"); break; }
