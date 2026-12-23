@@ -12,7 +12,7 @@
  */
 
 /* 後端部署編號：每次 clasp deploy 後加一（狀態頁顯示用） */
-const STATS_DEPLOY = 61;
+const STATS_DEPLOY = 62;
 
 /* 每次 AI 呼叫的估算費用（新台幣）。key＝kind 或 kind:sub；找不到就用同一種 AI 的 default。
    來源：CLAUDE.md 記的實測（托福訪談 0.7＋發音檢查 0.4、Listen and Repeat 0.01、一份英檢初級口說模擬卷約 2 元、回報分流 0.1），其他是依模型與長度推估。
@@ -104,7 +104,7 @@ function statAiWrap_(body) {
     if (r.ok && r.model && !/^(none|rule)$/.test(r.model)) statAi_(bucket, ck, true);
     if (r.ok && body.name && !body.teacherCode) statSeen_(body.name);
     else if (!r.ok && !/^(busy|s?limit-|klimit-|wrong |locked|no such|bad |empty|missing|not |reserved|ai paused)/.test(String(r.error || ""))) statAi_(bucket, ck, false);
-    else if (!r.ok) statAiReject_(bucket, String(r.error || ""));
+    else if (!r.ok && !body.teacherCode && !/^zz-/.test(String(body.name || ""))) statAiReject_(bucket, String(r.error || ""));
   } catch (x) { }
   return out;
 }

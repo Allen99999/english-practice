@@ -362,7 +362,7 @@ gh api -X POST "repos/<帳號>/english-practice/pages" -f "source[branch]=main" 
   - 回傳 `usageMetadata`（實際 token 數），用來算真實成本，不要再用價目表推估。實測：3.1 Pro 出一題約 US$0.0116；flash-lite-image 一張圖 1,120 個圖像 token、約 US$0.034、3～6 秒。
   - 頂層只放字面常數，不要引用別的 .gs 檔的常數（檔案載入順序不一定），和 `AiGeptISpeak.gs` 同一條規則。
   - **`.claspignore` 是白名單**：新增 .gs 檔一定要加一行 `!檔名.gs`，否則 `clasp push` 不會推上去，部署出來的版本會少檔案（2026-12-12 的 @28 就是這樣漏掉 AiGen.gs，補白名單後重新部署成 @29）。
-  - 部署後請逐一確認既有端點沒壞：ping、tlist、tdrive、taudio、tbugimg（2026-12-18 起老師讀取改 POST，GET list／drive／audio／bugimg 回 use POST）、unknown（GET／POST）、submit、whois、myaudio、audio 上傳、aigrade（email／bad kind）、gept-speak、toefl-speak、gepti-speak、myreviews，共 16 項，部署前後各跑一次比對回應是否逐字相同（這些請求都不寫入資料；2026-12-18 起老師讀取是 POST tlist／tdrive／taudio，不要送錯的老師代碼）。
+  - 部署後請逐一確認既有端點沒壞：ping、tlist、tdrive、taudio、tbugimg（2026-12-18 起老師讀取改 POST，GET list／drive／audio／bugimg 回 use POST）、unknown（GET／POST）、submit、whois、myaudio、audio 上傳、aigrade（email／bad kind）、gept-speak、toefl-speak、gepti-speak、myreviews，共 16 項，用 `python3 -I tools/check_endpoints.py <主資料夾> <輸出檔>` 部署前後各跑一次，diff 要相同（這些請求都不寫入資料；2026-12-18 起老師讀取是 POST tlist／tdrive／taudio，不要送錯的老師代碼）。
 - **AI 用量警報（2026-12-14，`apps-script/AiUsage.gs`，部署 @38、@39）**：作文、單句、口說的全站 12 小時上限用到 80% 和用完時推 LINE（每時段每等級一次，Script Properties `aiWarn`）；每天 10:00 的回報摘要最後附上 AI 用量。
   Allen 在 LINE 回「用量」看三種 AI **過去 12 小時**的用量和用最多的名字（每小時一格：`aiUsageRecord_` 存 Script Properties `aiu:<小時序號>`，留 14 格，每格每種最多 150 個名字；部署 @39），最後一行是上限時段（固定 12 小時一段）的用量；「暫停AI」＝學生的 AI 批改全部回 busy（老師代碼照常，Script Properties `aiPaused`），「恢復AI」恢復（`aiUsageLine_`，在 `bugLineHandle_` 最前面處理）。
 - **AI 維護模式（2026-12-15，`?v=178`、後端 @49）**：Script Property `aiPaused`＝"1"（LINE「暫停AI」、狀態頁開關）時學生的 AI 批改全部暫停，只有老師代碼照常（Test、Allen 也會被暫停）。
@@ -379,7 +379,7 @@ gh api -X POST "repos/<帳號>/english-practice/pages" -f "source[branch]=main" 
     - 線上＝最近 5 分鐘有動作（CacheService `online`；學生名單上的人存名字，其他人只存雜湊）。每天有動作的人存 Script Properties `sda:yyyyMMdd`（雜湊，留 3 天），每天寫進 daily 的 `active`／`pplHashes`／`actHashes` 三欄（舊的日子從 attempts 補回，`statsBackfill2_`）。
     - 活躍＝當天有交卷或登入動作的不重複人數，7 天內／30 天內用 daily 的雜湊聯集算；回訪：註冊那天＝第 1 天，第 2 天＝隔天、第 7 天＝註冊後第 6 天、一週內＝第 2～7 天任一天，只算已經過完的日子。
   - **新註冊名單（2026-12-20 Allen，後端 @57）**：狀態頁「註冊使用者」卡可以點開，拉動選最近 1～365 天，依日期列出新註冊者的名字與時間（有外框＝學生名單上的人）。stats 的 `users.signups`（name、d、t、r，只回一年內、只給老師代碼）。這是 Allen 自己要看名字，**是下面「不回公開使用者名字」規則的例外**，其他區塊照舊只回人數。
-  - **AI 批改失敗（2026-12-23 Allen，後端 @61）**：「今天 AI 批改」卡顯示失敗次數，點開看今天／7 天／30 天三種 AI 的送出、成功、失敗、失敗率、被擋下與原因、最近錯誤訊息。被擋下＝還沒送到 AI 就退回（額度、忙線、暫停、代碼、內容），不算失敗，由 `statAiReject_` 記在當天 `ai[種類].rej`（@61 起，每 10 分鐘最多記 200 次）；stats 的 `days[].aiFail`／`aiRej`。學生端斷線、請求沒到後端的看不到。
+  - **AI 批改失敗（2026-12-23 Allen，後端 @61、@62）**：「今天 AI 批改」卡顯示失敗次數，點開看今天／7 天／30 天三種 AI 的送出、成功、失敗、失敗率、被擋下與原因、最近錯誤訊息。被擋下＝還沒送到 AI 就退回（額度、忙線、暫停、代碼、內容），不算失敗，由 `statAiReject_` 記在當天 `ai[種類].rej`（@61 起，每 10 分鐘最多記 200 次；老師代碼和 zz- 開頭的測試名字不記）；stats 的 `days[].aiFail`／`aiRej`。學生端斷線、請求沒到後端的看不到。
   - **隱私（2026-12-15 Allen）**：stats 只回統計數字，不回公開使用者的名字、作答或分數；最近 AI 錯誤裡不在學生名單上的名字顯示「（公開使用者）」（後端過濾）。第二階段（線上人數、每日活躍趨勢、第 2／7 天回訪）列名字時也只列學生名單上的人，公開使用者只給人數。
 - **資安修正（2026-12-18，後端 @56，依本機 `資安檢查報告-20261218.md` 第二節）**：
   - 老師代碼：所有比對都走 `teacherErr_`（有帶老師代碼才算的地方用 `teacherOk_(body)`）；**全站連續猜錯 3 次鎖 24 小時**，鎖定中連正確代碼也不收、會推 LINE；計數存 Script Properties `tlock`（在鎖裡讀寫）。Allen 在 LINE 回「解鎖老師」解除（AiUsage.gs）。測試時**絕對不要送錯的老師代碼**（3 次就把 Allen 鎖 24 小時）。代碼暫時沒換（Allen 決定）。
