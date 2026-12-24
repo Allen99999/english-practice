@@ -12,7 +12,7 @@
  */
 
 /* 後端部署編號：每次 clasp deploy 後加一（狀態頁顯示用） */
-const STATS_DEPLOY = 64;
+const STATS_DEPLOY = 65;
 
 /* 每次 AI 呼叫的估算費用（新台幣）。key＝kind 或 kind:sub；找不到就用同一種 AI 的 default。
    來源：CLAUDE.md 記的實測（托福訪談 0.7＋發音檢查 0.4、Listen and Repeat 0.01、一份英檢初級口說模擬卷約 2 元、回報分流 0.1），其他是依模型與長度推估。
@@ -74,6 +74,7 @@ function statHash_(name) {
 
 /* 交卷（Code.gs submit_，在鎖裡、新的一份才呼叫） */
 function statSubmit_(a) {
+  try { const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName("sublog"); if (sh) sh.appendRow(statSubRow_(new Date(), a)); } catch (x) { }
   statBump_((o, P, day) => {
     o.sub++;
     statGroups_(a.banks).forEach(g => { o.bank[g] = (o.bank[g] || 0) + 1; });
@@ -84,6 +85,35 @@ function statSubmit_(a) {
     if (set.length < 8900) P.setProperty(k, set ? set + "," + h : h);   // 約 1,100 人以上就不再存雜湊（人數照樣加，同一個人可能重複算）
     P.deleteProperty("sdu:" + statDayAgo_(3));
   });
+}
+
+/* 交卷清單（2026-12-24 Allen）：sublog 工作表只存時間、測驗名稱、題數，不存是誰、題目、對錯。
+   第一次打開清單時從 attempts 補回以前的；之後每次交卷加一列（submit_ 已經在鎖裡，和補資料不會重複） */
+function statSubRow_(t, a) { return [t, safe_(String(a.title || "").slice(0, 80)), (Array.isArray(a.qs) ? a.qs : []).length]; }
+function statSubs_() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet(); let sh = ss.getSheetByName("sublog");
+  if (!sh) {
+    const lock = LockService.getScriptLock(); if (!lock.tryLock(20000)) return { ok: false, error: "busy" };
+    try {
+      sh = ss.getSheetByName("sublog");
+      if (!sh) {
+        const src = sheet_(), rows = [];
+        for (let r = 2, last = src.getLastRow(); r <= last; r += 200) {   // 分批讀，作答 JSON 很大
+          src.getRange(r, 1, Math.min(200, last - r + 1), HEADERS.length).getValues().forEach(v => {
+            if (!(v[0] instanceof Date)) return; let a = {}; try { a = JSON.parse(v[9]); } catch (x) { }
+            rows.push(statSubRow_(v[0], { title: v[3], qs: a.qs }));
+          });
+        }
+        rows.sort((x, y) => x[0] - y[0]);
+        sh = ss.insertSheet("sublog_tmp"); sh.getRange(1, 1, rows.length + 1, 3).setValues([["at", "title", "questions"]].concat(rows)); sh.setFrozenRows(1);
+        SpreadsheetApp.flush(); sh.setName("sublog");   // 全部寫好才改成正式名字，中途失敗下次重做
+      }
+    } finally { lock.releaseLock(); }
+  }
+  const last = sh.getLastRow(), n = Math.min(3000, last - 1), since = Date.now() - 365 * 864e5;
+  const subs = n < 1 ? [] : sh.getRange(last - n + 1, 1, n, 3).getValues().filter(r => r[0] instanceof Date && r[0].getTime() >= since)
+    .map(r => ({ t: r[0].getTime(), d: statDay_(r[0]), x: String(r[1]), n: Number(r[2]) || 0 })).reverse();
+  return { ok: true, subs, cut: last - 1 > 3000 };
 }
 
 /* AI 批改的入口（Code.gs 的 aigrade 路由）：照常呼叫 aiGrade_，看結果記次數、失敗、費用。不改任何批改行為 */
@@ -142,6 +172,7 @@ function statsRoute_(body) {
     c.remove("stats:v1"); c.remove("aiPausedC");   // aiPausedC＝學生端 aistatus 的快取（AiUsage.gs）
     return json_({ ok: true, paused: P.getProperty("aiPaused") === "1" });
   }
+  if (body.list === "subs") return json_(statSubs_());   // 交卷清單：點開卡片才讀
   if (!body.fresh) { const hit = c.get("stats:v1"); if (hit) return ContentService.createTextOutput(hit).setMimeType(ContentService.MimeType.JSON); }
   const out = JSON.stringify(statsBuild_());
   try { c.put("stats:v1", out, 60); } catch (x) { }

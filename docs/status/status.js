@@ -39,7 +39,7 @@
   }
 
   /* ===== 讀資料 ===== */
-  let DATA = null, EXTRA = {}, RANGE = "week", ARANGE = 30, REG_OPEN = false, REG_DAYS = 7, AIF_OPEN = false, AIF_DAYS = 1, BUG_OPEN = false, BUGS = null;
+  let DATA = null, EXTRA = {}, RANGE = "week", ARANGE = 30, REG_OPEN = false, REG_DAYS = 7, AIF_OPEN = false, AIF_DAYS = 1, BUG_OPEN = false, BUGS = null, SUB_OPEN = false, SUB_DAYS = 7, SUBS = null, SUB_ERR = "", SUB_CUT = false;
   const BUG_UI = { open: {}, edit: "", draft: {}, busy: "", err: "", imgs: {}, mid: null };
   async function ping() {
     const t0 = performance.now();
@@ -71,6 +71,7 @@
       DATA = stats; EXTRA = { ping: p, ver: v, pages: g }; $("#logout").hidden = DEMO;
       render();
       if (BUG_OPEN) bugLoad();
+      if (SUB_OPEN) subLoad();
     } catch (e) {
       if (!DATA) main.innerHTML = `<div class="st-note">讀不到資料：${esc(e.message || e)}。請稍後按「更新」再試。</div>`;
       else toast("更新失敗：" + (e.message || e));
@@ -166,7 +167,7 @@
     const SU = u.signups || [], REG_MAX = Math.max(1, Math.min(365, SU.length ? Math.ceil((Date.now() - SU[SU.length - 1].t) / 864e5) + 1 : 30));
     const kpis = `<div class="st-row st-r4">
       <button type="button" id="regbtn" class="st-card kpi kbtn${REG_OPEN ? " on" : ""}" aria-expanded="${REG_OPEN}" aria-controls="reg"><div class="lab">註冊使用者<span class="more">${REG_OPEN ? "收起名單" : "看名單"}<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span></div><div class="val">${fmt(u.total)}</div><div class="meta"><span>今天新增 <b>+${fmt(u.newToday)}</b></span><span>7 天 <b>+${fmt(sum7(newSeries))}</b></span></div><div class="spark">${spark(newSeries)}</div></button>
-      <section class="st-card kpi"><div class="lab">今天交卷</div><div class="val">${fmt(D.today.sub)}<small>份</small></div><div class="meta"><span><b>${fmt(D.today.ppl)}</b> 人交卷</span><span>7 天 <b>${fmt(sum7(subSeries))}</b> 份</span></div><div class="spark">${spark(subSeries)}</div></section>
+      <button type="button" id="subbtn" class="st-card kpi kbtn${SUB_OPEN ? " on" : ""}" aria-expanded="${SUB_OPEN}" aria-controls="subp"><div class="lab">今天交卷<span class="more">${SUB_OPEN ? "收起" : "看清單"}<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span></div><div class="val">${fmt(D.today.sub)}<small>份</small></div><div class="meta"><span><b>${fmt(D.today.ppl)}</b> 人交卷</span><span>7 天 <b>${fmt(sum7(subSeries))}</b> 份</span></div><div class="spark">${spark(subSeries)}</div></button>
       <button type="button" id="aifbtn" class="st-card kpi kbtn${AIF_OPEN ? " on" : ""}" aria-expanded="${AIF_OPEN}" aria-controls="aif"><div class="lab">今天 AI 批改<span class="more">${AIF_OPEN ? "收起" : "看失敗"}<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span></div><div class="val">${fmt(aiToday)}<small>次</small></div><div class="meta"><span class="${failToday ? "aif-bad" : ""}">失敗 <b>${fmt(failToday)}</b></span><span>今天 <b>${nt(costToday)}</b></span><span>本月 <b>${nt(costMonth)}</b></span></div><div class="spark">${spark(aiSeries)}</div></button>
       <button type="button" id="bugbtn" class="st-card kpi kbtn${BUG_OPEN ? " on" : ""}" aria-expanded="${BUG_OPEN}" aria-controls="bugp"><div class="lab">回報問題<span class="more">${BUG_OPEN ? "收起" : "看回報"}<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span></div><div class="val"><span data-bn="pending">${fmt(b.pending)}</span><small>待確認</small></div><div class="meta"><span>處理中 <b data-bn="working">${fmt(b.working)}</b></span><span>本週修好 <b data-bn="fixedWeek">${fmt(b.fixedWeek)}</b></span></div></button>
     </div>
@@ -174,6 +175,10 @@
       <div class="rg-ctl"><input type="range" id="rgr" min="1" max="${REG_MAX}" step="1" value="${Math.min(REG_DAYS, REG_MAX)}" aria-label="最近幾天"><output id="rgo"></output></div>
       <div class="seg" id="rgseg">${[[1, "今天"], [7, "7 天"], [30, "30 天"], [90, "90 天"], [REG_MAX, "全部"]].filter((x, i, a) => x[0] <= REG_MAX && a.findIndex(y => y[0] === x[0]) === i).map(([k, t]) => `<button type="button" data-g="${k}">${t}</button>`).join("")}</div>
       <div id="rgbody"></div></section>
+    <section class="st-card reg" id="subp"${SUB_OPEN ? "" : " hidden"}><h2>交卷清單</h2><p class="sub">拉動選最近幾天，最多一年；只記測驗名稱和題數，不顯示是誰做的</p>
+      <div class="rg-ctl"><input type="range" id="sbr" min="1" max="30" step="1" value="${SUB_DAYS}" aria-label="最近幾天"><output id="sbo"></output></div>
+      <div class="seg" id="sbseg"></div>
+      <div id="sbbody"></div></section>
     <section class="st-card reg" id="aif"${AIF_OPEN ? "" : " hidden"}><h2>AI 批改失敗</h2><p class="sub">失敗＝已送到 AI 但沒有批改結果；被擋下＝還沒送到 AI（從 12/23 開始記），不算失敗</p>
       <div class="seg" id="aifseg">${[[1, "今天"], [7, "7 天"], [30, "30 天"]].map(([k, t]) => `<button type="button" data-f="${k}">${t}</button>`).join("")}</div>
       <div id="aifbody"></div></section>
@@ -270,6 +275,10 @@
     $("#rgr").oninput = e => { REG_DAYS = Number(e.target.value); drawReg(); };
     document.querySelectorAll("#rgseg button").forEach(bt => bt.onclick = () => { REG_DAYS = Number(bt.dataset.g); $("#rgr").value = REG_DAYS; drawReg(); });
     if (REG_OPEN) drawReg();
+    $("#subbtn").onclick = () => { SUB_OPEN = !SUB_OPEN; const b = $("#subbtn"); b.classList.toggle("on", SUB_OPEN); b.setAttribute("aria-expanded", SUB_OPEN); b.querySelector(".more").firstChild.textContent = SUB_OPEN ? "收起" : "看清單"; $("#subp").hidden = !SUB_OPEN; if (SUB_OPEN) { drawSubs(); subLoad(); $("#subp").scrollIntoView({ behavior: "smooth", block: "nearest" }); } };
+    $("#sbr").oninput = e => { SUB_DAYS = Number(e.target.value); drawSubs(); };
+    $("#sbseg").onclick = e => { const b = e.target.closest("[data-s]"); if (b) { SUB_DAYS = Number(b.dataset.s); drawSubs(); } };
+    if (SUB_OPEN) drawSubs();
     $("#aifbtn").onclick = () => { AIF_OPEN = !AIF_OPEN; const b = $("#aifbtn"); b.classList.toggle("on", AIF_OPEN); b.setAttribute("aria-expanded", AIF_OPEN); b.querySelector(".more").firstChild.textContent = AIF_OPEN ? "收起" : "看失敗"; $("#aif").hidden = !AIF_OPEN; if (AIF_OPEN) { drawAif(); $("#aif").scrollIntoView({ behavior: "smooth", block: "nearest" }); } };
     document.querySelectorAll("#aifseg button").forEach(bt => bt.onclick = () => { AIF_DAYS = Number(bt.dataset.f); drawAif(); });
     if (AIF_OPEN) drawAif();
@@ -278,6 +287,29 @@
     $("#bugbody").oninput = e => { if (e.target.dataset.draft) BUG_UI.draft[e.target.dataset.draft] = e.target.value; };
     if (BUG_OPEN) drawBugs();
     document.querySelectorAll("#aseg button").forEach(bt => bt.onclick = () => { ARANGE = Number(bt.dataset.a); document.querySelectorAll("#aseg button").forEach(x => x.classList.toggle("on", x === bt)); drawCharts(); });
+  }
+  /* 交卷清單（2026-12-24）：點開才讀；依日期列出測驗名稱、題數、時間，沒有名字 */
+  async function subLoad() {
+    try {
+      const j = DEMO ? { subs: demoSubs() } : await bugPost({ action: "stats", list: "subs" });
+      if (!j.subs) throw new Error("後端還沒更新"); SUBS = j.subs; SUB_CUT = !!j.cut; SUB_ERR = "";
+    } catch (e) { SUB_ERR = "讀不到交卷清單：" + (e.message || e); }
+    drawSubs();
+  }
+  function drawSubs() {
+    const el = $("#sbbody"); if (!el) return;
+    const err = SUB_ERR ? `<div class="st-note">${esc(SUB_ERR)}</div>` : "", ctl = [$("#sbr").parentNode, $("#sbseg")]; ctl.forEach(x => { x.hidden = !SUBS; });
+    if (!SUBS) { el.innerHTML = err || `<p class="empty">讀取中…</p>`; return; }
+    const mx = Math.max(7, Math.min(365, SUBS.length ? Math.ceil((Date.now() - SUBS[SUBS.length - 1].t) / 864e5) + 1 : 7)), n = Math.min(SUB_DAYS, mx);
+    $("#sbr").max = mx; $("#sbr").value = n;
+    $("#sbseg").innerHTML = [[1, "今天"], [7, "7 天"], [30, "30 天"], [90, "90 天"], [mx, "全部"]].filter((x, i, a) => x[0] <= mx && a.findIndex(y => y[0] === x[0]) === i).map(([k, t]) => `<button type="button" data-s="${k}" class="${k === n ? "on" : ""}">${t}</button>`).join("");
+    const by = {}; SUBS.forEach(x => { (by[x.d] = by[x.d] || []).push(x); });
+    const ds = []; for (let i = 0; i < n; i++) ds.push(dayAgo(i));
+    const tot = ds.reduce((s, d) => s + (by[d] || []).length, 0);
+    $("#sbo").innerHTML = `最近 <b>${n === 1 ? "今天" : n + " 天"}</b>・<b>${fmt(tot)}</b> 份`;
+    el.innerHTML = err + ds.map((d, i) => { const a = by[d] || []; if (!a.length && i > 2) return "";   // 今天、昨天、前天一定列出，更早的只列有交卷的日子
+      return `<div class="rg-day"><div class="rg-h"><b>${["今天", "昨天", "前天"][i] || md(d)}</b><span>${i < 3 ? md(d) + "・" : ""}${fmt(a.length)} 份</span></div>${a.length ? `<ul class="sb-list">${a.map(x => `<li><time>${hm(x.t)}</time><span>${esc(x.x || "（沒有名稱）")}</span><b>${x.n ? fmt(x.n) + " 題" : "—"}</b></li>`).join("")}</ul>` : ""}</div>`; }).join("")
+      + (SUB_CUT && n === mx ? `<p class="empty">只列出最近 3,000 份</p>` : "");
   }
   /* 新註冊名單：最近 REG_DAYS 天（今天算第 1 天），依日期分組 */
   function drawReg() {
@@ -319,7 +351,7 @@
   const BUG_LAB = { "已收到": ["還沒分流", "idle"], "待確認": ["待確認", "warn"], "同意": ["已核准", "warn"], "修復中": ["修復中", "warn"], "已上線": ["已修好", "ok"], "不要改": ["不修改", "idle"], "不是問題": ["不是問題", "idle"], "功能建議": ["功能建議", "idle"] };
   const BUG_BY = { sys: "系統（自動）", old: "系統（舊的自動回覆）", t: "Allen" };
   const BUG_KIND = { code: "程式", content: "題目內容", misuse: "操作", idea: "建議", invalid: "無效" };
-  function bugForget() { BUGS = null; BUG_OPEN = false; Object.assign(BUG_UI, { open: {}, edit: "", draft: {}, busy: "", err: "", imgs: {}, mid: null }); }
+  function bugForget() { BUGS = null; SUBS = null; SUB_OPEN = false; BUG_OPEN = false; Object.assign(BUG_UI, { open: {}, edit: "", draft: {}, busy: "", err: "", imgs: {}, mid: null }); }
   async function bugPost(body) {
     const j = await post(Object.assign({ teacherCode: code() }, body));
     if (!j.ok) {
@@ -429,6 +461,11 @@
   document.addEventListener("scroll", () => tip.classList.remove("on"), { passive: true });
 
   /* ===== 示範資料（?demo） ===== */
+  function demoSubs() {
+    const ts = [["高中學測 英文・自訂練習", 20], ["會考・115 年・閱讀", 43], ["TOEIC 多益・正式模擬卷 1・Listening", 100], ["單字練習・七上 全冊", 11], ["全民英檢 初級・正式模擬卷 2・初試：聽力＋閱讀", 60]], out = []; let t = Date.now() - 6e5;
+    for (let i = 0; i < 60; i++) { const d = new Date(t); out.push({ t, d: d.getFullYear() + String(d.getMonth() + 1).padStart(2, "0") + String(d.getDate()).padStart(2, "0"), x: ts[i % 5][0], n: ts[i % 5][1] }); t -= (i % 7 + 1) * 5e6 + (i === 8 ? 1.7e8 : 0); }
+    return out;
+  }
   function demoBugs() {
     const t = Date.now(), H = 36e5, mk = (id, status, category, summary, text, h, x) => Object.assign({ id, status, category, summary, text, name: "Student " + id.toUpperCase(), createdAt: t - h * H, qref: "", page: "作答中", images: "", reply: "", fixedAt: 0, dupOf: "", severity: "medium", valid: true, diag: "Safari・375×812", msgSeen: t - h * H, msgs: [{ t: t - h * H, by: "sys", x: category === "idea" ? "我們已收到你的建議，謝謝你的想法。" : "我們已收到你的問題回報，謝謝你告訴我們。" }] }, x);
     return [mk("a", "待確認", "content", "選項 B 和 C 都說得通", "這題 B 和 C 好像都可以", 2, { qref: "gsat:s114-12", severity: "high", fix: "把選項 C 改成過去式", reply: "謝謝你的回報，老師會確認這一題。" }),

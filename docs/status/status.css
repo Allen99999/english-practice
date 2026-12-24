@@ -281,3 +281,13 @@ details.st-card > .in{padding:0 20px 18px}
 .bg-in dd textarea{margin-top:8px}
 .bg-in dd .bg-act{margin-top:8px;white-space:normal}
 .bg-draft{color:var(--ink-2)}
+/* 交卷清單（2026-12-24） */
+.reg [hidden]{display:none!important}
+#sbbody{max-height:460px;overflow:auto;display:flex;flex-direction:column;gap:12px;padding-right:4px}
+#sbbody>*{flex:none}
+.sb-list{list-style:none;margin:0;padding:0;border-radius:var(--r-md);background:var(--grid)}
+.sb-list li{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:10px;align-items:baseline;padding:8px 14px;font-size:14px}
+.sb-list li+li{border-top:1px solid var(--line)}
+.sb-list time{font-size:12.5px;color:var(--ink-3);font-variant-numeric:tabular-nums}
+.sb-list span{overflow-wrap:anywhere}
+.sb-list b{font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}
