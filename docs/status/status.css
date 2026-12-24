@@ -242,3 +242,31 @@ details.st-card > .in{padding:0 20px 18px}
 .aif-bad,.kpi .meta .aif-bad b{color:var(--bad)}
 .aif-sum{margin:0 0 12px;font-weight:600}
 #aifbody h3{font-size:13.5px;font-weight:700;margin:18px 0 8px}
+/* 所有回報（2026-12-24） */
+#bugbody h3{font-size:13.5px;font-weight:700;margin:18px 0 8px}
+#bugbody h3:first-child{margin-top:4px}
+#bugbody h3 small{font-weight:500;color:var(--ink-3)}
+.bg{border-radius:var(--r-md);background:var(--grid);margin-bottom:8px;overflow:hidden}
+.bg-h{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:10px 14px;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.bg-h:focus-visible{outline:2px solid var(--ink);outline-offset:-2px;border-radius:var(--r-md)}
+.bg-h>svg{width:14px;height:14px;flex:none;color:var(--ink-3);transition:transform .2s}
+.bg-h.on>svg{transform:rotate(180deg)}
+.bg-h .pill{flex:none}
+.bg-t{flex:1;min-width:0;overflow-wrap:anywhere}
+.bg-t b{display:block;font-size:14.5px}
+.bg-t small{color:var(--ink-3);font-size:12.5px}
+.bg.done .bg-t b{font-weight:500;color:var(--ink-2)}
+.bg-in{padding:2px 14px 14px}
+.bg-in dl{display:grid;grid-template-columns:92px minmax(0,1fr);gap:8px 12px;margin:0;font-size:14px}
+.bg-in dt{color:var(--ink-3);font-size:12.5px;padding-top:2px}
+.bg-in dd{margin:0;overflow-wrap:anywhere;white-space:pre-line}
+.bg-in img{display:block;max-width:100%;max-height:70vh;border-radius:10px;margin:4px 0}
+.bg-in textarea{width:100%;box-sizing:border-box;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:16px/1.5 var(--font);resize:vertical}
+.bg-link{border:0;background:none;padding:4px 6px;color:var(--ink-2);font:600 13px var(--font);text-decoration:underline;cursor:pointer}
+.bg-act{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:12px}
+.bg-act dd .bg-act{margin-top:8px}
+.bg-busy{font-size:13px;color:var(--ink-3)}
+.bg-diag{margin-top:12px;font-size:12.5px;color:var(--ink-3)}
+.bg-diag summary{cursor:pointer}
+.bg-diag pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px;max-height:240px;overflow:auto}
+@media (max-width:600px){.bg-in dl{grid-template-columns:minmax(0,1fr);gap:2px}.bg-in dd{margin-bottom:8px}}

@@ -19,7 +19,7 @@
 
   /* 老師代碼：和主網站共用 tcauth.js（apx-tc，12 小時過期；登出會一起清掉主網站的老師資料） */
   function code() { return TC_AUTH.get(); }
-  function logout() { TC_AUTH.clear(); DATA = null; loginView("已登出"); }
+  function logout() { TC_AUTH.clear(); DATA = null; bugForget(); loginView("已登出"); }
   async function post(body, ms = 60000) {
     const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), ms);
     try {
@@ -39,7 +39,8 @@
   }
 
   /* ===== 讀資料 ===== */
-  let DATA = null, EXTRA = {}, RANGE = "week", ARANGE = 30, REG_OPEN = false, REG_DAYS = 7, AIF_OPEN = false, AIF_DAYS = 1;
+  let DATA = null, EXTRA = {}, RANGE = "week", ARANGE = 30, REG_OPEN = false, REG_DAYS = 7, AIF_OPEN = false, AIF_DAYS = 1, BUG_OPEN = false, BUGS = null;
+  const BUG_UI = { open: {}, edit: "", draft: {}, busy: "", err: "", imgs: {} };
   async function ping() {
     const t0 = performance.now();
     try { const r = await fetch(SITE_CONFIG.SYNC_URL + "?action=ping", { cache: "no-store" }); const j = await r.json(); return { ok: !!j.ok, ms: Math.round(performance.now() - t0) }; }
@@ -69,6 +70,7 @@
       }
       DATA = stats; EXTRA = { ping: p, ver: v, pages: g }; $("#logout").hidden = DEMO;
       render();
+      if (BUG_OPEN) bugLoad();
     } catch (e) {
       if (!DATA) main.innerHTML = `<div class="st-note">讀不到資料：${esc(e.message || e)}。請稍後按「更新」再試。</div>`;
       else toast("更新失敗：" + (e.message || e));
@@ -77,7 +79,7 @@
   $("#refresh").onclick = () => load(true);
   $("#logout").onclick = logout;
   /* 開著超過 12 小時：切回分頁或每 5 分鐘檢查，過期就回到登入畫面 */
-  const expireCheck = () => { if (!DEMO && DATA && !code()) { DATA = null; loginView("登入已超過 12 小時，請重新輸入老師代碼"); } };
+  const expireCheck = () => { if (!DEMO && DATA && !code()) { DATA = null; bugForget(); loginView("登入已超過 12 小時，請重新輸入老師代碼"); } };
   document.addEventListener("visibilitychange", () => { if (!document.hidden) expireCheck(); });
   setInterval(expireCheck, 5 * 60 * 1000);
   function toast(t) { const n = document.createElement("div"); n.className = "st-note"; n.textContent = t; main.prepend(n); setTimeout(() => n.remove(), 4000); }
@@ -166,7 +168,7 @@
       <button type="button" id="regbtn" class="st-card kpi kbtn${REG_OPEN ? " on" : ""}" aria-expanded="${REG_OPEN}" aria-controls="reg"><div class="lab">註冊使用者<span class="more">${REG_OPEN ? "收起名單" : "看名單"}<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span></div><div class="val">${fmt(u.total)}</div><div class="meta"><span>今天新增 <b>+${fmt(u.newToday)}</b></span><span>7 天 <b>+${fmt(sum7(newSeries))}</b></span></div><div class="spark">${spark(newSeries)}</div></button>
       <section class="st-card kpi"><div class="lab">今天交卷</div><div class="val">${fmt(D.today.sub)}<small>份</small></div><div class="meta"><span><b>${fmt(D.today.ppl)}</b> 人交卷</span><span>7 天 <b>${fmt(sum7(subSeries))}</b> 份</span></div><div class="spark">${spark(subSeries)}</div></section>
       <button type="button" id="aifbtn" class="st-card kpi kbtn${AIF_OPEN ? " on" : ""}" aria-expanded="${AIF_OPEN}" aria-controls="aif"><div class="lab">今天 AI 批改<span class="more">${AIF_OPEN ? "收起" : "看失敗"}<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span></div><div class="val">${fmt(aiToday)}<small>次</small></div><div class="meta"><span class="${failToday ? "aif-bad" : ""}">失敗 <b>${fmt(failToday)}</b></span><span>今天 <b>${nt(costToday)}</b></span><span>本月 <b>${nt(costMonth)}</b></span></div><div class="spark">${spark(aiSeries)}</div></button>
-      <section class="st-card kpi"><div class="lab">回報問題</div><div class="val">${fmt(b.pending)}<small>待確認</small></div><div class="meta"><span>處理中 <b>${fmt(b.working)}</b></span><span>本週修好 <b>${fmt(b.fixedWeek)}</b></span></div></section>
+      <button type="button" id="bugbtn" class="st-card kpi kbtn${BUG_OPEN ? " on" : ""}" aria-expanded="${BUG_OPEN}" aria-controls="bugp"><div class="lab">回報問題<span class="more">${BUG_OPEN ? "收起" : "看回報"}<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span></div><div class="val"><span data-bn="pending">${fmt(b.pending)}</span><small>待確認</small></div><div class="meta"><span>處理中 <b data-bn="working">${fmt(b.working)}</b></span><span>本週修好 <b data-bn="fixedWeek">${fmt(b.fixedWeek)}</b></span></div></button>
     </div>
     <section class="st-card reg" id="reg"${REG_OPEN ? "" : " hidden"}><h2>新註冊名單</h2><p class="sub">拉動選最近幾天，最多一年；有外框的是學生名單上的人</p>
       <div class="rg-ctl"><input type="range" id="rgr" min="1" max="${REG_MAX}" step="1" value="${Math.min(REG_DAYS, REG_MAX)}" aria-label="最近幾天"><output id="rgo"></output></div>
@@ -174,10 +176,12 @@
       <div id="rgbody"></div></section>
     <section class="st-card reg" id="aif"${AIF_OPEN ? "" : " hidden"}><h2>AI 批改失敗</h2><p class="sub">失敗＝已送到 AI 但沒有批改結果；被擋下＝還沒送到 AI（從 12/23 開始記），不算失敗</p>
       <div class="seg" id="aifseg">${[[1, "今天"], [7, "7 天"], [30, "30 天"]].map(([k, t]) => `<button type="button" data-f="${k}">${t}</button>`).join("")}</div>
-      <div id="aifbody"></div></section>`;
+      <div id="aifbody"></div></section>
+    <section class="st-card reg" id="bugp"${BUG_OPEN ? "" : " hidden"}><h2>所有回報</h2><p class="sub">還沒處理的直接攤開；已處理的收在下面，按一下標題才會打開</p>
+      <div id="bugbody"></div></section>`;
 
     /* AI 暫停 */
-    const pause = `<section class="st-card pause${D.aiPaused ? " on" : ""}"><div class="txt"><b>${D.aiPaused ? "⏸ 學生的 AI 批改已暫停" : "AI 批改開放中"}</b><p>和 LINE 回「暫停AI」「恢復AI」是同一個開關；暫停時學生會看到維護提示，老師代碼照常可用。</p></div>
+    const pause = `<section class="st-card pause${D.aiPaused ? " on" : ""}"><div class="txt"><b>${D.aiPaused ? "學生的 AI 批改已暫停" : "AI 批改開放中"}</b><p>和 LINE 回「暫停AI」「恢復AI」是同一個開關；暫停時學生會看到維護提示，老師代碼照常可用。</p></div>
       <button class="st-btn ${D.aiPaused ? "go" : "danger"}" id="pausebtn" type="button">${D.aiPaused ? "恢復 AI 批改" : "暫停 AI 批改"}</button></section>`;
 
     /* AI 額度與費用 */
@@ -213,9 +217,9 @@
         <div class="split" role="img" aria-label="學生名單 ${u.roster} 人，公開使用者 ${u.public} 人"><i class="a" style="width:${100 - pubPct}%"></i><i class="b" style="width:${pubPct}%"></i></div>
         <div class="kv"><span><i class="sw" style="background:var(--ink)"></i>學生名單</span><b>${fmt(u.roster)}</b><span><i class="sw" style="background:var(--ink-3)"></i>公開使用者</span><b>${fmt(u.public)}（${pubPct}%）</b><span>今天新註冊</span><b>${fmt(u.newToday)}</b></div></section>
       <section class="st-card"><h2>回報問題</h2><p class="sub">只算原本那則（重複回報不算）</p>
-        <div class="bugs"><div class="bug ${b.pending ? "hot" : ""}"><div class="lab">${b.pending ? "⚠️" : "✓"} 待確認</div><div class="v">${fmt(b.pending)}</div></div>
-        <div class="bug"><div class="lab">🔧 處理中</div><div class="v">${fmt(b.working)}</div></div><div class="bug"><div class="lab">✓ 本週修好</div><div class="v">${fmt(b.fixedWeek)}</div></div></div>
-        <div class="kv" style="margin-top:12px"><span>還沒分流</span><b>${fmt(b.received)}</b><span>功能建議</span><b>${fmt(b.ideas)}</b></div></section>
+        <div class="bugs"><div class="bug ${b.pending ? "hot" : ""}"><div class="lab">待確認</div><div class="v" data-bn="pending">${fmt(b.pending)}</div></div>
+        <div class="bug"><div class="lab">處理中</div><div class="v" data-bn="working">${fmt(b.working)}</div></div><div class="bug"><div class="lab">本週修好</div><div class="v" data-bn="fixedWeek">${fmt(b.fixedWeek)}</div></div></div>
+        <div class="kv" style="margin-top:12px"><span>還沒分流</span><b data-bn="received">${fmt(b.received)}</b><span>功能建議</span><b data-bn="ideas">${fmt(b.ideas)}</b></div></section>
     </div>`;
 
     /* 第二階段：線上、活躍、回訪 */
@@ -269,6 +273,10 @@
     $("#aifbtn").onclick = () => { AIF_OPEN = !AIF_OPEN; const b = $("#aifbtn"); b.classList.toggle("on", AIF_OPEN); b.setAttribute("aria-expanded", AIF_OPEN); b.querySelector(".more").firstChild.textContent = AIF_OPEN ? "收起" : "看失敗"; $("#aif").hidden = !AIF_OPEN; if (AIF_OPEN) { drawAif(); $("#aif").scrollIntoView({ behavior: "smooth", block: "nearest" }); } };
     document.querySelectorAll("#aifseg button").forEach(bt => bt.onclick = () => { AIF_DAYS = Number(bt.dataset.f); drawAif(); });
     if (AIF_OPEN) drawAif();
+    $("#bugbtn").onclick = () => { BUG_OPEN = !BUG_OPEN; const b = $("#bugbtn"); b.classList.toggle("on", BUG_OPEN); b.setAttribute("aria-expanded", BUG_OPEN); b.querySelector(".more").firstChild.textContent = BUG_OPEN ? "收起" : "看回報"; $("#bugp").hidden = !BUG_OPEN; if (BUG_OPEN) { drawBugs(); bugLoad(); $("#bugp").scrollIntoView({ behavior: "smooth", block: "nearest" }); } };
+    $("#bugbody").onclick = bugClick;
+    $("#bugbody").oninput = e => { if (e.target.dataset.draft) BUG_UI.draft[e.target.dataset.draft] = e.target.value; };
+    if (BUG_OPEN) drawBugs();
     document.querySelectorAll("#aseg button").forEach(bt => bt.onclick = () => { ARANGE = Number(bt.dataset.a); document.querySelectorAll("#aseg button").forEach(x => x.classList.toggle("on", x === bt)); drawCharts(); });
   }
   /* 新註冊名單：最近 REG_DAYS 天（今天算第 1 天），依日期分組 */
@@ -306,6 +314,86 @@
       ${AIF_DAYS > 1 && bad.length ? `<h3>哪幾天有失敗</h3><div class="kv">${bad.map(x => `<span>${md(x.d)}</span><b>${fmt(x.f)}</b>`).join("")}</div>` : ""}
       ${logs.length ? `<h3>最近的錯誤訊息</h3><div class="log">${logs.map(l => `<div><time>${new Date(l.t).toLocaleString("zh-TW", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit", hour12: false })}</time><span>${esc(l.kind)}${l.name ? "・" + esc(l.name) : ""}</span><code>${esc(l.err)}</code></div>`).join("")}</div>` : ""}`;
   }
+  /* 所有回報（2026-12-24）：沒處理的攤開、已處理的收折；直接改狀態、改給學生的回覆 */
+  const BUG_DONE = ["已上線", "不要改", "不是問題"];
+  const BUG_LAB = { "已收到": ["還沒分流", "idle"], "待確認": ["待確認", "warn"], "同意": ["已核准", "warn"], "修復中": ["修復中", "warn"], "已上線": ["已修好", "ok"], "不要改": ["不修改", "idle"], "不是問題": ["不是問題", "idle"], "功能建議": ["功能建議", "idle"] };
+  const BUG_KIND = { code: "程式", content: "題目內容", misuse: "操作", idea: "建議", invalid: "無效" };
+  function bugForget() { BUGS = null; BUG_OPEN = false; Object.assign(BUG_UI, { open: {}, edit: "", draft: {}, busy: "", err: "", imgs: {} }); }
+  async function bugPost(body) {
+    const j = await post(Object.assign({ teacherCode: code() }, body));
+    if (!j.ok) {
+      if (j.error === "wrong teacher code") { TC_AUTH.clear(); DATA = null; bugForget(); loginView("代碼不對"); }
+      throw new Error(j.error || "讀取失敗");
+    }
+    return j;
+  }
+  async function bugLoad() {
+    try {
+      if (DEMO) BUGS = BUGS || demoBugs(); else BUGS = (await bugPost({ action: "buglist" })).bugs || [];
+      BUG_UI.err = ""; bugCount();
+    } catch (e) { BUG_UI.err = "讀不到回報：" + (e.message || e); }
+    drawBugs();
+  }
+  /* 清單改過之後，卡片上的數字跟著改（算法和後端 Stats.gs 一樣：重複回報不算） */
+  function bugCount() {
+    const n = { pending: 0, working: 0, fixedWeek: 0, received: 0, ideas: 0 };
+    BUGS.forEach(o => { if (o.dupOf) return; const s = o.status;
+      if (s === "待確認") n.pending++; else if (s === "同意" || s === "修復中") n.working++; else if (s === "已收到") n.received++; else if (s === "功能建議") n.ideas++;
+      else if (s === "已上線" && Date.now() - o.fixedAt < 7 * 864e5) n.fixedWeek++; });
+    if (DATA) DATA.bugs = n;
+    document.querySelectorAll("[data-bn]").forEach(x => { x.textContent = fmt(n[x.dataset.bn]); });
+    document.querySelectorAll(".bug").forEach((x, i) => { if (!i) x.classList.toggle("hot", n.pending > 0); });
+  }
+  function bugItem(o) {
+    const done = BUG_DONE.includes(o.status), open = done ? !!BUG_UI.open[o.id] : BUG_UI.open[o.id] !== false, busy = BUG_UI.busy === o.id, lab = BUG_LAB[o.status] || [o.status, "idle"];
+    const day = t => t ? new Date(t).toLocaleString("zh-TW", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit", hour12: false }) : "";
+    const row = (k, v) => v ? `<dt>${k}</dt><dd>${v}</dd>` : "", files = String(o.images || "").split(",").filter(Boolean);
+    const act = (k, t, c) => `<button type="button" class="st-btn ${c || ""}" data-b="${k}"${busy ? " disabled" : ""}>${t}</button>`;
+    const body = !open ? "" : `<div class="bg-in"><dl>
+        ${row("學生寫的", esc(o.text))}${row("位置", esc([o.qref, o.page].filter(Boolean).join("・")))}
+        ${row("截圖", files.map((f, i) => BUG_UI.imgs[f] ? `<img src="${esc(BUG_UI.imgs[f])}" alt="第 ${i + 1} 張截圖">` : `<button type="button" class="st-btn" data-b="img" data-f="${esc(f)}">看第 ${i + 1} 張</button>`).join(" "))}
+        ${row("重現步驟", esc(o.steps))}${row("修改建議", esc(o.fix))}${row("已做的修改", esc(o.change))}
+        <dt>給學生的回覆</dt><dd>${BUG_UI.edit === o.id ? `<textarea data-draft="${esc(o.id)}" maxlength="300" rows="3" aria-label="給學生的回覆">${esc(BUG_UI.draft[o.id] ?? o.reply)}</textarea><div class="bg-act">${act("save", "儲存回覆", "go")}${act("cancel", "取消")}</div>` : `${esc(o.reply || "（還沒有）")} <button type="button" class="bg-link" data-b="edit">修改</button>`}</dd></dl>
+      ${o.diag ? `<details class="bg-diag"><summary>裝置與題目資訊</summary><pre>${esc(o.diag)}</pre></details>` : ""}
+      <div class="bg-act">${busy ? `<span class="bg-busy">儲存中…</span>` : `<span class="bg-busy">標記為</span>`}${done ? act("待確認", "待確認")
+        : `${act("已上線", "已修好", "go")}${act("不要改", "不修改")}${act("不是問題", "不是問題")}${["同意", "修復中"].includes(o.status) ? act("待確認", "待確認") : act("同意", "核准派工")}`}</div></div>`;
+    return `<article class="bg${done ? " done" : ""}" data-id="${esc(o.id)}"><button type="button" class="bg-h${open ? " on" : ""}" data-b="fold" aria-expanded="${open}"><span class="pill ${lab[1]}">${esc(lab[0])}</span>
+      <span class="bg-t"><b>${esc(o.summary || String(o.text).slice(0, 50))}</b><small>${esc(o.name || "沒有名字")}・${day(o.createdAt)}${o.category ? "・" + esc(BUG_KIND[o.category] || o.category) : ""}${o.severity === "high" && !done ? "・嚴重" : ""}${o.dupOf ? "・重複回報" : ""}</small></span><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>${body}</article>`;
+  }
+  function drawBugs() {
+    const el = $("#bugbody"); if (!el) return;
+    const err = BUG_UI.err ? `<div class="st-note">${esc(BUG_UI.err)}</div>` : "";
+    if (!BUGS) { el.innerHTML = err || `<p class="empty">讀取中…</p>`; return; }
+    const todo = BUGS.filter(o => !BUG_DONE.includes(o.status)), done = BUGS.filter(o => BUG_DONE.includes(o.status));
+    el.innerHTML = `${err}<h3>還沒處理 <small>${fmt(todo.length)} 則</small></h3>${todo.map(bugItem).join("") || `<p class="empty">全部處理完了</p>`}
+      ${done.length ? `<h3>已處理 <small>${fmt(done.length)} 則</small></h3>${done.map(bugItem).join("")}` : ""}`;
+  }
+  async function bugSave(o, set) {
+    BUG_UI.busy = o.id; BUG_UI.err = ""; drawBugs();
+    try {
+      if (DEMO) { Object.assign(o, set); if (set.status === "已上線") o.fixedAt = Date.now(); } else await bugPost({ action: "bugset", id: o.id, set });
+      if (set.status) delete BUG_UI.open[o.id]; else { BUG_UI.edit = ""; delete BUG_UI.draft[o.id]; }
+      Object.assign(o, set); BUG_UI.busy = ""; await bugLoad();   // 重複回報會一起改，重新讀一次
+    } catch (e) { BUG_UI.busy = ""; BUG_UI.err = "沒有存成功：" + (e.message || e); drawBugs(); }
+  }
+  async function bugClick(e) {
+    const b = e.target.closest("[data-b]"), art = b && b.closest("[data-id]"), o = art && (BUGS || []).find(x => x.id === art.dataset.id); if (!o || BUG_UI.busy) return;
+    const k = b.dataset.b;
+    if (k === "fold") { BUG_UI.open[o.id] = b.getAttribute("aria-expanded") !== "true"; drawBugs(); const h = [...document.querySelectorAll("#bugbody [data-id]")].find(x => x.dataset.id === o.id); if (h) h.querySelector(".bg-h").focus({ preventScroll: true }); }
+    else if (k === "edit") { BUG_UI.edit = o.id; drawBugs(); $("#bugbody textarea").focus(); }
+    else if (k === "cancel") { BUG_UI.edit = ""; delete BUG_UI.draft[o.id]; drawBugs(); }
+    else if (k === "save") bugSave(o, { reply: (BUG_UI.draft[o.id] ?? o.reply).trim() });
+    else if (k === "img") {
+      b.disabled = true; b.textContent = "載入中…";
+      try { const j = await bugPost({ action: "tbugimg", f: b.dataset.f }); if (!/^image\/(png|jpe?g|webp|gif)$/.test(j.mime)) throw new Error("格式不支援"); BUG_UI.imgs[b.dataset.f] = `data:${j.mime};base64,${j.data}`; drawBugs(); }
+      catch (x) { b.disabled = false; b.textContent = "載入失敗，再試一次"; }
+    }
+    else if (BUG_LAB[k]) {
+      if (k === "已上線" && !confirm("標記為已修好？\n\n回報的學生會拿到經驗值，下次打開網站會看到感謝訊息。重複的回報會一起改。")) return;
+      if (k === "同意" && !confirm("核准派工？\n\n這則會交給 Claude Duet，派給 Bug fix session 修改。")) return;
+      bugSave(o, { status: k });
+    }
+  }
   function drawRank() {
     const m = (DATA.banks || {})[RANGE] || {}, list = Object.keys(m).map(k => [k, m[k]]).sort((a, b) => b[1] - a[1]);
     const max = Math.max(1, ...list.map(x => x[1]));
@@ -326,6 +414,12 @@
   document.addEventListener("scroll", () => tip.classList.remove("on"), { passive: true });
 
   /* ===== 示範資料（?demo） ===== */
+  function demoBugs() {
+    const t = Date.now(), H = 36e5, mk = (id, status, category, summary, text, h, x) => Object.assign({ id, status, category, summary, text, name: "Student " + id.toUpperCase(), createdAt: t - h * H, qref: "", page: "作答中", images: "", reply: "", fixedAt: 0, dupOf: "", severity: "medium", valid: true, diag: "Safari・375×812" }, x);
+    return [mk("a", "待確認", "content", "選項 B 和 C 都說得通", "這題 B 和 C 好像都可以", 2, { qref: "gsat:s114-12", severity: "high", fix: "把選項 C 改成過去式", reply: "謝謝你的回報，老師會確認這一題。" }),
+      mk("b", "待確認", "code", "手機上按鈕被選單擋住", "下一題按不到", 9, { steps: "用手機開題組，捲到最下面" }), mk("c", "修復中", "code", "聽力播放後沒有聲音", "播放鍵按了沒反應", 20), mk("d", "功能建議", "idea", "希望單字本可以分類", "單字本可以自己分資料夾嗎", 30),
+      mk("e", "已上線", "content", "解析的選項字母寫錯", "解析寫 A 但答案是 C", 50, { fixedAt: t - 24 * H, change: "解析字母改成 (C)" }), mk("f", "已上線", "content", "解析的選項字母寫錯", "解析怪怪的", 49, { fixedAt: t - 24 * H, dupOf: "e" }), mk("g", "不是問題", "misuse", "沒按送出就離開", "我的作文不見了", 80), mk("h", "不要改", "code", "開場動畫太長", "動畫可以關掉嗎", 90)];
+  }
   function demoData() {
     let seed = 7; const rnd = () => (seed = (seed * 9301 + 49297) % 233280) / 233280;
     const days = [];
