@@ -41,13 +41,15 @@ function bugUpgrade_(sh) {
       const old = sh.getRange(2, 1, n, BUG_HEADERS.length).getValues(), at = h => BUG_HEADERS.indexOf(h);
       sh.getRange(2, c, n, 2).setValues(old.map(v => {
         const x = String(v[at("reply")] || ""), t = bugTs_(v[at("triagedAt")]) || bugTs_(v[at("createdAt")]);
-        return x ? [JSON.stringify([{ t, by: "old", x }]), t] : ["", ""];
+        return x ? [JSON.stringify([{ t, by: "old", x }]), "t" + t] : ["", ""];
       }));
     }
     sh.getRange(1, c, 1, 2).setValues([["msgs", "msgSeen"]]);   // 標題最後寫：前面失敗時下次會重做
     SpreadsheetApp.flush();
   } finally { if (!had) lock.releaseLock(); }
 }
+/* 讀到哪裡存成文字「t毫秒」：這欄會繼承旁邊的日期格式，存數字讀回來會變成壞掉的日期 */
+function bugSeenAt_(o) { const m = /^t(\d+)$/.exec(String(o.msgSeen || "")); return m ? Number(m[1]) : 0; }
 function bugMsgs_(o) { try { const a = JSON.parse(o.msgs || "[]"); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
 function bugFolder_() {
   const props = PropertiesService.getScriptProperties(), id = props.getProperty("bugFolder");
@@ -111,7 +113,7 @@ function bugReport_(body) {
   const row = {}; BUG_HEADERS.forEach(h => { row[h] = ""; });
   const idea = body.kind ? body.kind === "idea" : diag.indexOf("學生選擇：提出建議") >= 0;   // 照學生自己選的類型回罐頭訊息
   const msgs = [{ t: Date.now(), by: "sys", x: idea ? BUG_CANNED.idea : BUG_CANNED.bug }];
-  Object.assign(row, { id, msgs: JSON.stringify(msgs), msgSeen: msgs[0].t, createdAt: new Date(), name, text, page: bugClip_(body.page, 100), qref: bugClip_(body.qref, 200), diag, images: files.join(","), status: "已收到", xp: 0, coins: 0, coinsPaid: false, seen: false, updatedAt: new Date() });
+  Object.assign(row, { id, msgs: JSON.stringify(msgs), msgSeen: "t" + msgs[0].t, createdAt: new Date(), name, text, page: bugClip_(body.page, 100), qref: bugClip_(body.qref, 200), diag, images: files.join(","), status: "已收到", xp: 0, coins: 0, coinsPaid: false, seen: false, updatedAt: new Date() });
   const sh = bugSheet_(); sh.appendRow(BUG_HEADERS.map(h => safe_(row[h])));   // safe_：防公式注入（Code.gs）
   return json_({ ok: true, id, msgs });
 }
@@ -192,7 +194,7 @@ function bugTriageRow_(row, all) {
 function myBugs_(body) {
   const name = name_(body.name), err = check_(name, code_(body.code)); if (err) return json_({ ok: false, error: err });
   const list = bugRows_().filter(o => name_(o.name) === name).map(o => ({ id: o.id, date: o.createdAt, text: bugClip_(o.text, 200), status: String(o.status || "已收到"),
-    msgs: bugMsgs_(o).map(m => ({ t: Number(m.t) || 0, by: m.by === "t" ? "t" : "sys", x: String(m.x || "") })), msgSeen: Number(o.msgSeen) || 0, xp: Number(o.xp) || 0, coins: Number(o.coins) || 0, seen: o.seen === true || o.seen === "TRUE", fixedAt: o.fixedAt instanceof Date ? o.fixedAt.getTime() : 0 }));
+    msgs: bugMsgs_(o).map(m => ({ t: Number(m.t) || 0, by: m.by === "t" ? "t" : "sys", x: String(m.x || "") })), msgSeen: bugSeenAt_(o), xp: Number(o.xp) || 0, coins: Number(o.coins) || 0, seen: o.seen === true || o.seen === "TRUE", fixedAt: o.fixedAt instanceof Date ? o.fixedAt.getTime() : 0 }));
   return json_({ ok: true, bugs: list.reverse() });
 }
 function bugSeen_(body) {
@@ -207,7 +209,7 @@ function bugRead_(body) {
   const read = body.read && typeof body.read === "object" ? body.read : {};
   bugRows_().forEach(o => {
     if (name_(o.name) !== name || !Object.prototype.hasOwnProperty.call(read, o.id)) return;
-    const t = Math.min(Number(read[o.id]) || 0, Date.now()); if (t > (Number(o.msgSeen) || 0)) bugWrite_(o, { msgSeen: t });
+    const t = Math.min(Number(read[o.id]) || 0, Date.now()); if (t > (bugSeenAt_(o))) bugWrite_(o, { msgSeen: "t" + t });
   });
   return json_({ ok: true });
 }
@@ -234,7 +236,7 @@ function bugSay_(body) {
 function bugList_(body) {
   const terr = teacherErr_(body.teacherCode); if (terr) return json_({ ok: false, error: terr });
   return json_({ ok: true, bugs: bugRows_().map(o => { const c = Object.assign({}, o); delete c.r;
-    ["triagedAt", "fixedAt", "updatedAt"].forEach(k => { c[k] = c[k] instanceof Date ? c[k].getTime() : 0; }); c.msgs = bugMsgs_(o); c.msgSeen = Number(o.msgSeen) || 0; return c; }).reverse() });
+    ["triagedAt", "fixedAt", "updatedAt"].forEach(k => { c[k] = c[k] instanceof Date ? c[k].getTime() : 0; }); c.msgs = bugMsgs_(o); c.msgSeen = bugSeenAt_(o); return c; }).reverse() });
 }
 /* 老師改狀態／回覆／核准。status 改成 fixed 時自動算獎勵：同一個問題第一個回報的人 50 XP，重複回報的 20 XP（金幣先記帳） */
 function bugSet_(body) {
