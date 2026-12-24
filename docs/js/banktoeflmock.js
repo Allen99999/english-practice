@@ -18,7 +18,7 @@ function toeflMock(n, items) {
     partNotes: [
       "共 50 題（和官方相同）：Complete the Words 3 段（每格算 1 題，共 30 題）、Read in Daily Life、Academic Passage。兩階段適應性：第一階段 32 題的表現決定第二階段 18 題的難度。",
       "共 47 題（和官方相同）：Choose a Response、Conversation、Announcement、Academic Talk。兩階段適應性（第一階段 30 題、第二階段 17 題），錄音只播一遍。",
-      "共 12 題（和官方相同）：Build a Sentence 10 題＋Write an Email（限時 7 分鐘）＋Academic Discussion（限時 10 分鐘）。Build a Sentence 交卷後才公布對錯；兩篇作文交給 AI 依 ETS 標準批改。",
+      "共 12 題（和官方相同）：Build a Sentence 10 題＋Write an Email（限時 7 分鐘）＋Academic Discussion（限時 10 分鐘）。Build a Sentence 交卷後才公布對錯；兩篇作文由 AI 依 ETS 標準批改，交卷後看結果。",
       "共 11 題（和官方相同）：Listen and Repeat 7 句＋Take an Interview 4 題。照正式考試一路自動考完（不能重聽、重錄），AI 在背景批改，交卷後看結果。",
       "照正式考試順序：Reading → Listening → Writing → Speaking。Reading、Listening、Writing 的選擇與重組題作答時不顯示對錯。"
     ],
