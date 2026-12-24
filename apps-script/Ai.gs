@@ -12,7 +12,7 @@ const AI_MODELS = ["gemini-3.1-pro-preview", "gemini-2.5-pro"];   // 第一個�
 const AI_USER_LIMITS = [[5, 1], [10, 5]];   // [篇數, 小時]（2026-12-13 Allen：每小時 3 → 5 篇，5 小時維持 10 篇）
 const AI_TOTAL = [300, 12];
 const AI_COST_CAP = [1500, 12];   // [新台幣, 小時]：三種 AI 合計的估算費用上限（aiQuota_）
-const AI_NO_LIMIT = ["test", "allen"];
+const AI_NO_LIMIT = ["test", "allen", "duet"];   // duet：Claude Duet 測試用帳號（2026-12-24 Allen）
 /* 英檢單句寫作（系統判錯時才送 AI）另外計數：每個名字 1 小時 10 句、5 小時 30 句；全站 12 小時 1500 句 */
 const SENT_USER_LIMITS = [[40, 1], [120, 5]];   // 一份國中段考最多 12 題翻譯，原本每小時 10 句會卡住
 const SENT_TOTAL = [4000, 12];

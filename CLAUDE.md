@@ -268,7 +268,7 @@ gh api -X POST "repos/<帳號>/english-practice/pages" -f "source[branch]=main" 
   - 後端用部署者（Allen）帳號的授權（`ScriptApp.getOAuthToken`＋`cloud-platform` scope）呼叫 Vertex AI，費用記在 `Secrets.gs` 的 `VERTEX_PROJECT`（Google Cloud 試用額度）。
     模型 `gemini-3.1-pro-preview`，被限流就改用 `gemini-2.5-pro`；一篇約 30～90 秒。服務帳戶金鑰被 Google 預設安全政策擋住，所以不用金鑰。
   - 送出作文前顯示「這段時間還能用幾篇」（後端 `aileft` 只讀不計數，aigrade.js 的 `aiLeftText`）。
-  - 防濫用：學生要名字＋個人代碼（老師可用老師代碼），每個名字每小時 5 篇（2026-12-13 從 3 篇調高）、每 5 小時 10 篇（Test、Allen 和老師代碼不受每人限制），全站每 12 小時 300 篇；計數存在 Script Properties（固定時段）。aigrade 不進 doPost 的鎖（只在計數時短暫上鎖）。
+  - 防濫用：學生要名字＋個人代碼（老師可用老師代碼），每個名字每小時 5 篇（2026-12-13 從 3 篇調高）、每 5 小時 10 篇（Test、Allen、duet（Claude Duet 測試帳號，2026-12-24）和老師代碼不受每人限制，單句與口說也一樣；名單＝Ai.gs 的 `AI_NO_LIMIT`），全站每 12 小時 300 篇；計數存在 Script Properties（固定時段）。aigrade 不進 doPost 的鎖（只在計數時短暫上鎖）。
   - 畫面：估分卡（四面向＋封頂規則）、一句診斷、任務檢核、原文標註＋錯誤清單、語域檢查、替換字、錯誤日誌與分數趨勢、5 分鐘限時重寫、C1／C2 範文。
     隨機組卷只計時；正式模擬卷（`S.mock`）每題限時 7 分鐘、時間到自動送出。AI 分數就是這題的分數，老師在待批改改分會覆蓋。
   - Email 題 `EM(..., 收件人, 主旨, C1範文, C2範文, 解析)`。隨機組卷的「1 題」只出作文（2026-12-23 Allen，`?v=227`，app.js 的 `countOf`／`isEssayUnit`／`countBlockHTML`）：作文＝`type: "essay"` 而且 `part` 不是 `trans`（中譯英不算）；勾選的範圍沒有作文時「1 題」不能選（存著 1 題就當 10 題），同時勾了其他題型時顯示「選 1 題只會出作文」。題數一律用 `countOf(sel)` 讀。
