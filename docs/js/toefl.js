@@ -86,7 +86,7 @@ function speakHTML(q, i, a) {
 }
 async function recStart() {
   try {
-    const stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true } });
+    const stream = await micOpen();
     // 壓縮：單聲道、約 24 kbps（人聲夠清楚，45 秒約 140 KB）
     const opt = { audioBitsPerSecond: 24000 }; ["audio/mp4", "audio/webm;codecs=opus", "audio/webm"].some(t => MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(t) && (opt.mimeType = t));
     let mr; try { mr = new MediaRecorder(stream, opt); } catch (e) { mr = new MediaRecorder(stream); }
@@ -94,7 +94,7 @@ async function recStart() {
     if (REC && REC.url) URL.revokeObjectURL(REC.url);
     REC = { mr, chunks, idx: S.idx, t0: Date.now(), url: null };
     mr.ondataavailable = e => chunks.push(e.data);
-    mr.onstop = () => { stream.getTracks().forEach(t => t.stop()); REC.blob = new Blob(chunks, { type: mr.mimeType || "audio/mp4" }); REC.url = URL.createObjectURL(REC.blob); clearInterval(REC.timer); if (view === "quiz") rerenderKeep(); };
+    mr.onstop = () => { micClose(stream); REC.blob = new Blob(chunks, { type: mr.mimeType || "audio/mp4" }); REC.url = URL.createObjectURL(REC.blob); clearInterval(REC.timer); if (view === "quiz") rerenderKeep(); };
     mr.start(); rerenderKeep();
     const lim = getQ(S.idx).q.secs || 45;
     REC.timer = setInterval(() => { const t = (Date.now() - REC.t0) / 1000, el = $("#rectime"); if (el) el.textContent = `${fmtTime(t)} / ${fmtTime(lim)}`; if (t >= lim + 2 && mr.state === "recording") mr.stop(); }, 250);

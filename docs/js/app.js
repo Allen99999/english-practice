@@ -613,6 +613,16 @@ let AC = null;
    以前是 playback＋每次點畫面就播一段無聲音效「解鎖」，開站點一下就會搶走音樂、出現「正在播放」。
    音效只在真的要響時才建立／喚醒 AudioContext，響完 1.5 秒就暫停，不會一直佔著音訊。 */
 try { if (navigator.audioSession) navigator.audioSession.type = "ambient"; } catch (e) { }
+/* 開麥克風一律走 micOpen／micClose（2026-12-24）：Safari（iPhone、iPad、Mac）的音訊工作階段是 ambient 或 playback 時，
+   getUserMedia 會直接失敗（InvalidStateError，連詢問權限都不會跳），學生已經按「允許」也沒用。所以錄音前改成 auto，
+   麥克風全部關掉後才改回 ambient（還在錄就改回去會中斷錄音）。 */
+function micSession(t) { try { if (navigator.audioSession) navigator.audioSession.type = t; } catch (e) { } }
+async function micOpen() {
+  micSession("auto");
+  try { return await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true } }); }
+  catch (e) { micSession("ambient"); throw e; }
+}
+function micClose(stream) { if (stream) stream.getTracks().forEach(t => t.stop()); micSession("ambient"); }
 let acIdle = 0;
 function acSleepSoon(ac, ms) {
   clearTimeout(acIdle);

@@ -90,16 +90,17 @@ function gsRevealHTML(q, X, done) {
 /* ---------- 流程 ---------- */
 async function gsStream() {
   if (GSTREAM && GSTREAM.getTracks().some(t => t.readyState === "live")) return GSTREAM;
-  return GSTREAM = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true } });
+  return GSTREAM = await micOpen();
 }
 /* 麥克風打不開：彈窗說明怎麼開（2026-12-24 學生回報）。瀏覽器規定只有它自己能跳出「允許使用麥克風」；
    按過「不允許」之後它就不再問，只能到設定改，所以依裝置寫步驟。「再試一次」會重新要求權限，拿到就馬上放掉 */
 function micHelp(e, again) {
-  const u = navigator.userAgent, none = e && /NotFound|DevicesNotFound/.test(e.name), busy = e && /NotReadable|TrackStart/.test(e.name);
+  const u = navigator.userAgent, none = e && /NotFound|DevicesNotFound/.test(e.name), busy = e && /NotReadable|TrackStart/.test(e.name), odd = e && /InvalidState|Abort/.test(e.name);   // odd：不是權限問題（以前 Safari 的音訊設定會這樣）
   const inApp = /\bLine\/|FBAN|FBAV|Instagram|Threads/i.test(u) || !(navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
   const ios = /iPhone|iPad|iPod/.test(u) || (/Macintosh/.test(u) && navigator.maxTouchPoints > 1), app = typeof apxStandalone === "function" && apxStandalone();
   const crios = ios && /CriOS|FxiOS|EdgiOS/.test(u), steps = none ? ["確認耳機或麥克風有接好。", "接好後按「再試一次」。"]
     : busy ? ["關掉其他正在使用麥克風的 App（通話、錄音、視訊）。", "關掉後按「再試一次」。"]
+    : odd ? ["重新整理這個網頁（作答會保留），再按一次開始。", "還是不行的話，請用「回報問題」附上這個畫面的截圖。"]
     : inApp ? ["這個 App 裡的瀏覽器可能不能錄音。", `從選單選「用${ios ? " Safari " : "瀏覽器"}開啟」，再回來作答。`]
     : crios ? ["打開手機的「設定」→「App」，找到你用的瀏覽器。", "把「麥克風」打開。", "回到這裡按「再試一次」。"]
     : ios && app ? ["把 APX English 整個關掉（往上滑掉），再重新打開。", "開始口說時，畫面跳出詢問就按「允許」。", "還是不行：到「設定」→「App」→「Safari」→「麥克風」，改成「詢問」或「允許」。"]
@@ -107,17 +108,17 @@ function micHelp(e, again) {
     : /Android/.test(u) ? ["按網址左邊的圖示，選「權限」。", "把「麥克風」打開。", "回到這裡按「再試一次」。"]
     : /Macintosh/.test(u) && /Safari/.test(u) && !/Chrome|Chromium|Edg/.test(u) ? ["按上方選單列的「Safari」→「設定」→「網站」→「麥克風」。", "把 apxenglish.com 改成「允許」。", "回到這裡按「再試一次」。"]
     : ["按網址左邊的圖示，找到「麥克風」。", "改成「允許」，畫面要求重新載入就照做。", "回到這裡按「再試一次」。"];
-  sheet(`<h3>${none ? "找不到麥克風" : busy ? "麥克風正在被使用" : "需要開啟麥克風"}</h3><p class="muted" style="margin:0 0 10px">${again ? "還是沒辦法使用麥克風，請照下面的步驟做。" : none || busy ? "口說題要錄音才能作答。" : "口說題要錄音才能作答，目前瀏覽器沒有開放麥克風。"}</p>
-    <ol style="margin:0 0 16px;padding-left:1.4em;line-height:1.7">${steps.map(x => `<li>${esc(x)}</li>`).join("")}</ol>
+  sheet(`<h3>${none ? "找不到麥克風" : busy ? "麥克風正在被使用" : odd ? "麥克風打不開" : "需要開啟麥克風"}</h3><p class="muted" style="margin:0 0 10px">${again ? "還是沒辦法使用麥克風，請照下面的步驟做。" : none || busy || odd ? "口說題要錄音才能作答。" : "口說題要錄音才能作答，目前瀏覽器沒有開放麥克風。"}</p>
+    <ol style="margin:0 0 16px;padding-left:1.4em;line-height:1.7">${steps.map(x => `<li>${esc(x)}</li>`).join("")}</ol>${e && e.name ? `<p class="muted" style="font-size:12px;margin:-6px 0 14px">錯誤代碼：${esc(e.name)}</p>` : ""}
     <div class="row" style="justify-content:flex-end"><button class="btn" data-act="close-sheet">知道了</button><button class="btn primary" id="mic-retry">再試一次</button></div>`);
   const b = document.getElementById("mic-retry");
   if (b) b.onclick = async () => {
     b.disabled = true;
-    try { const s = await navigator.mediaDevices.getUserMedia({ audio: true }); s.getTracks().forEach(t => t.stop()); closeSheet(); toast("麥克風可以用了，請再按一次開始"); }
+    try { micClose(await micOpen()); closeSheet(); toast("麥克風可以用了，請再按一次開始"); }
     catch (err) { if (b.isConnected) { micHelp(err, true); } }
   };
 }
-function gsRelease() { if (GSTREAM) GSTREAM.getTracks().forEach(t => t.stop()); GSTREAM = null; try { if (GACTX && GACTX.state === "running") GACTX.suspend(); } catch (e) { } }   // 口說結束就讓出音訊
+function gsRelease() { if (GSTREAM) micClose(GSTREAM); GSTREAM = null; try { if (GACTX && GACTX.state === "running") GACTX.suspend(); } catch (e) { } }   // 口說結束就讓出音訊
 function gsBeep() {
   try { GACTX = GACTX || new (window.AudioContext || window.webkitAudioContext)(); const o = GACTX.createOscillator(), g = GACTX.createGain();
     o.frequency.value = 880; g.gain.value = .12; o.connect(g); g.connect(GACTX.destination); o.start(); o.stop(GACTX.currentTime + .25); } catch (e) { }
@@ -169,10 +170,10 @@ function gsRec(G, secs) {
     mr.ondataavailable = e => chunks.push(e.data);
     mr.onstop = () => {
       clearInterval(G.timer);
-      if (G.replay && !gsMock()) { G.replay = false; if (!G.aborted) gsReplay(G, getQ(G.i).q); return; }   // 錄音中按「重聽題目」：這段不要，重播題目後重新錄
+      if (G.replay && !gsMock()) { G.replay = false; if (!G.aborted) gsReplay(G, getQ(G.i).q); else gsRelease(); return; }   // 錄音中按「重聽題目」：這段不要，重播題目後重新錄
       G.blob = new Blob(chunks, { type: mr.mimeType || "audio/mp4" }); G.url = URL.createObjectURL(G.blob); G.phase = "done"; G.sent = false;
       const ai = typeof gsaRun === "function";
-      if (gsMock()) { gsSave(G, null); if (ai) gsaRun(S, G.i, G.blob); if (!G.aborted) gsNext(G); else gsRender(); }   // 模擬卷：背景批改，不顯示結果
+      if (gsMock()) { gsSave(G, null); if (ai) gsaRun(S, G.i, G.blob); if (!G.aborted) gsNext(G); else { if (!GSP) gsRelease(); gsRender(); } }   // 模擬卷：背景批改，不顯示結果
       else { gsRelease(); if (!G.aborted) gsRender(); }   // 練習：先讓學生聽剛錄的，按「送出批改」才送 AI（gsSend）
     };
     try { mr.start(); } catch (e) { gsRelease(); if (GSP === G) GSP = null; gsRender(); toast("麥克風沒有辦法開始錄音，請再按一次開始"); return; }
@@ -202,7 +203,7 @@ function gsAbort(G) {
   if (G.aborted) return; G.aborted = true; clearInterval(G.timer);
   if (G.phase === "play" && !gsMock()) stopReading();
   if (G.phase === "done" && !G.sent && G.url && !gsMock()) toast("剛剛的錄音還沒送出，這題沒有作答");
-  if (G.mr && G.mr.state === "recording") G.mr.stop(); else if (gsMock()) gsRelease();
+  if (G.mr && G.mr.state === "recording") G.mr.stop(); else if (!GSP || GSP === G) gsRelease();   // 播題目、準備中離開：也要關麥克風
   if (GSP === G) GSP = null;
 }
 /* 存答案：朗讀的 6 題一起存；錄音記在第一題（rec_<作答id>_<第一題>） */
