@@ -690,7 +690,7 @@ function comboFX(c, el) {
 let lastRemoved = null;
 function toast(msg, btn) { document.querySelectorAll(".toast").forEach(t => t.remove()); const t = document.createElement("div"); t.className = "toast glass" + (view === "quiz" ? " in-quiz" : ""); t.setAttribute("role", "status"); t.textContent = msg;
   if (btn) { const b = document.createElement("button"); b.className = "toast-btn"; b.dataset.act = btn.act; b.textContent = btn.label; t.appendChild(b); }
-  document.body.appendChild(t); setTimeout(() => t.remove(), btn ? 6000 : 2500); }
+  document.body.appendChild(t); setTimeout(() => t.remove(), btn ? 6000 : Math.min(6000, Math.max(2500, 1200 + String(msg).length * 110))); }   // 字多就多留一下
 function sheet(html) { closeSheet(); const s = document.createElement("div"); s.className = "scrim"; s.id = "scrim"; s.innerHTML = `<div class="sheet glass" role="dialog" aria-modal="true">${html}</div>`; document.body.appendChild(s); s.addEventListener("click", e => { if (e.target !== s) return; if (s.onDismiss) s.onDismiss(); else closeSheet(); }); }
 function closeSheet() { const s = $("#scrim"); if (s) s.remove(); }
 function closePop() { const p = $("#wpop"); if (p) p.remove(); }

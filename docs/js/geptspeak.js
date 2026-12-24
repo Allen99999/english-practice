@@ -92,6 +92,31 @@ async function gsStream() {
   if (GSTREAM && GSTREAM.getTracks().some(t => t.readyState === "live")) return GSTREAM;
   return GSTREAM = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true } });
 }
+/* 麥克風打不開：彈窗說明怎麼開（2026-12-24 學生回報）。瀏覽器規定只有它自己能跳出「允許使用麥克風」；
+   按過「不允許」之後它就不再問，只能到設定改，所以依裝置寫步驟。「再試一次」會重新要求權限，拿到就馬上放掉 */
+function micHelp(e, again) {
+  const u = navigator.userAgent, none = e && /NotFound|DevicesNotFound/.test(e.name), busy = e && /NotReadable|TrackStart/.test(e.name);
+  const inApp = /\bLine\/|FBAN|FBAV|Instagram|Threads/i.test(u) || !(navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
+  const ios = /iPhone|iPad|iPod/.test(u) || (/Macintosh/.test(u) && navigator.maxTouchPoints > 1), app = typeof apxStandalone === "function" && apxStandalone();
+  const crios = ios && /CriOS|FxiOS|EdgiOS/.test(u), steps = none ? ["確認耳機或麥克風有接好。", "接好後按「再試一次」。"]
+    : busy ? ["關掉其他正在使用麥克風的 App（通話、錄音、視訊）。", "關掉後按「再試一次」。"]
+    : inApp ? ["這個 App 裡的瀏覽器可能不能錄音。", `從選單選「用${ios ? " Safari " : "瀏覽器"}開啟」，再回來作答。`]
+    : crios ? ["打開手機的「設定」→「App」，找到你用的瀏覽器。", "把「麥克風」打開。", "回到這裡按「再試一次」。"]
+    : ios && app ? ["把 APX English 整個關掉（往上滑掉），再重新打開。", "開始口說時，畫面跳出詢問就按「允許」。", "還是不行：到「設定」→「App」→「Safari」→「麥克風」，改成「詢問」或「允許」。"]
+    : ios ? ["按網址列旁邊的選單圖示，找到這個網站的設定。", "把「麥克風」改成「允許」。", "回到這裡按「再試一次」。"]
+    : /Android/.test(u) ? ["按網址左邊的圖示，選「權限」。", "把「麥克風」打開。", "回到這裡按「再試一次」。"]
+    : /Macintosh/.test(u) && /Safari/.test(u) && !/Chrome|Chromium|Edg/.test(u) ? ["按上方選單列的「Safari」→「設定」→「網站」→「麥克風」。", "把 apxenglish.com 改成「允許」。", "回到這裡按「再試一次」。"]
+    : ["按網址左邊的圖示，找到「麥克風」。", "改成「允許」，畫面要求重新載入就照做。", "回到這裡按「再試一次」。"];
+  sheet(`<h3>${none ? "找不到麥克風" : busy ? "麥克風正在被使用" : "需要開啟麥克風"}</h3><p class="muted" style="margin:0 0 10px">${again ? "還是沒辦法使用麥克風，請照下面的步驟做。" : none || busy ? "口說題要錄音才能作答。" : "口說題要錄音才能作答，目前瀏覽器沒有開放麥克風。"}</p>
+    <ol style="margin:0 0 16px;padding-left:1.4em;line-height:1.7">${steps.map(x => `<li>${esc(x)}</li>`).join("")}</ol>
+    <div class="row" style="justify-content:flex-end"><button class="btn" data-act="close-sheet">知道了</button><button class="btn primary" id="mic-retry">再試一次</button></div>`);
+  const b = document.getElementById("mic-retry");
+  if (b) b.onclick = async () => {
+    b.disabled = true;
+    try { const s = await navigator.mediaDevices.getUserMedia({ audio: true }); s.getTracks().forEach(t => t.stop()); closeSheet(); toast("麥克風可以用了，請再按一次開始"); }
+    catch (err) { if (b.isConnected) { micHelp(err, true); } }
+  };
+}
 function gsRelease() { if (GSTREAM) GSTREAM.getTracks().forEach(t => t.stop()); GSTREAM = null; try { if (GACTX && GACTX.state === "running") GACTX.suspend(); } catch (e) { } }   // 口說結束就讓出音訊
 function gsBeep() {
   try { GACTX = GACTX || new (window.AudioContext || window.webkitAudioContext)(); const o = GACTX.createOscillator(), g = GACTX.createGain();
@@ -100,7 +125,7 @@ function gsBeep() {
 async function gsGo(i) {
   const q = getQ(i).q;
   try { GACTX = GACTX || new (window.AudioContext || window.webkitAudioContext)(); GACTX.resume(); } catch (e) { }
-  try { await gsStream(); } catch (e) { toast("無法使用麥克風：請在瀏覽器允許麥克風權限後再試一次"); return; }
+  try { await gsStream(); } catch (e) { micHelp(e); return; }
   if (gsMock()) { S.gspStarted = true; save(); }
   gsModelStop();
   const G = GSP = { key: gsKey(i), i: ctSpan(i)[0] };
@@ -157,12 +182,12 @@ function gsRec(G, secs) {
 /* 練習：重聽題目（播一次）→ 嗶 → 重新錄音（時間重新算） */
 async function gsReplay(G, q) {
   if (!gsAlive(G)) return;
-  try { await gsStream(); } catch (e) { toast("無法使用麥克風：請在瀏覽器允許麥克風權限後再試一次"); return; }
+  try { await gsStream(); } catch (e) { micHelp(e); return; }
   gsModelStop(); G.phase = "play"; G.n = 0; gsRender();
   gsPlayOnce(questionSpeech(q), () => { if (gsAlive(G)) gsRec(G, q.secs); });
 }
 async function gsReRec(G, q) {
-  try { await gsStream(); } catch (e) { toast("無法使用麥克風：請在瀏覽器允許麥克風權限後再試一次"); return; }
+  try { await gsStream(); } catch (e) { micHelp(e); return; }
   gsModelStop(); gsRec(G, q.secs);
 }
 /* 練習：送出這段錄音給 AI 批改（先暫存在這台裝置，批改成功就刪）；AI 不能用時畫面出現自評 */
