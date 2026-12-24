@@ -270,3 +270,14 @@ details.st-card > .in{padding:0 20px 18px}
 .bg-diag summary{cursor:pointer}
 .bg-diag pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px;max-height:240px;overflow:auto}
 @media (max-width:600px){.bg-in dl{grid-template-columns:minmax(0,1fr);gap:2px}.bg-in dd{margin-bottom:8px}}
+/* 訊息紀錄（2026-12-24） */
+.bg-log{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px;white-space:normal}
+.bg-log li{padding:8px 12px;border-radius:12px;background:var(--surface);box-shadow:inset 0 0 0 1px var(--line)}
+.bg-log li.me{background:var(--accent-soft)}
+.bg-log small,.bg-draft small{display:block;font-size:12px;color:var(--ink-3)}
+.bg-log span{white-space:pre-line}
+.bg-none,.bg-note{color:var(--ink-3);font-size:12.5px}
+.bg-note{margin:6px 0 0;white-space:normal}
+.bg-in dd textarea{margin-top:8px}
+.bg-in dd .bg-act{margin-top:8px;white-space:normal}
+.bg-draft{color:var(--ink-2)}

@@ -40,7 +40,7 @@
 
   /* ===== 讀資料 ===== */
   let DATA = null, EXTRA = {}, RANGE = "week", ARANGE = 30, REG_OPEN = false, REG_DAYS = 7, AIF_OPEN = false, AIF_DAYS = 1, BUG_OPEN = false, BUGS = null;
-  const BUG_UI = { open: {}, edit: "", draft: {}, busy: "", err: "", imgs: {} };
+  const BUG_UI = { open: {}, edit: "", draft: {}, busy: "", err: "", imgs: {}, mid: null };
   async function ping() {
     const t0 = performance.now();
     try { const r = await fetch(SITE_CONFIG.SYNC_URL + "?action=ping", { cache: "no-store" }); const j = await r.json(); return { ok: !!j.ok, ms: Math.round(performance.now() - t0) }; }
@@ -317,8 +317,9 @@
   /* 所有回報（2026-12-24）：沒處理的攤開、已處理的收折；直接改狀態、改給學生的回覆 */
   const BUG_DONE = ["已上線", "不要改", "不是問題"];
   const BUG_LAB = { "已收到": ["還沒分流", "idle"], "待確認": ["待確認", "warn"], "同意": ["已核准", "warn"], "修復中": ["修復中", "warn"], "已上線": ["已修好", "ok"], "不要改": ["不修改", "idle"], "不是問題": ["不是問題", "idle"], "功能建議": ["功能建議", "idle"] };
+  const BUG_BY = { sys: "系統（自動）", old: "系統（舊的自動回覆）", t: "Allen" };
   const BUG_KIND = { code: "程式", content: "題目內容", misuse: "操作", idea: "建議", invalid: "無效" };
-  function bugForget() { BUGS = null; BUG_OPEN = false; Object.assign(BUG_UI, { open: {}, edit: "", draft: {}, busy: "", err: "", imgs: {} }); }
+  function bugForget() { BUGS = null; BUG_OPEN = false; Object.assign(BUG_UI, { open: {}, edit: "", draft: {}, busy: "", err: "", imgs: {}, mid: null }); }
   async function bugPost(body) {
     const j = await post(Object.assign({ teacherCode: code() }, body));
     if (!j.ok) {
@@ -353,7 +354,10 @@
         ${row("學生寫的", esc(o.text))}${row("位置", esc([o.qref, o.page].filter(Boolean).join("・")))}
         ${row("截圖", files.map((f, i) => BUG_UI.imgs[f] ? `<img src="${esc(BUG_UI.imgs[f])}" alt="第 ${i + 1} 張截圖">` : `<button type="button" class="st-btn" data-b="img" data-f="${esc(f)}">看第 ${i + 1} 張</button>`).join(" "))}
         ${row("重現步驟", esc(o.steps))}${row("修改建議", esc(o.fix))}${row("已做的修改", esc(o.change))}
-        <dt>給學生的回覆</dt><dd>${BUG_UI.edit === o.id ? `<textarea data-draft="${esc(o.id)}" maxlength="300" rows="3" aria-label="給學生的回覆">${esc(BUG_UI.draft[o.id] ?? o.reply)}</textarea><div class="bg-act">${act("save", "儲存回覆", "go")}${act("cancel", "取消")}</div>` : `${esc(o.reply || "（還沒有）")} <button type="button" class="bg-link" data-b="edit">修改</button>`}</dd></dl>
+        <dt>傳給學生的訊息</dt><dd>${(o.msgs || []).length ? `<ol class="bg-log">${o.msgs.map(m => `<li class="${m.by === "t" ? "me" : ""}"><small>${BUG_BY[m.by] || "系統"}・${day(m.t)}${m.by === "t" ? (m.t <= o.msgSeen ? "・學生已看過" : "・學生還沒看") : ""}</small><span>${esc(m.x)}</span></li>`).join("")}</ol>` : `<span class="bg-none">還沒有傳過訊息</span>`}${BUG_UI.edit === o.id
+          ? `<textarea data-draft="${esc(o.id)}" maxlength="500" rows="3" aria-label="要傳給學生的新訊息" placeholder="輸入要傳給 ${esc(o.name)} 的訊息">${esc(BUG_UI.draft[o.id] || "")}</textarea><p class="bg-note">傳出後會留在紀錄裡，不能修改或收回。</p><div class="bg-act">${act("say", "傳送", "go")}${act("cancel", "取消")}</div>`
+          : `<div class="bg-act">${act("edit", "寫新訊息")}</div>`}</dd>
+        ${o.reply && !(o.msgs || []).some(m => m.x === o.reply) ? `<dt>AI 草稿</dt><dd class="bg-draft">${esc(o.reply)}<small>學生看不到 <button type="button" class="bg-link" data-b="use">帶入新訊息</button></small></dd>` : ""}</dl>
       ${o.diag ? `<details class="bg-diag"><summary>裝置與題目資訊</summary><pre>${esc(o.diag)}</pre></details>` : ""}
       <div class="bg-act">${busy ? `<span class="bg-busy">儲存中…</span>` : `<span class="bg-busy">標記為</span>`}${done ? act("待確認", "待確認")
         : `${act("已上線", "已修好", "go")}${act("不要改", "不修改")}${act("不是問題", "不是問題")}${["同意", "修復中"].includes(o.status) ? act("待確認", "待確認") : act("同意", "核准派工")}`}</div></div>`;
@@ -372,9 +376,19 @@
     BUG_UI.busy = o.id; BUG_UI.err = ""; drawBugs();
     try {
       if (DEMO) { Object.assign(o, set); if (set.status === "已上線") o.fixedAt = Date.now(); } else await bugPost({ action: "bugset", id: o.id, set });
-      if (set.status) delete BUG_UI.open[o.id]; else { BUG_UI.edit = ""; delete BUG_UI.draft[o.id]; }
+      if (set.status) delete BUG_UI.open[o.id];
       Object.assign(o, set); BUG_UI.busy = ""; await bugLoad();   // 重複回報會一起改，重新讀一次
     } catch (e) { BUG_UI.busy = ""; BUG_UI.err = "沒有存成功：" + (e.message || e); drawBugs(); }
+  }
+  /* 傳新訊息：加在紀錄最後。mid 存著，網路逾時後再按一次傳送不會變成兩則 */
+  async function bugSay(o) {
+    const text = (BUG_UI.draft[o.id] || "").trim(); if (!text) { $("#bugbody textarea").focus(); return; }
+    if (!BUG_UI.mid || BUG_UI.mid.id !== o.id || BUG_UI.mid.text !== text) BUG_UI.mid = { id: o.id, text, m: Date.now().toString(36) + Math.random().toString(36).slice(2, 8) };
+    BUG_UI.busy = o.id; BUG_UI.err = ""; drawBugs();
+    try {
+      if (DEMO) o.msgs = o.msgs.concat({ t: Date.now(), by: "t", x: text }); else o.msgs = (await bugPost({ action: "bugsay", id: o.id, text, mid: BUG_UI.mid.m })).msgs;
+      BUG_UI.open[o.id] = true; BUG_UI.edit = ""; BUG_UI.mid = null; delete BUG_UI.draft[o.id]; BUG_UI.busy = ""; drawBugs();
+    } catch (e) { BUG_UI.busy = ""; BUG_UI.err = "訊息沒有傳出去：" + (e.message || e) + "。內容還在，可以再按一次傳送。"; drawBugs(); }
   }
   async function bugClick(e) {
     const b = e.target.closest("[data-b]"), art = b && b.closest("[data-id]"), o = art && (BUGS || []).find(x => x.id === art.dataset.id); if (!o || BUG_UI.busy) return;
@@ -382,7 +396,8 @@
     if (k === "fold") { BUG_UI.open[o.id] = b.getAttribute("aria-expanded") !== "true"; drawBugs(); const h = [...document.querySelectorAll("#bugbody [data-id]")].find(x => x.dataset.id === o.id); if (h) h.querySelector(".bg-h").focus({ preventScroll: true }); }
     else if (k === "edit") { BUG_UI.edit = o.id; drawBugs(); $("#bugbody textarea").focus(); }
     else if (k === "cancel") { BUG_UI.edit = ""; delete BUG_UI.draft[o.id]; drawBugs(); }
-    else if (k === "save") bugSave(o, { reply: (BUG_UI.draft[o.id] ?? o.reply).trim() });
+    else if (k === "use") { BUG_UI.draft[o.id] = o.reply; BUG_UI.edit = o.id; drawBugs(); $("#bugbody textarea").focus(); }
+    else if (k === "say") bugSay(o);
     else if (k === "img") {
       b.disabled = true; b.textContent = "載入中…";
       try { const j = await bugPost({ action: "tbugimg", f: b.dataset.f }); if (!/^image\/(png|jpe?g|webp|gif)$/.test(j.mime)) throw new Error("格式不支援"); BUG_UI.imgs[b.dataset.f] = `data:${j.mime};base64,${j.data}`; drawBugs(); }
@@ -415,7 +430,7 @@
 
   /* ===== 示範資料（?demo） ===== */
   function demoBugs() {
-    const t = Date.now(), H = 36e5, mk = (id, status, category, summary, text, h, x) => Object.assign({ id, status, category, summary, text, name: "Student " + id.toUpperCase(), createdAt: t - h * H, qref: "", page: "作答中", images: "", reply: "", fixedAt: 0, dupOf: "", severity: "medium", valid: true, diag: "Safari・375×812" }, x);
+    const t = Date.now(), H = 36e5, mk = (id, status, category, summary, text, h, x) => Object.assign({ id, status, category, summary, text, name: "Student " + id.toUpperCase(), createdAt: t - h * H, qref: "", page: "作答中", images: "", reply: "", fixedAt: 0, dupOf: "", severity: "medium", valid: true, diag: "Safari・375×812", msgSeen: t - h * H, msgs: [{ t: t - h * H, by: "sys", x: category === "idea" ? "我們已收到你的建議，謝謝你的想法。" : "我們已收到你的問題回報，謝謝你告訴我們。" }] }, x);
     return [mk("a", "待確認", "content", "選項 B 和 C 都說得通", "這題 B 和 C 好像都可以", 2, { qref: "gsat:s114-12", severity: "high", fix: "把選項 C 改成過去式", reply: "謝謝你的回報，老師會確認這一題。" }),
       mk("b", "待確認", "code", "手機上按鈕被選單擋住", "下一題按不到", 9, { steps: "用手機開題組，捲到最下面" }), mk("c", "修復中", "code", "聽力播放後沒有聲音", "播放鍵按了沒反應", 20), mk("d", "功能建議", "idea", "希望單字本可以分類", "單字本可以自己分資料夾嗎", 30),
       mk("e", "已上線", "content", "解析的選項字母寫錯", "解析寫 A 但答案是 C", 50, { fixedAt: t - 24 * H, change: "解析字母改成 (C)" }), mk("f", "已上線", "content", "解析的選項字母寫錯", "解析怪怪的", 49, { fixedAt: t - 24 * H, dupOf: "e" }), mk("g", "不是問題", "misuse", "沒按送出就離開", "我的作文不見了", 80), mk("h", "不要改", "code", "開場動畫太長", "動畫可以關掉嗎", 90)];

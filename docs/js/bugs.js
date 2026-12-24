@@ -6,6 +6,7 @@ const BUG_ST = {
   "修復中": ["處理中", "st-working"], "已上線": ["已修復", "st-fixed"], "不是問題": ["不是問題", "st-notbug"], "功能建議": ["功能建議", "st-idea"]
 };
 const BUG_CAT = { code: "程式錯誤", content: "題目內容", misuse: "操作誤會", idea: "功能建議", invalid: "無效" };
+const BUG_BY = { sys: "系統（自動）", old: "系統（舊的自動回覆）", t: "Allen" };   // 老師端看到的訊息來源
 const BUG_SEV = { high: "嚴重", medium: "中", low: "輕微" };
 const BUG_ERR = { "too short": "請再補充一些說明", "bug-limit": "每天最多可送出 5 則，請明天再試", busy: "目前送出的人數較多，請稍後再試", "bad image": "不支援這個圖片格式，請改用其他圖片" };
 store.bugs = store.bugs || {};          // 名字 → 我的回報（從後端取回）
@@ -64,15 +65,37 @@ function bugsHTML() {
       ${bugImgs.length < 3 ? `<label class="bug-add" tabindex="0" role="button" aria-label="附加截圖（最多 3 張）"><input id="bug-file" type="file" accept="image/*" multiple hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg><span>附加截圖</span></label>` : ""}</div>
     <div class="bug-foot"><p class="muted">最多可附 3 張截圖。送出時會一併附上裝置、瀏覽器與當下畫面的資訊，以便排查問題。</p><button class="btn primary" data-act="bug-send">${BUG_ICON}${K.send}</button></div></div>`;
   const list = store.bugs[who] || [];
+  if (bugUnread(who).length) setTimeout(() => bugMarkRead(who), 1200);
   h += `<div class="section-h"><h2>我的回報與建議</h2><button class="btn ghost sm" data-act="bug-refresh">重新整理</button></div>`;
   h += list.length ? `<div class="bug-list">${list.map(b => bugRowHTML(b)).join("")}</div>`
     : `<div class="glass card empty"><b>尚無紀錄</b>送出的回報與建議，以及處理進度，會顯示在這裡。</div>`;
   return h + `</section>`;
 }
 function bugTag(st, teacher) { const s = BUG_ST[st] || BUG_ST["已收到"]; return `<span class="tag bug-st ${s[1]}">${esc(teacher ? st || "已收到" : s[0])}</span>`; }
+/* 收到的訊息（2026-12-24）：罐頭訊息和老師傳的都在，舊的在上面；還沒讀過的老師訊息標「新訊息」 */
+const bugFresh = {};   // 這次開站才讀到的訊息（回報 id → 之前讀到哪裡），標示留到重新開站
+function bugNew(b) { const from = b.id in bugFresh ? bugFresh[b.id] : Number(b.msgSeen) || 0; return (b.msgs || []).filter(m => m.by === "t" && Number(m.t) > from); }
+function bugUnread(who) { return (store.bugs[who] || []).filter(b => (b.msgs || []).some(m => m.by === "t" && Number(m.t) > (Number(b.msgSeen) || 0))); }
+function bugMsgList(b) {
+  const ms = b.msgs || [], nw = bugNew(b); if (!ms.length) return "";
+  return `<ul class="bug-msgs" aria-label="收到的訊息">${ms.map(m => `<li class="${m.by === "t" ? "me" : ""}"><small>${m.by === "t" ? "APX English 回覆" : "自動回覆"}・${fmtDate(Number(m.t) || 0)}${nw.includes(m) ? `<b class="bug-newtag">新訊息</b>` : ""}</small><span>${esc(m.x)}</span></li>`).join("")}</ul>`;
+}
+/* 底部「回報問題」的小圓點：這台裝置任何一位使用者有還沒讀的訊息 */
+function bugDot() {
+  const n = Object.keys(store.codes || {}).reduce((s, w) => s + bugUnread(w).length, 0), t = document.querySelector('#tabbar [data-v="bugs"]'); if (!t) return;
+  t.classList.toggle("has-new", n > 0); if (n) t.setAttribute("aria-label", "回報問題，有新訊息"); else t.removeAttribute("aria-label");
+}
+/* 回報頁真的顯示了 1.2 秒才算讀過；只標到畫面上最後一則 */
+function bugMarkRead(who) {
+  if (view !== "bugs" || document.hidden || bugOwner() !== who) return;
+  const un = bugUnread(who); if (!un.length) return;
+  const read = {}; un.forEach(b => { if (!(b.id in bugFresh)) bugFresh[b.id] = Number(b.msgSeen) || 0; read[b.id] = b.msgSeen = Math.max(...b.msgs.map(m => Number(m.t) || 0)); });
+  save(true); bugDot();
+  if (SYNC_ON) postSync({ action: "bugread", name: who, code: store.codes[who], read }, 20000).catch(() => { });   // 沒送到：下次取回時會再標成新訊息
+}
 function bugRowHTML(b) {
   return `<div class="glass card bug-row"><div class="row" style="justify-content:space-between;gap:8px">${bugTag(b.status)}<span class="muted tnum" style="font-size:12.5px">${fmtDate(b.date)}</span></div>
-  <p class="bug-text">${esc(b.text)}</p>${b.reply ? `<div class="bug-reply">${I.bulb}<span>${esc(b.reply)}</span></div>` : ""}
+  <p class="bug-text">${esc(b.text)}</p>${bugMsgList(b)}
   ${b.status === "已上線" && b.xp ? `<div class="muted" style="font-size:13px">獎勵：+${b.xp} XP</div>` : ""}</div>`;
 }
 
@@ -102,10 +125,10 @@ function bugKeepDraft() { const t = $("#bug-text"); if (t) { store.bugDraft = t.
 /* 送出（回報頁和作答中的彈出式回報共用）：成功回傳 true */
 async function bugSubmit(who, text, imgs) {
   const d = bugDiag();
-  const j = await postSync({ action: "bugreport", name: who, code: store.codes[who], text, page: d.view, qref: d.question ? `${d.question.ref || ""} #${d.question.no}` : "", diag: JSON.stringify(d), images: imgs.map(m => ({ data: m.data, mime: m.mime })) }, 60000);
-  (store.bugs[who] = store.bugs[who] || []).unshift({ id: j.id, date: Date.now(), text: text.slice(0, 200), status: "已收到", reply: "" }); save();
+  const j = await postSync({ action: "bugreport", name: who, code: store.codes[who], text, kind: d.kind === "學生選擇：提出建議" ? "idea" : "bug", page: d.view, qref: d.question ? `${d.question.ref || ""} #${d.question.no}` : "", diag: JSON.stringify(d), images: imgs.map(m => ({ data: m.data, mime: m.mime })) }, 60000);
+  (store.bugs[who] = store.bugs[who] || []).unshift({ id: j.id, date: Date.now(), text: text.slice(0, 200), status: "已收到", msgs: j.msgs || [], msgSeen: Date.now() }); save();
   postSync({ action: "bugtriage", id: j.id, name: who, code: store.codes[who] }, 90000).then(r => {   // AI 先看一遍（不用等）
-    const b = (store.bugs[who] || []).find(x => x.id === j.id); if (b) { b.status = r.status || b.status; b.reply = r.reply || ""; save(); if (view === "bugs") rerenderKeep(); }
+    const b = (store.bugs[who] || []).find(x => x.id === j.id); if (b) { b.status = r.status || b.status; save(); if (view === "bugs") rerenderKeep(); }
   }).catch(() => { });
 }
 async function bugSendUI(btn, who, imgs, done) {
@@ -119,7 +142,7 @@ async function bugSendUI(btn, who, imgs, done) {
 function bugSend(btn) { bugSendUI(btn, bugOwner(), bugImgs, () => { store.bugDraft = ""; bugImgs = []; bugCtx = null; save(); rerenderKeep(); }); }
 
 /* ---------- 取回我的回報＋修好後的感謝彈窗 ---------- */
-let bugPullBusy = false;
+let bugPullBusy = false, bugToasted = false;
 async function pullMyBugs(showThanks) {
   if (!SYNC_ON || bugPullBusy) return; bugPullBusy = true;
   const thanks = [];
@@ -131,9 +154,10 @@ async function pullMyBugs(showThanks) {
     }
     save(true);
   } catch (e) { }
-  bugPullBusy = false;
+  bugPullBusy = false; bugDot();
   if (view === "bugs") rerenderKeep();
   if (showThanks && thanks.length) bugThanks(thanks);
+  else if (showThanks && !bugToasted && view !== "bugs" && view !== "quiz" && Object.keys(store.codes || {}).some(w => bugUnread(w).length)) { bugToasted = true; toast("你的回報有新訊息，在「回報問題」查看"); }
 }
 /* 回報修好獎勵的 XP（card.js 的 playerStats 會加進去） */
 function bugXP(who) { return (store.bugs[who] || []).reduce((s, b) => s + (b.status === "已上線" ? Number(b.xp) || 0 : 0), 0); }
@@ -156,6 +180,8 @@ function bugThanks(list) {
 /* ---------- 老師總覽：回報區 ---------- */
 store.tBugs = store.tBugs || null;
 let tBugFilter = "open";
+const tBugDraft = {};   // 還沒傳出的訊息（回報 id → 文字），關掉視窗再開還在
+document.addEventListener("input", e => { if (e.target && e.target.id === "tb-reply") { const s = document.querySelector("[data-act='t-bug-reply-save']"); if (s) tBugDraft[s.dataset.id] = e.target.value; } });
 function bugTeacherHTML() {
   if (!store.teacherCode) return "";
   const all = store.tBugs || [], open = all.filter(b => ["已收到", "待確認", "同意", "修復中"].includes(b.status));
@@ -174,14 +200,15 @@ function bugTeacherHTML() {
       ${b.images ? `<dt>截圖</dt><dd><div class="bug-imgs" data-imgs="${esc(b.images)}">${String(b.images).split(",").map((f, k) => `<button class="btn sm" data-act="t-bug-img" data-f="${esc(f)}">看第 ${k + 1} 張</button>`).join("")}</div></dd>` : ""}
       ${b.steps ? `<dt>重現步驟</dt><dd>${esc(b.steps)}</dd>` : ""}${b.files ? `<dt>可能位置</dt><dd><code>${esc(b.files)}</code></dd>` : ""}
       ${b.fix ? `<dt>修改建議</dt><dd>${esc(b.fix)}</dd>` : ""}${b.change ? `<dt>已做的修改</dt><dd>${esc(b.change)}${b.branch ? `<br><code>${esc(b.branch)}</code>` : ""}</dd>` : ""}
-      <dt>回覆學生</dt><dd>${esc(b.reply || "（還沒有）")}</dd>
+      <dt>傳給學生的訊息</dt><dd>${(b.msgs || []).length ? `<ul class="bug-msgs">${b.msgs.map(m => `<li class="${m.by === "t" ? "me" : ""}"><small>${BUG_BY[m.by] || "系統"}・${fmtDate(Number(m.t) || 0)}${m.by === "t" ? (Number(m.t) <= Number(b.msgSeen) ? "・學生已看過" : "・學生還沒看") : ""}</small><span>${esc(m.x)}</span></li>`).join("")}</ul>` : `<span class="muted">還沒有傳過訊息</span>`}</dd>
+      ${b.reply && !(b.msgs || []).some(m => m.x === b.reply) ? `<dt>AI 草稿</dt><dd class="muted">${esc(b.reply)}（學生看不到）</dd>` : ""}
       ${b.approve ? `<dt>你的決定</dt><dd>${esc(b.approve)}</dd>` : ""}
       <dt>分流</dt><dd class="muted" style="font-size:12.5px">${b.triagedAt ? `${esc(b.aiModel)}・${fmtDate(b.triagedAt)}` : "還沒分流"}</dd>
     </dl>
     <details class="pfold"><summary><span class="muted">診斷資訊</span></summary><pre class="bug-diag">${esc(b.diag)}</pre></details>
     <div class="row" style="gap:6px;flex-wrap:wrap;margin-top:10px">
       ${["待確認", "同意", "不要改"].includes(b.status) ? `<button class="btn ${b.status === "同意" ? "" : "primary"} sm" data-act="t-bug-approve" data-v="同意" ${b.status === "同意" ? "disabled" : ""}>核准（派工修改）</button><button class="btn sm" data-act="t-bug-approve" data-v="不要改" ${b.status === "不要改" ? "disabled" : ""}>不要改</button>` : ""}
-      <button class="btn sm" data-act="t-bug-reply">改回覆說明</button>
+      <button class="btn sm" data-act="t-bug-reply">寫新訊息</button>
       <button class="btn sm" data-act="t-bug-status">改狀態</button>
       <button class="btn ghost sm" data-act="t-bug-retriage">重新分流</button>
       <button class="btn ghost sm" data-act="t-bug-del" style="color:var(--bad)">刪除</button>
@@ -218,10 +245,21 @@ document.addEventListener("click", async e => {
   else if (a === "t-bug-approve") tBugSet(id, { status: b.dataset.v }, b.dataset.v === "同意" ? "已核准，Duet 會在一小時內派給 Claude Code 修" : "已記下：不要改");
   else if (a === "t-bug-reply") {
     const x = (store.tBugs || []).find(y => y.id === id);
-    sheet(`<h3>回覆學生</h3><p class="muted" style="margin:0 0 10px">學生在「我的回報」會看到這段話。</p><textarea id="tb-reply" class="field" maxlength="300">${esc(x && x.reply || "")}</textarea>
-    <div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn" data-act="close-sheet">取消</button><button class="btn primary" data-act="t-bug-reply-save" data-id="${esc(id)}">儲存</button></div>`);
+    const dr = x && x.reply && !(x.msgs || []).some(m => m.x === x.reply) ? x.reply : "";
+    sheet(`<h3>傳訊息給 ${esc(x && x.name || "學生")}</h3><p class="muted" style="margin:0 0 10px">學生在「我的回報」會看到。傳出後會留在紀錄裡，不能修改或收回。</p><textarea id="tb-reply" class="field" maxlength="500" style="font-size:16px">${esc(tBugDraft[id] || "")}</textarea>
+    ${dr ? `<p class="muted" style="font-size:13px;margin:8px 0 0">AI 草稿：${esc(dr)} <button class="btn ghost sm" data-act="t-bug-use" data-id="${esc(id)}">帶入</button></p>` : ""}
+    <div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn" data-act="close-sheet">取消</button><button class="btn primary" data-act="t-bug-reply-save" data-id="${esc(id)}" data-mid="${Date.now().toString(36) + Math.random().toString(36).slice(2, 8)}">傳送</button></div>`);
   }
-  else if (a === "t-bug-reply-save") { const v = ($("#tb-reply") || {}).value || ""; closeSheet(); tBugSet(b.dataset.id, { reply: v }, "已更新回覆"); }
+  else if (a === "t-bug-use") { const x = (store.tBugs || []).find(y => y.id === b.dataset.id), t = $("#tb-reply"); if (x && t) { t.value = x.reply; tBugDraft[x.id] = x.reply; t.focus(); } }
+  else if (a === "t-bug-reply-save") {   // 傳新訊息：加在紀錄最後；失敗時視窗和文字都留著，同一個 mid 再按不會變兩則
+    const v = (($("#tb-reply") || {}).value || "").trim(), rid = b.dataset.id; if (!v) { toast("請先輸入訊息"); return; }
+    if (b.dataset.sent && b.dataset.sent !== v) b.dataset.mid += "x";   // 失敗後改過文字＝另一則訊息
+    b.dataset.sent = v; tBugDraft[rid] = v; b.disabled = true; b.textContent = "傳送中…";
+    const j = await teacherPost({ action: "bugsay", id: rid, text: v, mid: b.dataset.mid }, "訊息已傳送");
+    if (!j) { b.disabled = false; b.textContent = "傳送"; return; }
+    delete tBugDraft[rid]; closeSheet();
+    const x = (store.tBugs || []).find(y => y.id === rid); if (x) x.msgs = j.msgs; save(true); if (view === "teacher") rerenderKeep();
+  }
   else if (a === "t-bug-status") {
     const x = (store.tBugs || []).find(y => y.id === id);
     sheet(`<h3>改狀態</h3><p class="muted" style="margin:0 0 10px">改成「已上線」時，會自動給回報的學生獎勵（第一個回報的 50 XP，重複回報的 20 XP），他下次打開網站會看到感謝訊息。</p>
@@ -271,3 +309,4 @@ document.addEventListener("keydown", e => {
   if (!l || (e.key !== "Enter" && e.key !== " ")) return;
   e.preventDefault(); const f = l.querySelector("input[type=file]"); if (f) f.click();
 });
+bugDot();   // 上次取回時就有還沒讀的訊息
