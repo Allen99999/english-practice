@@ -526,6 +526,7 @@ gh api -X POST "repos/<帳號>/english-practice/pages" -f "source[branch]=main" 
 - **首頁介紹影片（2026-12-16）**：「Welcome back, 名字」右側（還沒登錄時在「Welcome」右側，2026-12-17 加）的「認識 APX」入口（App 圖示＋播放小圓點，Allen 從 5 種樣式選第 5 種），點了開全螢幕播放視窗（播放／暫停、進度條、Esc／✕ 關閉）。程式在 home.js 最後（`filmBtnHTML`／`openFilm`），影片 `docs/video/apx-intro.mp4`（品牌短片加長版 v5，1080p 60fps，約 20 MB）＋封面 `apx-intro.jpg`；手機直拿時改播直式 `apx-intro-v.mp4`（直式 v1 手機版，720×1280）＋`apx-intro-v.jpg`。目前只有已登錄的首頁有入口。
 - **靜音提醒（2026-12-16）**：手機開著靜音時聽力、朗讀、影片沒有聲音，首頁在今日任務上面（還沒登錄的在輸入名字卡下面）放一張提醒卡（home.js 的 `muteTipHTML`）：左邊手機側面＋橘色靜音鍵的圖示（Allen 指定要用），「練習前，先關掉靜音／沒聲音先檢查手機側邊的靜音鍵，光調音量沒有用」。只在觸控裝置顯示（CSS `pointer:coarse`），每次重新整理頁面都會出現，按「知道了」收起到下次重新整理（2026-12-16 Allen 決定；只記在記憶體 `muteTipOff`，不存 localStorage）。Allen：文字一定要點出「靜音鍵」（很多人只會一直調音量），但新款 iPhone 已改成按鍵，**不要描述怎麼撥開關**。
 - **功能介紹影片**：製作工具和完整風格規範在 `video-tools/README.md`（本機資料夾，不上傳 GitHub）。做新影片前先讀它。
+- **畫面下方的短提示 `toast()`（2026-12-24，`?v=230`，退回 tag `toast-fix-before-20261224`）**：置中用 `margin-inline:auto`＋`width:fit-content`，**不要用 `left:50%`＋`translateX(-50%)`**（進場動畫 `sheetIn` 結束時會清掉 transform，提示就從正中央往右長、手機上被切掉）；太長自動換行，字多停留較久（2.5～6 秒）。麥克風打不開一律用 geptspeak.js 的 `micHelp(e)` 彈窗（依裝置寫開啟步驟＋「再試一次」），不用 toast。
 - **聽說讀寫進度條**（app.js 的 `skillBarsHTML`）：有正式模擬卷的題庫（托福、英檢）＋它的模擬卷算一組，依 tag 名稱開頭（Reading／閱讀、Listening／聽力…）分成聽說讀寫。
   長條＝這個學生做過的題目佔該部分總題數（同一題只算一次），顏色＝最近一次的得分率，最弱的部分標「建議加強」。
   出現在首頁（選了托福或英檢、有輸入名字時，可按「練這部分」直接選好題型）、紀錄頁（選了某位學生時）、老師總覽的個人詳細。

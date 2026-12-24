@@ -98,7 +98,7 @@ async function recStart() {
     mr.start(); rerenderKeep();
     const lim = getQ(S.idx).q.secs || 45;
     REC.timer = setInterval(() => { const t = (Date.now() - REC.t0) / 1000, el = $("#rectime"); if (el) el.textContent = `${fmtTime(t)} / ${fmtTime(lim)}`; if (t >= lim + 2 && mr.state === "recording") mr.stop(); }, 250);
-  } catch (e) { toast("無法使用麥克風：請在瀏覽器允許麥克風權限，或直接用說的再自評"); }
+  } catch (e) { micHelp(e); }
 }
 
 /* ---------- 適應性測驗：第一階段（router）答完，依答對率接上較難或較易的第二階段 ---------- */
