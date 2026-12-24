@@ -41,7 +41,7 @@ correctText = function (q) { if (q.ielts && q.type === "gap") return q.key; retu
 
 /* ---------- 正式考模式：離開這一頁時整組自動存 ---------- */
 const _ieAuto = autoSave;
-autoSave = function (i) { const X = S && getQ(i); if (ieG(X)) { groupIdx(X.group).forEach(j => _ieAuto(j)); return; } return _ieAuto(i); };
+autoSave = function (i, force) { const X = S && getQ(i); if (ieG(X)) { groupIdx(X.group).forEach(j => _ieAuto(j, force)); return; } return _ieAuto(i, force); };
 
 /* ---------- 畫面 ---------- */
 function ieInstr(t) { return esc(t || "").replace(/\b(ONE|TWO|THREE|FOUR|NO MORE THAN|ONLY|AND\/OR A NUMBER|A NUMBER|TRUE|FALSE|NOT GIVEN|YES|NO|IN EITHER ORDER|IN ANY ORDER)\b/g, "<b>$1</b>").replace(/\n/g, "<br>"); }

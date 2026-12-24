@@ -1,6 +1,6 @@
 /* 雅思 IELTS Academic：寫作、口說 AI 批改的畫面（2026-12-20，A/E 批改系統）
    評分基準＝本機「雅思 Academic 寫作口說 評分與回饋系統.md」（官方 Band Descriptors 逐字、不可改）；後端 apps-script/AiIelts.gs（kind ielts、ielts-speak）。
-   送出與批改中沿用 aigrade.js（isIeltsQ、aiRun、giMockSubmitAll）與 gspeakai.js（gsaRun、交卷時等批改）。
+   送出與批改中沿用 aigrade.js（isIeltsQ、aiRun、essaysThenFinish）與 gspeakai.js（gsaRun、交卷時等批改）。
    畫面一律不用 emoji（2026-12 Allen）。在 ielts.js 後面載入。 */
 var IELTS_SPEAK_AI = true;   // geptspeak.js 的 gsIeOff、ielts.js 的 gsaRun 保險都看這個
 

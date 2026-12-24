@@ -974,6 +974,8 @@ function rgPage(i) {
 function grpPage(i) { return lgPage(i) || rgPage(i); }
 function lgFocus(el) { const sub = el && el.closest(".lsub"); if (S && sub) S.idx = +sub.dataset.i; }
 function ctSpan(i) { const X = getQ(i); if (!X || !X.group || (X.group.kind !== "ctest" && X.group.kind !== "readaloud" && !grpPage(i))) return [i, i]; const idxs = groupIdx(X.group); return [Math.min(...idxs), Math.max(...idxs)]; }
+/* 正式卷的作文交卷後才有結果，寫了字就算已作答 */
+function essayWrote(i) { return !!S.mock && !S.ans[i] && getQ(i).q.type === "essay" && wcount((S.work[i] || {}).val) >= 5; }
 function qbarHTML() {
   const bare = S.blind || (S.mock && ["speak", "essay", "trans", "rewrite"].includes(getQ(S.idx).q.type));   // 正式考模式、口說／寫作模擬卷：不顯示提示、生字（2026-12-13 I4）
   const hintOK = !bare || !!((getQ(S.idx).bank || {}).hints && getQ(S.idx).q.hint);   // hints 的考卷（學生專區）正式考模式也留著提示鍵，但只在這題真的有提示時才出現
@@ -1016,7 +1018,7 @@ function quizPost(html) {
 }
 function quizHTML() {
   const i = S.idx, X = getQ(i); const q = X.q; const a = S.blind && q.type !== "essay" ? null : S.ans[i];   // 作文的 AI 批改回饋在正式考模式也照常顯示
-  const answered = Object.keys(S.ans).length + (S.blind && !S.ans[i] && draftResp(i) !== undefined ? 1 : 0);   // 這題寫好還沒自動存的也算（和存檔清單一致）
+  const answered = Object.keys(S.ans).length + (S.mock ? S.qs.filter((_, k) => essayWrote(k)).length : 0) + (S.blind && !S.ans[i] && draftResp(i) !== undefined ? 1 : 0);   // 這題寫好還沒自動存的也算（和存檔清單一致）
   const typeLabel = X.ftype === "vocab" ? "單字練習" : q.label ? q.label : offTag(X) ? offTag(X) : q.ctx ? "Build a Sentence" : X.group && KIND_LABEL[X.group.kind] ? KIND_LABEL[X.group.kind] : TYPE_LABEL[X.ftype] + (q.type === "order" ? "・排序" : "");
   let h = `<section class="view ${wordMode ? "wordmode" : ""}" style="gap:16px">
   <div class="qtop glass pill"><button class="icon-btn" data-act="exit" aria-label="離開">${I.x}</button>
@@ -1395,10 +1397,10 @@ function feedbackHTML(X, a) {
   if (q.type === "essay" && typeof isAiQ === "function" && isAiQ(q) && a.resp && a.resp.ai) return "";   // AI 批改結果在題目卡裡
   if (q.type === "speak") return "";   // 英檢口說：狀態在題目卡裡（geptspeak.js）
   if (a.unsent && a.blindPend && q.type === "essay") return `<div class="feedback no"><span class="fb-ic">${I.x}</span><div style="min-width:0">
-    <b>這題還沒有評分，暫時 0 分</b><p>${isAiQ(q) ? "AI 批改沒有完成（交卷時還在批改，或批改失敗）。" : "正式卷作答時不顯示參考答案，所以這題沒有自評。"}你寫的內容已經保留下來（${wcount(a.resp && a.resp.text)} 字），參考答案在下面；要評分請按「申訴這題」請老師批改。</p></div></div>`;
+    <b>這題還沒有評分，暫時 0 分</b><p>${isAiQ(q) ? "AI 批改沒有完成（交卷時還在批改、批改失敗，或 AI 維護中）。" : "正式卷作答時不顯示參考答案，所以這題沒有自評。"}你寫的內容已經保留下來（${wcount(a.resp && a.resp.text)} 字），參考答案在下面；要評分請按「申訴這題」請老師批改。</p></div></div>`;
   if (a.unsent && q.type === "essay") return `<div class="feedback no"><span class="fb-ic">${I.x}</span><div style="min-width:0">
     <b>這篇沒有送出${isAiQ(q) ? "批改" : "自評"}，所以是 0 分</b><p>你寫的內容已經幫你保留下來（${wcount(a.resp && a.resp.text)} 字）。覺得要重新評分，可以按下面的「申訴這題」請老師看。</p>
-    <p class="muted">下次寫完一定要先按「${isAiQ(q) ? "送出批改" : "寫好了，看範文和檢查表"}」，再按交卷。</p></div></div>`;
+    <p class="muted">${isAiQ(q) ? "字數太少，AI 沒辦法批改（至少要 5 個字）。" : "下次寫完一定要先按「寫好了，看範文和檢查表」，再按交卷。"}</p></div></div>`;
   if (q.type === "speak" || q.type === "essay") { const p = ptsOf(q, X.bank, a), m = maxPts(q, X.bank);
     return `<div class="feedback ${a.correct ? "ok" : "no"}"><span class="fb-ic">${a.correct ? I.check : I.x}</span><div style="min-width:0"><b>自評 ${p} / ${m} 分</b><p>${esc(levelDesc(q, X.bank, p))}</p>${q.gi || q.models ? "" : `<p>${esc(transParts(q).exp)}</p>`}</div></div>`; }   // 英檢中級、托福 Email 的說明已經印在範文下面
   const cn = (q.type === "trans" || q.type === "rewrite") && !a.correct ? caseNote(q, a.resp) : "";
@@ -1489,8 +1491,8 @@ function draftResp(i) {
   else if (q.type === "match") { const arr = q.left.map((_, k) => (w.pairs || {})[k]); if (arr.every(v => v !== undefined && v !== null)) resp = arr; }
   return resp;
 }
-function autoSave(i) {
-  if (!S || !S.blind) return;
+function autoSave(i, force) {
+  if (!S || !S.blind && !force) return;
   const X = getQ(i); if (!X) return;
   const q = X.q, w = S.work[i] || {}, resp = draftResp(i);
   if (resp === undefined) return;
@@ -1562,7 +1564,7 @@ function saveDrafts() {
   draftIdx().forEach(i => {
     const X = getQ(i), q = X.q, txt = String((S.work[i] || {}).val || "").trim();
     const max = maxPts(q, X.bank);
-    if (q.type === "essay") S.ans[i] = { resp: { text: txt }, correct: false, hint: false, t: Math.round(S.elapsed), unsent: true, max, pts: 0, ...(S.blind || aiHeld(i) ? { blindPend: true } : {}) };
+    if (q.type === "essay") S.ans[i] = { resp: { text: txt }, correct: false, hint: false, t: Math.round(S.elapsed), unsent: true, max, pts: 0, ...(S.blind || S.mock || wcount(txt) >= 5 ? { blindPend: true } : {}) };
     else { const correct = grade(q, txt, X.bank); const a = { resp: txt, correct, hint: !!(S.work[i] || {}).hint, t: Math.round(S.elapsed), unsent: true, max };
       a.pts = ptsOf(q, X.bank, a); S.ans[i] = a; }
   });
@@ -1570,20 +1572,21 @@ function saveDrafts() {
 function askFinish() {
   autoSave(S.idx);   // 最後一題寫完直接按交卷也要存
   if (typeof adaptPending === "function" && adaptPending()) { gotoQ(S.qs.length); return; }
-  const dr = draftIdx().filter(i => !aiHeld(i));   // AI 維護中已按送出的作文不擋（交卷時照樣存成「還沒評分」）
+  // 2026-12-24 Allen：寫了沒送的作文、翻譯，按交卷就自動送批改（finishGo），不再要學生回去按；只有字數太少、AI 沒辦法批改的作文才先提醒
+  const ready = i => getQ(i).q.type !== "essay" || typeof essayReady === "function" && essayReady(S, i) && (S.mock || !(typeof aiPausedNow === "function" && aiPausedNow())), drafts = draftIdx();
+  const dr = drafts.filter(i => !aiHeld(i) && !ready(i));
   if (dr.length) {   // 先擋這個：有寫字但沒送出，直接交卷會拿 0 分
-    const act = i => { const q = getQ(i).q; return q.type !== "essay" ? "確認" : typeof isAiQ === "function" && isAiQ(q) ? (S.blind ? "再試一次" : "送出批改") : "寫好了，看範文和檢查表"; };
-    const acts = [...new Set(dr.map(act))].map(t => `「${t}」`).join("或");
-    const list = dr.map(i => { const q = getQ(i).q; return `<li>第 ${i + 1} 題（${esc(q.label || TYPE_LABEL[getQ(i).ftype] || "")}）：已經寫了 <b>${wcount((S.work[i] || {}).val)}</b> 字，<b style="color:var(--bad)">還沒送出</b></li>`; }).join("");
-    sheet(`<h3>有 ${dr.length} 題寫了內容但還沒送出</h3>
+    const ai = i => typeof isAiQ === "function" && isAiQ(getQ(i).q);
+    const list = dr.map(i => { const q = getQ(i).q; return `<li>第 ${i + 1} 題（${esc(q.label || TYPE_LABEL[getQ(i).ftype] || "")}）：${ai(i) && wcount((S.work[i] || {}).val) < 5 ? `只寫了 <b>${wcount((S.work[i] || {}).val)}</b> 個字，AI 沒辦法批改（至少要 5 個字）` : `寫了 <b>${wcount((S.work[i] || {}).val)}</b> 個字，還沒${ai(i) ? "自評（AI 批改維護中，按「寫好了，送出」就能對照範文自評）" : "送出"}`}</li>`; }).join("");
+    sheet(`<h3>有 ${dr.length} 題${dr.every(i => ai(i) && wcount((S.work[i] || {}).val) < 5) ? "寫得太少" : "還沒送出"}</h3>
     <ul class="wl-steps" style="margin:0 0 4px">${list}</ul>
-    <p class="muted" style="font-size:13.5px;margin:10px 0 0">直接交卷的話，這些題目會以 <b>0 分</b>計算（你寫的內容會保留在紀錄裡，覺得分數不對可以在解析按「申訴這題」）。建議先回去按${acts}。</p>
-    <div class="row" style="justify-content:flex-end;margin-top:14px"><button class="btn primary" data-act="goto-draft" data-i="${dr[0]}">回去送出（第 ${dr[0] + 1} 題）</button></div>
+    <p class="muted" style="font-size:13.5px;margin:10px 0 0">直接交卷的話，這些題目會以 <b>0 分</b>計算，你寫的內容會保留在紀錄裡。</p>
+    <div class="row" style="justify-content:flex-end;margin-top:14px"><button class="btn primary" data-act="goto-draft" data-i="${dr[0]}">回去寫（第 ${dr[0] + 1} 題）</button></div>
     <div class="row" style="justify-content:flex-end;margin-top:8px"><button class="btn" data-act="close-sheet">繼續作答</button><button class="btn danger" data-act="finish-now">還是交卷</button></div>`);
     return;
   }
-  const left = S.qs.length - Object.keys(S.ans).length - S.qs.filter((_, i) => !S.ans[i] && aiHeld(i)).length;   // AI 維護中保留的作文不算沒作答
-  if (!left) return finish();
+  const left = S.qs.filter((_, i) => !S.ans[i] && !aiHeld(i) && !drafts.includes(i)).length;   // 寫好還沒送的、AI 維護中保留的作文不算沒作答
+  if (!left) return finishGo();
   sheet(`<h3>還有 ${left} 題沒作答</h3><p class="muted" style="margin:0 0 16px">沒作答的題目會算錯。要現在交卷嗎？</p>
   <div class="row" style="justify-content:flex-end"><button class="btn" data-act="close-sheet">繼續作答</button><button class="btn primary" data-act="finish-now">交卷</button></div>`);
 }
@@ -1610,8 +1613,11 @@ function addMissedWords(sess) {
     });
   });
 }
+/* 確定要交卷：先把還沒送的作文、翻譯送批改並等結果（aigrade.js 的 essaysThenFinish），再真的交卷 */
+function finishGo() { if (typeof essaysThenFinish === "function") essaysThenFinish(); else finish(); }
 let justFinished = null;   // 剛交卷的那份：結果頁才顯示經驗值、任務、解鎖（card.js）
 function finish() {
+  if (typeof essayAdopt === "function") essayAdopt(S);   // 正式卷：背景批好的作文結果放進答案
   autoSave(S.idx); saveDrafts();   // 保底：沒送出的草稿也要存進紀錄，不然文字會消失（2026-11-26）
   const P = attPoints(S), total = P.t, ok = P.s;   // 依官方配分：客觀題 1 分、單句寫作 2 分、作文與口說 5 分
   const att = {
@@ -2150,8 +2156,8 @@ document.addEventListener("click", e => {
     case "hint": showHint = !showHint; if (showHint && !S.ans[S.idx]) work(S.idx).hint = true; save(); rerenderKeep(); break;
     case "wordmode": wordMode = !wordMode; toast(wordMode ? "生字模式：點任何單字都會加入生字表" : "已關閉生字模式"); rerenderKeep(); break;
     case "grid": {
-      sheet(`<h3>題號</h3><div class="grid-nums">${S.qs.map((_, i) => { const a = S.ans[i]; return `<button class="gn ${a ? (S.blind ? "done" : a.correct ? "ok" : "no") : ""} ${i === S.idx ? "cur" : ""}" data-act="goto" data-i="${i}">${i + 1}</button>`; }).join("")}</div>
-      <div class="legend">${S.blind ? `<span><i style="background:var(--accent)"></i>已作答</span>` : `<span><i style="background:var(--good)"></i>答對</span><span><i style="background:var(--bad)"></i>答錯</span>`}<span><i style="background:var(--glass-hi);box-shadow:inset 0 0 0 1px var(--edge)"></i>未作答</span></div>
+      sheet(`<h3>題號</h3><div class="grid-nums">${S.qs.map((_, i) => { const a = S.ans[i]; return `<button class="gn ${essayWrote(i) ? "done" : a ? (S.blind || S.mock ? "done" : a.correct ? "ok" : "no") : ""} ${i === S.idx ? "cur" : ""}" data-act="goto" data-i="${i}">${i + 1}</button>`; }).join("")}</div>
+      <div class="legend">${S.blind || S.mock ? `<span><i style="background:var(--accent)"></i>已作答</span>` : `<span><i style="background:var(--good)"></i>答對</span><span><i style="background:var(--bad)"></i>答錯</span>`}<span><i style="background:var(--glass-hi);box-shadow:inset 0 0 0 1px var(--edge)"></i>未作答</span></div>
       <div class="row" style="justify-content:flex-end;margin-top:16px"><button class="btn" data-act="close-sheet">關閉</button><button class="btn primary" data-act="finish">交卷</button></div>`);   // F26：有關閉鈕（Esc 也可以關）
       break;
     }
@@ -2162,7 +2168,7 @@ document.addEventListener("click", e => {
     case "quit-now": closeSheet(); store.sessions = store.sessions.filter(x => x.id !== S.id); S = null; save(true); go("home"); toast("已離開，沒有存檔"); break;
     case "save-exit": autoSave(S.idx); S.saved = Date.now(); save(true); S = null; go("home"); toast("已存檔"); break;
     case "finish": closeSheet(); askFinish(); break;
-    case "finish-now": closeSheet(); finish(); break;
+    case "finish-now": closeSheet(); finishGo(); break;
     case "goto-draft": closeSheet(); gotoQ(+d.i); break;
     case "submit": submitCurrent(); break;
     case "essay-submit": { const w2 = work(S.idx); w2.val = $("#essayin").value; if (wcount(w2.val) < 5) { toast("先寫幾句再看範文"); break; } w2.submitted = true; save(); rerenderKeep(); break; }

@@ -237,9 +237,9 @@ function gsaReportHTML(att) {
 document.addEventListener("click", e => {
   const el = e.target.closest("[data-act]"); if (!el) return;
   const a = el.dataset.act;
-  if (a === "gsa-skip") { closeSheet(); if (S) { const left = S.qs.length - Object.keys(S.ans).length; left ? askFinishPlain() : finish(); } }
+  if (a === "gsa-skip") { closeSheet(); if (S) { const left = S.qs.length - Object.keys(S.ans).length; left ? askFinishPlain() : finishGo(); } }
   if (a === "gsa-retry" && S) { const sess = S, a0 = gsaSpan(sess, sess.idx)[0]; (GSP && GSP.blob ? Promise.resolve(GSP.blob) : recLocal(sess.id, a0)).then(b => b ? gsaRun(sess, a0, b) : toast("這段錄音已經不在了，請按「重新作答」再錄一次")); }
 });
 /* 「不等了」：直接走原本的交卷確認 */
-function askFinishPlain() { const left = S.qs.length - Object.keys(S.ans).length; sheet(`<h3>還有 ${left} 題沒作答</h3><p class="muted" style="margin:0 0 16px">沒作答的題目會算錯。要現在交卷嗎？</p>
+function askFinishPlain() { const d = draftIdx(), left = S.qs.filter((_, i) => !S.ans[i] && !d.includes(i)).length; if (!left) return finishGo(); sheet(`<h3>還有 ${left} 題沒作答</h3><p class="muted" style="margin:0 0 16px">沒作答的題目會算錯。要現在交卷嗎？</p>
   <div class="row" style="justify-content:flex-end"><button class="btn" data-act="close-sheet">繼續作答</button><button class="btn primary" data-act="finish-now">交卷</button></div>`); }

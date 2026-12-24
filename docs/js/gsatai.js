@@ -2,7 +2,7 @@
    評分基準＝本機「高中學測英文寫作 評分與回饋系統.md」；後端 apps-script/AiGsat.gs，分數由後端程式依大考中心規則重算：
    中譯英：每題 4 分，各部分獨立、每個錯誤扣 0.5，相同錯誤只扣一次，句首大寫、標點各扣 0.5 只扣一次。
    英文作文：內容、組織、文法句構、字彙拼字四項各 0～5 加總（20 分），不到 100 字、未分段各扣 1 分。
-   送出、批改中、正式卷交卷一起送，沿用 aigrade.js（isGsatQ、aiRun、giMockSubmitAll）。 */
+   送出、批改中、正式卷交卷一起送，沿用 aigrade.js（isGsatQ、aiRun、essaysThenFinish）。 */
 const GSAT_DIMS = [["content", "內容"], ["organization", "組織"], ["grammar", "文法句構"], ["vocab", "字彙拼字"]];
 const GSAT_PART = { ok: ["✅", "ok"], error: ["⚠️", "thin"], missing: ["❌", "missing"] };
 const GSAT_BAND = { "特優": "19～20 分", "優": "15～18 分", "可": "10～14 分", "差": "5～9 分", "劣": "0～4 分" };

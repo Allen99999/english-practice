@@ -47,7 +47,7 @@ const paraCount = t => String(t || "").replace(/\r/g, "").split(/\n/).filter(s =
 /* ---------- 作答畫面 ---------- */
 const wcText = (q, t) => q && q.ielts ? `${wcount(t)} 字（至少 ${q.part === "t1" ? 150 : 250} 字）` : q && q.tcte ? `${wcount(t)} 字` : q && q.gsat ? (q.part === "trans" ? `${wcount(t)} 字` : `${wcount(t)} 字・${paraCount(t)} 段（至少 120 字、分兩段）`) : q && q.gi ? (q.part === "trans" ? `${wcount(t)} 字` : `${wcount(t)} 字（約 120 字、8～12 句）`) : isGeptQ(q) ? `${wcount(t)} 字（約 50 字）` : isDiscQ(q) ? `${wcount(t)} 字（建議 120～150 字，至少 100 字）` : `${wcount(t)} 字・本文約 ${bodyWords(t)} 字（建議 100～130 字）`;
 function emailHTML(X, i, a, st, m) {
-  const q = X.q, K = aiCfg(q), res = a && a.resp, sub = !!a || st.submitted, txt = res ? res.text : (st.val || "");
+  const q = X.q, K = aiCfg(q), res = a && a.resp, sub = !!a || (S.mock ? !!st.locked : !!st.submitted), txt = res ? res.text : (st.val || "");
   const secs = res ? (res.secs || 0) : (st.secs || 0), mock = S.mock, left = K.limit - secs;
   let h = `<div class="eyebrow">${K.name === "Email" ? "Write an Email" : "Academic Discussion"}${mock ? `・限時 ${K.limit / 60} 分鐘` : ""}</div><div class="stem" style="font-size:17px">${esc(q.prompt)}</div>`;
   if (q.gsat || q.tcte) h = `<div class="eyebrow">${q.tcte ? "統測英文" : "學測英文"}・${esc(q.label)}（${gsMax(q)} 分）</div><div class="stem" style="font-size:17px">${esc(q.prompt)}</div>${q.pairZh ? `<div class="muted" style="font-size:14px">兩句是同一個主題。第 ${3 - q.pairNo} 句：${esc(q.pairZh)}</div>` : ""}
@@ -65,11 +65,8 @@ function emailHTML(X, i, a, st, m) {
   if (!sub) h += `<div class="etimer ${mock && left < 60 ? "low" : !mock && secs > K.limit ? "over" : ""}" id="etime">${emailTimerText(secs, mock, K)}</div>`;
   h += `<textarea class="field essay" id="essayin" spellcheck="false" autocorrect="off" autocapitalize="sentences" placeholder="${q.ielts ? "Write your answer…" : isGsatQ(q) ? (q.part === "trans" ? "Write your translation…" : "Write your essay (two paragraphs)…") : q.gi ? (q.part === "trans" ? "Write your translation…" : "Write your essay…") : isGeptQ(q) ? "Write your paragraph…" : isDiscQ(q) ? "Write your post…" : "Dear …,"}" ${sub ? "readonly" : ""}>${esc(txt)}</textarea>
   <div class="muted tnum" id="wc" style="font-size:13.5px">${wcText(q, txt)}</div>`;
-  if (!sub && typeof aiPausedNow === "function" && aiPausedNow()) h += `<div class="muted" style="font-size:13px;margin-top:4px">🛠️ AI 批改系統維護中：${mock && (q.gi || q.gsat || q.tcte) ? "寫完直接做下一題，交卷時不會送 AI，你寫的內容會保留下來" : "按下送出後會保留你寫的內容，改用" + (q.part === "trans" ? "參考譯文" : "範文") + "自評"}。</div>`;
-  if (!sub && q.gi && mock) return h + `<div class="muted" style="font-size:13px">正式考：寫完直接做下一題，<b>交卷時兩題會一起交給 AI 批改</b>（依全民英檢官方 0～5 級分，約需 1～2 分鐘）。</div>`;   // 2026-12-14 I4
-  if (!sub && q.gsat && mock) return h + `<div class="muted" style="font-size:13px">正式考：寫完直接做下一題，<b>交卷時中譯英和英文作文會一起交給 AI 批改</b>（依大考中心評分原則，約需 1～2 分鐘）。</div>`;
-  if (!sub && q.ielts && mock) return h + `<div class="muted" style="font-size:13px">正式考：寫完直接做下一題，<b>交卷時兩題會一起交給 AI 批改</b>（依 IELTS 官方 Band Descriptors，約需 1～2 分鐘）。</div>`;
-  if (!sub && q.tcte && mock) return h + `<div class="muted" style="font-size:13px">正式考：寫完直接做下一題，<b>交卷時會自動交給 AI 批改</b>（依測驗中心評閱等級 0～4 級分，換算成 6 分，約需 10～30 秒）。</div>`;
+  if (!sub && typeof aiPausedNow === "function" && aiPausedNow()) h += `<div class="muted" style="font-size:13px;margin-top:4px">🛠️ AI 批改系統維護中：${mock ? "寫完直接做下一題，交卷時不會送 AI，你寫的內容會保留下來" : "按下送出後會保留你寫的內容，改用" + (q.part === "trans" ? "參考譯文" : "範文") + "自評"}。</div>`;
+  if (mock && !a) { aiLeftText(); return h + `<div class="muted" id="prenote" style="font-size:13px">${essayNote(q, st)}</div>`; }   // 正式卷：沒有送出鍵、交卷後才看結果（2026-12-24 Allen，所有測驗一致）
   if (!sub) return h + `<div class="row"><button class="btn primary" data-act="ai-submit">${I.check}${typeof aiPausedNow === "function" && aiPausedNow() ? "寫好了，送出" : "寫好了，交給 AI 批改"}</button><span class="muted ai-left" style="font-size:13px">${aiLeftText()}</span></div>
     <div class="muted" style="font-size:12.5px">${q.ielts ? "AI 依 IELTS 官方 Band Descriptors 批改（四項各 0～9），約需 30～90 秒；這是 AI 估算，非官方成績；覺得分數不對，可以在解析按「申訴這題」" : q.tcte ? "AI 依測驗中心評閱等級批改（0～4 級分，每級 1.5 分，滿分 6 分）" : q.gsat ? (q.part === "trans" ? "AI 依大考中心評分原則批改（每題 4 分，每個錯誤扣 0.5 分）" : "AI 依大考中心評分原則批改（20 分）") : isGeptQ(q) ? "AI 依全民英檢官方 0～5 級分標準批改" : "AI 依 ETS 官方 0～5 分標準批改"}${q.ielts ? "" : `，約需 ${isGsatQ(q) && q.part === "trans" ? "10～30" : "30～90"} 秒；覺得分數不對，可以在解析按「申訴這題」`}。練習時建議關掉自動校正。</div>`;
   if (st.aiBusy && !a && !AI_LIVE.has(S.id + ":" + i + ":first")) { st.aiBusy = false; st.aiErr = "interrupted"; }   // 暫存裡的「批改中」，但這次開網頁沒有送出過＝請求已經斷了
@@ -92,7 +89,7 @@ function emailHTML(X, i, a, st, m) {
 }
 function emailTimerText(secs, mock, K = AI_CFG.email) {
   if (!K.limit) return `本題用時 <b class="tnum">${fmtTime(secs)}</b>`;
-  return mock ? `${I.flag}剩 <b class="tnum">${fmtTime(Math.max(0, K.limit - secs))}</b>・時間到會自動送出`
+  return mock ? `${I.flag}剩 <b class="tnum">${fmtTime(Math.max(0, K.limit - secs))}</b>・時間到會自動收卷`
     : `本題用時 <b class="tnum">${fmtTime(secs)}</b> / 建議 ${fmtTime(K.limit)}${secs > K.limit ? `・已超過 ${fmtTime(secs - K.limit)}` : ""}`;
 }
 function aiBusyHTML(msg, t0) { return `<div class="ai-busy glass"><span class="ai-spin"></span><div><b>${esc(msg)}</b><div class="muted" style="font-size:13px">大約 30～90 秒，可以先看其他題，批完會自動顯示。<span id="aiwait" data-t0="${t0 || ""}"></span></div></div></div>`; }
@@ -217,10 +214,13 @@ function emailTick() {
   const i = S.idx, X = getQ(i); if (!X || !isAiQ(X.q)) return;
   const K = aiCfg(X.q);
   const w = work(i);
-  if (!S.ans[i] && !w.submitted) {
+  if (!S.ans[i] && !(S.mock ? w.locked : w.submitted)) {
     w.secs = (w.secs || 0) + 1;
     const el = $("#etime"); if (el) { el.innerHTML = emailTimerText(w.secs, S.mock, K); el.classList.toggle("low", S.mock && K.limit - w.secs < 60); el.classList.toggle("over", !S.mock && w.secs > K.limit); }
-    if (S.mock && K.limit && w.secs >= K.limit) { toast(`${K.limit / 60} 分鐘到，自動送出`); emailSubmit(true); }
+    if (S.mock && K.limit && w.secs >= K.limit) {
+      const inp = $("#essayin"); if (inp) w.val = inp.value;
+      w.locked = true; toast(`${K.limit / 60} 分鐘到，這題已收卷`); save(true); essayPre(S, i, true); rerenderKeep();
+    } else if (S.mock && w.tEdit && Date.now() - w.tEdit > 25000 && wcount(w.val) >= essayGoal(X.q)) essayPre(S, i);   // 寫完停下來一陣子：先在背景送批改
   } else if (w.rw && !w.rw.done && !w.rw.busy) {
     w.rw.secs = (w.rw.secs || 0) + 1; const inp = $("#rwin"); if (inp) w.rw.val = inp.value;
     const el = $("#rwtime"); if (el) { el.innerHTML = `${I.flag}剩 <b class="tnum">${fmtTime(Math.max(0, K.rw - w.rw.secs))}</b>`; el.classList.toggle("low", K.rw - w.rw.secs < 60); }
@@ -290,18 +290,20 @@ function exactHTML(q, res) {
 const AI_LIVE = new Set();
 async function aiRun(sess, i, mode) {
   const X = getQ(i, sess), q = X.q, w = sess.work[i] || (sess.work[i] = {}), rw = mode === "rw";
+  const pre = mode === "pre" ? w.pre = { text: w.val, n: ((w.pre || {}).n || 0) + 1, busy: true, err: "", ans: null } : null;   // 正式卷：結果先收在 w.pre，交卷時才放進答案
   const text = rw ? w.rw.val : w.val, secs = rw ? w.rw.secs : w.secs;
-  const refresh = () => { save(true); if (S === sess && view === "quiz") rerenderKeep(); };
-  const key = sess.id + ":" + i + ":" + mode; if (AI_LIVE.has(key)) return; AI_LIVE.add(key);
+  const refresh = () => { save(true); if (S !== sess || view !== "quiz") return; if (!pre) rerenderKeep(); else essayNoteSync(); };
+  const key = sess.id + ":" + i + ":" + mode + (pre ? pre.n : ""); if (AI_LIVE.has(key)) return; AI_LIVE.add(key);
   const hit = rw ? null : exactHit(q, text);
   if (hit) {   // 和參考答案完全一樣：直接滿分，不送 AI
     const ai = exactAi(q, hit), resp = { text, level: ai.score, ai, model: "exact", secs }, correct = grade(q, resp);
-    sess.ans[i] = { resp, correct, hint: false, t: Math.round(sess.elapsed), max: maxPts(q, X.bank), sys: correct, ai: true };
-    sess.ans[i].pts = ptsOf(q, X.bank, sess.ans[i]); w.aiBusy = false; w.aiErr = "";
-    if (S === sess && sess.idx === i) sfxGood(1);
+    const a = { resp, correct, hint: false, t: Math.round(sess.elapsed), max: maxPts(q, X.bank), sys: correct, ai: true };
+    a.pts = ptsOf(q, X.bank, a);
+    if (pre) { pre.ans = a; pre.busy = false; }
+    else { sess.ans[i] = a; w.aiBusy = false; w.aiErr = ""; if (S === sess && sess.idx === i) sfxGood(1); }
     AI_LIVE.delete(key); refresh(); return;
   }
-  if (rw) { w.rw.busy = true; w.rw.err = ""; w.rw.t0 = Date.now(); } else { w.aiBusy = true; w.aiErr = ""; w.aiT0 = Date.now(); }
+  if (rw) { w.rw.busy = true; w.rw.err = ""; w.rw.t0 = Date.now(); } else if (!pre) { w.aiBusy = true; w.aiErr = ""; w.aiT0 = Date.now(); }
   refresh();
   const payload = { action: "aigrade", kind: aiCfg(q).kind, sub: aiCfg(q).sub, name: sess.who, code: store.codes[sess.who] || "", essay: text, secs,
     qid: isGsatQ(q) ? (q.gradeAs || q.id) : q.ielts ? q.id : undefined,   // gradeAs：AI 原創題借用官方題號格式送批改（統測後端只用年份當標籤，參考答案、可接受用字都由 task 帶，2026-12-16）
@@ -322,15 +324,16 @@ async function aiRun(sess, i, mode) {
     if (rw) { const a = sess.ans[i]; (a.resp.rewrites || (a.resp.rewrites = [])).push({ text, secs, ai, model: r.model }); w.rw = null; }
     else {
       const resp = { text, level: ai.score, ai, model: r.model, secs }, correct = grade(q, resp);
-      sess.ans[i] = { resp, correct, hint: false, t: Math.round(sess.elapsed), max: maxPts(q, X.bank), sys: correct, ai: true };
-      sess.ans[i].pts = ptsOf(q, X.bank, sess.ans[i]); w.aiBusy = false;
-      if (S === sess && sess.idx === i) sfxGood(1);
+      const a = { resp, correct, hint: false, t: Math.round(sess.elapsed), max: maxPts(q, X.bank), sys: correct, ai: true };
+      a.pts = ptsOf(q, X.bank, a);
+      if (pre) pre.ans = a; else { sess.ans[i] = a; w.aiBusy = false; if (S === sess && sess.idx === i) sfxGood(1); }
     }
   } catch (e) {
     const msg = e.server ? e.message : e.name === "AbortError" ? "timeout" : "error";
     if (msg === "ai paused" && typeof aiPausedSet === "function") aiPausedSet(true);
-    if (rw) { if (w.rw) { w.rw.busy = false; w.rw.err = msg; } } else { w.aiBusy = false; w.aiErr = msg; }
+    if (rw) { if (w.rw) { w.rw.busy = false; w.rw.err = msg; } } else if (pre) pre.err = msg; else { w.aiBusy = false; w.aiErr = msg; }
   }
+  if (pre) pre.busy = false;
   AI_LIVE.delete(key);
   refresh();
 }
@@ -346,7 +349,7 @@ document.addEventListener("click", e => {
 document.addEventListener("input", e => {
   if (!S || !e.target) return;
   if (e.target.id === "rwin") { const w = work(S.idx); if (w.rw) w.rw.val = e.target.value; }
-  if (e.target.id === "essayin") { const q = (getQ(S.idx) || {}).q; if (isAiQ(q)) { const c = $("#wc"); if (c) c.textContent = wcText(q, e.target.value); } }
+  if (e.target.id === "essayin") { const q = (getQ(S.idx) || {}).q; if (isAiQ(q)) { work(S.idx).tEdit = Date.now(); if (S.mock) setTimeout(essayNoteSync, 0); const c = $("#wc"); if (c) c.textContent = wcText(q, e.target.value); } }
 });
 
 /* ---------- 解析頁、老師批改頁 ---------- */
@@ -461,39 +464,88 @@ function sentAiHTML(X, a, w) {
 
 /* 交卷：寫作 AI 還在批改（作文、英檢單句寫作背景再判）就先等，分數才會跟著成績上傳（2026-12-13）。最多等 4 分鐘，也可以不等 */
 function aiWritePending(sess) {
-  return Object.keys(sess.work || {}).filter(i => { const w = sess.work[i]; return w && ((w.sentBusy) || (w.aiBusy && AI_LIVE.has(sess.id + ":" + i + ":first"))); }).length;
+  return Object.keys(sess.work || {}).filter(i => { const w = sess.work[i]; return w && (w.sentBusy || (w.aiBusy && AI_LIVE.has(sess.id + ":" + i + ":first")) || preLive(sess, i)); }).length;
 }
-/* 英檢中級寫作正式卷：作答時不能各題送 AI，交卷時把寫了字的題目一起送出（2026-12-14 I4） */
-function giMockSubmitAll(sess) {
-  if (view === "quiz" && S === sess) { const inp = $("#essayin"), w = sess.work[sess.idx]; if (inp && w && !inp.readOnly) w.val = inp.value; }
-  sess.qs.forEach((_, i) => {
-    const X = getQ(i, sess); if (!X || !(X.q.gi || X.q.gsat || X.q.tcte || X.q.ielts) || X.q.type !== "essay" || sess.ans[i]) return;   // 英檢中級、學測、統測、雅思正式卷
-    const w = sess.work[i]; if (!w || w.submitted || wcount(w.val || "") < 1) return;
-    w.submitted = true; aiRun(sess, i, "first");
-  });
-  save(true);
+/* ---------- 交卷自動送批改、正式卷背景先批（2026-12-24 Allen）----------
+   練習（隨機組卷）：按「交給 AI 批改」當場看結果；沒按就做下一題會提示，交卷時自動送出、批完才交卷。
+   正式卷（所有測驗，sess.mock）：沒有送出鍵、作答中不顯示結果，交卷前都可以改（托福有單題時限，時間到就收卷）。
+     離開這題、或寫滿字數後停 25 秒，就先在背景送一次（w.pre），交卷時大多已經批好；送出後又改過內容，交卷時才重新批改，所以一題最多用 2 次額度。
+     額度不夠「先送一次＋交卷再送一次」時就不先送，留給交卷。 */
+const ESSAY_MIN = 5;   // 少於 5 個字不送
+const essayGoal = q => q.part === "trans" ? 6 : q.ielts ? (q.part === "t1" ? 150 : 250) : isGsatQ(q) || q.gi ? 120 : isGeptQ(q) ? 45 : 100;   // 大約寫完了
+const isSentQuota = q => isGsatQ(q) && q.part === "trans" || !!q.tcte;   // 學測、統測中譯英算「單句」額度（很多），不用省
+const preLive = (sess, i) => { const p = ((sess.work || {})[i] || {}).pre; return !!(p && p.busy && AI_LIVE.has(sess.id + ":" + i + ":pre" + p.n)); };
+const preOk = w => !!(w && w.pre && w.pre.ans && w.pre.text === w.val);
+/* 有寫、還沒有結果、可以送 AI 的作文 */
+function essayReady(sess, i) { const X = getQ(i, sess), w = (sess.work || {})[i] || {}; return !!X && isAiQ(X.q) && !sess.ans[i] && wcount(w.val || "") >= ESSAY_MIN; }
+function essayTodo(sess) { return sess.qs.map((_, i) => i).filter(i => essayReady(sess, i) && !(sess.mock && preOk(sess.work[i]))); }
+function essayPre(sess, i, force) {
+  if (!sess || !sess.mock || !essayReady(sess, i) || (typeof aiPausedNow === "function" && aiPausedNow())) return;
+  const q = getQ(i, sess).q, w = sess.work[i];
+  if (w.pre || !force && wcount(w.val) < essayGoal(q) * .6) return;   // 只先送一次；才寫一點點就離開，等寫完再送
+  if (!isSentQuota(q)) {
+    const n = AI_LEFT.who === sess.who ? AI_LEFT.n : undefined, need = essayTodo(sess).filter(k => !isSentQuota(getQ(k, sess).q)).length + 1;
+    if (!force && n !== undefined && n < need) return;
+    if (AI_LEFT.n) AI_LEFT.n--;
+  }
+  aiRun(sess, i, "pre");
 }
-let aiAsk0 = null;
-{ const ask0 = aiAsk0 = askFinish;
-  askFinish = function () {
-    const sess = S; if (sess && sess.mock) giMockSubmitAll(sess);
-    if (!sess || !aiWritePending(sess)) return ask0();
-    const t0 = Date.now();
-    sheet(`<div id="aiw-wait"><h3>✍️ AI 正在批改寫作</h3><p class="muted" style="margin:0 0 12px">還有 <b id="aiw-left">${aiWritePending(sess)}</b> 題在批改，完成後會接著交卷。</p><div class="ai-busy" style="margin-bottom:12px"><span class="ai-spin"></span><div class="muted" style="font-size:13px">通常 30～90 秒</div></div>
-    <div class="row" style="justify-content:flex-end"><button class="btn" data-act="aiw-skip">不等了，直接交卷</button></div></div>`);
-    const tick = () => {
-      if (S !== sess || !document.getElementById("aiw-wait")) return;
-      const left = aiWritePending(sess);
-      if (left && Date.now() - t0 < 240000) { const p = document.getElementById("aiw-left"); if (p) p.textContent = left; setTimeout(tick, 700); return; }
-      closeSheet(); ask0();
-    };
-    tick();
+function essayNote(q, w) {
+  const std = q.ielts ? " IELTS 官方 Band Descriptors" : q.tcte ? "測驗中心評閱等級" : q.gsat ? "大考中心評分原則" : isGeptQ(q) ? "全民英檢官方 0～5 級分" : " ETS 官方 0～5 分標準";
+  if (typeof aiPausedNow === "function" && aiPausedNow()) return "";
+  if (w.locked) return "時間到，這題已收卷，交卷後看批改結果。";
+  if (w.pre && w.pre.text === w.val && !w.pre.err) return "<b>已經先送 AI 批改</b>，交卷後看結果。交卷前還可以回來改，改過會在交卷時重新批改。";
+  if (w.pre && w.pre.text !== w.val) return "內容改過了，<b>交卷時會重新批改</b>。";
+  return `正式考：寫完直接做下一題，系統會自動送 AI 批改（依${std}），<b>交卷後看結果</b>。${q.mail || q.posts ? "時間還沒到，" : "交卷前"}都可以回來改。`;
+}
+function essayNoteSync() { const el = document.getElementById("prenote"); if (el && S) el.innerHTML = essayNote(getQ(S.idx).q, work(S.idx)); }
+/* 離開一題：正式卷先在背景送批改；練習還沒送就提示一次 */
+{ const go0 = gotoQ;
+  gotoQ = function () {
+    const sess = S, i = S ? S.idx : -1, r = go0.apply(this, arguments);
+    if (!sess || S !== sess || S.idx === i || !essayReady(sess, i)) return r;
+    const w = sess.work[i];
+    if (sess.mock) essayPre(sess, i);
+    else if (!w.submitted && !w.nagged) { w.nagged = true; toast(`這${getQ(i).q.part === "trans" ? "題" : "篇"}還沒送批改，交卷時會一起送`); }
+    return r;
   };
 }
-document.addEventListener("click", e => { if (!e.target.closest('[data-act="aiw-skip"]')) return; closeSheet(); aiAsk0(); });
+/* 交卷：把背景批好的結果放進答案（內容改過的不算） */
+function essayAdopt(sess) { sess.qs.forEach((_, i) => { const w = (sess.work || {})[i]; if (sess.mock && !sess.ans[i] && preOk(w)) sess.ans[i] = w.pre.ans; }); }
+function essaysThenFinish() {
+  const sess = S; if (!sess) return;
+  if (view === "quiz") { const inp = $("#essayin"), w = sess.work[sess.idx]; if (inp && w && !inp.readOnly) w.val = inp.value; }
+  draftIdx().forEach(i => { if (getQ(i).q.type !== "essay") autoSave(i, true); });   // 練習裡寫了沒按確認的翻譯、改寫、拼字：照常判分，需要時送 AI
+  const paused = () => typeof aiPausedNow === "function" && aiPausedNow(), tried = new Set();
+  const kick = () => { if (!paused()) essayTodo(sess).forEach(i => {
+    const w = sess.work[i]; if (tried.has(i) || preLive(sess, i) && w.pre.text === w.val || w.aiBusy && AI_LIVE.has(sess.id + ":" + i + ":first")) return;
+    tried.add(i); w.submitted = true; AI_LEFT.t = 0; aiRun(sess, i, sess.mock ? "pre" : "first");
+  }); };
+  kick();
+  if (!aiWritePending(sess) && !(essayTodo(sess).length && !paused())) return finish();
+  const n = aiWritePending(sess), essay = essayTodo(sess).length;
+  sheet(`<div id="aiw-wait"><h3>AI 正在批改寫作</h3><p class="muted" style="margin:0 0 12px">還有 <b id="aiw-left">${n}</b> 題在批改，完成後會自動交卷。</p><div class="ai-busy" style="margin-bottom:12px"><span class="ai-spin"></span><div class="muted" style="font-size:13px">${essay ? "通常 30～90 秒" : "通常幾秒"}</div></div>
+    <p class="muted" style="font-size:13px;margin:0 0 12px">不等的話，還沒批完的題目會先記 0 分，寫的內容會保留。</p>
+    <div class="row" style="justify-content:flex-end"><button class="btn" data-act="aiw-skip">不等了，直接交卷</button></div></div>`);
+  const tick = () => {
+    if (S !== sess || !document.getElementById("aiw-wait")) return;   // 按旁邊關掉＝先不交卷，繼續作答
+    kick();
+    const left = aiWritePending(sess), p = document.getElementById("aiw-left");
+    if (left) { if (p) p.textContent = left; setTimeout(tick, 500); return; }
+    const bad = paused() ? [] : essayTodo(sess);
+    closeSheet();
+    if (!bad.length) return finish();
+    const errs = [...new Set(bad.map(i => { const w = sess.work[i]; return sess.mock ? (w.pre || {}).err : w.aiErr; }))];
+    const why = errs.some(e => /^s?limit/.test(e)) ? "這段時間的 AI 批改額度用完了。" : errs.includes("offline") || errs.includes("error") ? "可能是網路不穩。" : "";
+    sheet(`<h3>有 ${bad.length} 題批改沒有完成</h3><p class="muted" style="margin:0 0 14px">第 ${bad.map(i => i + 1).join("、")} 題：${why}可以再試一次；直接交卷的話這${bad.length > 1 ? "些題目" : "題"}先記 0 分，寫的內容會保留，之後可以在解析看參考答案、按「申訴這題」。</p>
+    <div class="row" style="justify-content:flex-end;flex-wrap:wrap"><button class="btn" data-act="close-sheet">繼續作答</button><button class="btn" data-act="aiw-skip">直接交卷</button><button class="btn primary" data-act="finish-now">再試一次</button></div>`);
+  };
+  setTimeout(tick, 300);
+}
+document.addEventListener("click", e => { if (!e.target.closest('[data-act="aiw-skip"]')) return; closeSheet(); if (S) finish(); });
 
 /* 送出作文前顯示「這小時還能批改幾篇」（後端 aileft 只讀，不計數；60 秒內用快取）。2026-12-13 */
-const AI_LEFT = { who: "", t: 0, txt: "", busy: false };
+const AI_LEFT = { who: "", t: 0, txt: "", busy: false, n: undefined };   // n：還能用幾篇（沒有上限或還不知道＝undefined）
 function aiLeftText() {
   if (typeof aiPausedNow === "function" && aiPausedNow()) return "";
   const who = S && S.who;
@@ -506,13 +558,13 @@ async function aiLeftFetch() {
   AI_LEFT.busy = true;
   try {
     const j = await postSync({ action: "aileft", name: who, code }, 15000);
-    let txt = "";
+    let txt = "", left;
     if (j && j.ok && !j.unlimited && j.left) {
       const h1 = j.left.find(x => x.hours === 1), h5 = j.left.find(x => x.hours === 5);
-      const n = Math.min(h1 ? h1.left : 99, h5 ? h5.left : 99);
+      const n = Math.min(h1 ? h1.left : 99, h5 ? h5.left : 99); left = n;
       txt = n <= 0 ? `AI 批改額度已用完（每小時 ${h1 ? h1.max : 5} 篇、每 5 小時 ${h5 ? h5.max : 10} 篇）` : `AI 批改這段時間還能用 ${n} 篇`;
     }
-    Object.assign(AI_LEFT, { who, t: Date.now(), txt });
+    Object.assign(AI_LEFT, { who, t: Date.now(), txt, n: left });
     document.querySelectorAll(".ai-left").forEach(el => el.textContent = txt);
   } catch (e) { AI_LEFT.t = Date.now(); }
   AI_LEFT.busy = false;
