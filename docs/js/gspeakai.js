@@ -140,7 +140,7 @@ function gsaReadHTML(g, ai, s0, gi) {
   let h = `<div class="sp-card" style="--lv:${gsaCol(lv)}"><div class="eyebrow">🤖 AI 依英檢${gi ? "中級官方標準・整體級分" : "官方標準・發音、語調和流利度"}</div>${gsaMeter(lv, gi ? "朗讀短文" : "朗讀句子與短文", desc)}${gsaChips(ai, "read")}
   ${ai.diagnosis ? `<div class="sp-say">🎯 ${esc(ai.diagnosis)}</div>` : ""}${lv < 5 && ai.nextLevel ? `<div class="sp-up">⬆️ <b>要拿到 ${lv + 1} 級分：</b>${esc(ai.nextLevel)}</div>` : ""}
   ${(ai.strengths || []).length ? `<div class="sp-good">👍 ${ai.strengths.map(esc).join("　")}</div>` : ""}</div>`;
-  h += `<div class="sp-sec"><h4>逐句檢查</h4><div class="muted" style="font-size:12.5px">🟢 唸得好　🟡 小問題　🔴 要改　⚪ 沒唸到・畫線的字可以點開看說明</div><div class="sp-segs">${g.passage.map((t, k) => {
+  h += `<div class="sp-sec"><h4>逐句檢查</h4><div class="muted" style="font-size:12.5px">🟢 唸得好　🟡 小問題　🔴 要改　⚪ 沒唸到・畫線的字，號碼對應下面的說明</div><div class="sp-segs">${g.passage.map((t, k) => {
     const s = (ai.segments || []).find(x => x.n === k + 1) || { status: "ok", intonation: "na", note: "" }, st = GSA_SEG[s.status] || GSA_SEG.ok;
     return `<div class="sp-seg ${st[0]} ${k === g.passage.length - 1 ? "psg" : ""}"><span class="sp-dot" title="${st[1]}"></span><span class="tag">${s0 + k + 1}</span><div style="min-width:0"><div>${mark(t)}</div>
     ${s.note || GSA_TONE[s.intonation] ? `<div class="sp-note">${GSA_TONE[s.intonation] ? `<b>${GSA_TONE[s.intonation]}</b>　` : ""}${esc(s.note || "")}</div>` : ""}</div></div>`; }).join("")}</div>
@@ -242,14 +242,16 @@ function gsaReportHTML(att) {
 }
 
 /* 交卷：口說 AI 還在批改就先等（模擬卷再整理總回饋），不然 AI 分數來不及跟著成績上傳 */
-{ const ask0 = askFinish;
+/* 「不等了」：直接走原本的交卷確認（太短的作文、空白的題目照樣提醒） */
+let askFinishPlain = () => { };
+{ const ask0 = askFinish; askFinishPlain = ask0;
   askFinish = function () {
     if (!S || !S.qs.some((_, i) => { const y = getQ(i); return y && y.q.type === "speak"; })) return ask0();
     const lvl = gsaItems(S).length ? "e" : giaItems(S).length ? "i" : typeof ieSpeakItems === "function" && ieSpeakItems(S).length ? "ie" : "t", gept = lvl === "e" || lvl === "i";
     const items = () => lvl === "e" ? gsaItems(sess) : lvl === "i" ? giaItems(sess) : lvl === "ie" ? ieSpeakItems(sess) : tsaItems(sess), report = () => lvl === "e" ? gsaReport(sess) : lvl === "i" ? giaReport(sess) : lvl === "ie" ? ieltsReport(sess) : tsaReport(sess);
     const sess = S; if (typeof aiResume === "function") aiResume(sess);
     const tick = async () => {
-      if (S !== sess) return;
+      if (S !== sess || !document.getElementById("gsa-wait")) return;   // 按了「先不交卷」：停在作答頁
       const left = gsaPending(sess);
       if (left) { const p = document.getElementById("gsa-left"); if (p) p.textContent = left; setTimeout(tick, 600); return; }
       if (sess.mock) { const p = document.getElementById("gsa-msg"); if (p) p.textContent = "正在整理整份口說的總回饋…"; await report(); }
@@ -258,16 +260,15 @@ function gsaReportHTML(att) {
     const its = items();
     if (!gsaPending(sess) && !(sess.mock && its.length && its.every(x => x.done) && !(sess.ans[its[0].i].resp || {}).report)) return ask0();
     sheet(`<div id="gsa-wait"><h3>🎙️ AI 正在批改口說</h3><p class="muted" id="gsa-msg" style="margin:0 0 12px">還有 <b id="gsa-left">${gsaPending(sess)}</b> 題在批改，完成後會自動交卷。</p><div class="ai-busy" style="margin-bottom:12px"><span class="ai-spin"></span><div class="muted" style="font-size:13px">${sess.qs.some((_, k) => { const y = getQ(k, sess); return y && y.q.ielts && y.q.type === "speak"; }) ? "每題約 10～40 秒" : gept ? "短題約 3～5 秒、朗讀約 15～35 秒" : "複述約 3～5 秒、訪談約 15～30 秒"}</div></div>
-    <div class="row" style="justify-content:flex-end"><button class="btn" data-act="gsa-skip">不等了，直接交卷</button></div></div>`);
+    <div class="row" style="justify-content:flex-end;flex-wrap:wrap"><button class="btn" data-act="wait-cancel">先不交卷</button><button class="btn" data-act="gsa-skip">不等了，直接交卷</button></div></div>`);
+    waitLock();
     tick();
   };
 }
 document.addEventListener("click", e => {
   const el = e.target.closest("[data-act]"); if (!el) return;
   const a = el.dataset.act;
-  if (a === "gsa-skip") { closeSheet(); if (S) { const left = S.qs.length - Object.keys(S.ans).length; left ? askFinishPlain() : finishGo(); } }
+  if (a === "gsa-skip") { closeSheet(); if (S) askFinishPlain(); }
   if (a === "gsa-retry" && S) { const sess = S, a0 = gsaSpan(sess, sess.idx)[0]; (GSP && GSP.blob ? Promise.resolve(GSP.blob) : recLocal(sess.id, a0)).then(b => b ? gsaRun(sess, a0, b) : toast("這段錄音已經不在了，請按「重新作答」再錄一次")); }
 });
-/* 「不等了」：直接走原本的交卷確認 */
-function askFinishPlain() { const d = draftIdx(), left = S.qs.filter((_, i) => !S.ans[i] && !d.includes(i)).length; if (!left) return finishGo(); sheet(`<h3>還有 ${left} 題沒作答</h3><p class="muted" style="margin:0 0 16px">沒作答的題目會算錯。要現在交卷嗎？</p>
-  <div class="row" style="justify-content:flex-end"><button class="btn" data-act="close-sheet">繼續作答</button><button class="btn primary" data-act="finish-now">交卷</button></div>`); }
+
