@@ -188,7 +188,8 @@ async function recDrop(att, i) {
 }
 /* 留下：還在作答的卷子（store.sessions）、還在 AI 批改中的題目；其他（交卷、刪除存檔、舊版留下的錄音）全部刪掉 */
 async function recSweep() {
-  const live = new Set((store.sessions || []).map(x => x.id)), busy = typeof GSA_BUSY !== "undefined" ? [...GSA_BUSY.keys()] : [];
+  const live = new Set((store.sessions || []).map(x => x.id).concat((store.attempts || []).filter(a => a.late && Object.keys(a.late).some(i => a.late[i].m === "spk" && lateOn(a, i))).map(a => a.id))),   // 交卷後還在批改的口說：批完才刪
+    busy = typeof GSA_BUSY !== "undefined" ? [...GSA_BUSY.keys()] : [];
   for (const k of [...REC_MEM.keys()]) if (!live.has(k.split(":")[0]) && !busy.includes(k)) REC_MEM.delete(k);
   try {
     const db = await recDB(), tx = db.transaction("rec", "readwrite"), st = tx.objectStore("rec"), keys = st.getAllKeys();

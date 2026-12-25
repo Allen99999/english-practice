@@ -57,7 +57,7 @@ Return JSON only, following the schema.
 - points: one entry per required bullet, in order; "point" = the bullet text; "quote" = the learner's sentence(s) that answer it copied exactly ("" if none); status ok / thin / missing; "note" = why, and how to fix it (one or two short sentences).
 - errors: at most 8, most serious first. "original" MUST be copied character-for-character from the learner's email (a short span of 1–12 words, so it can be highlighted); "corrected" = the fixed span; "rule" = one short sentence; severity red = blocks understanding, orange = clear error that lowers the score, yellow = minor slip or could be better; "category" = one of the listed categories.
 - strengths: 1–3 concrete things done well.
-- upgrades: 3–5 vague or weak words/phrases from the learner's email with more precise replacements and one example sentence each.
+- upgrades: up to 5 vague or weak words/phrases from the learner's email with more precise replacements and one example sentence each.
 - diagnosis: ONE sentence naming the single thing that limits the score most.
 - nextFocus: ONE thing to practice in the next email.
 Do not write a model email.`;
@@ -142,7 +142,7 @@ Return JSON only, following the schema.
 - chain: the learner's main argument as claim → reason → example → tie-back, each a short Chinese summary ("" if absent); "broken" = the first missing or weak link (none / claim / reason / example / tieback); "note" = one sentence on how to fix that link.
 - errors: at most 8, most serious first. "original" MUST be copied character-for-character from the learner's response (a short span of 1–12 words, so it can be highlighted); "corrected" = the fixed span; "rule" = one short sentence; severity red = blocks understanding, orange = clear error that lowers the score, yellow = minor slip or could be better (including tone that is too colloquial or too stiff); "category" = one of the listed categories.
 - strengths: 1–3 concrete things done well.
-- upgrades: exactly 3 vague or weak words/phrases from the response with more precise replacements and one example sentence each.
+- upgrades: up to 3 vague or weak words/phrases from the response with more precise replacements and one example sentence each.
 - upgradeSentence: the single weakest sentence copied exactly, rewritten one level higher, and why (one short sentence).
 - diagnosis: ONE sentence naming the single thing that limits the score most.
 - nextFocus: ONE thing to practice in the next response.
@@ -217,7 +217,7 @@ G1 時態錯誤或不一致, G2 主詞動詞不一致, G3 be 動詞與一般動�
 - diagnosis: ONE Chinese sentence naming the single thing that holds the score back most.
 - nextLevel: ONE Chinese sentence telling the student exactly what to change to reach the next level (empty if level is 5).
 - errors: at most 6, most serious first. original MUST be copied character-for-character from the learner's paragraph (1–10 words, for highlighting); corrected = the fixed span; severity red/orange/yellow; code; why = one short plain Chinese sentence a junior high student understands.
-- upgrades: exactly 3 plain or repeated words from the paragraph → more precise words that are within the GEPT Elementary word list, each with when (one short Chinese phrase) and an A2-level example sentence.
+- upgrades: up to 3 plain or repeated words from the paragraph → more precise words that are within the GEPT Elementary word list, each with when (one short Chinese phrase) and an A2-level example sentence.
 - rewrite: a level-5 version of the learner's own paragraph (keep their ideas, about 50–70 words, only Elementary-level words).
 - nextFocus: {code, how: one concrete action the student can do today, in Chinese}.`;
 const GEPT_DIM = { type: "OBJECT", properties: { score: { type: "NUMBER" }, comment: { type: "STRING" } }, required: ["score", "comment"] };
@@ -429,7 +429,10 @@ const AI_FB_RULES = `
 ## Feedback quality rules (they never change the score)
 - Every explanation field (comments, notes, rules, caps, diagnosis, strengths, requirements…) is written in natural Traditional Chinese as a Taiwanese teacher would say it. Never leave an explanation or a cap in English, and never translate English word for word (11th grade = 高二, not 十一屆; "Let's exercise first" as advice = 先去運動).
 - errors: list only spans that are really wrong or clearly unsuitable. Never list a span that is already correct, an equally good alternative, or a matter of taste; if checking the rule shows the original is fine, leave it out. Correct examples that must NOT be marked: "her wallet had been left behind", "under hers" (= under her seat), "many more people".
-- corrected must fit the rest of the sentence and be the smallest fix. Look at the noun that follows: "This are my idea" → "This is", not "These are".`;
+- corrected must fit the rest of the sentence and be the smallest fix. Look at the noun that follows: "This are my idea" → "This is", not "These are".
+- Word upgrades (upgrades, vocab): the number asked for above is a MAXIMUM. Give an upgrade only when the new word is clearly more precise or more advanced AND fits the sentence; never swap a word for one of the same or a lower level ("very busy" → "quite busy" and "delicious" → "yummy" are not upgrades). An empty list is fine when the words are already good.
+- Never invent a problem. When the answer already gets the top score, diagnosis says in one sentence why it is top level, and nextFocus / oneThing / priorities describe one harder thing to try next (a new structure, a richer detail), never a mistake that is not in the text.
+- Item and checklist titles (requirements.item, parts.part, keyFeatures.feature, ideas.idea) are short Traditional Chinese phrases (e.g. 討論學校該不該教理財), except where the instructions say to copy the exam's own English words.`;
 
 /* 核對：再請快速模型看一次錯誤清單和中文說明。
    1. 原文其實沒錯的「錯誤」拿掉（不進錯誤日誌，學測、統測也就不扣分）；改法不對的換成對的；補上前後文，標註才會標在對的位置。
@@ -445,11 +448,13 @@ PART A — ERRORS. For every numbered error decide verdict:
 "corrected" = "" unless the verdict is "fix". For "fix" it is the text that replaces exactly the marked words (all of them, nothing before or after them). "why" = "" if the explanation is right; otherwise a corrected explanation in Traditional Chinese (one short sentence).
 "context" = 4–12 consecutive words copied character for character from the learner's text, containing the occurrence that is wrong (needed because the same word may be right elsewhere in the text).
 
-PART B — NOTES. These are explanations shown to the learner. Return ONLY the notes that need a change, with the full new text, for these reasons: it is in English (translate it to natural Traditional Chinese, Taiwan usage; keep quoted English words); the Chinese is unnatural or a word-for-word translation (e.g. 十一屆 for 11th grade → 高二); or it criticises something you dropped in Part A and nothing else (rewrite it so it no longer claims that mistake, using a real remaining issue or a short neutral comment). Keep the meaning and the tone, about the same length, never add scores. Notes that are fine must not be returned.
+PART B — NOTES. These are explanations shown to the learner. Return ONLY the notes that need a change, with the full new text, for these reasons: it is in English (translate it to natural Traditional Chinese, Taiwan usage; keep quoted English words) — every note that starts with [EN] is in English and MUST be returned in Chinese, without the [EN] mark; the Chinese is unnatural or a word-for-word translation (e.g. 十一屆 for 11th grade → 高二); or it criticises something you dropped in Part A and nothing else (rewrite it so it no longer claims that mistake, using a real remaining issue or a short neutral comment). Keep the meaning and the tone, about the same length, never add scores. Notes that are fine must not be returned.
+
+PART C — WORD UPGRADES. dropUpgrades = the numbers of the upgrades that are NOT an improvement: the new word is a synonym of the same or a lower level ("very busy" → "quite busy", "delicious" → "yummy"), changes the meaning, or does not fit the learner's sentence. [] if all are fine or there are none.
 Return JSON only.`;
 const AI_POLISH_SCHEMA = { type: "OBJECT", properties: {
   errors: { type: "ARRAY", items: { type: "OBJECT", properties: { n: { type: "INTEGER" }, reason: { type: "STRING" }, verdict: { type: "STRING", enum: ["keep", "drop", "fix"] }, corrected: { type: "STRING" }, why: { type: "STRING" }, context: { type: "STRING" } }, required: ["n", "reason", "verdict", "corrected", "why", "context"], propertyOrdering: ["n", "reason", "verdict", "corrected", "why", "context"] } },
-  notes: { type: "ARRAY", items: { type: "OBJECT", properties: { n: { type: "INTEGER" }, text: { type: "STRING" } }, required: ["n", "text"] } } }, required: ["errors", "notes"], propertyOrdering: ["errors", "notes"] };
+  notes: { type: "ARRAY", items: { type: "OBJECT", properties: { n: { type: "INTEGER" }, text: { type: "STRING" } }, required: ["n", "text"] } }, dropUpgrades: { type: "ARRAY", items: { type: "INTEGER" } } }, required: ["errors", "notes", "dropUpgrades"], propertyOrdering: ["errors", "notes", "dropUpgrades"] };
 /* 程式就能判斷的假錯誤：改正和原文一樣、說明自己寫「原句正確」 */
 function aiFakeErr_(o, c, why) {
   const n = s => String(s || "").replace(/[\u2018\u2019]/g, "'").replace(/[\u201C\u201D]/g, '"').replace(/\s+/g, " ").trim();
@@ -481,11 +486,15 @@ function aiPolish_(r, essay, opt) {
     if (o === r && k === K || AI_POLISH_SKIP[k] && !(o === r.chain && k !== "broken") || k === "zh" && "learner" in o || k === "part" && (r.questionParts || []).indexOf(o) >= 0) return; const v = o[k];
     if (typeof v === "string") { if (v.trim().length > 3 && (cjk(v) || /\s/.test(v.trim()))) notes.push({ o, k, v }); } else if (v && typeof v === "object") walk(v, d + 1); }); };
   walk(r, 0);
+  const UK = Array.isArray(r.upgrades) ? "upgrades" : Array.isArray(r.vocab) ? "vocab" : "", ups = UK ? r[UK].filter(u => u && typeof u === "object") : [];   // 換字建議：沒有比較好的拿掉
+  if (UK) r[UK] = ups;
+  notes.sort((x, y) => (cjk(x.v) ? 1 : 0) - (cjk(y.v) ? 1 : 0));   // 整句英文的排前面，超過 60 則時才不會漏掉
   if (opt.spoken && !list.length && notes.every(x => cjk(x.v))) return r;   // 口說：沒有錯誤要核對就不多等
   try {
     const p = (opt.src ? "CHINESE SOURCE SENTENCE(S):\n" + String(opt.src).slice(0, 800) + "\n\n" : "") + "LEARNER'S TEXT" + (opt.spoken ? " (transcript of speech: punctuation, capital letters and fillers do not matter)" : "") + ":\n<<<\n" + String(essay).slice(0, 6000) + "\n>>>\n\nERRORS:\n" +
       (list.map((e, k) => (k + 1) + ". \"" + String(e[O]).slice(0, 200) + "\" → \"" + String(e[C]).slice(0, 200) + "\" — " + String(e[W(e)] || "").slice(0, 200)).join("\n") || "(none)") +
-      "\n\nNOTES:\n" + notes.slice(0, 60).map((x, k) => (k + 1) + ". " + x.v.slice(0, 400).replace(/\s+/g, " ")).join("\n");
+      "\n\nNOTES:\n" + notes.slice(0, 60).map((x, k) => (k + 1) + ". " + (cjk(x.v) ? "" : "[EN] ") + x.v.slice(0, 400).replace(/\s+/g, " ")).join("\n") +
+      "\n\nWORD UPGRADES:\n" + (ups.map((u, k) => (k + 1) + ". \"" + String(u.vague || u.from || "").slice(0, 80) + "\" → \"" + String(u.better || u.to || "").slice(0, 80) + "\"").join("\n") || "(none)");
     const q = gemini_(AI_POLISH_SYSTEM, p, AI_POLISH_SCHEMA, AI_MODELS_FAST, "low");
     if (!q.ok) return r;
     const drop = {};
@@ -495,7 +504,8 @@ function aiPolish_(r, essay, opt) {
       if (v.why && cjk(v.why)) e[W(e)] = String(v.why).slice(0, 300);
       const cx = aiContext_(essay, v.context, e[O]); if (cx) e.context = cx; });
     if (Object.keys(drop).length) { r.dropped = Object.keys(drop).length; r[K] = list.filter((e, k) => !drop[k]); }
-    (q.result.notes || []).forEach(v => { const x = notes[Number(v.n) - 1], t = String(v.text || "").trim(); if (x && t && cjk(t)) x.o[x.k] = t.slice(0, 800); });
+    (q.result.notes || []).forEach(v => { const x = notes[Number(v.n) - 1], t = String(v.text || "").replace(/^\s*\[EN\]\s*/, "").trim(); if (x && t && cjk(t)) x.o[x.k] = t.slice(0, 800); });
+    const du = (q.result.dropUpgrades || []).map(Number); if (UK && du.length) r[UK] = ups.filter((u, k) => du.indexOf(k + 1) < 0);
   } catch (e) { try { aiLog_("polish", "", String(e && e.message || e).slice(0, 200)); } catch (x) { } }
   return r;
 }

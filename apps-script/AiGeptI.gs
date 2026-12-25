@@ -28,7 +28,7 @@ Even 5-point essays still often have spelling, collocation, verb-form, singular/
 - diagnosis: ONE Chinese sentence naming the single thing that holds the score back most.
 - nextLevel: ONE Chinese sentence: exactly what to change to reach the next level ("" if 5).
 - errors: at most 8, most serious first: {severity red/orange/yellow, code, original, corrected (the fixed span), why (one short Chinese sentence)}.
-- upgrades: exactly 3 plain or repeated words/phrases from the learner's text → more precise words within the GEPT Intermediate word list: {vague, better, when (short Chinese), example (B1 sentence)}.
+- upgrades: up to 3 plain or repeated words/phrases from the learner's text → more precise words within the GEPT Intermediate word list: {vague, better, when (short Chinese), example (B1 sentence)}.
 - rewrite: see the task section.
 - nextFocus: {code, how: one concrete action the student can do today, in Chinese}. Choose: the code that appears most among red errors; if each red code appears once, a code repeated at least twice; otherwise the most frequent orange code; if almost no errors, "UP" with an upgrade goal.`;
 

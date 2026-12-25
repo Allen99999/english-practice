@@ -29,7 +29,10 @@ const ieBandTxt = b => ieB(b).toFixed(1);
 const isIeltsSpeak = q => !!(q && q.ielts && q.type === "speak");
 const IE_FOLD = (key, title, body) => `<details class="pfold" data-key="${esc(key)}"><summary><span>${title}</span>${I.chevR.replace("<svg", '<svg width="16" height="16"')}</summary><div style="margin-top:8px">${body}</div></details>`;
 
-/* 四項：分數條＋為什麼＋下一級的官方描述語 */
+const ieZh = s => /[\u4e00-\u9fff]/.test(String(s || ""));
+/* 檢核標題一律中文；舊紀錄有英文標題的，改寫「第 N 個…」，英文放在下面小字（2026-12-25） */
+const ieItem = (t, n, name) => ieZh(t) ? [t, ""] : [`${name} ${n}`, String(t || "")];
+/* 四項：分數條＋為什麼＋怎麼到下一級（只顯示中文說明；官方英文描述語仍存在紀錄裡，2026-12-25 起不顯示） */
 function ieCritHTML(keys, ai, fin, key) {
   const C = ai.criteria || {};
   return `<div class="ie-crits">${keys.map(k => { const c = C[k] || {}, b = Math.max(0, Math.min(9, Number((fin.bands || {})[k] ?? c.band) || 0)), caps = (fin.caps || []).filter(z => z.crit === k && z.max < (Number(c.orig) || 9));
@@ -38,14 +41,14 @@ function ieCritHTML(keys, ai, fin, key) {
     ${c.why ? `<div style="font-size:14px">${esc(c.why)}</div>` : ""}
     ${caps.length ? `<div class="gx-cap">封頂：${caps.map(z => `${esc(IE_CAP_ZH[z.code] || z.code)}，${IE_CN[k]}最高 ${num(z.max)}`).join("；")}${Number(c.orig) > b ? `（不算封頂是 ${num(c.orig)}）` : ""}</div>` : ""}
     ${(c.evidence || []).length ? `<div class="ie-ev">${c.evidence.slice(0, 3).map(e => `<div><span class="ai-quote">「${esc(e.quote)}」</span>${e.note ? ` <span class="muted">${esc(e.note)}</span>` : ""}</div>`).join("")}</div>` : ""}
-    ${b < 9 && c.next && (c.next.descriptor || c.next.zh) ? `<div class="ie-next"><span class="step-label">往 Band ${b + 1}</span>${c.next.descriptor ? `<div class="ie-desc">${esc(c.next.descriptor)}</div>` : ""}${c.next.zh ? `<div>${esc(c.next.zh)}</div>` : ""}</div>` : ""}</div>`; }).join("")}</div>`;
+    ${b < 9 && c.next && ieZh(c.next.zh) ? `<div class="ie-next"><span class="step-label">往 Band ${b + 1}</span><div>${esc(c.next.zh)}</div></div>` : ""}</div>`; }).join("")}</div>`;
 }
 const ieMarks = errs => errs.map(e => ({ original: e.wrong, corrected: e.right, context: e.context, severity: e.sev === "major" ? "red" : e.sev === "slip" ? "yellow" : "orange" }));
 function ieErrsHTML(errs) {
-  return `<ol class="ie-errs">${errs.map(e => `<li><span class="tag">${esc(IE_ERR_ZH[e.code] || e.code)}</span>${e.sys ? `<span class="tag">重複出現</span>` : ""} <s>${esc(e.wrong)}</s> → <b>${esc(e.right)}</b>${e.why ? `<div class="muted" style="font-size:13.5px">${esc(e.why)}</div>` : ""}</li>`).join("")}</ol>`;
+  return `<ol class="ie-errs">${errs.map(e => `<li><span class="tag">${esc(IE_ERR_ZH[e.code] || e.code)}</span>${e.sys ? `<span class="tag">重複出現</span>` : ""} <s>${esc(e.wrong)}</s> → <b>${esc(e.right) || "（刪掉）"}</b>${e.why ? `<div class="muted" style="font-size:13.5px">${esc(e.why)}</div>` : ""}</li>`).join("")}</ol>`;
 }
 function iePriHTML(pr) {
-  return pr.length ? `<div class="ai-sec"><h4>先改這三件事</h4><div class="sp-fixes">${pr.slice(0, 3).map((p, k) => `<div class="sp-pri"><b><span class="tnum">${k + 1}</span>${esc(IE_CN[p.crit] ? IE_CN[p.crit] + "：" : "")}${esc(p.what)}</b><div>${esc(p.how)}</div></div>`).join("")}</div></div>` : "";
+  return pr.length ? `<div class="ai-sec"><h4>先改這${["", "一", "兩", "三"][Math.min(3, pr.length)]}件事</h4><div class="sp-fixes">${pr.slice(0, 3).map((p, k) => `<div class="sp-pri"><b><span class="tnum">${k + 1}</span>${esc(IE_CN[p.crit] ? IE_CN[p.crit] + "：" : "")}${esc(p.what)}</b><div>${esc(p.how)}</div></div>`).join("")}</div></div>` : "";
 }
 const ieNone = s => /^\s*(none|null|undefined|n\/?a|0|無)?\s*$/i.test(String(s ?? ""));   // AI 有時把沒有內容寫成 None
 function ieVocabHTML(v) {
@@ -78,27 +81,27 @@ function ieltsWFeedbackHTML(q, res, opt = {}) {
   if (t1) {
     let r = "";
     if (ai.overview) r += ieReq(IE_OV[ai.overview.status] || IE_OV.none, "Overview（整體趨勢總結）", ai.overview.quote, ai.overview.note);
-    (ai.keyFeatures || []).forEach(k => { r += ieReq(IE_KF[k.status] || IE_KF.missing, k.feature, k.quote, k.note); });
+    (ai.keyFeatures || []).forEach((k, n) => { const [t, en] = ieItem(k.feature, n + 1, "主要特徵"); r += ieReq(IE_KF[k.status] || IE_KF.missing, t, k.quote, [en, k.note].filter(Boolean).join("："));  });
     if (r) h += `<div class="ai-sec"><h4>題目要求檢核</h4><div class="gx-reqs">${r}</div></div>`;
     const bad = (ai.dataChecks || []).filter(d => d.verdict === "wrong"), out = ai.outside || [];
     if (bad.length || out.length) h += `<div class="ai-sec"><h4>數據與內容核對</h4>${bad.map(d => `<div class="ie-voc"><s>${esc(d.quote)}</s><div class="muted" style="font-size:13.5px">圖上是：${esc(d.truth)}</div></div>`).join("")}${out.map(d => `<div class="ie-voc"><span class="ai-quote">「${esc(d.quote)}」</span><div class="muted" style="font-size:13.5px">${d.type === "opinion" ? "個人意見" : d.type === "speculation" ? "圖表以外的推測" : "不相關"}：Task 1 只描述圖表上的資訊</div></div>`).join("")}</div>`;
   } else {
     let r = "";
-    (ai.parts || []).forEach(p => { r += ieReq(IE_PT[p.status] || IE_PT.missing, p.part, p.quote, p.note); });
+    (ai.parts || []).forEach((p, n) => { const [t, en] = ieItem(p.part, n + 1, "題目要求"); r += ieReq(IE_PT[p.status] || IE_PT.missing, t, p.quote, [en, p.note].filter(Boolean).join("：")); });
     if (ai.position) r += ieReq([ai.position.status === "none" || ai.position.status === "discernible" ? "missing" : ai.position.status === "relevant" ? "thin" : "good", IE_POS[ai.position.status] || ""], "你的立場", ai.position.quote, [IE_CONC[ai.position.conclusion], ai.position.note].filter(Boolean).join("。"));
     if (r) h += `<div class="ai-sec"><h4>題目要求檢核</h4><div class="gx-reqs">${r}</div></div>`;
     const ideas = ai.ideas || [];
-    if (ideas.length) h += `<div class="ai-sec"><h4>論點有沒有發展</h4>${ideas.map(x => `<div class="ie-idea"><b>${esc(x.idea)}</b> <span class="tag">${x.extended ? "有延伸" : "沒延伸"}</span><span class="tag">${x.supported ? "有例子或理由" : "沒有支持"}</span>${x.relevant === false ? `<span class="tag">不太相關</span>` : ""}${x.note ? `<div class="muted" style="font-size:13.5px">${esc(x.note)}</div>` : ""}</div>`).join("")}</div>`;
+    if (ideas.length) h += `<div class="ai-sec"><h4>論點有沒有發展</h4>${ideas.map((x, n) => `<div class="ie-idea"><b>${esc(ieItem(x.idea, n + 1, "論點").filter(Boolean).join("："))}</b> <span class="tag">${x.extended ? "有延伸" : "沒延伸"}</span><span class="tag">${x.supported ? "有例子或理由" : "沒有支持"}</span>${x.relevant === false ? `<span class="tag">不太相關</span>` : ""}${x.note ? `<div class="muted" style="font-size:13.5px">${esc(x.note)}</div>` : ""}</div>`).join("")}</div>`;
     if (ai.formulaic && ai.formulaic.suspect && (ai.formulaic.quotes || []).length) h += `<div class="gx-cap">有些句子像是背好的萬用句，和題目沒有直接關係：${ai.formulaic.quotes.slice(0, 3).map(x => `「${esc(x)}」`).join("、")}</div>`;
   }
   h += `<div class="ai-sec"><h4>原文標註與錯誤（${errs.length} 個）</h4><div class="muted" style="font-size:12.5px">紅＝改變意思或讓人要猜；橘＝錯了但看得懂；黃＝拼字、標點、大小寫。</div>
     <div class="ptext ai-essay" style="white-space:pre-line">${markEssay(res.text, ieMarks(errs))}</div>${errs.length ? ieErrsHTML(errs) : ""}</div>`;
   const lx = ai.lexis || {};
   if ((lx.good || []).length || (lx.repeat || []).length) h += `<div class="ai-sec"><h4>字彙</h4>${(lx.good || []).length ? `<div style="font-size:14px">用得好的：${lx.good.slice(0, 6).map(x => `<span class="tag">${esc(x)}</span>`).join(" ")}</div>` : ""}${(lx.repeat || []).length ? `<div style="font-size:14px;margin-top:4px">重複太多次：${lx.repeat.slice(0, 6).map(x => `<span class="tag">${esc(x)}</span>`).join(" ")}</div>` : ""}</div>`;
-  h += iePriHTML(ai.priorities || []);
+  if (band < 9) h += iePriHTML(ai.priorities || []);
   if (ai.improved && ai.improved.rewrite) h += IE_FOLD(key + "-imp", band >= 9 ? "再潤飾過的寫法（參考用）" : "把最弱的一段改高一級（先自己改，再點開對照）", `${ai.improved.original ? `<div class="muted" style="font-size:14px">原文：${esc(ai.improved.original)}</div>` : ""}<div class="ptext" style="font-size:16px;margin-top:6px">${esc(ai.improved.rewrite)}</div>${(ai.improved.changes || []).length ? `<ul style="margin:6px 0 0;padding-left:20px;font-size:14px">${ai.improved.changes.map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}`);
   h += ieVocabHTML(ai.vocab || []);
-  if (ai.oneThing && !ieNone(ai.oneThing.how)) h += `<div class="ai-sec"><h4>下一篇只練一件事</h4><div>${IE_ERR_ZH[ai.oneThing.code] ? `<span class="tag">${esc(IE_ERR_ZH[ai.oneThing.code])}</span> ` : ""}${esc(ai.oneThing.how)}</div></div>`;
+  if (ai.oneThing && !ieNone(ai.oneThing.how) && !noAdvice(ai.oneThing.how)) h += `<div class="ai-sec"><h4>${band >= 9 ? "已經滿分，下一篇可以挑戰" : "下一篇只練一件事"}</h4><div>${band < 9 && IE_ERR_ZH[ai.oneThing.code] ? `<span class="tag">${esc(IE_ERR_ZH[ai.oneThing.code])}</span> ` : ""}${esc(ai.oneThing.how)}</div></div>`;
   if (q.model) h += IE_FOLD(key + "-model", "網站參考範文（約 Band 8）", `<div class="ptext" style="font-size:16px;white-space:pre-line">${esc(q.model)}</div>`);
   return h;
 }
@@ -125,11 +128,11 @@ function ieltsSFeedbackHTML(q, ai) {
   if (pc || pw.length) h += `<div class="sp-sec"><h4>發音</h4>${pc ? `<div class="sp-chips"><span>${esc(IE_ACC[(pc.accent || {}).strength] || "")}</span><span>${esc(IE_INTEL[pc.intelligibility] || "")}</span></div>` : ""}
     ${pw.map(p => `<div class="sp-fix"><span class="tag">${esc(IE_PCODE[p.code] || p.code || "")}</span><div><b>${esc(p.word)}</b>${p.heard ? `<span class="muted">　聽起來像「${esc(p.heard)}」</span>` : ""}${p.tip ? `<div class="muted">${esc(p.tip)}</div>` : ""}</div></div>`).join("")}
     <div class="muted" style="font-size:12px">口音本身不扣分；會影響分數的是讓人聽不懂或聽錯的字。</div></div>`;
-  h += iePriHTML(ai.priorities || []);
+  if (band < 9) h += iePriHTML(ai.priorities || []);
   if (ai.better) h += IE_FOLD(key + "-better", "可以這樣說（約 Band 7～8，保留你的想法）", `<div class="ptext" style="font-size:16px">${esc(ai.better)}</div>`);
   if ((ai.plan || []).length) h += IE_FOLD(key + "-plan", "這張題卡可以這樣準備（1 分鐘筆記）", `<ol style="margin:0;padding-left:22px">${ai.plan.map(x => `<li>${esc(x)}</li>`).join("")}</ol>`);
   h += ieVocabHTML(ai.vocab || []);
-  if (ai.oneThing && !ieNone(ai.oneThing.how)) h += `<div class="sp-sec"><h4>下一題只練一件事</h4><div>${esc(ai.oneThing.how)}</div></div>`;
+  if (ai.oneThing && !ieNone(ai.oneThing.how) && !noAdvice(ai.oneThing.how)) h += `<div class="sp-sec"><h4>${band >= 9 ? "已經滿分，下一題可以挑戰" : "下一題只練一件事"}</h4><div>${esc(ai.oneThing.how)}</div></div>`;
   return h;
 }
 
@@ -185,7 +188,7 @@ function ieltsReportHTML(att) {
     if ((rep.strengths || []).length) h += `<div class="sp-good"><b>做得好的：</b>${rep.strengths.map(esc).join("　")}</div>`;
     const pc = rep.perCrit || {};
     h += `<div class="sp-two">${["FC", "LR", "GRA", "P"].filter(k => pc[k]).map(k => `<div><b>${IE_CN[k]}</b><div>${esc(pc[k])}</div></div>`).join("")}</div>`;
-    h += `<div class="sp-sec"><h4>先改這三件事</h4><div class="sp-fixes">${(rep.priorities || []).slice(0, 3).map((p, k) => `<div class="sp-pri"><b><span class="tnum">${k + 1}</span>${esc(p.title)}</b><div class="muted">${esc(p.why)}</div><div>${esc(p.how)}</div></div>`).join("")}</div></div>`;
+    h += `<div class="sp-sec"><h4>先改這${["", "一", "兩", "三"][Math.min(3, (rep.priorities || []).length)]}件事</h4><div class="sp-fixes">${(rep.priorities || []).slice(0, 3).map((p, k) => `<div class="sp-pri"><b><span class="tnum">${k + 1}</span>${esc(p.title)}</b><div class="muted">${esc(p.why)}</div><div>${esc(p.how)}</div></div>`).join("")}</div></div>`;
     if ((rep.week || []).length) h += IE_FOLD("ie-week-" + att.id, "接下來一週每天練", `<ol style="margin:0;padding-left:22px">${rep.week.map(x => `<li>${esc(x)}</li>`).join("")}</ol>`);
   }
   h += `<div class="muted" style="font-size:12px">官方是一位考官聽完三部分（11～14 分鐘）給四項各 0～9 整數、平均取到 0.5。網站每題分開批改，再依作答時間加權合併（Part 1 40%、Part 2 20%、Part 3 40%），四項各取整數後平均。${!est || est.full ? "" : "這次沒有三部分都考，估算僅供參考。"}${scope.why}每題的回饋在下方解析裡。</div></div>`;

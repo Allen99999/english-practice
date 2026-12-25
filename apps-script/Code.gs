@@ -103,6 +103,7 @@ function doPost(e) {
     try {
       switch (body.action) {
         case "submit": return statSeenRoute_(body, submit_);   // statSeenRoute_：成功了記「有動作」（Stats.gs 線上人數）
+        case "latefix": return statSeenRoute_(body, lateFix_);   // 交卷後 AI 才批好的題目：補分數
         case "claim": return claim_(body);
         case "login": if (rateLimited_("login", 200)) return json_({ ok: false, error: "busy" }); return login_(body);
         case "setcode": return setcode_(body);
@@ -151,6 +152,40 @@ function submit_(body) {
   }
   let xv = null; try { if (name && name !== "未署名") xv = xpGet_(a.who); } catch (x) { }
   return json_(xv ? { ok: true, xp: xv.xp, xpLast: xv.last } : { ok: true });
+}
+/* 交卷後 AI 才批好的題目（「不等了，直接交卷」，2026-12-25）：把那幾題的答案和分數補進原本那一列。
+   只能補那份紀錄交卷時就標成「批改中」（late）的題目，而且限 2 天內、同一個名字＋個人代碼；其他題目、老師的批改（reviews 工作表）都不會動。
+   總分由後端用「新分數－舊分數」算，不看前端送來的總分。 */
+function lateFix_(body) {
+  if (rateLimited_("latefix", 300)) return json_({ ok: false, error: "busy" });
+  const name = name_(body.name), err = check_(name, code_(body.code)); if (err) return json_({ ok: false, error: err });
+  const id = String(body.id || ""); if (!/^[A-Za-z0-9_-]{4,40}$/.test(id)) return json_({ ok: false, error: "bad id" });
+  const sh = sheet_(), n = v => { const x = Number(v); return isFinite(x) ? x : 0; }, k = key_(name); let row = 0;
+  if (sh.getLastRow() > 1) sh.getRange(2, 2, sh.getLastRow() - 1, 2).getValues().forEach((r, i) => { if (String(r[0]) === id && key_(r[1]) === k) row = i + 2; });
+  if (!row) return json_({ ok: false, error: "no such attempt" });
+  const got = sh.getRange(row, 1).getValue(); if (got && Date.now() - new Date(got).getTime() > 1728e5) return json_({ ok: false, error: "too old" });
+  let old = null; try { old = JSON.parse(sh.getRange(row, 10).getValue()); } catch (e) { return json_({ ok: false, error: "bad attempt" }); }
+  const a = JSON.parse(JSON.stringify(old)), late = a.late || {}, ans = body.ans || {}, pts = x => !x ? 0 : typeof x.pts === "number" ? x.pts : x.correct ? 1 : 0;
+  a.ans = a.ans || {}; let diff = 0, hit = 0;
+  Object.keys(late).forEach(i => {
+    if (!/^\d{1,3}$/.test(i)) { delete late[i]; return; }
+    const x = ans[i];
+    if (x && typeof x === "object" && !Array.isArray(x)) {
+      const mx = Math.max(0, Math.min(20, n(x.max) || 20)); x.pts = Math.max(0, Math.min(mx, n(x.pts))); x.correct = !!x.correct; delete x.tmark;
+      diff += x.pts - pts(a.ans[i]); a.ans[i] = x; delete late[i]; hit++;
+    } else if ((body.drop || []).map(String).indexOf(i) >= 0) { delete late[i]; hit++; }
+  });
+  if (Object.keys(late).length) a.late = late; else delete a.late;
+  const rp = body.report, ra = rp && a.ans[String(rp.i)];   // 口說正式卷的總回饋（第一題口說的 resp.report）
+  if (rp && rp.data && typeof rp.data === "object" && ra && ra.resp && !ra.resp.report && JSON.stringify(rp.data).length < 8000) { ra.resp.report = rp.data; hit++; }
+  if (!hit) return json_({ ok: true, skipped: true });
+  a.score = Math.round(Math.max(0, Math.min(n(a.total), n(a.score) + diff)) * 100) / 100;
+  const txt = JSON.stringify(a); if (txt.length > 150000) return json_({ ok: false, error: "too large" });
+  sh.getRange(row, 10).setValue(txt); sh.getRange(row, 5).setValue(a.score); sh.getRange(row, 7).setValue(a.total ? Math.round(a.score / a.total * 100) : "");
+  const c = CacheService.getScriptCache(); c.remove("whos4:" + (c.get("whogen") || "0") + ":" + k);
+  try { xpFix_(name_(old.who) || name, old, a); } catch (x) { }
+  let xv = null; try { xv = xpGet_(name); } catch (x) { }
+  return json_(xv ? { ok: true, score: a.score, xp: xv.xp, xpLast: xv.last } : { ok: true, score: a.score });
 }
 function claim_(body) {
   if (rateLimited_("claim", 120)) return json_({ ok: false, error: "busy" });

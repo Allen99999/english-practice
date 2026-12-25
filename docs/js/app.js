@@ -25,6 +25,7 @@ function cleanAtt(a) {
   ATT_NUM.forEach(k => { if (a[k] != null && typeof a[k] !== "number") a[k] = num(a[k]); });
   if (Array.isArray(a.regrade)) a.regrade.forEach(c => { if (c && typeof c === "object") { c.i = num(c.i); c.from = num(c.from); c.to = num(c.to); } });
   cleanDeep(a.ans, 0);
+  if (a.late) { if (typeof a.late === "object") Object.values(a.late).forEach(x => { if (x && typeof x === "object") { x.t = num(x.t); x.secs = num(x.secs); } }); else delete a.late; }
   return a;
 }
 const fmtDate = t => { const d = new Date(t); return `${d.getFullYear()}/${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`; };
@@ -1455,7 +1456,7 @@ function feedbackHTML(X, a) {
   if (q.type === "essay" && typeof isAiQ === "function" && isAiQ(q) && a.resp && a.resp.ai) return "";   // AI 批改結果在題目卡裡
   if (q.type === "speak") return "";   // 英檢口說：狀態在題目卡裡（geptspeak.js）
   if (a.unsent && a.blindPend && q.type === "essay") return `<div class="feedback no"><span class="fb-ic">${I.x}</span><div style="min-width:0">
-    <b>這題還沒有評分，暫時 0 分</b><p>${isAiQ(q) ? "AI 批改沒有完成（交卷時還在批改、批改失敗，或 AI 維護中）。" : "正式卷作答時不顯示參考答案，所以這題沒有自評。"}你寫的內容已經保留下來（${wcount(a.resp && a.resp.text)} 字），參考答案在下面；要評分請按「申訴這題」請老師批改。</p></div></div>`;
+    <b>這題還沒有評分，暫時 0 分</b><p>${isAiQ(q) ? "AI 批改沒有完成（批改失敗，或 AI 維護中）。" : "正式卷作答時不顯示參考答案，所以這題沒有自評。"}你寫的內容已經保留下來（${wcount(a.resp && a.resp.text)} 字），參考答案在下面；要評分請按「申訴這題」請老師批改。</p></div></div>`;
   if (a.unsent && q.type === "essay") return `<div class="feedback no"><span class="fb-ic">${I.x}</span><div style="min-width:0">
     <b>這篇沒有送出${isAiQ(q) ? "批改" : "自評"}，所以是 0 分</b><p>你寫的內容已經幫你保留下來（${wcount(a.resp && a.resp.text)} 字）。覺得要重新評分，可以按下面的「申訴這題」請老師看。</p>
     <p class="muted">${isAiQ(q) ? "字數太少，AI 沒辦法批改（至少要 5 個字）。" : "下次寫完一定要先按「寫好了，看範文和檢查表」，再按交卷。"}</p></div></div>`;
@@ -1694,11 +1695,12 @@ let justFinished = null;   // 剛交卷的那份：結果頁才顯示經驗值�
 function finish() {
   if (typeof essayAdopt === "function") essayAdopt(S);   // 正式卷：背景批好的作文結果放進答案
   autoSave(S.idx); saveDrafts();   // 保底：沒送出的草稿也要存進紀錄，不然文字會消失（2026-11-26）
+  const late = typeof lateOf === "function" ? lateOf(S) : null;   // 「不等了，直接交卷」：還在批改的題目，批完再補進總分（aigrade.js 的 lateDone）
   const P = attPoints(S), total = P.t, ok = P.s;   // 依官方配分：客觀題 1 分、單句寫作 2 分、作文與口說 5 分
   const att = {
     id: S.id, optv: S.optv, who: S.who || "未署名", kind: S.kind, title: S.title, banks: S.banks, date: Date.now(), duration: Math.round(S.elapsed),
     qs: S.qs, ans: S.ans, words: S.words, maxCombo: Math.max(S.maxCombo, S.blind ? streakOf(S) : 0), score: ok, total,
-    hints: Object.values(S.work).filter(w => w.hint).length
+    hints: Object.values(S.work).filter(w => w.hint).length, ...(late ? { late } : {})
   };
   store.attempts.unshift(att); justFinished = att.id;
   if (typeof onAttemptSaved === "function") { try { onAttemptSaved(att); } catch (e) { } }
@@ -1865,13 +1867,14 @@ function resultHTML(id) {
   <div><div class="eyebrow">${att.kind === "vocab" ? "單字練習" : "作答結果"}・作答人 <span style="text-transform:none;letter-spacing:0">${esc(att.who || "未署名")}</span></div><h1 class="large-title" style="font-size:clamp(26px,5vw,36px)">${esc(att.title)}</h1></div>
   <div class="glass card res-top"><div class="ring-score"><svg viewBox="0 0 160 160"><circle cx="80" cy="80" r="70" fill="none" stroke="var(--edge)" stroke-width="12"/>
   <circle cx="80" cy="80" r="70" fill="none" stroke="${scoreColor(p)}" stroke-width="12" stroke-linecap="round" stroke-dasharray="${C * p} ${C}"/></svg>
-  <div class="lbl"><div>${(o => o ? `<div class="big tnum${String(o.big).length > 3 ? " sm" : ""}">${esc(o.big)}</div><div class="small">${o.small}</div>` : null)(typeof officialRing === "function" ? officialRing(att) : null) || `<div class="big tnum">${Math.round(p * 100)}</div><div class="small">${Math.round(p * 100) !== Math.round((att.total ? att.score / att.total : 0) * 100) ? `官方換算 / 100・原始得分 ${num(att.score)} / ${num(att.total)}` : att.total !== (att.qs || []).length ? `得分 ${num(att.score)} / ${num(att.total)}` : `${num(att.score)} / ${num(att.total)} 題答對`}</div>`}</div></div></div>
+  <div class="lbl"><div>${(o => o ? `<div class="big tnum${String(o.big).length > 3 ? " sm" : ""}">${esc(o.big)}</div><div class="small">${o.small}</div>` : null)(typeof officialRing === "function" ? officialRing(att) : null) || `<div class="big tnum sm">${Math.round(p * 100)}%</div><div class="small">${Math.round(p * 100) !== Math.round((att.total ? att.score / att.total : 0) * 100) ? `官方換算 / 100・原始得分 ${num(att.score)} / ${num(att.total)}` : att.total !== (att.qs || []).length ? `得分 ${num(att.score)} / ${num(att.total)}` : `${num(att.score)} / ${num(att.total)} 題答對`}</div>`}</div></div></div>
   <div class="stats"><div class="stat"><div class="k">用時</div><div class="v">${fmtTime(att.duration)}</div></div>
   <div class="stat"><div class="k">最高 Combo</div><div class="v" style="color:var(--gold)">×${attCombo(att)}</div></div>
   <div class="stat"><div class="k">用了提示</div><div class="v">${hintCount}</div></div>
   <div class="stat"><div class="k">生字</div><div class="v">${Object.keys(att.words || {}).length}</div></div></div></div>`;
   if (att.regrade && att.regrade.length && !(typeof isRemote === "function" && isRemote(att) && store.teacherCode)) h += `<div class="glass card regrade-card"><div class="section-h" style="margin:0"><h2>老師的批改</h2><span class="tag regrade-tag">${att.regrade.length} 題分數有調整</span></div>
     ${att.regrade.map(c => { const X = getQ(num(c.i), att); return `<button class="pend-row" data-act="rv-jump" data-i="${num(c.i)}"><span class="tag">第 ${num(c.i) + 1} 題</span><span style="flex:1;text-align:left;min-width:0">${esc(X ? tagName(X.bank, X.q.tag) : "")}<br><span class="muted" style="font-size:13px">${num(c.from)} 分 → <b style="color:${num(c.to) > num(c.from) ? "var(--good)" : "var(--bad)"}">${num(c.to)} 分</b>（滿分 ${X ? maxPts(X.q, X.bank) : "?"}）</span></span>${I.chevR}</button>`; }).join("")}</div>`;
+  if (typeof lateBannerHTML === "function") h += lateBannerHTML(att);   // 還有題目在批改：批完自動補進總分
   if (att.id === justFinished && typeof questResultHTML === "function") h += questResultHTML(att);
   if (typeof teacherResultBar === "function") h += teacherResultBar(att);
   if (typeof geptLRHTML === "function") h += geptLRHTML(att);   // 英檢初試（聽力＋閱讀）估算
@@ -1936,6 +1939,7 @@ function reviewItem(att, i) {
   if ((q.type === "trans" || q.type === "rewrite") && a && !a.correct) body += diffHTML(q, a.resp);
   if (typeof isAiQ === "function" && isAiQ(q) && typeof aiReviewHTML === "function") body += aiReviewHTML(q.exp && !(q.part === "trans" && isGsatQ(q)) ? Object.assign({}, q, { exp: "" }) : q, a, att, i);   // 解析上面已經印過，這裡不重複（學測、統測中譯英的參考答案要從 exp 取，所以保留）。Email、AD：AI 批改結果、重寫、範文
   if (q.type === "speak" && typeof gsaReviewHTML === "function") body += gsaReviewHTML(q, a, att, i);   // 英檢口說 AI 批改
+  if (lateOn(att, i)) body += `<div class="ai-busy"><span class="ai-spin"></span><div class="muted" style="font-size:13.5px">AI 還在批改這題，批完會自動補上分數。</div></div>`;
   if (typeof gradeButtonsHTML === "function") body += gradeButtonsHTML(att, i);
   body += appealHTML(att, i);   // 學生申訴這題（只有申訴的才進老師的待批改）
   if (!store.teacherCode && typeof BUG_ICON === "string") body += `<div class="row" style="justify-content:flex-end;margin-top:6px"><button class="btn ghost sm" data-act="bug-here" data-att="${esc(att.id)}" data-i="${i}">${BUG_ICON}回報本題</button></div>`;   // 回報這題（bugs.js）
@@ -2080,9 +2084,9 @@ function skillBarsHTML(root, atts, who, canGo) {
   <div class="muted" style="font-size:12px">長條長度＝做過的題目佔這部分總題數（練習題＋正式模擬卷，同一題只算一次）；顏色＝最近一次作答的得分率：綠 ≥ 85%、黃 ≥ 60%、紅 &lt; 60%。寫作、口說用 AI 批改的分數（自評或老師改判過的，用那個分數）。</div></div>`;
 }
 function histItem(a) {
-  const p = attPct(a);
-  return `<button class="hitem" data-act="open-att" data-id="${esc(a.id)}"><span class="hs" style="background:color-mix(in srgb,${scoreColor(p)} 16%,transparent);color:${scoreColor(p)}">${Math.round(p * 100)}</span>
-  <span class="hm"><span class="ht" style="display:block"><span class="tag who-tag">${esc(a.who || "未署名")}</span> ${esc(a.title)}</span>${a.regrade && a.regrade.length ? `<span class="tag regrade-tag">老師已批改・${a.origTotal === a.total ? `原 ${num(a.origScore)} → ` : ""}${num(a.score)}/${num(a.total)}</span>` : ""}<span class="hd tnum">${[fmtDate(a.date), `${num(a.score)}/${num(a.total)} ${a.total !== (a.qs || []).length ? "分" : "題"}`, fmtTime(num(a.duration)), `Combo ×${attCombo(a)}`, `生字 ${Object.keys(a.words || {}).length}`].map(x => `<span class="nw">${x}</span>`).join("・")}</span></span>
+  const p = attPct(a), mk = attMark(a), late = lateCount(a);
+  return `<button class="hitem" data-act="open-att" data-id="${esc(a.id)}"><span class="hs" style="background:color-mix(in srgb,${scoreColor(p)} 16%,transparent);color:${scoreColor(p)}"${mk.txt.length > 3 ? ' data-l="1"' : ""}>${esc(mk.txt)}</span>
+  <span class="hm"><span class="ht" style="display:block"><span class="tag who-tag">${esc(a.who || "未署名")}</span> ${esc(a.title)}</span>${a.regrade && a.regrade.length ? `<span class="tag regrade-tag">老師已批改・${a.origTotal === a.total ? `原 ${num(a.origScore)} → ` : ""}${num(a.score)}/${num(a.total)}</span>` : ""}<span class="hd tnum">${[late ? `AI 批改中 ${late} 題` : "", mk.name, fmtDate(a.date), `${num(a.score)}/${num(a.total)} ${a.total !== (a.qs || []).length ? "分" : "題"}`, fmtTime(num(a.duration)), `Combo ×${attCombo(a)}`, `生字 ${Object.keys(a.words || {}).length}`].filter(Boolean).map(x => `<span class="nw">${x}</span>`).join("・")}</span></span>
   <span style="color:var(--ink-3)">${I.chevR.replace("<svg", '<svg width="18" height="18"')}</span></button>`;
 }
 function whoChips(act, cur, names) {

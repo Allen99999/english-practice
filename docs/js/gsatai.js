@@ -87,7 +87,7 @@ function gsatCompHTML(q, res, opt) {
   if (q.model) h += gsatFold(`gs-model-${opt.i ?? "x"}`, "📄 參考範文", `<div class="ptext" style="font-size:16px;margin-top:8px">${paraHTML(q.model)}</div>${q.exp ? `<div class="muted" style="font-size:13.5px;margin-top:6px">💡 ${esc(q.exp)}</div>` : ""}`);
   if (rub) h += gsatFold(`gs-rub-${opt.i ?? "x"}`, "🏛️ 大考中心評分等級", `<ul style="margin:8px 0 0;padding-left:22px;font-size:13.5px">${rub.levels.map(([v, t]) => `<li>${esc(t)}</li>`).join("")}</ul><div class="muted" style="font-size:12.5px;margin-top:6px">字數明顯不足者，扣總分 1 分；未分段者，亦扣總分 1 分。（網站以不到 100 字為「明顯不足」）</div>`);
   const nf = ai.nextFocus || {};
-  if (nf.how) h += `<div class="ai-next">📌 <b>下一篇只練一件事：${esc(GEPT_CODE[nf.code] || "")}</b><br>${esc(nf.how)}</div>`;
+  h += nextFocusHTML(nf.how, nf.code, sc >= 20);
   if (opt.who !== undefined) h += gsatLogHTML(opt.who, opt.atts);
   return h;
 }

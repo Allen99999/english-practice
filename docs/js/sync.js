@@ -6,7 +6,7 @@ const CODE_CHARS = "abcdefghjkmnpqrstuvwxyz23456789"; // 拿掉容易看錯的 i
 function newCode() { const r = crypto.getRandomValues(new Uint32Array(6)); return [...r].map(x => CODE_CHARS[x % CODE_CHARS.length]).join(""); }
 function normCode(s) { return String(s || "").trim(); }   // 代碼分大小寫（2026-12-15）：只去掉前後空白；系統產生的代碼仍只用小寫
 function validCode(s) { return /^[A-Za-z0-9]{6,12}$/.test(s); }   // 新代碼 6～12 碼（舊的 4～5 碼照樣能登入）
-function compactAttempt(a) { return { id: a.id, optv: a.optv, who: a.who, kind: a.kind, title: a.title, banks: a.banks, date: a.date, duration: a.duration, qs: a.qs, ans: a.ans, words: a.words, maxCombo: a.maxCombo, score: a.score, total: a.total, hints: a.hints , card: typeof cardOf === "function" && cardOf(a.who) ? { char: cardOf(a.who).char, outfit: cardOf(a.who).outfit, scene: cardOf(a.who).scene, av: cardOf(a.who).av } : undefined }; }
+function compactAttempt(a) { return { id: a.id, optv: a.optv, who: a.who, kind: a.kind, title: a.title, banks: a.banks, date: a.date, duration: a.duration, qs: a.qs, ans: a.ans, words: a.words, maxCombo: a.maxCombo, score: a.score, total: a.total, hints: a.hints, late: a.late, card: typeof cardOf === "function" && cardOf(a.who) ? { char: cardOf(a.who).char, outfit: cardOf(a.who).outfit, scene: cardOf(a.who).scene, av: cardOf(a.who).av } : undefined }; }
 async function postSync(payload, timeout) {
   const ctl = timeout ? new AbortController() : null; const tm = ctl && setTimeout(() => ctl.abort(), timeout);
   try {
@@ -174,14 +174,19 @@ document.addEventListener("click", e => {
 let flushing = false;
 async function flushOutbox() {
   if (!SYNC_ON || flushing || !store.outbox.length) return;
-  flushing = true;
+  flushing = true; let sent = 0;
   try {
     while (store.outbox.length) {
       const a = store.outbox[0];
+      if (a.fix) {   // 交卷後才批好的題目：只補那幾題的分數（後端 latefix）；雲端沒有這份或已經補過就不用再送
+        try { xpKeep(a.who, await postSync({ action: "latefix", id: a.id, name: a.who, code: store.codes[a.who] || "", ans: a.ans || {}, drop: a.drop || [], report: a.report })); }
+        catch (e) { if (!e.server || /^(busy|locked|wrong code)$/.test(e.message)) throw e; }
+        store.outbox.shift(); save(true); continue;
+      }
       const j = await postSync({ action: "submit", attempt: a, code: store.codes[a.who] || "" });
-      store.outbox.shift(); xpKeep(a.who, j); save(true);
+      store.outbox.shift(); xpKeep(a.who, j); save(true); sent++;
     }
-    toast("成績已同步到老師那邊");
+    if (sent) toast("成績已同步到老師那邊");
   } catch (e) {
     if (e.server && e.message === "reserved") { store.outbox.shift(); save(true); flushing = false; toast("這個名字不能使用，這份成績只存在這台裝置"); return flushOutbox(); }
     if (e.server && e.message === "wrong code") { const who = store.outbox[0].who; flushing = false; loginSheet(who, `「${who}」的成績還沒上傳：這個名字已經登記過代碼，請輸入你的個人代碼。`); return; }
@@ -198,7 +203,9 @@ function onAttemptSaved(att) {
 function mergeAttempts(list) {
   const ids = new Set(store.attempts.map(a => a.id)); let n = 0;
   list.forEach(a => {
-    if (ids.has(a.id)) return; ids.add(a.id); store.attempts.push(cleanAtt(a)); n++;
+    if (ids.has(a.id)) {   // 這台還停在「批改中」、別台已經補好分數：換成雲端那份
+      const o = store.attempts.find(x => x.id === a.id); if (o && o.late && !a.late) { cleanAtt(a); o.ans = a.ans; o.score = a.score; delete o.late; } return; }
+    ids.add(a.id); store.attempts.push(cleanAtt(a)); n++;
     const VB = store.vocab[a.who] || (store.vocab[a.who] = {});
     Object.values(a.words || {}).forEach(w => {
       const v = VB[w.k] || (VB[w.k] = { k: w.k, pos: w.pos, zh: w.zh, ph: !!w.ph, surf: w.surf || null, n: 0, ctx: [], ok: 0, miss: 0, first: a.date });

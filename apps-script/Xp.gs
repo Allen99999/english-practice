@@ -49,7 +49,11 @@ function xpFold_(st, a) {
   d[4] = Math.max(d[4], xpCombo_(a));
   if (a.kind !== "vocab" && qs.length >= 10 && a.total && a.score / a.total >= .8) d[5]++;
   if (a.kind === "vocab" || /^錯題重練/.test(String(a.title || ""))) d[6]++;
-  const md = st.md || (st.md = []), mk = st.mk || (st.mk = {});
+  return xpMock_(st, a);
+}
+/* 正式卷進度：同一題重複加沒有影響 */
+function xpMock_(st, a) {
+  const qs = a.qs || [], ans = a.ans || {}, md = st.md || (st.md = []), mk = st.mk || (st.mk = {});
   Object.keys(ans).forEach(i => {
     const r = qs[i]; if (typeof r !== "string") return;
     const j = r.indexOf(":"); if (j < 0) return;
@@ -109,6 +113,16 @@ function xpAdd_(a) {
   if (!row) { xpRebuild_(name); return; }
   let st = {}; try { st = JSON.parse(xpSheet_().getRange(row, 3).getValue() || "{}"); } catch (e) { st = {}; }
   xpWrite_(name, xpFold_(st, a), row);
+}
+/* 交卷後才補上分數的那份（Code.gs 的 lateFix_）：只加差額，不重算整個人 */
+function xpFix_(name, old, now) {
+  const row = xpFind_(name); if (!row) { xpRebuild_(name); return; }
+  let st = {}; try { st = JSON.parse(xpSheet_().getRange(row, 3).getValue() || "{}"); } catch (e) { xpRebuild_(name); return; }
+  const ok = a => Object.keys(a.ans || {}).filter(i => a.ans[i] && a.ans[i].correct).length, acc = a => a.kind !== "vocab" && (a.qs || []).length >= 10 && a.total && a.score / a.total >= .8 ? 1 : 0;
+  st.a = (st.a || 0) + xpAtt_(now) - xpAtt_(old);
+  const days = st.days || (st.days = {}), k = xpDay_(now.date), d = days[k] || (days[k] = [0, 0, 0, 0, 0, 0, 0]);
+  d[3] += ok(now) - ok(old); d[4] = Math.max(d[4], xpCombo_(now)); d[5] += acc(now) - acc(old);
+  xpWrite_(name, xpMock_(st, now), row);
 }
 /* 讀一個人的經驗值（cardsync、whois 用），快取 10 分鐘 */
 function xpGet_(name) {

@@ -172,9 +172,15 @@ function aiFeedbackHTML(q, res, opt = {}) {
   if ((ai.upgrades || []).length) h += `<div class="ai-sec"><h4>🔄 替換字</h4><div class="ai-ups">${ai.upgrades.map(u => `<div class="ai-up"><div><s>${esc(u.vague)}</s> → <b>${esc(u.better)}</b></div><div class="muted" style="font-size:13.5px">${esc(u.example)}</div></div>`).join("")}</div></div>`;
   const us = ai.upgradeSentence;
   if (D && us && us.original) h += `<div class="ai-sec"><h4>✍️ 升級一句</h4><div class="ai-up"><div><s>${esc(us.original)}</s></div><div>→ <b>${esc(us.improved)}</b></div><div class="muted" style="font-size:13.5px">${esc(us.why || "")}</div></div></div>`;
-  if (ai.nextFocus) h += `<div class="ai-next">📌 <b>下一篇只練一件事：</b>${esc(ai.nextFocus)}</div>`;
+  h += nextFocusHTML(ai.nextFocus, "", num(ai.score) >= 5);
   if (opt.who !== undefined && !opt.noLog) h += emailLogHTML(opt.who, opt.atts, K);
   return h;
+}
+/* 「下一篇只練一件事」：滿分的作文不掛錯誤類型的名稱（以前會寫「漏了主要特徵」、內文卻說沒有要改的），改成可以再挑戰什麼；只說「不用改」就不顯示（2026-12-25） */
+const noAdvice = t => { const s = String(t || "").trim(); return !s || /^(none|null|n\/?a|無|沒有)[。.]?$/i.test(s) || s.length < 40 && /(沒有|無|不)(什麼)?(需要?|用|必|須)?(要|再)?(特別)?(改|修正|修改|加強)的?(地方)?/.test(s) && !/(練習|試著|可以|挑戰|加入|使用)/.test(s); };
+function nextFocusHTML(how, code, full) {
+  if (noAdvice(how)) return "";
+  return `<div class="ai-next">📌 <b>${full ? "已經滿分，下一篇可以挑戰：" : `下一篇只練一件事：${esc(GEPT_CODE[code] || "")}`}</b>${code ? "<br>" : ""}${esc(how)}</div>`;
 }
 /* 原文標註：把 AI 指出的錯誤片段在原文裡標色（找不到的片段只列在清單） */
 function markEssay(text, errs) {
@@ -388,6 +394,7 @@ async function aiRun(sess, i, mode) {
   }
   if (pre) pre.busy = false;
   AI_LIVE.delete(key);
+  if (!rw) lateDone(sess, i);
   refresh();
   if (!pre && here() && sess.idx !== i && w.aiErr !== "ai paused" && !document.getElementById("scrim")) toast(sess.ans[i] && !(rw && w.rw) ? `第 ${i + 1} 題批改好了，可以回去看結果` : `第 ${i + 1} 題批改沒有完成，回到那題可以再試一次`);
 }
@@ -453,7 +460,7 @@ function geptFeedbackHTML(q, res, opt = {}) {
   if (ai.rewrite) h += `<details class="pfold gx-rw" data-key="gx-rw-${opt.i ?? "x"}"><summary><span>✍️ ${lv >= 5 ? (trans ? "你的譯文已經 5 級分，這是再潤飾過的寫法（參考用）" : "已經 5 級分，這是再潤飾過的寫法（參考用）") : (trans ? "把你的譯文改到 5 級分" : "5 級分示範") + "（先自己改完，再點開對照）"}</span>${I.chevR.replace("<svg", '<svg width="16" height="16"')}</summary><div class="ptext" style="font-size:16px;margin-top:8px">${esc(ai.rewrite)}</div></details>`;
   if (q.model) h += `<details class="pfold" data-key="gx-model-${opt.i ?? "x"}"><summary><span>📄 ${trans ? "參考譯文" : "參考範文"}</span>${I.chevR.replace("<svg", '<svg width="16" height="16"')}</summary><div class="ptext" style="font-size:16px;margin-top:8px">${paraHTML(q.model)}</div>${q.exp ? `<div class="muted" style="font-size:13.5px;margin-top:6px">💡 ${esc(q.exp)}</div>` : ""}</details>`;
   const nf = ai.nextFocus || {};
-  if (nf.how) h += `<div class="ai-next">📌 <b>下一篇只練一件事：${esc(GEPT_CODE[nf.code] || "")}</b><br>${esc(nf.how)}</div>`;
+  h += nextFocusHTML(nf.how, nf.code, lv >= 5);
   if (opt.who !== undefined) h += geptLogHTML(opt.who, opt.atts, gi);
   return h;
 }
@@ -506,7 +513,7 @@ async function sentAiRun(sess, i) {
   } catch (e) {
     if (!e.server && aiLeaving()) { AI_LIVE.delete(key); return; }   // 正在重新整理：開網頁後自動接回
     w.sentErr = e.server ? e.message : "error"; w.sentErrT = Date.now(); if (w.sentErr === "ai paused" && typeof aiPausedSet === "function") aiPausedSet(true); }
-  AI_LIVE.delete(key); w.sentBusy = false; refresh();
+  AI_LIVE.delete(key); w.sentBusy = false; lateDone(sess, i); refresh();
 }
 function sentAiHTML(X, a, w) {
   if (!isGeptSent(X) || !a || (a.sys !== false && !a.aiSent)) return "";
@@ -583,7 +590,7 @@ function essaysThenFinish() {
   if (!aiWritePending(sess) && !(essayTodo(sess).length && !paused())) return finish();
   const n = aiWritePending(sess), essay = essayTodo(sess).length;
   sheet(`<div id="aiw-wait"><h3>AI 正在批改寫作</h3><p class="muted" style="margin:0 0 12px">還有 <b id="aiw-left">${n}</b> 題在批改，完成後會自動交卷。</p><div class="ai-busy" style="margin-bottom:12px"><span class="ai-spin"></span><div class="muted" style="font-size:13px">${!essay ? "通常幾秒" : "大約 " + aiWaitText(sess.qs.map((_, k) => k).filter(k => essayReady(sess, k) && !(sess.mock && preOk(sess.work[k]))).every(k => getQ(k, sess).q.part === "trans") ? { part: "trans" } : null)}</div></div>
-    <p class="muted" style="font-size:13px;margin:0 0 12px">不等的話，還沒批完的題目會先記 0 分，寫的內容會保留。</p>
+    <p class="muted" style="font-size:13px;margin:0 0 12px">不等的話，還沒批完的題目先記 0 分，批完會自動補上分數。</p>
     <div class="row" style="justify-content:flex-end;flex-wrap:wrap"><button class="btn" data-act="wait-cancel">先不交卷</button><button class="btn" data-act="aiw-skip">不等了，直接交卷</button></div></div>`);
   waitLock();
   const tick = () => {
@@ -604,6 +611,69 @@ function essaysThenFinish() {
   setTimeout(tick, 300);
 }
 document.addEventListener("click", e => { if (!e.target.closest('[data-act="aiw-skip"]')) return; closeSheet(); if (S) finish(); });
+
+/* ---------- 交卷後才批好的題目（「不等了，直接交卷」，2026-12-25）----------
+   交卷時把還在批改的題目記在 att.late[i]＝{ m: essay／sent／spk, t, secs }；批完（或失敗）時 lateDone 把結果放進紀錄、重算總分、
+   把那幾題補送到雲端（outbox 的 fix → 後端 latefix），結果頁、首頁、紀錄頁開著就直接更新。
+   批改到一半關掉網頁：下次開站 lateResume 接著等同一個結果（後端記得同一份內容，不會多扣額度）。超過 6 小時就當成沒有批到。
+   lateOn（這題是不是還在等）放在 scoring.js，所有成績換算都看它。 */
+function lateOf(sess) {
+  const L = {};
+  sess.qs.forEach((_, i) => {
+    const w = (sess.work || {})[i] || {}, live = m => AI_LIVE.has(sess.id + ":" + i + ":" + m), a = sess.ans[i], X = getQ(i, sess); if (!X) return;
+    const essay = X.q.type === "essay" && !(a && a.resp && a.resp.ai) && (w.aiBusy && live("first") || preLive(sess, i) && String(w.pre.text).trim() === String(w.val || "").trim());
+    const m = essay ? "essay" : w.sentBusy && live("sent") ? "sent" : X.q.type === "speak" && gsaBusy(sess, i) ? "spk" : "";
+    if (m) L[i] = { m, t: Date.now(), secs: num(w.secs) };
+  });
+  return Object.keys(L).length ? L : null;
+}
+function lateDone(sess, i) {
+  const att = store.attempts.find(x => x.id === sess.id); if (!att || !att.late || !att.late[i]) return;
+  const w = (sess.work || {})[i] || {}, m = att.late[i].m, span = m === "spk" ? gsaSpan(sess, i) : [i];
+  if (preOk(w) && !((sess.ans[i] || {}).resp || {}).ai) sess.ans[i] = w.pre.ans;
+  const good = a => !!(a && (m === "sent" ? a.aiSent : a.resp && a.resp.ai)), fix = { fix: true, id: att.id, who: att.who, ans: {}, drop: [] };
+  span.forEach(k => {
+    delete att.late[k]; const a = sess.ans[k];
+    if (good(a)) { if (!a.tmark) { delete a.auto; delete a.autoPts; } att.ans[k] = a; fix.ans[k] = a; } else fix.drop.push(k);
+  });
+  if (!Object.keys(att.late).length) delete att.late;
+  if ((att.qs || []).every((_, k) => getQ(k, att))) { const P = attPoints(att); att.score = P.s; att.total = P.t; if (att.origScore !== undefined && !(att.regrade || []).length) att.origScore = P.s; }
+  latePush(fix);
+  const ok = Object.keys(fix.ans).length > 0, no = i + 1, on = view === "result" && viewArg === att.id ? "" : `「${att.title}」`;
+  if (view !== "quiz" && !document.getElementById("scrim")) { if (view === "result" ? viewArg === att.id : view === "home" || view === "hist") rerenderKeep(); toast(ok ? `${on}第 ${no} 題批改好了，分數已經補上` : `${on}第 ${no} 題批改沒有完成，分數沒有變`); }
+  if (ok && m === "spk") lateReport(sess, att);
+}
+function latePush(fix) { if (typeof SYNC_ON === "undefined" || !SYNC_ON) { save(true); return; } store.outbox.push(JSON.parse(JSON.stringify(fix))); save(true); flushOutbox(); }
+/* 口說正式卷：最後一題也批完了，補寫整份總回饋 */
+async function lateReport(sess, att) {
+  if (att.late && Object.values(att.late).some(x => x.m === "spk") || !att.qs.every((_, k) => { const X = getQ(k, att); return !X || X.q.type !== "speak" || X.bank && X.bank.fixed; })) return;
+  const [it, run] = gsaItems(att).length ? [gsaItems(att), gsaReport] : giaItems(att).length ? [giaItems(att), giaReport] : ieSpeakItems(att).length ? [ieSpeakItems(att), ieltsReport] : [tsaItems(att), tsaReport];
+  if (!it.length || it.some(x => !x.done)) return;
+  await run({ id: att.id, who: att.who, qs: att.qs, ans: att.ans, optv: att.optv, work: {} });
+  const rep = ((att.ans[it[0].i] || {}).resp || {}).report; if (!rep || rep.err) return;
+  latePush({ fix: true, id: att.id, who: att.who, ans: {}, drop: [], report: { i: it[0].i, data: rep } });
+  if (view === "result" && viewArg === att.id && !document.getElementById("scrim")) rerenderKeep();
+}
+function lateBannerHTML(att) {
+  const n = lateCount(att); if (!n) return "";
+  return `<div class="glass card"><div class="ai-busy"><span class="ai-spin"></span><div><b>還有 ${n} 題 AI 正在批改，先記 0 分</b><div class="muted" style="font-size:13.5px">批完會自動補上分數，這一頁也會跟著更新。現在離開也沒關係，之後到「紀錄」打開這一筆就看得到。</div></div></div></div>`;
+}
+/* 開站時：上次交卷後還沒批完的題目接著等 */
+function lateResume() {
+  store.attempts.slice(0, 40).forEach(att => {
+    if (!att.late) return; const sess = { id: att.id, who: att.who, qs: att.qs, ans: att.ans, optv: att.optv, banks: att.banks, elapsed: num(att.duration), work: {} };
+    Object.keys(att.late).map(Number).forEach(i => {
+      const L = (att.late || {})[i]; if (!L) return; const a = att.ans[i], X = getQ(i, att);
+      if (!store.codes[att.who]) return;
+      if (!X || !lateOn(att, i)) { lateDone(sess, i); return; }
+      if (L.m === "essay" && a && a.resp && a.resp.text) { sess.work[i] = { val: a.resp.text, secs: num(L.secs), submitted: true }; aiRun(sess, i, "first"); }
+      else if (L.m === "sent" && a && !a.aiSent && !a.correct) sentAiRun(sess, i);
+      else if (L.m === "spk") { if (gsaSpan(sess, i)[0] === i) recLocal(att.id, i).then(b => b ? gsaRun(sess, i, b) : lateDone(sess, i)); }
+      else lateDone(sess, i);
+    });
+  });
+}
+document.addEventListener("DOMContentLoaded", () => setTimeout(lateResume, 1500));
 
 /* 送出作文前顯示「這小時還能批改幾篇」（後端 aileft 只讀，不計數；60 秒內用快取）。2026-12-13 */
 const AI_LEFT = { who: "", t: 0, busy: false, n: undefined, left: null, sent: null };   // n：作文還能用幾篇（沒有上限或還不知道＝undefined）；left／sent：作文、單句（學測、統測中譯英）兩種額度

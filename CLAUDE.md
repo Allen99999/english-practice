@@ -539,6 +539,13 @@ gh api -X POST "repos/<帳號>/english-practice/pages" -f "source[branch]=main" 
 - **首頁介紹影片（2026-12-16）**：「Welcome back, 名字」右側（還沒登錄時在「Welcome」右側，2026-12-17 加）的「認識 APX」入口（App 圖示＋播放小圓點，Allen 從 5 種樣式選第 5 種），點了開全螢幕播放視窗（播放／暫停、進度條、Esc／✕ 關閉）。程式在 home.js 最後（`filmBtnHTML`／`openFilm`），影片 `docs/video/apx-intro.mp4`（品牌短片加長版 v5，1080p 60fps，約 20 MB）＋封面 `apx-intro.jpg`；手機直拿時改播直式 `apx-intro-v.mp4`（直式 v1 手機版，720×1280）＋`apx-intro-v.jpg`。目前只有已登錄的首頁有入口。
 - **靜音提醒（2026-12-16）**：手機開著靜音時聽力、朗讀、影片沒有聲音，首頁在今日任務上面（還沒登錄的在輸入名字卡下面）放一張提醒卡（home.js 的 `muteTipHTML`）：左邊手機側面＋橘色靜音鍵的圖示（Allen 指定要用），「練習前，先關掉靜音／沒聲音先檢查手機側邊的靜音鍵，光調音量沒有用」。只在觸控裝置顯示（CSS `pointer:coarse`），每次重新整理頁面都會出現，按「知道了」收起到下次重新整理（2026-12-16 Allen 決定；只記在記憶體 `muteTipOff`，不存 localStorage）。Allen：文字一定要點出「靜音鍵」（很多人只會一直調音量），但新款 iPhone 已改成按鍵，**不要描述怎麼撥開關**。
 - **功能介紹影片**：製作工具和完整風格規範在 `video-tools/README.md`（本機資料夾，不上傳 GitHub）。做新影片前先讀它。
+- **作文批改重測 C1、C2、C4、C5、C6、C8（2026-12-25，`?v=241`、後端 @73，退回 tag `essay-retest-before-20261225`）**：
+  - **交卷後才批好的題目會補進總分**：按「不等了，直接交卷」時，還在批改的題目記在 `att.late[題號]`＝{ m: essay／sent／spk, t, secs }（aigrade.js 的 `lateOf`）。批完時 `lateDone` 把結果放進紀錄、重算總分、更新正在看的結果頁／首頁／紀錄頁，再用 outbox 的 `{ fix: true }` 送後端 `latefix`（Code.gs 的 `lateFix_`）。中途關掉網頁，下次開站 `lateResume` 接著等；超過 6 小時當成沒批到（scoring.js 的 `lateOn`）。口說正式卷全部批完後補寫總回饋（`lateReport`）。
+  - `latefix` 只能改那份紀錄交卷時標成 late 的題目，要同名字＋代碼、2 天內；總分由後端用分數差額算，老師的批改（reviews）不會動；經驗值用 `xpFix_` 加差額。新增會在交卷後才有結果的批改，結尾一定要呼叫 `lateDone`。
+  - **首頁、紀錄列表的圓圈和結果頁大圓圈同一個成績**：一律用 scoring.js 的 `attMark(att)`（內部＝`officialRing`，沒有換算成績就顯示「NN%」）。整份口說的英檢也有（`spkRing`）。平均、長條圖高度仍用得分率 `attPct`。
+  - 雅思回饋不顯示英文官方描述語，只顯示中文說明；檢核標題一律中文（舊紀錄的英文標題改成「題目要求 1」，英文放小字）。
+  - 滿分作文：`nextFocusHTML` 不掛錯誤名稱，改成「已經滿分，下一篇可以挑戰」；只說不用改就不顯示（`noAdvice`）。換字建議是「最多」幾個，`aiPolish_` 會拿掉沒有比較好的（`dropUpgrades`）。評分標準沒有改。
+  - 成績卡的分數來源一律用 `scoreSrc`（學測、統測用 `writeSrc`）；寫了還沒評分的題目算「做了」，另外標「N 題還沒評分」。
 - **作文批改測試報告 A1～A14（2026-12-25，`?v=235`、後端 @70，退回 tag `essay-report1224-before-20261225`）**：
   - **總分只有一套規則**（scoring.js 的 `scoreScope(att, pick)`，所有考試、大圓圈和成績卡都用它）：正式卷空白算 0 分、一律換算；隨機組卷只要有一題沒做就不換算（`scopeCard` 說明）；寫了但還沒評分的（`blindPend`）等評完才換算。口說整份估算用 `spkFill`（gspeakai.js），托福用 `toeflCalc`、雅思用 `ieltsCalc`。新增考試的換算一定要先過 `scoreScope`。分數來源的文字用 `scoreSrc`，不要寫死「自評」。
   - **同一份內容只批改一次、只扣一次額度**（Ai.gs 的 `aiGrade_` 包住 `aiGradeRun_`，key＝名字＋代碼＋題目＋內容的雜湊）：批好的結果留 6 小時、批改中再送會等同一份結果、失敗後重送最多 3 次不扣額度。前端 AI 請求一律用 sync.js 的 `aiSend`（斷線自動重送），重新整理後 aigrade.js 的 `aiResume` 自動接回作文、正式卷背景批改、限時重寫、單句，口說是 `gsaResume`（`w.gsaBusy` 存在暫存）。批完前不顯示範文／參考回答；失敗時收在「不等 AI 了」裡。
@@ -599,7 +606,7 @@ gh api -X POST "repos/<帳號>/english-practice/pages" -f "source[branch]=main" 
 - **雲端紀錄當成不可信資料（2026-12-18 資安檢查，?v=213）**：作答 JSON 是任何人都能寫的（名單上的學生、或先用某個名字交假紀錄的人），老師總覽會在 Allen 的瀏覽器畫出來。app.js 的 `cleanAtt`：從雲端載入（sync.js 的 pullRemote、mergeAttempts、teacher.js 的匯入與每次讀取已存的紀錄、結果頁）時，把 score／total／maxCombo／duration／date 等欄位與 ans 裡的 score、got、points、wordCount、paragraphs、raw、pts、secs、regrade 的 i／from／to 轉成數字，status、sev 只留英數字；畫 HTML 時數字一律 `num(x)`、當 class 的字串用 `clsOk(x)`、其他字串一律 `esc()`。新增顯示作答資料的地方照這個寫法，不要直接把 ${a.xxx} 放進 HTML。退回 tag `xss-fix-before-20261218`。
 - repo 是公開的：不要把 Secrets.gs、代碼或學生資料提交進去。
 - 出題會優先出「這個名字還沒做過」的題（app.js 的 seenRefs：從作答紀錄＋暫存即時計算，只算有作答的題目，抽到沒答不算；刪紀錄就算沒做過）。
-- **結果頁大圓圈用各檢定的官方計分（2026-12-15 Allen：紀錄頁維持百分比，點進結果頁才換）**：scoring.js 的 `officialRing(att)`：多益 /990（只考一科 /495）、英檢初試 /240＋是否通過（只有寫作時 /100）、托福 1～6 級分、會考等級（A++～C）、學測 0～15 級分；不是檢定或題數太少就照舊百分比。`attPct`（紀錄頁、Dashboard、老師總覽）不變。
+- **結果頁大圓圈用各檢定的官方計分（2026-12-15 Allen；2026-12-25 起首頁、紀錄頁也顯示同一個成績，見 `attMark`）**：scoring.js 的 `officialRing(att)`：多益 /990（只考一科 /495）、英檢初試 /240＋是否通過（只有寫作時 /100）、托福 1～6 級分、會考等級（A++～C）、學測 0～15 級分；不是檢定或題數太少就照舊百分比。`attPct`（平均、Dashboard、老師總覽的平均）仍是得分率。
   - 會考（`CAP_CUT`、`capCalc`、`capHTML`）：加權分數＝閱讀答對 × 80/43 ＋ 聽力答對 × 20/21，照國中教育會考 111～115 年「各科等級加標示與答對題數對照表」的切點給整體等級（已用官方 112～115 年 44×22 對照表逐格驗證一致）；只考閱讀用「免參加聽力考生」的閱讀對照表；閱讀分精熟／基礎／待加強，聽力 13 題以上＝基礎。
   - 學測（`GSAT_CUT`、`gsatCalc`、`gsatHTML`）：照大考中心 111～115 學年度「原得總分與級分對照表」的英文分數區間換級分，並顯示當年五標（「各科成績標準一覽表」）。不是整份（滿分不是 100）就照得分率換算、標估算；混了好幾年或 AI 原創題就用最新一年（115）標準。新的一年要在兩個表各加一行。
 - 評分（scoring.js）：依官方配分。英檢單句寫作（改寫、合併、重組）每題 0～2、段落寫作 0～5 級分（寫作成績＝(單句/30＋段落/5)×50）；

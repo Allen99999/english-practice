@@ -211,7 +211,7 @@ function ieltsHTML(att) {
   const wNote = !c.ws.n ? "" : c.wb != null ? "官方未公開合併規則，僅供參考" + (c.ws.why ? "<br>" + c.ws.why : "") : c.ws.why || "Task 1 和 Task 2 都做才換算 Band", sNote = !c.ss.n ? "" : c.sb != null ? "官方是整場一個級分，網站依三部分估算" + (c.ss.why ? "<br>" + c.ss.why : "") : c.ss.why;
   return `<div class="glass card" style="display:flex;flex-direction:column;gap:14px"><div class="section-h" style="margin:0"><h2>IELTS 成績（估算）</h2>${typeof c.ob === "number" ? `<span class="tag">Overall ${c.ob.toFixed(1)}・${IE_BANDNAME[Math.floor(c.ob)]}</span>` : ""}</div>
   <div class="ie-scs">${cell("Listening", c.lb, c.l[1] ? `答對 ${c.l[0]} / ${c.l[1]}` : "", c.lLow ? c.lLow + "（官方表未列）" : c.l[1] && c.l[1] !== 40 ? "考滿 40 題才換算 Band" : c.ls.why)}${cell("Reading", c.rb, c.r[1] ? `答對 ${c.r[0]} / ${c.r[1]}` : "", c.rLow ? c.rLow + "（官方表未列）" : c.r[1] && c.r[1] !== 40 ? "考滿 40 題才換算 Band" : c.rs.why)}${cell("Writing", c.wb, c.wb != null ? `(Task 1＋2×Task 2) ÷ 3${c.wn[0] > 1 || c.wn[1] > 1 ? "，各取平均" : ""}` : "", wNote)}${cell("Speaking", c.sb, c.sb != null ? "Part 1 40%＋Part 2 20%＋Part 3 40% 加權" : "", sNote)}</div>
-  <div class="muted" style="font-size:13px">聽力、閱讀依 IELTS 官方公布的平均換算表（每份試卷略有不同）；Overall＝同一次作答四科都考時，四科平均取最接近的 0.5（.25、.75 往上進；官方例子：6.25 → 6.5、6.125 → 6.0），只考部分科目不合計。寫作兩題合成方式官方未公開，這裡用 (Task 1＋2×Task 2)÷3 估算。</div></div>`;
+  <div class="muted" style="font-size:13px">聽力、閱讀依 IELTS 官方公布的平均換算表（每份試卷略有不同）；Overall＝同一次作答四科都考時，四科平均取最接近的 0.5（.25、.75 往上進；官方例子：6.25 → 6.5、6.125 → 6.0），只考部分科目不合計。寫作兩題合成方式官方未公開，這裡用 (Task 1＋2×Task 2)÷3 估算。${c.ws.n || c.ss.n ? scoreSrc(att, X => X.q.type === "essay" || X.q.type === "speak").replace("級分來自", "寫作、口說的分數來自") : ""}</div></div>`;
 }
 
 /* ---------- 解析頁 ---------- */

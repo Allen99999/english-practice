@@ -66,7 +66,7 @@ function gsaRun(sess, i, blob) {
     } catch (e) {
       if (!e.server && aiLeaving()) { GSA_BUSY.delete(key); return; }   // 正在重新整理：不是失敗，錄音還在 IndexedDB，開網頁後自動接回
       w.gsaErrT = Date.now(); w.gsaErr = e.server ? e.message : e.name === "AbortError" ? "timeout" : "error"; if (w.gsaErr === "ai paused" && typeof aiPausedSet === "function") aiPausedSet(true); }
-    GSA_BUSY.delete(key); w.gsaBusy = false; refresh();
+    GSA_BUSY.delete(key); w.gsaBusy = false; if (typeof lateDone === "function") lateDone(sess, a0); refresh();
     if (typeof recSweep === "function" && !(store.sessions || []).some(x => x.id === sess.id)) recSweep();   // 已經交卷：批完才清掉這份的錄音
   })();
   GSA_BUSY.set(key, job); refresh();
@@ -190,13 +190,13 @@ function spkFill(att, items) {
     if (x.done) { out.push(x); continue; }
     const a = (att.ans || {})[x.i];
     if (a && (a.tmark || a.resp && typeof a.resp.level === "number")) { const X = getQ(x.i, att), v = ptsOf(X.q, X.bank, a); out.push(Object.assign({}, x, { level: v, pron: v })); }
-    else if (!a && mock) out.push(Object.assign({}, x, { level: 0, pron: 0, blank: true }));
+    else if (!a && mock && !lateOn(att, x.i)) out.push(Object.assign({}, x, { level: 0, pron: 0, blank: true }));
     else return null;
   }
   return out;
 }
 const spkWhy = items => { const b = items.filter(x => x.blank).length; return b ? `有 ${b} 題沒有作答，照正式考試算 0 分。` : ""; };
-const spkPart = (items, att) => { const none = items.filter(x => !(att.ans || {})[x.i]).length, done = items.filter(x => x.done).length;
+const spkPart = (items, att) => { const none = items.filter(x => !(att.ans || {})[x.i] && !lateOn(att, x.i)).length, done = items.filter(x => x.done).length;
   return none ? `這次 ${items.length} 題裡有 ${none} 題沒做，所以不換算成績。` : `AI 已批改 ${done} / ${items.length} 題，全部批完才換算成績。`; };
 function gsaEstimate(items) {
   const avg = a => a.length ? a.reduce((s, x) => s + x, 0) / a.length : null, half = x => Math.round(x * 2) / 2;
@@ -259,7 +259,7 @@ let askFinishPlain = () => { };
     };
     const its = items();
     if (!gsaPending(sess) && !(sess.mock && its.length && its.every(x => x.done) && !(sess.ans[its[0].i].resp || {}).report)) return ask0();
-    sheet(`<div id="gsa-wait"><h3>🎙️ AI 正在批改口說</h3><p class="muted" id="gsa-msg" style="margin:0 0 12px">還有 <b id="gsa-left">${gsaPending(sess)}</b> 題在批改，完成後會自動交卷。</p><div class="ai-busy" style="margin-bottom:12px"><span class="ai-spin"></span><div class="muted" style="font-size:13px">${sess.qs.some((_, k) => { const y = getQ(k, sess); return y && y.q.ielts && y.q.type === "speak"; }) ? "每題約 10～40 秒" : gept ? "短題約 3～5 秒、朗讀約 15～35 秒" : "複述約 3～5 秒、訪談約 15～30 秒"}</div></div>
+    sheet(`<div id="gsa-wait"><h3>🎙️ AI 正在批改口說</h3><p class="muted" id="gsa-msg" style="margin:0 0 12px">還有 <b id="gsa-left">${gsaPending(sess)}</b> 題在批改，完成後會自動交卷。</p><div class="ai-busy" style="margin-bottom:12px"><span class="ai-spin"></span><div class="muted" style="font-size:13px">${sess.qs.some((_, k) => { const y = getQ(k, sess); return y && y.q.ielts && y.q.type === "speak"; }) ? "每題約 10～40 秒" : gept ? "短題約 3～5 秒、朗讀約 15～35 秒" : "複述約 3～5 秒、訪談約 15～30 秒"}</div></div><p class="muted" style="font-size:13px;margin:0 0 12px">不等的話，還沒批完的題目先記 0 分，批完會自動補上分數。</p>
     <div class="row" style="justify-content:flex-end;flex-wrap:wrap"><button class="btn" data-act="wait-cancel">先不交卷</button><button class="btn" data-act="gsa-skip">不等了，直接交卷</button></div></div>`);
     waitLock();
     tick();
