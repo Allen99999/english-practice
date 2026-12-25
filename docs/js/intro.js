@@ -77,7 +77,7 @@
   function showWait() {
     if (ready || leaving || waitT) return;
     const w = document.createElement("div"); w.className = "intro-wait"; w.innerHTML = `<i><b></b></i><span>正在準備題庫…</span>`; el.appendChild(w);
-    const bar = w.querySelector("b"), all = () => document.querySelectorAll('script[src^="js/"]').length || 1;
+    const bar = w.querySelector("b"), all = () => window.apxScripts || 1;
     const step = () => { const n = performance.getEntriesByType("resource").filter(r => /\/js\/[\w-]+\.js/.test(r.name) && r.responseEnd).length; bar.style.transform = `scaleX(${Math.min(.97, n / all()).toFixed(3)})`; };
     step(); waitT = setInterval(step, 300);
   }

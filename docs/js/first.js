@@ -3,18 +3,10 @@
    所以這幾支和本檔排在最前面，開場動畫播完就能打字。題庫載完後 app.js 第一次 render 時由 apxFirst.take() 接上：
    - 第一屏的元素原封不動（正在打的字、鍵盤焦點、站台上的角色動作都不中斷），只補上下面的「選考試」等內容。
    - 題庫載完前按的 Enter、底部分頁先記下來，接上後照順序補做；app.js 的監聽器那時還沒有，所以不會漏、也不會做兩次。
-   只給這台裝置沒有任何資料的人；舊用戶要用自己的紀錄才能畫首頁，等全部載完（開場字標會停住、顯示進度，見 intro.js）。 */
+   只給這台裝置沒有任何資料的人（load.js 的 apxFresh）；舊用戶要用自己的紀錄才能畫首頁，等全部載完（開場字標會停住、顯示進度，見 intro.js）。 */
 (function () {
-  let fresh = true;
-  try {
-    const raw = localStorage.getItem("glassquiz.v1");
-    if (raw) {
-      const d = JSON.parse(raw), n = x => x && Object.keys(x).length;
-      fresh = !(d.who || d.session || n(d.names) || n(d.codes) || n(d.attempts) || n(d.sessions) || localStorage.getItem("apx-tc"));
-    }
-  } catch (e) { fresh = false; }
   const app = document.getElementById("app");
-  if (!fresh || !app || typeof homeGuestHTML !== "function") return;
+  if (!window.apxFresh || !app || typeof homeGuestHTML !== "function") return;
   app.classList.add("is-home");
   app.innerHTML = `<section class="view">${homeGuestHTML("", [])}<div class="hh-next" aria-hidden="true"></div>
     <div class="glass card first-wait" role="status"><span class="ai-spin"></span><span>題庫準備中，馬上就好…</span></div></section>`;

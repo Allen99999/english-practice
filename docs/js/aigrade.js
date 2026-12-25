@@ -673,7 +673,7 @@ function lateResume() {
     });
   });
 }
-document.addEventListener("DOMContentLoaded", () => setTimeout(lateResume, 1500));
+addEventListener("apex-ready", () => setTimeout(lateResume, 1500), { once: true });
 
 /* 送出作文前顯示「這小時還能批改幾篇」（後端 aileft 只讀，不計數；60 秒內用快取）。2026-12-13 */
 const AI_LEFT = { who: "", t: 0, busy: false, n: undefined, left: null, sent: null };   // n：作文還能用幾篇（沒有上限或還不知道＝undefined）；left／sent：作文、單句（學測、統測中譯英）兩種額度

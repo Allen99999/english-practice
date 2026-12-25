@@ -14,7 +14,7 @@ function apxInstall() { try { return JSON.parse(localStorage.getItem("apx-instal
     r.last = now; r.n = (r.n || 0) + 1;
     r.plat = /iPad|Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1 ? "ipad" : /iPhone|iPod/.test(navigator.userAgent) ? "iphone" : /Macintosh/.test(navigator.userAgent) ? "mac" : "other";
     localStorage.setItem("apx-install", JSON.stringify(r));
-    addEventListener("DOMContentLoaded", () => dispatchEvent(new CustomEvent("apx-installed", { detail: r })));
+    addEventListener("apex-ready", () => dispatchEvent(new CustomEvent("apx-installed", { detail: r })));
   } catch (e) {}
 })();
 

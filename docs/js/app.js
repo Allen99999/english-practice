@@ -2387,7 +2387,7 @@ if (window.claude && window.claude.hot) {
 }
 // 等後面的模組（toefl、aigrade、card…）都載入完再畫第一個畫面
 const boot = () => window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
-document.readyState === "complete" ? boot() : document.addEventListener("DOMContentLoaded", boot, { once: true });   // defer 的程式執行時 readyState 已經是 "interactive"，後面的模組還沒跑，不能用 "loading" 判斷
+window.apxScripts ? addEventListener("apex-loaded", boot, { once: true }) : document.addEventListener("DOMContentLoaded", boot, { once: true });   // load.js 全部載完才啟動；沒有 load.js＝瀏覽器還在用快取的舊 index.html
 /* 低階裝置（記憶體 ≤ 4GB 或核心數 ≤ 4）：加 low-perf，CSS 會關掉毛玻璃與背景動畫（2026-11-08） */
 if ((navigator.deviceMemory && navigator.deviceMemory <= 4) || (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4)) document.documentElement.classList.add("low-perf");
 

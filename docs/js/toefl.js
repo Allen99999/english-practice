@@ -198,7 +198,7 @@ async function recSweep() {
   } catch (e) { }
 }
 { const fin0 = finish; finish = function () { const r = fin0.apply(this, arguments); recSweep(); return r; }; }   // 交卷後刪掉這份的錄音（還在批改的等批完再刪，見 gsaRun）
-document.addEventListener("DOMContentLoaded", () => setTimeout(recSweep, 3000));
+addEventListener("apex-ready", () => setTimeout(recSweep, 3000), { once: true });
 
 /* ---------- 正式模擬卷的作答順序（2026-12-13，照 ETS）----------
    - 第二階段開始後，不能回到第一階段（含題號跳題）
