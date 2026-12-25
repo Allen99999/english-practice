@@ -26,7 +26,7 @@ b.items.push(
   M("na7","n3","The book ___ into twenty languages.",["has translated","has been translated","translated","is translating"],1,"書是被翻譯，到現在已經…","現在完成式被動：has been + p.p.。"),
   M("na8","n3","Joe: Who wrote this letter?\nAmy: It ___ by my grandfather.",["wrote","was written","is writing","was wrote"],1,"信是被寫的。","was written（write-wrote-written）。"),
   SP("ns1","n3","The dog was trained to help the ___ in the war.","soldiers","士兵（複數）","soldiers（士兵們）。"),
-  SP("ns2","n3","The cat was ___ from the tree by a firefighter.","rescued","被救出","rescue（救援）的過去分詞 rescued。"),
+  SP("ns2","n3","Two children were trapped in the burning house, but they were ___ by a firefighter.","rescued","被救出","rescue（救援）的過去分詞 rescued。"),
   SP("ns3","n3","Many dogs were sent to the ___ to help the soldiers.","war","戰爭","war（戰爭）。"),
   T("nt1","n3","這隻狗被一個小男孩救了。",["{This|The} dog was {saved|rescued} by a {little |young |small |}boy."],"was + p.p. + by ...","This dog was saved by a little boy." ),
   R("nr1","n3","這首歌是由一位台灣歌手寫的。",["this","song","was","written","by","a","Taiwanese","singer"],"被動：was + p.p. + by。","This song was written by a Taiwanese singer.",undefined,"This song was written by a Taiwanese singer."),
@@ -41,11 +41,11 @@ b.items.push(
   M("nb7","n4","Ann: Do you know when the bus will come?\nBen: ___",["Yes, it will come in five minutes.","Yes, I do it.","No, it doesn't.","It's a bus."],0,"回答要提供資訊。","Do you know...? 可以直接給資訊：Yes, it will come in five minutes." ),
   M("nb8","n4","Look at this flower. The app can tell you ___.",["what is","what it is","what is it","it is what"],1,"疑問詞 + 主詞 + 動詞。","what it is（它是什麼）。"),
   SP("ns4","n4","I can't find the ___ on my computer. Where did I save it?","file","檔案","file（檔案）。"),
-  SP("ns5","n4","The app can ___ the photo and tell you what's in it.","analyze","分析","analyze（分析）。"),
+  SP("ns5","n4","The app can ___ the photo and tell you what's in it.","analyze","分析","analyze（分析）。英式拼法是 analyse，也算對。",["analyse"]),
   SP("ns6","n4","Do you know ___ the store is open on Sunday?","whether","是否","whether（是否）= if。"),
-  T("nt2","n4","你知道他住在哪裡嗎？",["Do you know where he lives?"],"Do you know + 疑問詞 + 主詞 + 動詞？","Do you know where he lives?"),
+  T("nt2","n4","你知道他住在哪裡嗎？",["Do you know where he lives?","Do you know where he is living?"],"Do you know + 疑問詞 + 主詞 + 動詞？","Do you know where he lives?"),
   R("nr2","n4","你可以告訴我圖書館在哪裡嗎？",["can","you","tell","me","where","the","library","is"],"間接問句：where + 主詞 + is。","Can you tell me where the library is?",undefined,"Can you tell me where the library is?"),
-  E("ne2","n4","Do you know where she live?","live","lives","she 是第三人稱單數。","間接問句中的動詞也要配合主詞 → lives。"),
+  E("ne2","n4","Do you know where she live?","live",["lives","lived"],"she 是第三人稱單數。","間接問句中的動詞也要配合主詞 → lives。",[["she","they"]]),
   G("ng1","n3","article","Sergeant Stubby, a Dog Hero",[
     "In 1917, a little dog was found near a university in the U.S. by a young soldier named Robert Conroy. The soldier called him Stubby because his tail was very short. Soon Stubby was loved by all the soldiers.",
     "Later, Stubby was taken to France, where a big war was going on. He was trained to help the soldiers. Because a dog's nose is very sensitive, Stubby could smell poison gas before people could. When he smelled it, he barked and ran around to warn the soldiers. Many soldiers were saved this way. He also found soldiers who were hurt on the battlefield.",
@@ -53,7 +53,7 @@ b.items.push(
   ],[["sergeant","中士"],["university","大學"],["sensitive","敏感的"],["poison gas","毒氣"],["bark","吠叫"],["warn","警告"],["battlefield","戰場"],["medal","獎章"]],[
     Q("ng1a","Why was the dog called Stubby?",["He was very small.","His tail was very short.","He loved the soldiers.","He was found in France."],1,"because ...","because his tail was very short." ),
     Q("ng1b","How did Stubby help the soldiers?",["He carried food for them.","He warned them about poison gas.","He drove them to the hospital.","He taught them to fight."],1,"第二段。","聞到毒氣就吠叫、跑來跑去警告士兵。"),
-    Q("ng1c","Which of the following is TRUE?",["Stubby was born in France.","Stubby was found by Robert Conroy in 1917.","Nobody remembers Stubby today.","Stubby was given a new tail after the war."],1,"逐一對照。","1917 年被 Robert Conroy 發現 → (B)。他是在美國被找到（A 錯）；故事至今仍被傳述（C 錯）。")
+    Q("ng1c","Which of the following is TRUE?",["Stubby was born in France.","Stubby was found by Robert Conroy in 1917.","Nobody remembers Stubby today.","Stubby was given a new tail after the war."],1,"逐一對照。","1917 年被 Robert Conroy 發現 → (B)。牠是在美國被找到，不是在法國出生 (A)；故事至今仍被傳述，不是沒人記得 (C)；戰後牠得到的是獎章，不是新尾巴 (D)。")
   ]),
   /* U5 */
   M("nc1","n5","The man ___ shook hands with me is my favorite star.",["who","which","whom he","what"],0,"先行詞是「人」，當主詞。","人 + who + 動詞。"),
@@ -64,10 +64,10 @@ b.items.push(
   M("nc6","n5","Students ___ want to join the contest should sign up today.",["who","which","whom","whose"],0,"Students 是人，當主詞。","Students who want to...。"),
   M("nc7","n5","A ___ is a person who writes books.",["writer","reader","player","driver"],0,"寫書的人。","writer（作家）。"),
   M("nc8","n5","The people who ___ at the comic show were very excited.",["was","were","is","be"],1,"先行詞 people 複數；過去。","people 複數 → were。"),
-  SP("ns7","n5","We went to a comic ___ last weekend and saw many famous artists.","exhibition","展覽","exhibition（展覽）。"),
+  SP("ns7","n5","We went to a comic ___ last weekend and saw many famous artists.","exhibition","展覽","exhibition（展覽）。exposition（博覽會）也通。",["exposition"]),
   SP("ns8","n5","The movie ___ signed his name on my book. I was so happy!","star","明星","star（明星）。"),
   SP("ns9","n5","A ___ is a person who loves a singer or a team very much.","fan","粉絲","fan（粉絲）。"),
-  T("nt3","n5","那個戴眼鏡的女生是我姊姊。",["The girl {who|that} {wears|is wearing|has} glasses is my {sister|older sister|big sister|elder sister}.","The girl with glasses is my {sister|older sister|big sister|elder sister}."],"The girl who ... is ...","The girl who wears glasses is my sister." ),
+  T("nt3","n5","那個戴眼鏡的女生是我姊姊。",["{The|That} girl {who|that} {wears|is wearing|has} glasses is my {sister|older sister|big sister|elder sister}.","{The|That} girl {with|wearing} glasses is my {sister|older sister|big sister|elder sister}."],"The girl who ... is ...","The girl who wears glasses is my sister." ),
   R("nr3","n5","我認識一個很會畫漫畫的男生。",["I","know","a","boy","who","draws","comics","very","well"],"人 + who + 動詞。","I know a boy who draws comics very well.",undefined,"I know a boy who draws comics very well."),
   E("ne3","n5","The woman which lives next door is a nurse.","which",["who","that"],"先行詞是人。","人要用 who 或 that。"),
   /* U6 */
@@ -80,8 +80,8 @@ b.items.push(
   M("nd7","n6","The book I borrowed from you ___ very interesting.",["is","are","were","be"],0,"真正的主詞是 The book。","The book (that) I borrowed... is interesting。關代當受詞可以省略。"),
   M("nd8","n6","In some countries, the OK sign is ___. You should not use it there.",["rude","polite","popular","kind"],0,"不該使用 → 不禮貌。","rude（無禮的）。"),
   SP("ns10","n6","Using chopsticks is a ___ in many Asian countries.","custom","習俗","custom（習俗）。"),
-  SP("ns11","n6","It's ___ to point at people with your finger in some places.","rude","無禮的","rude（無禮的）。"),
-  SP("ns12","n6","Many students come to Taiwan to learn about Chinese ___ and history.","culture","文化","culture（文化）。custom 是「習俗」，指某一種做法。"),
+  SP("ns11","n6","Don't point at people with your finger. It's ___!","rude","無禮的","rude（無禮的）。"),
+  SP("ns12","n6","Many students come to Taiwan to learn about Chinese ___, such as its festivals and customs.","culture","文化","culture（文化）。custom 是「習俗」，指某一種做法。"),
   T("nt4","n6","這是我昨天買的書。",["This is the book {|that |which }I bought yesterday."],"the book (that) I bought ...","This is the book that I bought yesterday." ),
   R("nr4","n6","我喜歡你做的那道菜。",["I","like","the","dish","that","you","made"],"物 + that + 主詞 + 動詞。","I like the dish that you made.",undefined,"I like the dish that you made."),
   E("ne4","n6","The phone who I bought last week is broken.","who",["which","that"],"先行詞是物。","物用 which / that。"),

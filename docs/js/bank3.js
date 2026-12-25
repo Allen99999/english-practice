@@ -69,7 +69,7 @@ BANKS.push({
     opts:["go","going","goes","to go"], ans:0, hint:"Let's 後面接原形動詞。",
     exp:"Let's + 原形動詞：Let's go." },
   { id:"c4", type:"mc", tag:"s3", stem:"Teacher: Open your books ___ page 12.",
-    opts:["in","to","at","for"], ans:1, hint:"翻到第幾頁。",
+    opts:["in","to","with","for"], ans:1, hint:"翻到第幾頁。",
     exp:"open your books to page 12（把書翻到第 12 頁）。" },
   { id:"c5", type:"mc", tag:"s3", stem:["Amy: Let's play basketball.","Ben: ___ I love basketball!"],
     opts:["Sorry, I can't.","Good idea!","No, thanks.","You're welcome."], ans:1, hint:"Ben 很喜歡籃球。",
@@ -120,7 +120,7 @@ BANKS.push({
     opts:["is","are","am","be"], ans:1, hint:"elephants 是複數。",
     exp:"There are + 複數名詞。" },
   { id:"f2", type:"mc", tag:"s6", stem:"There ___ a lion and two tigers in the zoo.",
-    opts:["is","are","has","have"], ans:0, hint:"看 There 後面「最靠近」的名詞。",
+    opts:["is","be","has","have"], ans:0, hint:"看 There 後面「最靠近」的名詞。",
     exp:"There is/are 看最靠近的名詞：a lion 是單數 → There is。" },
   { id:"f3", type:"mc", tag:"s6", stem:["Kevin: Are there ___ monkeys in the tree?","Amy: No, there aren't."],
     opts:["some","any","a","an"], ans:1, hint:"疑問句、否定句用哪個？",
@@ -177,7 +177,7 @@ BANKS.push({
       { id:"o2b", type:"mc", stem:"What can you do in the library?", opts:["Eat a sandwich.","Read books quietly.","Play games.","Talk on the phone."], ans:1,
         hint:"其他三個都在 Don't 那一行。", exp:"安靜看書可以；吃東西、玩遊戲、講電話都在 Don't 裡。" },
       { id:"o2c", type:"mc", stem:"When is Story Time?", opts:["Saturday at 2:00 p.m.","Sunday at 2:00 p.m.","Friday at 8:00 p.m.","Monday at 9:00 a.m."], ans:0,
-        hint:"最後一行。", exp:"Story Time: every Saturday at 2:00 p.m." }
+        hint:"最後一行。", exp:"Story Time for kids: every Saturday at 2:00 p.m." }
     ] },
   { id:"o3", type:"group", tag:"s5", kind:"cloze", title:"A Day at the Zoo",
     passage:[
@@ -194,7 +194,7 @@ BANKS.push({
       { id:"o3c", type:"mc", blank:3, stem:"第 3 格", opts:["The tigers are in the sky.","They are big and strong.","There is a tigers.","They are lions."], ans:1,
         hint:"描述老虎。", exp:"They are big and strong. 描述老虎。(C) a 不能接複數。" },
       { id:"o3d", type:"mc", blank:4, stem:"第 4 格", opts:["I want to go to the zoo again then.","Today is my birthday.","It's in March.","My birthday is on Sunday."], ans:0,
-        hint:"生日是 4 月 20 日，和今天不同天。", exp:"愛動物園，生日那天還想再去 → (A)。(B) 說今天就是生日，但今天是兒童節 4 月 4 日，不是 4 月 20 日；(C) 說生日在三月，也和 April 20th 矛盾；(D) 前一句已經說了生日的日期，再說「在星期日」接不上「I love the zoo!」的意思。" }
+        hint:"生日是 4 月 20 日，和今天不同天。", exp:"愛動物園，生日那天還想再去 → (A)。(B) 說今天就是生日，但今天是兒童節 4 月 4 日，不是 4 月 20 日；(C) 說生日在三月，也和 April 20th 矛盾；(D) 今天 4 月 4 日是星期六，所以 4 月 20 日是星期一，不是星期日。" }
     ] },
 
   /* ---------- 文意字彙 ---------- */
@@ -213,26 +213,26 @@ BANKS.push({
 
   /* ---------- 翻譯 ---------- */
   { id:"v1", type:"trans", tag:"s1", zh:"那個高個子的男生是誰？他是我哥哥。",
-    ans:["Who is that tall boy? He is my {brother|older brother|big brother|elder brother}."],
+    ans:["Who is {that|the} tall {boy|guy}? He is my {brother|older brother|big brother|elder brother}."],
     hint:"Who is ...? He is ...", exp:"Who is that tall boy? He is my brother. Who's / He's 縮寫也可以。" },
   { id:"v2", type:"trans", tag:"s2", zh:"我的鉛筆在哪裡？",
     ans:["Where are my pencils?","Where is my pencil?"], hint:"Where are + 複數名詞？", exp:"Where are my pencils?（複數）；只有一枝就是 Where is my pencil?" },
   { id:"v3", type:"trans", tag:"s3", zh:"我們放學後去打籃球吧！",
-    ans:["Let's play basketball after school.","After school{,|} let's play basketball."], hint:"Let's + 原形動詞。", exp:"Let's play basketball after school!" },
+    ans:["Let's {play|go play|go to play|go and play} basketball after school.","After school{,|} let's {play|go play|go to play|go and play} basketball."], hint:"Let's + 原形動詞。", exp:"Let's play basketball after school!" },
   { id:"v4", type:"trans", tag:"s4", zh:"演唱會在星期六晚上七點。",
-    ans:["The concert is at {seven|7|7:00|seven o'clock|7 o'clock} on Saturday {night|evening}.","The concert is on Saturday {night|evening} at {seven|7|7:00|seven o'clock|7 o'clock}."],
+    ans:["The concert is at {seven|7|7:00|seven o'clock|7 o'clock} on Saturday {night|evening}.","The concert is on Saturday {night|evening} at {seven|7|7:00|seven o'clock|7 o'clock}.","The concert is at {7 p.m.|7:00 p.m.} on Saturday.","The concert is on Saturday at {7 p.m.|7:00 p.m.}.","The concert {starts|begins} at {seven|7|7:00|seven o'clock|7 o'clock} on Saturday {night|evening}."],
     hint:"at + 時刻；on + 星期。", exp:"The concert is at seven on Saturday night." },
   { id:"v5", type:"trans", tag:"s5", zh:"你的生日是什麼時候？",
-    ans:["When is your birthday?"], hint:"When is ...?", exp:"When is your birthday?（When's 也可以）" },
+    ans:["When is your birthday?","What {date|day} is your birthday?","What is the date of your birthday?"], hint:"When is ...?", exp:"When is your birthday?（When's 也可以）" },
   { id:"v6", type:"trans", tag:"s6", zh:"樹上有一些猴子。",
-    ans:["There are some monkeys {in|on} the {tree|trees}."], hint:"There are some + 複數名詞。", exp:"There are some monkeys in the tree." },
+    ans:["There are {some|a few|several} monkeys {in|on} the {tree|trees}.","Some monkeys are in the {tree|trees}."], hint:"There are some + 複數名詞。", exp:"There are some monkeys in the tree. 動物在樹上用 in the tree；on the tree 多半指長在樹上的果實、葉子。" },
 
   /* ---------- 重組 ---------- */
   { id:"r1", type:"scramble", tag:"s1", zh:"你媽媽是老師嗎？", tiles:["is","your","mother","a","teacher"], ans:"Is your mother a teacher?",
     hint:"be 動詞問句：Is 放最前面。", exp:"Is your mother a teacher?" },
   { id:"r2", type:"scramble", tag:"s2", zh:"那隻貓在床底下。", tiles:["the","cat","is","under","the","bed"], ans:"The cat is under the bed.",
     hint:"主詞 + is + 介系詞 + 地點。", exp:"The cat is under the bed." },
-  { id:"r3", type:"scramble", tag:"s3", zh:"不要在教室裡吃東西。", tiles:["don't","eat","in","the","classroom"], ans:"Don't eat in the classroom.",
+  { id:"r3", type:"scramble", tag:"s3", zh:"不要在教室裡吃東西。", tiles:["don't","eat","in","the","classroom"], alt:["In the classroom, don't eat."], ans:"Don't eat in the classroom.",
     hint:"Don't + 原形動詞。", exp:"Don't eat in the classroom." },
   { id:"r4", type:"scramble", tag:"s4", zh:"現在幾點？", tiles:["what","time","is","it","now"], ans:"What time is it now?",
     hint:"What time 開頭。", exp:"What time is it now?" },
@@ -254,7 +254,7 @@ BANKS.push({
 
   /* ---------- 挑錯 ---------- */
   { id:"z1", type:"error", tag:"s1", sent:"My sister are a student.", wrong:2, fix:["is"], hint:"My sister 是單數。", exp:"單數主詞用 is。" },
-  { id:"z2", type:"error", tag:"s2", sent:"Where is my shoes?", wrong:1, fix:["are"], hint:"shoes 是複數。", exp:"複數名詞 → Where are my shoes?" },
+  { id:"z2", type:"error", tag:"s2", sent:"Where is my shoes?", wrong:1, fix:["are"], also:[["shoes","shoe"]], hint:"shoes 是複數。", exp:"複數名詞 → Where are my shoes?" },
   { id:"z3", type:"error", tag:"s3", sent:"Doesn't touch the paintings, please.", wrong:0, fix:["Don't","Do not"], hint:"否定祈使句。", exp:"否定祈使句用 Don't + 原形動詞。" },
   { id:"z4", type:"error", tag:"s4", sent:"The party is in Sunday.", wrong:3, fix:["on"], hint:"星期幾用哪個介系詞？", exp:"星期幾用 on：on Sunday。" },
   { id:"z5", type:"error", tag:"s5", sent:"My birthday is in October 10th.", wrong:3, fix:["on"], hint:"有確切日期。", exp:"特定日期用 on：on October 10th。" },

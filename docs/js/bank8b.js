@@ -30,7 +30,7 @@ BANKS.push({
   SP("bs1","b1","The steak tastes ___. Can I have more?","yummy","好吃的","yummy（好吃的）。"),
   SP("bs2","b1","This box is ___ than that one. I can't carry it.","heavier","比較重的","heavy → heavier（y 改 ier）。"),
   SP("bs3","b1","Turkey is a country between Europe and ___.","Asia","亞洲","Asia（亞洲）。"),
-  T("bt1","b1","這碗湯聞起來比那碗好。",["This {soup|bowl of soup} smells better than that {one|bowl}."],"smell + 比較級 + than。","This soup smells better than that one." ),
+  T("bt1","b1","這碗湯聞起來比那碗好。",["This {soup|bowl of soup} smells better than that one.","This bowl of soup smells better than that bowl{| of soup}."],"smell + 比較級 + than。","This soup smells better than that one." ),
   R("br1","b1","我的手機比你的新。",["my","phone","is","newer","than","yours"],"比較級 + than。","My phone is newer than yours.",undefined,"My phone is newer than yours."),
   E("be1","b1","My bag is heavyer than yours.","heavyer","heavier","y 結尾的形容詞比較級。","子音 + y 結尾：y 改 i 加 er → heavier。"),
   /* U2 */
@@ -41,19 +41,19 @@ BANKS.push({
   M("bb5","b2","Ken runs the fastest ___ all the students in his class.",["of","than","in","as"],0,"在「一群人之中」。","最高級 + of + 複數名詞（of all the students）。"),
   M("bb6","b1","My dog isn't as big ___ yours.",["as","than","so","like"],0,"as...as 的否定。","not as + 原級 + as。"),
   M("bb7","b2","Ray: Which is the ___ season in Taiwan?\nIvy: Summer.",["hot","hotter","hottest","most hot"],2,"四季中「最」熱。","hot → hottest（重複 t）。"),
-  SP("bs4","b2","If an ant ___ you, wash the place with cold water.","bites","咬（第三人稱單數）","bite → bites。"),
+  SP("bs4","b2","If an ant ___ you, wash the area with cold water.","bites","咬（第三人稱單數）","bite → bites。"),
   SP("bs5","b2","Stay away from the bees. They can be ___.","dangerous","危險的","dangerous（危險的）。"),
   SP("bs6","b2","Wear long pants when you go ___ in the mountains.","hiking","健行","go hiking（去健行）。"),
-  T("bt2","b2","他是我們班上最高的男生。",["He is the tallest boy in {our|my} class."],"the + 最高級 + in ...","He is the tallest boy in our class." ),
+  T("bt2","b2","他是我們班上最高的男生。",["He is the tallest boy in {our|my} class.","He is taller than any other boy in {our|my} class."],"the + 最高級 + in ...","He is the tallest boy in our class." ),
   R("br2","b1","我的書包和你的一樣重。",["my","schoolbag","is","as","heavy","as","yours"],"as + 原級 + as。","My schoolbag is as heavy as yours.",undefined,"My schoolbag is as heavy as yours."),
   E("be2","b2","Taipei 101 is the taller building in Taipei.","taller","tallest","前面有 the，又是在一個範圍裡比。","the + 最高級 → tallest。"),
   G("bg1","b2","article","Watch Out for Red Fire Ants",[
     "Red fire ants came to Taiwan around 2003. They are small, but they are among the most dangerous ants in the world. They live in the ground and build big mounds of soil in parks, fields, and schoolyards.",
     "When people step on a mound, the ants come out quickly and bite. Their bites feel hot, like fire, and that's how they got their name. The bites turn into small white bumps. For some people, a bite is more serious than a bee sting, and they need to see a doctor right away.",
-    "So what should you do? First, look carefully before you sit on the grass. Second, wear long pants and shoes when you go hiking. Third, if you are bitten, wash the place with cold water and don't scratch it. Finally, if you feel sick, go to the hospital at once."
+    "So what should you do? First, look carefully before you sit on the grass. Second, wear long pants and shoes when you go hiking. Third, if you are bitten, wash the bite with cold water and don't scratch it. Finally, if you feel sick, go to the hospital at once."
   ],[["mound","蟻丘、土堆"],["soil","土壤"],["step on","踩到"],["bump","腫包"],["serious","嚴重的"],["sting","螫傷"],["scratch","抓、搔"]],[
     Q("bg1a","Why are these ants called \"fire ants\"?",["They are red like fire.","Their bites feel hot like fire.","They live near fires.","They can start fires."],1,"that's how they got their name。","Their bites feel hot, like fire, and that's how they got their name." ),
-    Q("bg1b","What should you do if you are bitten?",["Scratch the place.","Wash the place with cold water.","Step on the mound.","Sit on the grass."],1,"Third, ...","wash the place with cold water and don't scratch it。"),
+    Q("bg1b","What should you do if you are bitten?",["Scratch the bite.","Wash the bite with cold water.","Step on the mound.","Sit on the grass."],1,"Third, ...","wash the bite with cold water and don't scratch it。"),
     O("bg1c","Put the tips in the order they appear.",["Wear long pants and shoes.","Go to the hospital if you feel sick.","Look before you sit on the grass.","Wash the bite with cold water."],[2,0,3,1],"First, Second, Third, Finally。","先看再坐（c）→ 穿長褲和鞋（a）→ 冷水沖洗（d）→ 不舒服就醫（b）。")
   ]),
   /* U3 */
@@ -67,12 +67,12 @@ BANKS.push({
   SP("bs7","b3","Workers have the ___ to rest.","right","權利","right（權利）。"),
   SP("bs8","b3","Mom works ___ than Dad. She gets home at nine.","later","比較晚","late → later。"),
   SP("bs9","b2","Please help ___ to some cookies.","yourself","你自己","help yourself（自己拿來吃）。"),
-  T("bt3","b3","我弟弟跑得比我快。",["My {|little |younger }brother runs faster than {me|I do|I}."],"副詞比較級 + than。","My little brother runs faster than me." ),
-  R("br3","b2","她自己做了這件洋裝。",["she","made","this","dress","by","herself"],"by + 反身代名詞。","She made this dress by herself.",undefined,"She made this dress by herself."),
+  T("bt3","b3","我弟弟跑得比我快。",["My {|little |younger }brother runs faster than {me|I do|I}.","My {|little |younger }brother can run faster than {me|I can|I}."],"副詞比較級 + than。","My little brother runs faster than me." ),
+  R("br3","b2","她自己做了這件洋裝。",["she","made","this","dress","by","herself"],"by + 反身代名詞。","She made this dress by herself.",["By herself, she made this dress."],"She made this dress by herself."),
   E("be3","b3","He drives more careful than his brother.","careful","carefully","修飾動詞 drives。","修飾動詞要用副詞 → more carefully。"),
   /* U4 */
   M("bd1","b4","I can hear the wind ___.",["blow","blows","to blow","blew"],0,"感官動詞 + 受詞 + 原形。","hear + 受詞 + 原形動詞（或 V-ing）。"),
-  M("bd2","b4","I saw a man ___ across the street.",["run","runs","to run","ran"],0,"see + 受詞 + 原形 / V-ing。","saw a man run（看到他跑過去）。"),
+  M("bd2","b4","I saw a man ___ across the street.",["run","runs","to run","ran"],0,"see + 受詞 + 原形 / V-ing。","saw a man run（看到一個男人跑過去）。"),
   M("bd3","b3","My mom made me ___ my room.",["clean","to clean","cleaning","cleans"],0,"使役動詞 make + 受詞 + 原形。","make + 人 + 原形動詞。"),
   M("bd4","b4","If an earthquake ___, get under a table.",["happens","will happen","happened","happen"],0,"if 子句用現在式。","if 條件句：if + 現在式（表未來）。"),
   M("bd5","b4","You ___ use the elevator during a fire.",["mustn't","must","should","have to"],0,"火災時搭電梯很危險。","mustn't（絕對不可以）。"),
@@ -81,7 +81,7 @@ BANKS.push({
   SP("bs10","b4","During an ___, stay away from windows.","earthquake","地震","earthquake（地震）。"),
   SP("bs11","b4","We have a fire ___ at school every year to practice what to do.","drill","演習","fire drill（消防演習）。"),
   SP("bs12","b4","If there's a fire, take the ___, not the elevator.","stairs","樓梯","stairs（樓梯）。"),
-  T("bt4","b4","如果明天下雨，我們就待在家。",["If it rains tomorrow, we will stay {at home|home}.","We will stay {at home|home} if it rains tomorrow."],"If + 現在式, 主詞 + will + 原形。","If it rains tomorrow, we will stay home." ),
+  T("bt4","b4","如果明天下雨，我們就待在家。",["If it rains tomorrow, we will stay {at home|home}.","We will stay {at home|home} if it rains tomorrow.","If it rains tomorrow, we are going to stay {at home|home}.","We are going to stay {at home|home} if it rains tomorrow."],"If + 現在式, 主詞 + will + 原形。","If it rains tomorrow, we will stay home." ),
   R("br4","b3","爸爸讓我玩電動一小時。",["dad","let","me","play","video","games","for","an","hour"],"let + 人 + 原形。","Dad let me play video games for an hour.",["For an hour, Dad let me play video games."],"Dad let me play video games for an hour."),
   E("be4","b4","I saw him crossed the street.","crossed",["cross","crossing"],"see + 受詞 + ？","感官動詞 + 受詞 + 原形 / V-ing → cross 或 crossing。"),
   /* U5 */
@@ -95,9 +95,9 @@ BANKS.push({
   SP("bs13","b5","Eating too much ___ is bad for your teeth.","sugar","糖","sugar（糖）。"),
   SP("bs14","b5","I ___ for thirty minutes every day to stay healthy.","exercise","運動","exercise（運動）。"),
   SP("bs15","b5","Fruit and vegetables are ___ food.","healthy","健康的","healthy（健康的）。"),
-  T("bt5","b5","我們班上大部分的學生都喜歡運動。",["Most {of the |}students in {our|my} class like {sports|exercising|to exercise|playing sports}."],"Most of the + 複數名詞。","Most of the students in our class like sports." ),
+  T("bt5","b5","我們班上大部分的學生都喜歡運動。",["Most {of the |}students in {our|my} class like {sports|exercising|to exercise|playing sports|to play sports|doing exercise|to do exercise}."],"Most of the + 複數名詞。","Most of the students in our class like sports." ),
   R("br5","b5","所有的蛋糕看起來都很好吃。",["all","of","the","cakes","look","delicious"],"All of + 複數 + look + 形容詞。","All of the cakes look delicious.",undefined,"All of the cakes look delicious."),
-  E("be6","b5","Every of the students has a computer.","Every","Each","Every 不能接 of。","Each of + 複數名詞；Every 後面直接接單數名詞。"),
+  E("be6","b5","Every of the students has a computer.","Every",["Each","Each one","Every one"],"Every 不能接 of。","Each of + 複數名詞；Every 後面直接接單數名詞。"),
   G("bg2","b5","notice","Healthy Food Fair at Sunshine Park",[
     "Saturday, May 10, 10:00 a.m. to 4:00 p.m.",
     "• All of the food stands sell food with less sugar and salt.",
@@ -121,7 +121,7 @@ BANKS.push({
   SP("bs16","b6","Boys and girls are ___. They can both do any job.","equal","平等的","equal（平等的）。"),
   SP("bs17","b5","___ he is a boy, he loves ballet.","Although","雖然","Although（雖然）。"),
   SP("bs18","b6","Don't judge people by their ___.","gender","性別","gender（性別）。"),
-  T("bt6","b6","你會游泳，不是嗎？",["You can swim, can't you?"],"肯定句 + 否定附加問句。","You can swim, can't you?"),
+  T("bt6","b6","你會游泳，不是嗎？",["You can swim, can't you?","You know how to swim, don't you?"],"肯定句 + 否定附加問句。","You can swim, can't you?"),
   R("br6","b5","雖然他很累，他還是完成了作業。",["although","he","was","tired","he","finished","his","homework"],"Although + 子句, 主要子句。","Although he was tired, he finished his homework.",["He finished his homework although he was tired."],"Although he was tired, he finished his homework."),
   E("be7","b6","Mary is a nurse, doesn't she?","doesn't","isn't","前面的動詞是 is。","is → isn't she?"),
   G("bg3","b6","cloze","Leo's Dance Dream",[
@@ -137,15 +137,15 @@ BANKS.push({
   ]),
   X("bx1","b1","把形容詞配對到比較級。",["big","good","bad","happy","interesting","far"],["bigger","better","worse","happier","more interesting","farther"],"注意不規則變化。","big→bigger、good→better、bad→worse、happy→happier、interesting→more interesting、far→farther。"),
   X("bx2","b6","把句子配對到正確的附加問句。",["You are tired,","He can cook,","She likes cats,","They went home,","It isn't hot,","We will win,"],["aren't you?","can't he?","doesn't she?","didn't they?","is it?","won't we?"],"前肯定後否定；前否定後肯定。","are→aren't、can→can't、likes→doesn't、went→didn't、isn't→is、will→won't。"),
-  D("bq1","b4","Nora","drill",["We had an earthquake drill at school today.","Everyone got under the desk."],["A tool for making holes.","Practice of what to do in an emergency.","A kind of dance.","A strong wind."],1,"大家躲到桌子底下。","earthquake drill 是「地震演習」，大家練習躲到桌子底下，用的是第 2 個解釋（緊急狀況的演練）。第 1 個是「鑽子」，第 3 個是動詞「鑽孔」，第 4 個是反覆練習的「操練」。",{"ans": 1, "senses": [["n.", "a tool for making holes.", "Dad used a drill to make a hole in the wall."], ["n.", "practice of what to do in an emergency.", "We have a fire drill at school every month."], ["v.", "to make a hole with a special tool.", "The workers drilled into the road."], ["n.", "a way of learning by doing the same thing again and again.", "We did spelling drills in English class."]]}),
+  D("bq1","b4","Nora","drill",["We had an earthquake drill at school today.","Everyone got under their desks."],["A tool for making holes.","Practice of what to do in an emergency.","A kind of dance.","A strong wind."],1,"大家躲到桌子底下。","earthquake drill 是「地震演習」，大家練習躲到桌子底下，用的是第 2 個解釋（緊急狀況的演練）。第 1 個是「鑽子」，第 3 個是動詞「鑽孔」，第 4 個是反覆練習的「操練」。",{"ans": 1, "senses": [["n.", "a tool for making holes.", "Dad used a drill to make a hole in the wall."], ["n.", "practice of what to do in an emergency.", "We have a fire drill at school every month."], ["v.", "to make a hole with a special tool.", "The workers drilled into the road."], ["n.", "a way of learning by doing the same thing again and again.", "We did spelling drills in English class."]]}),
   D("bq2","b5","Ken","stand",["There are many food stands at the night market.","I want to try them all!"],["To be on your feet.","A small shop or table that sells things.","To accept something bad.","A seat at a ball game."],1,"夜市裡的 food stands。","夜市裡的 food stands 是「小吃攤」，用的是第 4 個解釋。第 1 個是「站」，第 2 個是「忍受」，第 3 個是球場的「看台」。",{"ans": 3, "senses": [["v.", "to be on your feet.", "Please stand up when the teacher comes in."], ["v.", "to accept something bad; to bear.", "I can't stand the noise from next door."], ["n.", "the seats where people watch a ball game.", "The fans in the stands cheered loudly."], ["n.", "a small shop or table that sells things.", "My uncle has a fruit stand at the market."]]})
   ,
   /* U6 that 子句（2026-12-15 補） */
   M("bh8","b6","I think ___ Ms. Hsu is a great teacher.",["that","what","who","which"],0,"think 後面接一個完整的句子。","I think (that) + 子句；that 可以省略。"),
   M("bh9","b6","Leo knows that ballet ___ hard work.",["is","are","be","being"],0,"that 子句裡也要有完整的主詞和動詞。","that 子句：ballet is hard work → is。"),
   M("bh10","b6","Amy: Do you think that boys can be nurses?\nKen: ___",["Yes. I think that anyone can be a nurse.","Yes, I am a nurse.","No, they aren't boys.","I think so that."],0,"回答要說出自己的看法。","I think that + 子句：表達自己的想法。"),
-  T("bt7","b6","我認為男生和女生是平等的。",["I think {that |}boys and girls are equal."],"I think (that) + 子句。","I think that boys and girls are equal."),
+  T("bt7","b6","我認為男生和女生是平等的。",["I {think|believe} {that |}{boys and girls|girls and boys} are equal."],"I think (that) + 子句。","I think that boys and girls are equal."),
   R("br7","b6","我知道你很努力練習。",["I","know","that","you","practice","very","hard"],"I know + that + 子句。","I know that you practice very hard.",undefined,"I know that you practice very hard."),
-  E("be8","b6","I hope that you will winning the game.","winning","win","will 後面接什麼？","that 子句裡 will + 原形動詞 → win。")
+  E("be8","b6","I hope that you will winning the game.","winning","win","will 後面接什麼？","that 子句裡 will + 原形動詞 → win。",[["will","are"]])
   ]
 });

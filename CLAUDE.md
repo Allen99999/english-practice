@@ -619,6 +619,13 @@ gh api -X POST "repos/<帳號>/english-practice/pages" -f "source[branch]=main" 
 - **國中翰林版題庫修正（2026-12-15，依「國中翰林版題庫檢查報告」）**：答案、解析、超前用語、干擾選項修正；單元標示依翰林 114 年版目錄：八上 be going to 與 take 花費時間在 U6（U4＝不定詞／動名詞）；八下 as…as→U1、反身代名詞→U2、使役→U3、although→U5、U6＝附加問句＋that 子句（新增 bh8～bh10、bt7、br7、be8）；九下 U2＝neither…nor／either…or／not only…but also＋被動語態、U3＝副詞子句＋when／while 配過去進行式＋片語動詞（動名詞當主詞不在九下，cc1、cc4、cr3、ce3 已改成 when／while 題）、U4＝where／whose／名詞子句（新增 cc9～cc12、cd9～cd11、ct5、ct6、cb9、ce5、ce6、cr5；U4 再補 cd12～cd18、cs13～cs14、ct7～ct8、cr6～cr7、ce7～ce8、題組 cg3 共 18 題，四課 18／19／30／30 題，退回 tag `hl9b-before-20261215c`）；whose 照學校計畫留在九下 U4。八下、九下的單元依據是彰化縣課程計畫（報告所附），沒有找到翰林官方目錄。
   - **重組題字卡**：全部切成一個字一張、第一個字小寫（I 和專有名詞除外）、拿掉句尾標點（`norm` 本來就不看大小寫和標點），標準句照舊顯示；`R(...)` 多了第 8 個參數 `full`＝完整標準句。字卡切細後可能有其他合理語序（時間子句、時間片語放句首），已加 `alt`；新增重組題要自己想有沒有別的語序。
   - 退回：`git checkout hl-fix-before-20261215 -- docs/js docs/audio`（只退九下第二輪：tag `hl9b-before-20261215b`），再把 `?v=` 加一。
+- **舊題庫全面盲測（2026-12-25，`?v=237`，退回 tag `hl-blind-before-20261225`）**：翰林 783、英檢初級 820（隨機＋模擬卷 1～4）、英檢中級 677 題（隨機＋模擬卷 1～3），題本不附答案、選項打亂，由 Claude 子代理盲作答，再對答案、解析與圖片；雙解由另一位評審複核才改。標準答案沒有一題是錯的，改的是雙解、漏收的寫法、英文、解析與圖文不符。
+  - 工具和每題結果在本機 `題庫產線/blind/`：`export.mjs` 匯出題本、`spec1`～`spec3.md` 評審規則、`score.mjs` 對答案、`recheck.mjs` 複核題本、`patch.py`＋`fix_*.py` 改題（每筆一定要剛好找到一次）、`struct.mjs` 比對題號位置、`hintscan.mjs` 找洩題的提示、`zz-hl.js`／`zz-ui.js` 在瀏覽器照答案作答（臨時放進 docs/js 用，不要提交；測試前要強制重抓 js，本機伺服器會被瀏覽器快取）。
+  - 挑錯題 `E(..., also)`＝`[[題目裡的字, 改成], …]`：改另一個字也能讓整句正確（He are my best friend → You）時也算對；拼字題 `SP(..., also)`：開頭、結尾、字數相同的另一個字（analyse）也算對。新增這兩種題型時先想有沒有第二種對的答案。
+  - 選擇題的干擾選項不要用「只是比較少用、但文法和意思都對」的寫法（usually is、If it is raining tomorrow、two weeks off、The museum is crowded on Mondays, so…）。
+  - `exp` 學生看得到，不要寫內部備註（「2026-12-13 換題」「所以選項換成 at」）；`hint` 不要直接寫出答案那句。
+  - 看圖敘述的圖片描述（bankgepti4、模擬卷 pd 題的最後一個欄位）會交給 AI 批改當依據，換圖後一定要照新圖重寫。
+  - 複誦題（GS1）沒寫解析時，語調說明由 helpers.js 的 `gsTone` 依句型產生（Wh- 問句下降、Yes/No 問句上揚）。
 - **國中翰林版例外**（2026-12-13 網站檢查清單 H2）：文意字彙、挑錯改正、翻譯不看大小寫（app.js 的 `caseFree`＝題庫 range 含「翰林」）。模擬段考組卷時翻譯不和已抽到的單選同一句（`sameAsMC`），範圍小、某種題目不夠時用重組、配對、挑錯補上不足的題數；選段考範圍時標題寫「七上 第一次段考」（`scopeTitle`）。
 - 大小寫要對（全站）：翻譯、改寫的 norm 比對會忽略大小寫，所以另外用 `caseErr` 檢查（句首、I、專有名詞以標準答案為準，其他字不能亂用大寫），回饋顯示「大小寫有錯」；拼字題大小寫要完全一樣。
   標準答案的開頭要寫成大寫，例如 `{Excuse me, how|How}`，不要寫 `{Excuse me, |}how`。

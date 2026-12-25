@@ -6,13 +6,13 @@ const D = (id, tag, name, word, box, opts, ans, hint, exp, dict) => ({ id, type:
   stem: `${name} didn't understand what "${word}" meant in the ${box.length > 1 ? "sentences" : "sentence"} below.`,
   box, uline: word, post: dict ? `${name} looked it up in the dictionary. Which meaning of "${word}" is used here?` : `${name} looked it up in the dictionary. What does "${word}" mean here?`,
   ...(dict ? { entry: dict.senses, opts: dict.senses.map((_, k) => `第 ${k + 1} 個解釋`), ans: dict.ans, fixedOrder: true, zhOpts: true } : { opts, ans }), hint, exp });
-const SP = (id, tag, stem, ans, hint, exp) => ({ id, type: "spell", tag, stem, ans, hint, exp });
+const SP = (id, tag, stem, ans, hint, exp, also) => ({ id, type: "spell", tag, stem, ans, hint, exp, also });   // also：開頭、結尾、字數都一樣，也算對的字
 const T = (id, tag, zh, ans, hint, exp) => ({ id, type: "trans", tag, zh, ans: [].concat(ans), hint, exp });
-const R = (id, tag, zh, tiles, hint, exp, alt, full) => ({ id, type: "scramble", tag, zh, tiles, ans: full || tiles.join(" "), alt, hint, exp });   // full：字卡切成小寫、無標點時，完整標準句
+const R = (id, tag, zh, tiles, hint, exp, alt, full) => ({ id, type: "scramble", tag, zh, tiles, ans: full || tiles.join(" "), alt: alt && [].concat(alt), hint, exp });   // full：字卡切成小寫、無標點時，完整標準句
 const X = (id, tag, stem, left, right, hint, exp) => ({ id, type: "match", tag, stem, left, right, hint, exp });
-const E = (id, tag, sent, wrongWord, fix, hint, exp) => {
+const E = (id, tag, sent, wrongWord, fix, hint, exp, also) => {   // also：[[題目裡的另一個字, 改成], …]，改那個字也能讓整句正確
   const wrong = sent.split(" ").findIndex(t => t.replace(/[.,?!]/g, "") === wrongWord);
-  return { id, type: "error", tag, sent, wrong, fix: [].concat(fix), hint, exp };
+  return { id, type: "error", tag, sent, wrong, fix: [].concat(fix), hint, exp, also };
 };
 const G = (id, tag, kind, title, passage, gloss, qs) => ({ id, type: "group", tag, kind, title, passage, gloss, qs });
 const Q = (id, stem, opts, ans, hint, exp) => ({ id, type: "mc", stem, opts, ans, hint, exp });
@@ -84,8 +84,10 @@ const SI = (id, tag, scenario, question, model, exp) => ({ id, type: "speak", mo
    GS2 朗讀句子與短文：5 句＋1 篇短文，先看 1 分鐘、再用 1 分鐘全部唸完；照官方每句、短文各算 1 題（共 6 題），畫面上是一頁、錄一次音
    出題的聲音男女輪流（依題號） */
 const gsVoice = id => [...id].reduce((s, c) => s + c.charCodeAt(0), 0) % 2 ? "M: " : "W: ";
+const gsTone = s => { const w = s.replace(/^Excuse me, /, "");   // 句尾語調：Wh- 問句、直述句下降，Yes/No 問句上揚，選擇問句最後一項下降
+  return !/\?$/.test(s) ? "句尾語調下降。" : / or /.test(w) ? "選擇問句的前一個選項上揚，最後一個選項下降。" : /^(wh|how)/i.test(w) ? "疑問詞（What、How…）開頭的問句，句尾語調下降。" : "Yes/No 問句，句尾語調上揚。"; };
 const GS1 = (id, tag, line, exp) => ({ id, type: "speak", mode: "g-repeat", gept: true, tag, script: [gsVoice(id) + line], text: line,
-  exp: exp || "重點：一字不漏照原句唸，注意重音、連音和句尾語調（問句上揚）。", secs: Math.max(7, Math.ceil(line.split(/\s+/).length * 0.6) + 3) });
+  exp: exp || "重點：一字不漏照原句唸，注意重音和連音；" + gsTone(line), secs: Math.max(7, Math.ceil(line.split(/\s+/).length * 0.6) + 3) });
 const GS2 = (id, tag, sents, passage, exp) => { const all = sents.concat([passage]);
   return { id, type: "group", tag, kind: "readaloud", title: "朗讀句子與短文", passage: all, exp,
     qs: all.map((t, k) => ({ id: id + "-" + (k + 1), type: "speak", mode: "g-read", gept: true, text: t, n: k, exp: exp || "", secs: 60 })) }; };

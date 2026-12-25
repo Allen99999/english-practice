@@ -543,12 +543,14 @@ const scrPQ = q => !!(q && q.type === "scramble" && q.pts && !q.frame);
 const scrEndP = q => q.endP || (String(q.full || q.ans).trim().match(/[.?!]$/) || ["."])[0];
 const scrSeq = r => (Array.isArray(r) ? r : []).filter(x => typeof x === "number");
 const scrMark = r => { const l = Array.isArray(r) && r[r.length - 1]; return typeof l === "string" ? l : ""; };
+/* 挑錯改正：改別的字也能讓整句正確的寫法（2026-12-25 盲測），q.also = [[題目裡的字, 改成], …] */
+const errAlso = (q, resp) => (q.also || []).some(([w, f]) => (q.sent.split(" ")[resp.tok] || "").replace(/[.,?!]/g, "") === w && String(resp.fix || "").trim().toLowerCase() === f.toLowerCase());
 function grade(q, resp, bank) {
   if (caseFree(bank) && typeof resp !== "undefined") {
     const lo = x => String(x == null ? "" : x).trim().toLowerCase();
-    if (q.type === "spell") return lo(spellFull(q, resp)) === lo(q.ans);
+    if (q.type === "spell") return [q.ans, ...(q.also || [])].some(a => lo(spellFull(q, resp)) === lo(a) || lo(resp) === lo(a));
     if (q.type === "trans") { const n = norm(resp); return transRefs(q).some(r => norm(r) === n); }
-    if (q.type === "error") return resp.tok === q.wrong && q.fix.some(f => { const a = String(f).trim(), b = String(resp.fix || "").trim(); return a.toLowerCase() === b.toLowerCase() || (!/'/.test(a) && !/'/.test(b) && norm(a) === norm(b)); });
+    if (q.type === "error") return errAlso(q, resp) || resp.tok === q.wrong && q.fix.some(f => { const a = String(f).trim(), b = String(resp.fix || "").trim(); return a.toLowerCase() === b.toLowerCase() || (!/'/.test(a) && !/'/.test(b) && norm(a) === norm(b)); });
   }
   switch (q.type) {
     case "mc": case "dict": case "listen": return resp === q.ans;
@@ -563,7 +565,7 @@ function grade(q, resp, bank) {
       if (scrPQ(q) && scrMark(resp) !== scrEndP(q)) return false;   // 統測：句尾標點也要對
       return [q.ans, ...(q.alt || [])].some(a => norm(a) === s); }
     case "match": return resp.every((r, i) => r === i);
-    case "error": return resp.tok === q.wrong && q.fix.some(f => { const a = String(f).trim(), b = String(resp.fix || "").trim();
+    case "error": return errAlso(q, resp) || resp.tok === q.wrong && q.fix.some(f => { const a = String(f).trim(), b = String(resp.fix || "").trim();
       return a === b || (!/'/.test(a) && !/'/.test(b) && norm(a) === norm(b) && caseSame(a, b)); });   // 撇號要完全一樣（childrens ≠ children's）
   }
   return false;
