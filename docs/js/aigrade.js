@@ -344,7 +344,7 @@ async function aiRun(sess, i, mode) {
   const pre = mode === "pre" ? w.pre = { text: w.val, n: ((w.pre || {}).n || 0) + 1, busy: true, err: "", ans: null } : null;   // 正式卷：結果先收在 w.pre，交卷時才放進答案
   const text = rw ? w.rw.val : w.val, secs = rw ? w.rw.secs : w.secs;
   const here = () => S === sess && view === "quiz";
-  const refresh = () => { save(true); if (!here()) return; if (pre) essayNoteSync(); else if (sess.idx === i) rerenderKeep(); else quizMetaSync(); };   // 學生已經在寫別題：不重畫，免得打字到一半游標不見、畫面跳回最上面（2026-12-25）
+  const refresh = () => { save(true); stateSync(sess); if (!here()) return; if (pre) essayNoteSync(); else if (sess.idx === i) rerenderKeep(); else quizMetaSync(); };   // 學生已經在寫別題：不重畫，免得打字到一半游標不見、畫面跳回最上面（2026-12-25）
   const key = sess.id + ":" + i + ":" + mode + (pre ? pre.n : ""); if (AI_LIVE.has(key)) return; AI_LIVE.add(key);
   const hit = rw ? null : exactHit(q, text);
   if (hit) {   // 和參考答案完全一樣：直接滿分，不送 AI
@@ -487,7 +487,7 @@ const isGeptSent = (X, sess) => !!sentMode(X);
 async function sentAiRun(sess, i) {
   const X = getQ(i, sess), q = X.q, a = sess.ans[i]; if (!a || a.correct || a.aiSent) return;
   const w = sess.work[i] || (sess.work[i] = {});
-  const refresh = () => { save(true); if (S === sess && view === "quiz" && sess.idx === i) rerenderKeep(); };
+  const refresh = () => { save(true); stateSync(sess); if (S === sess && view === "quiz" && sess.idx === i) rerenderKeep(); };
   const key = sess.id + ":" + i + ":sent"; if (AI_LIVE.has(key)) return; AI_LIVE.add(key);
   w.sentBusy = true; w.sentErr = ""; refresh();
   const mode = sentMode(X), exp1 = x => typeof expand === "function" ? expand(x)[0] : x;

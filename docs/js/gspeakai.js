@@ -37,7 +37,7 @@ function gsaRun(sess, i, blob) {
   const span = gsaSpan(sess, i), a0 = span[0], key = sess.id + ":" + a0;
   if (GSA_BUSY.has(key)) return GSA_BUSY.get(key);
   const X = getQ(a0, sess), q = X.q, sub = GSA_SUB[q.mode], w = sess.work[a0] || (sess.work[a0] = {});
-  const refresh = () => { save(true); if (S === sess && view === "quiz" && span.includes(sess.idx) && !(GSP && GSP.phase === "rec")) rerenderKeep(); };
+  const refresh = () => { save(true); stateSync(sess); if (S !== sess || view !== "quiz") return; if (span.includes(sess.idx) && !(GSP && GSP.phase === "rec")) rerenderKeep(); else quizMetaSync(); };
   w.gsaErr = ""; w.gsaBusy = true;   // gsaBusy 存在暫存裡：重新整理後自動接著批改（gsaResume）
   const job = (async () => {
     await null;   // 先登記「批改中」再更新畫面（不然畫面要等批完才出現狀態）

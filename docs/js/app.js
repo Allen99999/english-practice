@@ -839,9 +839,9 @@ function homeHTML() {
   if (sess.length) {
     h += `<div class="section-h"><h2>已存檔，可繼續</h2><span class="muted" style="font-size:13px">${sess.length} 份</span></div><div class="glass card resume-list">`;
     sess.slice().sort((a, b) => (b.saved || 0) - (a.saved || 0)).forEach(ses => {
-      const wrote = wroteList(ses).length, done = Object.keys(ses.ans).length + wrote;
+      
       h += `<div class="resume"><div style="min-width:0"><div class="row" style="gap:8px"><span class="tag who-tag">${esc(ses.who || "未署名")}</span><span style="font-weight:700;font-size:16px">${esc(ses.title)}</span></div>
-      <div class="muted tnum" style="font-size:13.5px;margin-top:4px">已作答 ${done} / ${ses.qs.length} 題${wrote && !ses.mock && !ses.blind ? `（${wrote} 題寫好還沒送出）` : ""}・用時 ${fmtTime(ses.elapsed)}・存於 ${fmtDate(ses.saved || ses.started)}</div></div>
+      <div class="muted tnum" style="font-size:13.5px;margin-top:4px"><span data-ses="${esc(ses.id)}">${sesNote(ses)}</span>・用時 ${fmtTime(ses.elapsed)}・存於 ${fmtDate(ses.saved || ses.started)}</div></div>
       <div class="row"><button class="btn ghost" data-act="discard" data-id="${esc(ses.id)}">刪除</button><button class="btn primary" data-act="resume" data-id="${esc(ses.id)}">${I.play}繼續作答</button></div></div>`;
     });
     h += `</div>`;
@@ -1001,10 +1001,39 @@ function ctSpan(i) { const X = getQ(i); if (!X || !X.group || (X.group.kind !== 
 /* 寫好了、還沒有存成答案（作文還沒批改；練習裡還沒按確認的填空、翻譯、重組…）：題號、進度、首頁都算已作答（2026-12-25） */
 function wroteQ(i, sess = S) {
   if (sess.ans[i]) return false; const X = getQ(i, sess); if (!X) return false;
+  if (X.q.type === "speak") return typeof gsaBusy === "function" && gsaBusy(sess, i);   // 口說送出、還在批改：算已作答
   return X.q.type === "essay" ? wcount(((sess.work || {})[i] || {}).val) >= 5 : draftResp(i, sess) !== undefined;
 }
 function wroteList(sess = S) { return sess.qs.map((_, i) => i).filter(i => wroteQ(i, sess)); }
 function answeredCount(sess = S) { return Object.keys(sess.ans).length + wroteList(sess).length; }
+/* 這一題送出、批改到哪裡：busy 批改中、fail 批改沒完成、wrote 寫好還沒送出（首頁存檔卡、題號視窗共用；2026-12-25 C3）。
+   正式卷（blind／mock）作答時不顯示批改狀態，一律只算已作答 */
+function qState(i, sess = S) {
+  const w = (sess.work || {})[i] || {}, X = getQ(i, sess); if (!X) return "";
+  if (w.sentBusy) return "busy";   // 翻譯、改寫：系統先判過，AI 正在再判
+  if (sess.ans[i]) return "";
+  if (X.q.type === "speak") { if (typeof gsaBusy !== "function") return ""; return gsaBusy(sess, i) ? "busy" : ((sess.work || {})[gsaSpan(sess, i)[0]] || {}).gsaErr ? "fail" : ""; }
+  if (X.q.type === "essay") { if (w.aiBusy) return "busy"; if (w.aiErr) return "fail"; }
+  return wroteQ(i, sess) ? "wrote" : "";
+}
+const Q_STATE = { busy: "批改中", fail: "批改沒完成", wrote: "寫好還沒送出" };
+function sesNote(ses) {
+  const n = {}; if (!ses.mock && !ses.blind) ses.qs.forEach((_, i) => { const s = qState(i, ses); if (s) n[s] = (n[s] || 0) + 1; });
+  const t = Object.keys(Q_STATE).filter(k => n[k]).map(k => `${n[k]} 題${Q_STATE[k]}`).join("、");
+  return `已作答 ${answeredCount(ses)} / ${ses.qs.length} 題${t ? `（${t}）` : ""}`;
+}
+/* 題號視窗：底色＝這題的狀態，外圈＝目前這題（外圈畫在格子外面，不會被狀態蓋掉；C7） */
+function gridHTML() {
+  const ex = S.blind || S.mock, st = S.qs.map((_, i) => { const a = S.ans[i]; return ex ? (a || wroteQ(i) ? "done" : "") : qState(i) || (a ? (a.correct ? "ok" : "no") : ""); });
+  const lg = (c, t) => `<span><i class="gk ${c}"></i>${t}</span>`, name = { ok: "答對", no: "答錯", done: "已作答", ...Q_STATE };
+  return `<div class="gridbox"><div class="grid-nums">${st.map((c, i) => `<button class="gn ${c} ${i === S.idx ? "cur" : ""}" data-act="goto" data-i="${i}" aria-label="第 ${i + 1} 題，${name[c] || "未作答"}${i === S.idx ? "，目前這題" : ""}"${i === S.idx ? ' aria-current="true"' : ""}>${i + 1}</button>`).join("")}</div>
+      <div class="legend">${lg("cur", "目前這題")}${(ex ? ["done"] : ["ok", "no"]).concat(Object.keys(Q_STATE).filter(k => st.includes(k))).map(k => lg(k, name[k])).join("")}${lg("", "未作答")}</div></div>`;
+}
+/* 批改狀態變了：打開中的題號視窗、首頁存檔卡就地更新（不重畫整頁） */
+function stateSync(sess) {
+  const g = document.querySelector("#scrim .gridbox"); if (g && S === sess && view === "quiz") g.outerHTML = gridHTML();
+  if (view === "home") document.querySelectorAll("[data-ses]").forEach(e => { if (e.dataset.ses === String(sess.id)) e.textContent = sesNote(sess); });
+}
 function qbarHTML() {
   const bare = S.blind || (S.mock && ["speak", "essay", "trans", "rewrite"].includes(getQ(S.idx).q.type));   // 正式考模式、口說／寫作模擬卷：不顯示提示、生字（2026-12-13 I4）
   const hintOK = !bare || !!((getQ(S.idx).bank || {}).hints && getQ(S.idx).q.hint);   // hints 的考卷（學生專區）正式考模式也留著提示鍵，但只在這題真的有提示時才出現
@@ -2203,8 +2232,7 @@ document.addEventListener("click", e => {
     case "hint": showHint = !showHint; if (showHint && !S.ans[S.idx]) work(S.idx).hint = true; save(); rerenderKeep(); break;
     case "wordmode": wordMode = !wordMode; toast(wordMode ? "生字模式：點任何單字都會加入生字表" : "已關閉生字模式"); rerenderKeep(); break;
     case "grid": {
-      sheet(`<h3>題號</h3><div class="grid-nums">${S.qs.map((_, i) => { const a = S.ans[i]; return `<button class="gn ${wroteQ(i) ? (S.blind || S.mock ? "done" : "wrote") : a ? (S.blind || S.mock ? "done" : a.correct ? "ok" : "no") : ""} ${i === S.idx ? "cur" : ""}" data-act="goto" data-i="${i}">${i + 1}</button>`; }).join("")}</div>
-      <div class="legend">${S.blind || S.mock ? `<span><i style="background:var(--accent)"></i>已作答</span>` : `<span><i style="background:var(--good)"></i>答對</span><span><i style="background:var(--bad)"></i>答錯</span>${wroteList().length ? `<span><i style="background:var(--accent-soft);box-shadow:inset 0 0 0 1.5px var(--accent)"></i>寫好，還沒送出</span>` : ""}`}<span><i style="background:var(--glass-hi);box-shadow:inset 0 0 0 1px var(--edge)"></i>未作答</span></div>
+      sheet(`<h3>題號</h3>${gridHTML()}
       <div class="row" style="justify-content:flex-end;margin-top:16px"><button class="btn" data-act="close-sheet">關閉</button><button class="btn primary" data-act="finish">交卷</button></div>`);   // F26：有關閉鈕（Esc 也可以關）
       break;
     }

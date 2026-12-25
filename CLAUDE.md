@@ -579,6 +579,7 @@ gh api -X POST "repos/<帳號>/english-practice/pages" -f "source[branch]=main" 
   - 交卷後等批改的視窗（`#aiw-wait`、`#gsa-wait`）用 `waitLock()`：Esc、點旁邊都不關，要按「先不交卷」（`wait-cancel`）。等待時不算作答時間（`aiWaiting`）。
   - 已答數一律用 `answeredCount(sess)`（含寫好還沒送的 `wroteQ`），題號、進度、首頁都一樣；交卷提醒同時列出太短的作文和空白的題號。練習裡選好、排好但沒按確認的題目，交卷時照常判分。
   - 說明文字不要只放在 `title`（手機看不到）。範文分段用換行 `\n\n`，不要寫 `<br>`，顯示用 `paraHTML`。批改大約要等多久一律用 `aiWaitText(q)`。
+- **題目狀態標示（2026-12-25，`?v=239`，退回 tag `qstate-before-20261225`）**：首頁存檔卡和題號視窗共用 app.js 的 `qState(i, sess)`：busy 批改中、fail 批改沒完成、wrote 寫好還沒送出（作文、口說、翻譯改寫都算）；正式卷（blind／mock）作答時不顯示批改狀態，只算已作答。批改開始、完成、失敗時由 `stateSync(sess)` 就地更新，不重畫整頁。題號視窗（`gridHTML`）底色與框線＝狀態、格子外面一圈（`.gn.cur::after`）＝目前這題，新增狀態時不要用外圈。
 - **不用每題按確認（2026-11-26，只限 `S.blind`＝做完才公布答案的卷子）**：`autoSave(i)` 在離開一題（`gotoQ`）和交卷前自動把寫好的答案存起來並判分，
   涵蓋翻譯、改寫、拼字、補字母、挑錯、重組、配對；**作文除外**（一定要按「送出批改」才會送 AI）。選擇題在 blind 模式選完 0.42 秒後自動跳下一題（最後一題不跳）。
   練習模式（會立刻公布對錯）維持原本的「按確認」流程不變。
@@ -619,7 +620,7 @@ gh api -X POST "repos/<帳號>/english-practice/pages" -f "source[branch]=main" 
 - **國中翰林版題庫修正（2026-12-15，依「國中翰林版題庫檢查報告」）**：答案、解析、超前用語、干擾選項修正；單元標示依翰林 114 年版目錄：八上 be going to 與 take 花費時間在 U6（U4＝不定詞／動名詞）；八下 as…as→U1、反身代名詞→U2、使役→U3、although→U5、U6＝附加問句＋that 子句（新增 bh8～bh10、bt7、br7、be8）；九下 U2＝neither…nor／either…or／not only…but also＋被動語態、U3＝副詞子句＋when／while 配過去進行式＋片語動詞（動名詞當主詞不在九下，cc1、cc4、cr3、ce3 已改成 when／while 題）、U4＝where／whose／名詞子句（新增 cc9～cc12、cd9～cd11、ct5、ct6、cb9、ce5、ce6、cr5；U4 再補 cd12～cd18、cs13～cs14、ct7～ct8、cr6～cr7、ce7～ce8、題組 cg3 共 18 題，四課 18／19／30／30 題，退回 tag `hl9b-before-20261215c`）；whose 照學校計畫留在九下 U4。八下、九下的單元依據是彰化縣課程計畫（報告所附），沒有找到翰林官方目錄。
   - **重組題字卡**：全部切成一個字一張、第一個字小寫（I 和專有名詞除外）、拿掉句尾標點（`norm` 本來就不看大小寫和標點），標準句照舊顯示；`R(...)` 多了第 8 個參數 `full`＝完整標準句。字卡切細後可能有其他合理語序（時間子句、時間片語放句首），已加 `alt`；新增重組題要自己想有沒有別的語序。
   - 退回：`git checkout hl-fix-before-20261215 -- docs/js docs/audio`（只退九下第二輪：tag `hl9b-before-20261215b`），再把 `?v=` 加一。
-- **舊題庫全面盲測（2026-12-25，`?v=237`，退回 tag `hl-blind-before-20261225`）**：翰林 783、英檢初級 820（隨機＋模擬卷 1～4）、英檢中級 677 題（隨機＋模擬卷 1～3），題本不附答案、選項打亂，由 Claude 子代理盲作答，再對答案、解析與圖片；雙解由另一位評審複核才改。標準答案沒有一題是錯的，改的是雙解、漏收的寫法、英文、解析與圖文不符。
+- **舊題庫全面盲測（2026-12-25，`?v=239`，退回 tag `hl-blind-before-20261225`）**：翰林 783、英檢初級 820（隨機＋模擬卷 1～4）、英檢中級 677 題（隨機＋模擬卷 1～3），題本不附答案、選項打亂，由 Claude 子代理盲作答，再對答案、解析與圖片；雙解由另一位評審複核才改。標準答案沒有一題是錯的，改的是雙解、漏收的寫法、英文、解析與圖文不符。
   - 工具和每題結果在本機 `題庫產線/blind/`：`export.mjs` 匯出題本、`spec1`～`spec3.md` 評審規則、`score.mjs` 對答案、`recheck.mjs` 複核題本、`patch.py`＋`fix_*.py` 改題（每筆一定要剛好找到一次）、`struct.mjs` 比對題號位置、`hintscan.mjs` 找洩題的提示、`zz-hl.js`／`zz-ui.js` 在瀏覽器照答案作答（臨時放進 docs/js 用，不要提交；測試前要強制重抓 js，本機伺服器會被瀏覽器快取）。
   - 挑錯題 `E(..., also)`＝`[[題目裡的字, 改成], …]`：改另一個字也能讓整句正確（He are my best friend → You）時也算對；拼字題 `SP(..., also)`：開頭、結尾、字數相同的另一個字（analyse）也算對。新增這兩種題型時先想有沒有第二種對的答案。
   - 選擇題的干擾選項不要用「只是比較少用、但文法和意思都對」的寫法（usually is、If it is raining tomorrow、two weeks off、The museum is crowded on Mondays, so…）。
