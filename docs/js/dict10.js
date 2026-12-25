@@ -1709,4 +1709,8 @@ deja|n.|（法文）已經；deja vu＝似曾相識的感覺
 shoulders|n.|肩膀
 saws|n.|鋸子
 takers|n.|接受者、參加者（test takers＝考生）
+dare|v.|敢、膽敢
+goalkeeper|n.|守門員
+homeless|adj.|無家可歸的
+puddle|n.|水坑、小水窪
 `;

@@ -331,6 +331,12 @@ gh api -X POST "repos/<帳號>/english-practice/pages" -f "source[branch]=main" 
   - **會考聽力**：官方沒有公布聽力稿，直接用官方 MP3（`docs/audio/official/cap<年>-L<nn>.mp3`，每題一檔、念兩次，mono 48kbps；放在子資料夾是因為 gen_audio.py 只清最上層、不會刪到）。
     題目 `L(...)` 加 `audio`（tts.js 的 `playFile` 播 MP3，正式卷只能播一次）、`plabel`；part 用 `"c1"`～`"c3"`（tag `l1` 辨識句意、`l2` 基本問答、`l3` 言談理解），辨識句意的三張圖從題本裁切（`img/official/cap<年>-L0n.png`），`picOpts: true` 讓作答時選項只顯示「圖 A」。
     聽力稿＝Gemini 3.1 Pro 聽官方音檔轉寫（跑兩次比對，105 題中 104 題 ≥97% 相同；開頭的背景歌詞標「（背景音樂）」），解析依官方答案寫；答案照官方答案卷（逐年人工核對過圖檔）。
+  - **會考聽力原創題 105 題（2026-12-25，`?v=238`）**：只進隨機組卷（題號 `cl1-01`～`15` 辨識句意、`cl2-01`～`40` 基本問答、`cl3-01`～`50` 言談理解；3：8：10＝官方每卷實際比例），在 bankcap.js 的 `AI-L1 BEGIN／END` 區塊；正式卷仍只有官方音檔。
+    - 語音和官方題走同一條路（題目的 `audio` 欄位播一個 MP3，檔案裡已經念兩次），放在 `docs/audio/cap/`（子資料夾，gen_audio.py 不會清掉）。`voice.py` 用 edge-tts 逐段合成再用 ffmpeg 接起來：念完停 4 秒、對話後 2 秒、Question 後 1 秒，都照官方音檔量出來的；語速用同一組聲音念官方題比對後放慢 21%～26%。改了題目要重跑 voice.py。
+    - 辨識句意的三格圖用 Vertex `gemini-3.1-flash-lite-image` 畫（`draw.mjs`），`label.py` 標 (A)(B)(C)、檔名 `img/ai/cl1-NN.png`；選項順序（`order.json`）在畫圖時就固定，之後不能再打亂。第 15 題重跑 label.py 後要再跑 `fix15.py`（修掉多畫的鞋子）。
+    - 產線 `題庫產線/cap_listen_ai/`：`A～D.json`（定稿）→ `build.mjs`（`DOCS=<worktree>/docs/`）→ `voice.py` → `dictmiss.mjs`。
+    - 交叉測試：出題和評審是不同的 Claude 子代理，題本混入官方題、選項打亂、不附答案；盲作答全對。第一輪辨識句意、基本問答比官方難約 10 個百分點，改寫後請新評審重測。估計答對率（評審估的，不是實測；官方 → 新題）：辨識句意 83→76、基本問答 71→69、言談理解 64→63。辨識句意另外請評審只看圖作答。
+    - 退回：`git checkout cap-listen-before-20261225 -- docs/index.html docs/js docs/audio docs/img/ai` 再把 `?v=` 加一。
   - **學測混合題**（tag `m`，題組 `s<年>-g47`，原卷版面圖 `gsat<年>-mix.png`）：新題型 `gap`（填充／簡答，`ans` 可接受答案、`half` 給一半分、`pts: 2`；拼錯一兩個字母或字形不對給一半，scoring.js 的 `gapPts`）、`msel`（多選，`pts: 4`，照大考公式 (n−2k)/n 給分、錯超過一半 0 分，`mselPts`）。答案照大考中心「非選擇題參考答案與評分原則」。
   - **學測中譯英、英文作文**（tag `t`／`w`，`type: "essay"`、`gsat: true`、`part: "trans"／"comp"`）：RUBRICS `gt`（每題 4 分）、`gc`（20 分，特優／優／可／差／劣），**有 AI 批改**（2026-12-15，見下方「學測寫作 AI 批改」）；AI 不能用時才看參考答案（中譯英＝大考中心參考譯文、作文＝Gemini 3.1 Pro 範文）自評，學生申訴後老師可改判。
   - 計分與顯示（2026-12-13 網站檢查清單 S1～S8）：學測篇章結構、閱讀測驗每題 2 分（scoring.js 的 `maxPts`，選擇題共 62 分），結果頁直接顯示學測配分得分；官方題題號照原卷（app.js 的 `offNo`，混合題 47、48、47A）；題組標籤用官方題型名稱（文意選填、篇章結構）；學測題型名稱都算進聽說讀寫的「讀／寫」。
