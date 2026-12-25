@@ -377,14 +377,14 @@ function aiGradeRun_(body) {
   aiPolish_(r.result, essay); r.result.wordCount = aiBodyWords_(essay);
   return json_({ ok: true, result: r.result, model: r.model });
 }
-function gemini_(system, prompt, schema, models) {
+function gemini_(system, prompt, schema, models, think) {   // think：gemini-3 系列的思考強度（low 比較快，核對錯誤清單用）
   const token = ScriptApp.getOAuthToken(), errs = [];
   for (const model of models || AI_MODELS) {
     const url = "https://aiplatform.googleapis.com/v1/projects/" + VERTEX_PROJECT + "/locations/global/publishers/google/models/" + model + ":generateContent";
     const res = UrlFetchApp.fetch(url, { method: "post", contentType: "application/json", muteHttpExceptions: true, timeoutSeconds: 240,
       headers: { Authorization: "Bearer " + token, "x-goog-user-project": VERTEX_PROJECT },
       payload: JSON.stringify({ systemInstruction: { parts: [{ text: system }] }, contents: [{ role: "user", parts: [{ text: prompt }] }],
-        generationConfig: { temperature: 0.2, responseMimeType: "application/json", responseSchema: schema } }) });
+        generationConfig: Object.assign({ temperature: 0.2, responseMimeType: "application/json", responseSchema: schema }, think && /^gemini-3/.test(model) ? { thinkingConfig: { thinkingLevel: think } } : {}) }) });
     const code = res.getResponseCode();
     if (code === 200) {
       try { const d = JSON.parse(res.getContentText()), out = { ok: true, model, result: JSON.parse(d.candidates[0].content.parts[0].text) }; if (model !== (models || AI_MODELS)[0]) try { statFallback_(); } catch (x) { } return out; }
@@ -441,18 +441,35 @@ const AI_POLISH_SYSTEM = `You double-check another rater's marking of a Taiwanes
 PART A — ERRORS. For every numbered error decide verdict:
 - "drop" when the marked words are already correct, natural English in this text (standard grammar, a normal alternative wording, an idiom, a possessive pronoun such as "under hers", past perfect used properly such as "had been left behind", British or American usage), or when the correction only changes taste, or the explanation itself says the original is right. For a translation, words that express the Chinese accurately and grammatically are correct even if they differ from the reference.
 - "keep" when it is really wrong: grammar, spelling, wrong word, wrong meaning compared with the Chinese source, missing word, punctuation/capital letters, facts that do not match the task, or clearly unsuitable register. If you are not sure, keep.
-For kept errors: "corrected" = "" if the given correction is right; otherwise the right minimal correction that fits the whole sentence (e.g. "This are my idea" → "This is", not "These are"). "why" = "" if the explanation is right; otherwise a corrected explanation in Traditional Chinese (one short sentence).
+- "fix" when the marked words are really wrong but the GIVEN CORRECTION is also wrong or does not fit the sentence. Put the given correction into the sentence and read it: only if the result is still ungrammatical or changes the meaning, use "fix". Example: "This are my idea", correction "These are" → "These are my idea" is still wrong → fix, "This is". A correction that works is "keep", even if you would write it differently.
+"corrected" = "" unless the verdict is "fix". For "fix" it is the text that replaces exactly the marked words (all of them, nothing before or after them). "why" = "" if the explanation is right; otherwise a corrected explanation in Traditional Chinese (one short sentence).
 "context" = 4–12 consecutive words copied character for character from the learner's text, containing the occurrence that is wrong (needed because the same word may be right elsewhere in the text).
 
 PART B — NOTES. These are explanations shown to the learner. Return ONLY the notes that need a change, with the full new text, for these reasons: it is in English (translate it to natural Traditional Chinese, Taiwan usage; keep quoted English words); the Chinese is unnatural or a word-for-word translation (e.g. 十一屆 for 11th grade → 高二); or it criticises something you dropped in Part A and nothing else (rewrite it so it no longer claims that mistake, using a real remaining issue or a short neutral comment). Keep the meaning and the tone, about the same length, never add scores. Notes that are fine must not be returned.
 Return JSON only.`;
 const AI_POLISH_SCHEMA = { type: "OBJECT", properties: {
-  errors: { type: "ARRAY", items: { type: "OBJECT", properties: { n: { type: "INTEGER" }, reason: { type: "STRING" }, verdict: { type: "STRING", enum: ["keep", "drop"] }, corrected: { type: "STRING" }, why: { type: "STRING" }, context: { type: "STRING" } }, required: ["n", "reason", "verdict", "corrected", "why", "context"], propertyOrdering: ["n", "reason", "verdict", "corrected", "why", "context"] } },
+  errors: { type: "ARRAY", items: { type: "OBJECT", properties: { n: { type: "INTEGER" }, reason: { type: "STRING" }, verdict: { type: "STRING", enum: ["keep", "drop", "fix"] }, corrected: { type: "STRING" }, why: { type: "STRING" }, context: { type: "STRING" } }, required: ["n", "reason", "verdict", "corrected", "why", "context"], propertyOrdering: ["n", "reason", "verdict", "corrected", "why", "context"] } },
   notes: { type: "ARRAY", items: { type: "OBJECT", properties: { n: { type: "INTEGER" }, text: { type: "STRING" } }, required: ["n", "text"] } } }, required: ["errors", "notes"], propertyOrdering: ["errors", "notes"] };
 /* 程式就能判斷的假錯誤：改正和原文一樣、說明自己寫「原句正確」 */
 function aiFakeErr_(o, c, why) {
   const n = s => String(s || "").replace(/[\u2018\u2019]/g, "'").replace(/[\u201C\u201D]/g, '"').replace(/\s+/g, " ").trim();
   return !n(o) && !n(c) || n(o) === n(c) || /(原句|原文|原本的?寫法|這個寫法|這樣寫)[^。；，]{0,8}(完全正確|正確無誤|沒有錯|沒有錯誤|是正確的|已經正確|無誤)/.test(String(why || ""));
+}
+/* AI 抄的前後文常多一兩個不在旁邊的字：從兩端慢慢縮短，找到原文裡真的有、而且包含錯誤那幾個字的最長一段；只剩錯誤本身、又出現不只一次就不用 */
+function aiContext_(essay, ctx, orig) {
+  const n = s => String(s || "").replace(/[\u2018\u2019]/g, "'").replace(/[\u201C\u201D]/g, '"').replace(/\s+/g, " ").trim(), E = n(essay), o = n(orig), w = n(ctx).split(" ").slice(0, 40);
+  if (!o || !w[0]) return "";
+  for (let len = w.length; len > 0; len--) for (let a = 0; a + len <= w.length; a++) {
+    const t = w.slice(a, a + len).join(" "); if (t.indexOf(o) < 0) continue;
+    const at = E.indexOf(t); if (at >= 0 && (t !== o || E.indexOf(t, at + 1) < 0)) return t.slice(0, 300);
+  }
+  return "";
+}
+/* 核對換改法時的保險：不能只寫一半（ask if she needed → asked），也不把 This is 改回 These are */
+function aiFixOk_(orig, old, fix) {
+  const last = s => words(s).pop() || "", words = s => String(s || "").toLowerCase().match(/[a-z0-9'’-]+/g) || [], l = last(orig);
+  if (l && l === last(old) && last(fix) !== l && words(fix).length < words(old).length) return false;
+  return !(/^this is\b/i.test(String(old).trim()) && /^these are\b/i.test(fix));
 }
 function aiPolish_(r, essay, opt) {
   opt = opt || {}; const K = opt.errs || "errors", O = opt.o || "original", C = opt.c || "corrected";
@@ -469,14 +486,14 @@ function aiPolish_(r, essay, opt) {
     const p = (opt.src ? "CHINESE SOURCE SENTENCE(S):\n" + String(opt.src).slice(0, 800) + "\n\n" : "") + "LEARNER'S TEXT" + (opt.spoken ? " (transcript of speech: punctuation, capital letters and fillers do not matter)" : "") + ":\n<<<\n" + String(essay).slice(0, 6000) + "\n>>>\n\nERRORS:\n" +
       (list.map((e, k) => (k + 1) + ". \"" + String(e[O]).slice(0, 200) + "\" → \"" + String(e[C]).slice(0, 200) + "\" — " + String(e[W(e)] || "").slice(0, 200)).join("\n") || "(none)") +
       "\n\nNOTES:\n" + notes.slice(0, 60).map((x, k) => (k + 1) + ". " + x.v.slice(0, 400).replace(/\s+/g, " ")).join("\n");
-    const q = gemini_(AI_POLISH_SYSTEM, p, AI_POLISH_SCHEMA, AI_MODELS_FAST);
+    const q = gemini_(AI_POLISH_SYSTEM, p, AI_POLISH_SCHEMA, AI_MODELS_FAST, "low");
     if (!q.ok) return r;
-    const drop = {}, has = s => s && String(essay).replace(/\s+/g, " ").indexOf(String(s).replace(/\s+/g, " ").trim()) >= 0;
+    const drop = {};
     (q.result.errors || []).forEach(v => { const e = list[Number(v.n) - 1]; if (!e) return;
       if (v.verdict === "drop") { drop[Number(v.n) - 1] = 1; return; }
-      const fix = String(v.corrected || "").trim(); if (fix && !cjk(fix) && !aiFakeErr_(e[O], fix, "")) { e[C] = fix; }
+      const fix = v.verdict === "fix" ? String(v.corrected || "").trim() : ""; if (fix && aiFixOk_(e[O], e[C], fix) && !cjk(fix) && !aiFakeErr_(e[O], fix, "")) { e[C] = fix; }
       if (v.why && cjk(v.why)) e[W(e)] = String(v.why).slice(0, 300);
-      if (has(v.context) && String(v.context).replace(/\s+/g, " ").indexOf(String(e[O] || "").replace(/\s+/g, " ").trim()) >= 0) e.context = String(v.context).trim().slice(0, 300); });
+      const cx = aiContext_(essay, v.context, e[O]); if (cx) e.context = cx; });
     if (Object.keys(drop).length) { r.dropped = Object.keys(drop).length; r[K] = list.filter((e, k) => !drop[k]); }
     (q.result.notes || []).forEach(v => { const x = notes[Number(v.n) - 1], t = String(v.text || "").trim(); if (x && t && cjk(t)) x.o[x.k] = t.slice(0, 800); });
   } catch (e) { try { aiLog_("polish", "", String(e && e.message || e).slice(0, 200)); } catch (x) { } }

@@ -125,14 +125,14 @@ function adaptAdvance(n) {
 
 /* ---------- 預估級分（1～6，每 0.5 一級）：依各部分答對率估算，僅供參考 ---------- */
 const BAND_CUTS = [[.95, 6], [.9, 5.5], [.83, 5], [.75, 4.5], [.66, 4], [.57, 3.5], [.48, 3], [.38, 2.5], [.28, 2], [.18, 1.5], [0, 1]];
-/* 閱讀、聽力空白算錯；寫作、口說照 scoreScope：正式卷空白算 0 分，隨機組卷有題目沒做就不換算那一部分（也就沒有總分） */
+/* 每一部分照 scoreScope：正式卷空白算 0 分，隨機組卷有題目沒做就不換算那一部分（也就沒有總分） */
 function toeflCalc(att) {
   const secs = { r: ["Reading", 0, 0], l: ["Listening", 0, 0], w: ["Writing", 0, 0], s: ["Speaking", 0, 0] }, of = X => X && X.bank && /^toefl/.test(X.bank.id) ? (X.q.tag || "")[0] : "";
   (att.qs || []).forEach((r, i) => { const X = getQ(i, att), sec = secs[of(X)]; if (!sec) return; sec[2] += maxPts(X.q, X.bank); sec[1] += ptsOf(X.q, X.bank, (att.ans || {})[i]); });
   const band = p => BAND_CUTS.find(([c]) => p >= c)[1];
   const rows = Object.entries(secs).filter(([, s]) => s[2]).map(([k, [name, got, max]]) => {
-    const sc = scoreScope(att, X => of(X) === k && (k === "r" || k === "l" || X.q.type === "essay" || X.q.type === "speak")), ok = k === "r" || k === "l" || !sc.n || sc.ok;
-    return { k, name, got, max, band: ok ? band(got / max) : null, why: ok && !sc.pend ? "" : sc.why };
+    const sc = scoreScope(att, X => of(X) === k), ok = sc.ok;
+    return { k, name, got, max, band: ok ? band(got / max) : null, why: sc.why };
   });
   if (!rows.length) return null;
   return { rows, avg: rows.every(r => r.band !== null) ? Math.round(rows.reduce((t, r) => t + r.band, 0) / rows.length * 2) / 2 : null };

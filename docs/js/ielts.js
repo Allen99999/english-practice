@@ -191,11 +191,13 @@ function ieltsCalc(att) {
     else if (t === "s") sec.s.push(a ? ptsOf(q, X.bank, a) : 0);
   });
   const out = { l: sec.l, r: sec.r };
-  if (sec.l[1] === 40) { out.lb = ieBand(sec.l[0], IE_LBAND); if (out.lb === null) out.lLow = "低於 4.0"; }
-  if (sec.r[1] === 40) { out.rb = ieBand(sec.r[0], IE_RBAND); if (out.rb === null) out.rLow = "低於 2.5"; }
+  const tag0 = X => ieQ(X) ? ((X.group ? X.group.tag : X.q.tag) || "")[0] : "";
+  out.ls = scoreScope(att, X => tag0(X) === "l"); out.rs = scoreScope(att, X => tag0(X) === "r");
+  if (sec.l[1] === 40 && out.ls.ok) { out.lb = ieBand(sec.l[0], IE_LBAND); if (out.lb === null) out.lLow = "低於 4.0"; }
+  if (sec.r[1] === 40 && out.rs.ok) { out.rb = ieBand(sec.r[0], IE_RBAND); if (out.rb === null) out.rLow = "低於 2.5"; }
   // 寫作、口說（scoreScope）：正式卷空白算 0 分；隨機組卷有題目沒做就不換算 Band（以前只拿最後一題來算，10 題寫 4 題會變成 8.0，2026-12-25）
-  const avg = a => a.reduce((x, y) => x + y, 0) / a.length, tagOf = X => ieQ(X) ? ((X.group ? X.group.tag : X.q.tag) || "")[0] : "";
-  out.ws = scoreScope(att, X => tagOf(X) === "w"); out.ss = scoreScope(att, X => tagOf(X) === "s"); out.wn = [sec.w.t1.length, sec.w.t2.length];
+  const avg = a => a.reduce((x, y) => x + y, 0) / a.length;
+  out.ws = scoreScope(att, X => tag0(X) === "w"); out.ss = scoreScope(att, X => tag0(X) === "s"); out.wn = [sec.w.t1.length, sec.w.t2.length];
   if (sec.w.t1.length && sec.w.t2.length && out.ws.ok) out.wb = ieHalf((avg(sec.w.t1) + 2 * avg(sec.w.t2)) / 3);
   if (sec.s.length && out.ss.ok) out.sb = ieHalf(sec.s.reduce((x, y) => x + y, 0) / sec.s.length);
   const four = [out.lb, out.rb, out.wb, out.sb];
@@ -208,7 +210,7 @@ function ieltsHTML(att) {
   if (!c.l[1] && !c.r[1] && !c.ws.n && !c.ss.n) return "";
   const wNote = !c.ws.n ? "" : c.wb != null ? "官方未公開合併規則，僅供參考" + (c.ws.why ? "<br>" + c.ws.why : "") : c.ws.why || "Task 1 和 Task 2 都做才換算 Band", sNote = !c.ss.n ? "" : c.sb != null ? "官方是整場一個級分，網站依三部分估算" + (c.ss.why ? "<br>" + c.ss.why : "") : c.ss.why;
   return `<div class="glass card" style="display:flex;flex-direction:column;gap:14px"><div class="section-h" style="margin:0"><h2>IELTS 成績（估算）</h2>${typeof c.ob === "number" ? `<span class="tag">Overall ${c.ob.toFixed(1)}・${IE_BANDNAME[Math.floor(c.ob)]}</span>` : ""}</div>
-  <div class="ie-scs">${cell("Listening", c.lb, c.l[1] ? `答對 ${c.l[0]} / ${c.l[1]}` : "", c.lLow ? c.lLow + "（官方表未列）" : c.l[1] && c.l[1] !== 40 ? "考滿 40 題才換算 Band" : "")}${cell("Reading", c.rb, c.r[1] ? `答對 ${c.r[0]} / ${c.r[1]}` : "", c.rLow ? c.rLow + "（官方表未列）" : c.r[1] && c.r[1] !== 40 ? "考滿 40 題才換算 Band" : "")}${cell("Writing", c.wb, c.wb != null ? `(Task 1＋2×Task 2) ÷ 3${c.wn[0] > 1 || c.wn[1] > 1 ? "，各取平均" : ""}` : "", wNote)}${cell("Speaking", c.sb, c.sb != null ? "Part 1 40%＋Part 2 20%＋Part 3 40% 加權" : "", sNote)}</div>
+  <div class="ie-scs">${cell("Listening", c.lb, c.l[1] ? `答對 ${c.l[0]} / ${c.l[1]}` : "", c.lLow ? c.lLow + "（官方表未列）" : c.l[1] && c.l[1] !== 40 ? "考滿 40 題才換算 Band" : c.ls.why)}${cell("Reading", c.rb, c.r[1] ? `答對 ${c.r[0]} / ${c.r[1]}` : "", c.rLow ? c.rLow + "（官方表未列）" : c.r[1] && c.r[1] !== 40 ? "考滿 40 題才換算 Band" : c.rs.why)}${cell("Writing", c.wb, c.wb != null ? `(Task 1＋2×Task 2) ÷ 3${c.wn[0] > 1 || c.wn[1] > 1 ? "，各取平均" : ""}` : "", wNote)}${cell("Speaking", c.sb, c.sb != null ? "Part 1 40%＋Part 2 20%＋Part 3 40% 加權" : "", sNote)}</div>
   <div class="muted" style="font-size:13px">聽力、閱讀依 IELTS 官方公布的平均換算表（每份試卷略有不同）；Overall＝同一次作答四科都考時，四科平均取最接近的 0.5（.25、.75 往上進；官方例子：6.25 → 6.5、6.125 → 6.0），只考部分科目不合計。寫作兩題合成方式官方未公開，這裡用 (Task 1＋2×Task 2)÷3 估算。</div></div>`;
 }
 

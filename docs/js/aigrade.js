@@ -92,7 +92,7 @@ function emailHTML(X, i, a, st, m) {
     <div class="muted" style="font-size:13px">先看${q.part === "trans" ? "參考譯文" : "範文"}自評：</div>${modelsHTML(q)}${selfButtonsHTML(q, X.bank, "essay-rate")}`;
   if (!a) return h + `<div class="feedback no"><span class="fb-ic">${I.x}</span><div><b>AI 批改沒有完成</b><p>${esc(aiErrText(st.aiErr, q, st.aiErrT))}</p></div></div>
     <div class="row"><button class="btn primary" data-act="ai-retry">再試一次</button></div>
-    ${S && S.blind ? `<div class="muted" style="font-size:13px">正式考不顯示參考答案。一直失敗的話可以直接交卷，交卷後在解析看參考答案、按「申訴這題」請老師批改。</div>` : `<div class="muted" style="font-size:13px">你寫的內容有保留，再試一次不會重複扣額度。</div>
+    ${S && S.blind ? `<div class="muted" style="font-size:13px">正式考不顯示參考答案。一直失敗的話可以直接交卷，交卷後在解析看參考答案、按「申訴這題」請老師批改。</div>` : `${AI_LIMITS[st.aiErr] ? "" : `<div class="muted" style="font-size:13px">你寫的內容有保留，再試一次不會重複扣額度。</div>`}
     <details class="pfold" data-key="ai-giveup-${i}"><summary><span>不等 AI 了，看${q.part === "trans" ? "參考譯文" : "範文"}自評</span>${I.chevR.replace("<svg", '<svg width="16" height="16"')}</summary><div style="display:flex;flex-direction:column;gap:12px;margin-top:8px">${modelsHTML(q)}${selfButtonsHTML(q, X.bank, "essay-rate")}</div></details>`}`;
   if (!res.ai) return h + modelsHTML(q);   // 舊紀錄或自評（沒有 AI 結果）
   const fallback = () => `<div class="feedback"><span class="fb-ic">${I.check}</span><div><b>AI 給分：${esc(String(res.ai.score ?? res.level ?? "—"))} / ${q.ielts ? 9 : isGsatQ(q) ? gsMax(q) : 5}</b><p>詳細回饋這次無法顯示（批改結果的格式有問題），分數已經記錄；覺得不對可以在解析按「申訴這題」。</p></div></div>${modelsHTML(q)}`;
@@ -382,7 +382,7 @@ async function aiRun(sess, i, mode) {
     }
   } catch (e) {
     if (!e.server && aiLeaving()) { AI_LIVE.delete(key); return; }   // 正在重新整理：不是失敗，保留「批改中」，開網頁後自動接回（aiResume）
-    const msg = e.server ? e.message : e.name === "AbortError" ? "timeout" : "error", errT = Date.now();
+    const msg = e.server ? e.message : e.name === "AbortError" ? "timeout" : "error", errT = Date.now(); if (AI_LIMITS[msg]) AI_LEFT.t = 0;   // 額度用完：旁邊的剩餘數馬上重抓
     if (msg === "ai paused" && typeof aiPausedSet === "function") aiPausedSet(true);
     if (rw) { if (w.rw) { w.rw.busy = false; w.rw.err = msg; w.rw.errT = errT; } } else if (pre) { pre.err = msg; pre.errT = errT; } else { w.aiBusy = false; w.aiErr = msg; w.aiErrT = errT; }
   }

@@ -526,6 +526,14 @@ gh api -X POST "repos/<帳號>/english-practice/pages" -f "source[branch]=main" 
 - **首頁介紹影片（2026-12-16）**：「Welcome back, 名字」右側（還沒登錄時在「Welcome」右側，2026-12-17 加）的「認識 APX」入口（App 圖示＋播放小圓點，Allen 從 5 種樣式選第 5 種），點了開全螢幕播放視窗（播放／暫停、進度條、Esc／✕ 關閉）。程式在 home.js 最後（`filmBtnHTML`／`openFilm`），影片 `docs/video/apx-intro.mp4`（品牌短片加長版 v5，1080p 60fps，約 20 MB）＋封面 `apx-intro.jpg`；手機直拿時改播直式 `apx-intro-v.mp4`（直式 v1 手機版，720×1280）＋`apx-intro-v.jpg`。目前只有已登錄的首頁有入口。
 - **靜音提醒（2026-12-16）**：手機開著靜音時聽力、朗讀、影片沒有聲音，首頁在今日任務上面（還沒登錄的在輸入名字卡下面）放一張提醒卡（home.js 的 `muteTipHTML`）：左邊手機側面＋橘色靜音鍵的圖示（Allen 指定要用），「練習前，先關掉靜音／沒聲音先檢查手機側邊的靜音鍵，光調音量沒有用」。只在觸控裝置顯示（CSS `pointer:coarse`），每次重新整理頁面都會出現，按「知道了」收起到下次重新整理（2026-12-16 Allen 決定；只記在記憶體 `muteTipOff`，不存 localStorage）。Allen：文字一定要點出「靜音鍵」（很多人只會一直調音量），但新款 iPhone 已改成按鍵，**不要描述怎麼撥開關**。
 - **功能介紹影片**：製作工具和完整風格規範在 `video-tools/README.md`（本機資料夾，不上傳 GitHub）。做新影片前先讀它。
+- **作文批改測試報告 A1～A14（2026-12-25，`?v=235`、後端 @70，退回 tag `essay-report1224-before-20261225`）**：
+  - **總分只有一套規則**（scoring.js 的 `scoreScope(att, pick)`，所有考試、大圓圈和成績卡都用它）：正式卷空白算 0 分、一律換算；隨機組卷只要有一題沒做就不換算（`scopeCard` 說明）；寫了但還沒評分的（`blindPend`）等評完才換算。口說整份估算用 `spkFill`（gspeakai.js），托福用 `toeflCalc`、雅思用 `ieltsCalc`。新增考試的換算一定要先過 `scoreScope`。分數來源的文字用 `scoreSrc`，不要寫死「自評」。
+  - **同一份內容只批改一次、只扣一次額度**（Ai.gs 的 `aiGrade_` 包住 `aiGradeRun_`，key＝名字＋代碼＋題目＋內容的雜湊）：批好的結果留 6 小時、批改中再送會等同一份結果、失敗後重送最多 3 次不扣額度。前端 AI 請求一律用 sync.js 的 `aiSend`（斷線自動重送），重新整理後 aigrade.js 的 `aiResume` 自動接回作文、正式卷背景批改、限時重寫、單句，口說是 `gsaResume`（`w.gsaBusy` 存在暫存）。批完前不顯示範文／參考回答；失敗時收在「不等 AI 了」裡。
+  - **批改後再核對一次**（Ai.gs 的 `aiPolish_`，gemini-3.5-flash、low，約 3 秒）：拿掉其實沒錯的「錯誤」、換掉不對的改法、補 `context`（錯誤前後幾個字，markEssay 靠它標對位置）、英文或不通順的說明改成中文；不改級分描述，也不重新給分（學測、統測拿掉的錯誤就不扣分）。核對失敗照用原本結果。前端 `aiErrList` 另外擋舊紀錄的假錯誤。
+  - 額度訊息：`aiLimitText`（上限＋幾點恢復；固定時段，前後端算法相同）。`aileft` 回 `left`（作文）和 `sent`（單句、學測與統測中譯英）。
+  - 字數全站同一種算法：空白切開、有字母或數字就算一個字（前端 `wcount`＝後端 `aiWords_`）；Email 本文扣掉稱呼、敬語、署名（`mailBody`＝`aiMailBody_`），兩邊要一起改。
+  - cleanDeep 的 `DEEP_NUM` 不能放 `from`／`to`（雅思換字用這兩個欄位放文字）；AI 回應的物件欄位不要放進 `AI_ARR`（`chain` 就是這樣變成空的）。
+  - 正式卷背景先送批改（`essayPre`）是刻意有條件的：寫到目標字數六成以上、而且剩下的額度夠每篇各送一次才先送，否則留到交卷。
 - **畫面下方的短提示 `toast()`（2026-12-24，`?v=230`，退回 tag `toast-fix-before-20261224`）**：置中用 `margin-inline:auto`＋`width:fit-content`，**不要用 `left:50%`＋`translateX(-50%)`**（進場動畫 `sheetIn` 結束時會清掉 transform，提示就從正中央往右長、手機上被切掉）；太長自動換行，字多停留較久（2.5～6 秒）。麥克風打不開一律用 geptspeak.js 的 `micHelp(e)` 彈窗（依裝置寫開啟步驟＋「再試一次」），不用 toast。
 - **聽說讀寫進度條**（app.js 的 `skillBarsHTML`）：有正式模擬卷的題庫（托福、英檢）＋它的模擬卷算一組，依 tag 名稱開頭（Reading／閱讀、Listening／聽力…）分成聽說讀寫。
   長條＝這個學生做過的題目佔該部分總題數（同一題只算一次），顏色＝最近一次的得分率，最弱的部分標「建議加強」。

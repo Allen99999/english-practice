@@ -45,10 +45,13 @@ function geptSpeakHTML(q, i, a) {
   if (q.mode === "i-pic") h += `${q.img ? `<img class="essay-img" src="${esc(q.img)}" alt="看圖敘述的圖片" data-err="rm">` : ""}<ol class="gsp-qs">${q.qlist.map(t => `<li>${esc(t)}</li>`).join("")}</ol>`;
   if (gsRead(q)) h += `<div class="gsp-read">${X.group.passage.map((t, k, arr) => `<div class="gsp-line ${k === arr.length - 1 || q.mode === "i-read" ? "psg" : ""}"><span class="tag">${s0 + k + 1}</span><span>${esc(t)}</span></div>`).join("")}</div>`;
   h += `<div class="rec-box">${gsStatusHTML(q, G, done, mock)}</div>`;
-  if (!mock && (G ? G.phase === "done" && G.sent : done)) h += gsRevealHTML(q, X, done);   // 重新作答中、還沒送出：先不顯示答案
+  if (!mock && (G ? G.phase === "done" && G.sent : done || gsPend(i))) h += gsRevealHTML(q, X, done);   // 重新作答中、還沒送出：先不顯示答案
   return h;
 }
+/* 送出後重新整理過：錄音批改中，或批改失敗還沒自評（GSP 已經沒有了，只剩暫存的紀錄） */
+const gsPend = i => typeof gsaBusy === "function" && (gsaBusy(S, i) || !!(S.work[ctSpan(i)[0]] || {}).gsaErr);
 function gsStatusHTML(q, G, done, mock) {
+  if (!mock && !G && !done && gsPend(S.idx)) return gsaBusy(S, S.idx) ? `<span class="gsp-st">${I.check}<span>錄音已送出，等 AI 批改。</span></span>` : `<button class="btn" data-act="gsp-redo">重新作答</button>`;
   if (done && mock) return `<span class="gsp-st">${I.check}<span>這題已錄音${(S.ans[ctSpan(S.idx)[0]].resp || {}).rec ? "" : "（沒有錄到聲音）"}。正式考試不能重錄。</span></span>`;
   if (done && (!G || G.sent)) return `<button class="btn" data-act="gsp-redo">重新作答</button>`;   // 2026-12-18：錄音不保留，送出後不能重聽
   if (!G) {
@@ -68,7 +71,9 @@ function gsStatusHTML(q, G, done, mock) {
 function gsRevealHTML(q, X, done) {
   const btn = (t, w) => gsModelBtn(t, w), i = S.idx;
   const aiH = typeof gsaQuizHTML === "function" ? gsaQuizHTML(q, i) : "", aiWait = typeof gsaBusy === "function" && (gsaBusy(S, i) || gsaHasAi(i) || (gsaOn() && !gsIeOff() && !(S.work[ctSpan(i)[0]] || {}).gsaErr));
-  let h = aiH;
+  if (!done && typeof gsaBusy === "function" && gsaBusy(S, i)) return aiH;   // 批完前不顯示原句、參考回答（2026-12-25 Allen，和作文一樣）
+  const err = (S.work[ctSpan(i)[0]] || {}).gsaErr, fold = !done && aiH && err && err !== "ai paused" && err !== "offline";   // 批改失敗：參考回答收起來，想自評再打開
+  let h = fold ? "" : aiH;
   if (q.mode === "g-repeat") h += `<div class="model"><div class="step-label">原句</div><div class="ptext" style="font-size:16px">${esc(q.text)}</div>${btn("再聽一次")}</div>`;
   if (gsRead(q)) h += `<div class="model"><div class="step-label">示範朗讀</div>${btn("聽示範朗讀")}</div>`;
   if (q.mode === "i-answer") h += `<div class="model"><div class="step-label">題目</div><div class="ptext" style="font-size:16px">${esc(q.text)}</div>${btn("再聽一次題目", "q")}
@@ -84,6 +89,7 @@ function gsRevealHTML(q, X, done) {
     ${q.model ? `<details class="pfold" data-key="tsm-${esc(q.id)}"><summary><span class="step-label">參考回答（5 分範例）</span>${I.chevR.replace("<svg", '<svg width="16" height="16"')}</summary><div class="ptext" style="font-size:16px;margin-top:6px">${esc(q.model)}</div>${btn("聽參考回答")}</details>` : ""}</div>`;
   if (q.exp) h += `<div class="muted" style="font-size:14px">${esc(q.exp)}</div>`;
   if (!done && !aiWait) h += `<div class="muted" style="font-size:13px">先自己評一次：</div>` + selfButtonsHTML(q, X.bank, "gsp-rate");
+  if (fold) return aiH + `<details class="pfold" data-key="gs-giveup-${i}"><summary><span>不等 AI 了，看參考內容自評</span>${I.chevR.replace("<svg", '<svg width="16" height="16"')}</summary><div style="display:flex;flex-direction:column;gap:12px;margin-top:8px">${h}</div></details>`;
   return h;
 }
 
@@ -264,6 +270,7 @@ document.addEventListener("click", e => {
   if (a === "gsp-send" && G && G.phase === "done" && !G.sent && G.blob && !gsMock()) gsSend(G);
   if (a === "gsp-redo" && !gsMock() && !(typeof gsaBusy === "function" && gsaBusy(S, i))) { if (G && G.url) URL.revokeObjectURL(G.url); GSP = null; gsGo(i); }
   if (a === "gsp-rate" && G && G.phase === "done" && !gsMock()) { gsSave(G, +el.dataset.v); gsRender(); }
+  else if (a === "gsp-rate" && !G && !gsMock() && !gsAnswered(i) && gsPend(i) && !gsaBusy(S, i)) { gsSave({ i, blob: null }, +el.dataset.v); gsRender(); }   // 重新整理後才自評
   const w = (el.closest(".gsm") || {}).dataset ? el.closest(".gsm").dataset.w || "" : "";
   if (a === "gsp-model" && !gsMock()) {
     if (!GSM || GSM.key !== gsmKey() + w) { gsModelStop(); gsModelPlay(w); }
