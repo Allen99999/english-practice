@@ -381,9 +381,11 @@ details.pfold>summary::-webkit-details-marker{display:none}
 .stat .v{font-family:var(--round);font-size:24px;font-weight:850;font-variant-numeric:tabular-nums}
 .tagbars{display:flex;flex-direction:column;gap:10px}
 .tb-row{display:grid;grid-template-columns:minmax(110px,190px) 1fr 54px;gap:12px;align-items:center;font-size:14px}
+.tagbars.pts .tb-row{grid-template-columns:minmax(96px,190px) 1fr 92px}
+@media (max-width:600px){.tagbars .tb-row{grid-template-columns:minmax(0,1.5fr) minmax(48px,1fr) 54px}.tagbars.pts .tb-row{grid-template-columns:minmax(0,1.5fr) minmax(48px,1fr) 80px}}
 .tb-row .track{height:10px;border-radius:999px;background:var(--glass-lo);box-shadow:inset 0 0 0 1px var(--edge);overflow:hidden}
 .tb-row .track i{display:block;height:100%;border-radius:inherit}
-.tb-row .pct{text-align:right;font-weight:750;font-variant-numeric:tabular-nums}
+.tb-row .pct{text-align:right;white-space:nowrap;font-weight:750;font-variant-numeric:tabular-nums}
 .rv-list{display:flex;flex-direction:column;gap:10px}
 .rv{border-radius:var(--r-lg);background:var(--glass-lo);box-shadow:inset 0 0 0 1px var(--edge);overflow:hidden}
 .rv>summary{list-style:none;display:flex;gap:12px;align-items:center;padding:12px 14px;cursor:pointer}
@@ -492,6 +494,7 @@ details.script summary{cursor:pointer;font-weight:650;color:var(--ink-2)}
 .opt.picked .letter{background:var(--accent);color:var(--accent-ink)}
 .gap-mk{color:var(--accent);font-weight:700;letter-spacing:.02em;padding:0 2px}
 #gapin{max-width:420px}
+.gn.wrote{background:var(--accent-soft);box-shadow:inset 0 0 0 1.5px var(--accent)}
 .gn.done{background:var(--accent-soft);box-shadow:inset 0 0 0 1.5px var(--accent)}
 
 /* ===== 首頁：折疊的題庫群組 ===== */
@@ -668,6 +671,7 @@ details.script summary{cursor:pointer;font-weight:650;color:var(--ink-2)}
 .rb.on span{font-weight:650}
 .tscore{color:var(--ink);background:var(--gold-soft);padding:2px 8px;border-radius:8px}
 .self-rate{gap:8px}
+.btn.primary .muted{color:inherit;opacity:.85}
 .regrade-tag{background:var(--gold-soft);color:var(--gold);font-weight:700}
 .regrade-card{display:flex;flex-direction:column;gap:10px;box-shadow:inset 0 0 0 1.5px var(--gold)}
 /* 評分按鈕：一排精簡版（覆蓋前面的設定） */
@@ -676,6 +680,9 @@ details.script summary{cursor:pointer;font-weight:650;color:var(--ink-2)}
 .rb{display:inline-flex;align-items:center;gap:6px;padding:6px 12px 6px 6px;border-radius:999px;font-size:14px;line-height:1}
 .rb b{width:26px;height:26px;font-size:14px}
 .rb-desc{font-size:13px}
+.rb-all{font-size:13px;line-height:1.55}
+.rb-all>div{margin-top:6px}
+.seg button[aria-disabled="true"]{opacity:.35}
 /* 深色模式：遮罩加深、卡片稍微不透明，讀題更清楚 */
 :root[data-theme="dark"] .aurora::before{background:radial-gradient(120% 90% at 50% 20%,rgba(0,0,0,.52),rgba(0,0,0,.34) 60%,rgba(0,0,0,.46))}
 :root[data-theme="dark"]{--glass:rgba(18,18,22,.42);--glass-hi:rgba(255,255,255,.14);--glass-lo:rgba(18,18,22,.30)}
@@ -755,6 +762,9 @@ details.script summary{cursor:pointer;font-weight:650;color:var(--ink-2)}
 .gx-dim b{font:850 22px/1 var(--round)}
 .gx-dim i{display:block;height:5px;border-radius:99px;background:color-mix(in srgb,var(--ink) 8%,transparent);overflow:hidden}
 .gx-dim em{display:block;height:100%;border-radius:inherit}
+.gx-dcs{display:flex;flex-direction:column;gap:6px;font-size:14px;line-height:1.55}
+.gx-dcs>div{display:flex;gap:10px}
+.gx-dcs b{flex:none;width:2.2em}
 .gx-up{padding:10px 12px;border-radius:var(--r-md);background:var(--good-soft);font-size:14.5px}
 .gx-cap{padding:10px 12px;border-radius:var(--r-md);background:var(--bad-soft);font-size:14px}
 .gx-reqs{display:flex;flex-direction:column;gap:6px}

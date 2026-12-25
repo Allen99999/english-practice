@@ -340,7 +340,7 @@ function countOf(sel) { return sel.count === 1 && !unitsFor(sel).some(isEssayUni
 function countBlockHTML(sel) {
   const us = unitsFor(sel), can = us.some(isEssayUnit), n = countOf(sel), got = us.length ? drawFor(sel).length : 0, mixed = essayMixed(us), nE = us.filter(isEssayUnit).length;
   const note = n === 1 ? (mixed ? "選 1 題只會出作文，不會出其他題型" : "") : (got && n && got < n ? `勾選的題型這次湊得出 ${got} 題。` : "") + (mixed && nE > new Set(us.filter(isEssayUnit).map(u => u.bank + u.tag)).size && (!n || got < n) ? "作文類每種最多出 1 題，想一次練很多篇，請只勾作文。" : "");
-  return `<div class="opt-block"><label>題數</label><div class="seg">${[1, 10, 20, 30, 0].map(c => `<button data-act="count" data-v="${c}" aria-pressed="${n === c}"${c === 1 && !can ? ` disabled title="1 題只給作文練習，目前勾選的範圍沒有作文"` : ""}>${c === 1 ? "1 題" : c || "全部"}</button>`).join("")}</div>${note ? `<div class="muted" style="font-size:13.5px">${note}</div>` : ""}</div>`;
+  return `<div class="opt-block"><label>題數</label><div class="seg">${[1, 10, 20, 30, 0].map(c => `<button data-act="count" data-v="${c}" aria-pressed="${n === c}"${c === 1 && !can ? ` aria-disabled="true"` : ""}>${c === 1 ? "1 題" : c || "全部"}</button>`).join("")}</div>${note ? `<div class="muted" style="font-size:13.5px">${note}</div>` : ""}</div>`;
 }
 function buildRefs(sel, countOnly) {
   const seen = countOnly ? null : seenRefs(whoNow());
@@ -702,6 +702,9 @@ function toast(msg, btn) { document.querySelectorAll(".toast").forEach(t => t.re
   if (btn) { const b = document.createElement("button"); b.className = "toast-btn"; b.dataset.act = btn.act; b.textContent = btn.label; t.appendChild(b); }
   document.body.appendChild(t); setTimeout(() => t.remove(), btn ? 6000 : Math.min(6000, Math.max(2500, 1200 + String(msg).length * 110))); }   // 字多就多留一下
 function sheet(html) { closeSheet(); const s = document.createElement("div"); s.className = "scrim"; s.id = "scrim"; s.innerHTML = `<div class="sheet glass" role="dialog" aria-modal="true">${html}</div>`; document.body.appendChild(s); s.addEventListener("click", e => { if (e.target !== s) return; if (s.onDismiss) s.onDismiss(); else closeSheet(); }); }
+/* 交卷後等 AI 批改的視窗：按 Esc、點旁邊都不關，要停下來按「先不交卷」（以前會默默關掉、也不再自動交卷，2026-12-25） */
+function waitLock() { const s = $("#scrim"); if (s) s.onDismiss = () => { }; }
+const waitOpen = () => !!(document.getElementById("aiw-wait") || document.getElementById("gsa-wait"));
 function closeSheet() { const s = $("#scrim"); if (s) s.remove(); }
 function closePop() { const p = $("#wpop"); if (p) p.remove(); }
 
@@ -834,9 +837,9 @@ function homeHTML() {
   if (sess.length) {
     h += `<div class="section-h"><h2>已存檔，可繼續</h2><span class="muted" style="font-size:13px">${sess.length} 份</span></div><div class="glass card resume-list">`;
     sess.slice().sort((a, b) => (b.saved || 0) - (a.saved || 0)).forEach(ses => {
-      const done = Object.keys(ses.ans).length;
+      const wrote = wroteList(ses).length, done = Object.keys(ses.ans).length + wrote;
       h += `<div class="resume"><div style="min-width:0"><div class="row" style="gap:8px"><span class="tag who-tag">${esc(ses.who || "未署名")}</span><span style="font-weight:700;font-size:16px">${esc(ses.title)}</span></div>
-      <div class="muted tnum" style="font-size:13.5px;margin-top:4px">已作答 ${done} / ${ses.qs.length} 題・用時 ${fmtTime(ses.elapsed)}・存於 ${fmtDate(ses.saved || ses.started)}</div></div>
+      <div class="muted tnum" style="font-size:13.5px;margin-top:4px">已作答 ${done} / ${ses.qs.length} 題${wrote && !ses.mock && !ses.blind ? `（${wrote} 題寫好還沒送出）` : ""}・用時 ${fmtTime(ses.elapsed)}・存於 ${fmtDate(ses.saved || ses.started)}</div></div>
       <div class="row"><button class="btn ghost" data-act="discard" data-id="${esc(ses.id)}">刪除</button><button class="btn primary" data-act="resume" data-id="${esc(ses.id)}">${I.play}繼續作答</button></div></div>`;
     });
     h += `</div>`;
@@ -932,11 +935,17 @@ function buildRefsCount(sel) { return buildRefs(sel, true).length; }
 /* 限時：時間到不會自動交卷，只改成顯示超過了多少時間（學生還是可以把題目寫完） */
 function overtime() { return !!S && !!S.limit && S.elapsed > S.limit; }
 function timeText() { if (!S) return ""; if (!S.limit) return fmtTime(S.elapsed); const left = S.limit - S.elapsed; return left >= 0 ? "剩 " + fmtTime(left) : "超時 " + fmtTime(-left); }
+/* 學生只能等 AI 的時候不算作答時間：交卷等批改、練習停在正在批改的那一題（2026-12-25） */
+function aiWaiting() {
+  if (waitOpen()) return true; if (S.mock || S.blind) return false;
+  const w = (S.work || {})[S.idx] || {};
+  return !S.ans[S.idx] && !!w.aiBusy || !!(w.rw && w.rw.busy) || typeof gsaBusy === "function" && getQ(S.idx).q.type === "speak" && gsaBusy(S, S.idx);
+}
 function startTick() {
   clearInterval(tick); let lastT = Date.now();
   tick = setInterval(() => {
     if (!S || view !== "quiz" || document.hidden) { lastT = Date.now(); return; }
-    const now = Date.now(); S.elapsed += (now - lastT) / 1000; lastT = now;
+    const now = Date.now(); if (!aiWaiting()) S.elapsed += (now - lastT) / 1000; lastT = now;
     const t = $("#qtime"); if (t) { t.textContent = timeText(); t.classList.toggle("over", overtime()); }
     if (S.limit) {
       const left = S.limit - S.elapsed, tb = $("#tbar");
@@ -944,6 +953,7 @@ function startTick() {
       if (left <= 0 && !S.overToast) { S.overToast = true; toast("時間到了，之後只會顯示超過多少時間（不會自動交卷）"); }
     }
     if (typeof emailTick === "function") emailTick();   // Email：每題計時、限時重寫
+    S.saved = now;   // 作答內容本來就會自動存，首頁的「存於」跟著更新
     if (Math.round(S.elapsed) % 5 === 0) save();
   }, 1000);
 }
@@ -985,7 +995,13 @@ function grpPage(i) { return lgPage(i) || rgPage(i); }
 function lgFocus(el) { const sub = el && el.closest(".lsub"); if (S && sub) S.idx = +sub.dataset.i; }
 function ctSpan(i) { const X = getQ(i); if (!X || !X.group || (X.group.kind !== "ctest" && X.group.kind !== "readaloud" && !grpPage(i))) return [i, i]; const idxs = groupIdx(X.group); return [Math.min(...idxs), Math.max(...idxs)]; }
 /* 正式卷的作文交卷後才有結果，寫了字就算已作答 */
-function essayWrote(i) { return !!S.mock && !S.ans[i] && getQ(i).q.type === "essay" && wcount((S.work[i] || {}).val) >= 5; }
+/* 寫好了、還沒有存成答案（作文還沒批改；練習裡還沒按確認的填空、翻譯、重組…）：題號、進度、首頁都算已作答（2026-12-25） */
+function wroteQ(i, sess = S) {
+  if (sess.ans[i]) return false; const X = getQ(i, sess); if (!X) return false;
+  return X.q.type === "essay" ? wcount(((sess.work || {})[i] || {}).val) >= 5 : draftResp(i, sess) !== undefined;
+}
+function wroteList(sess = S) { return sess.qs.map((_, i) => i).filter(i => wroteQ(i, sess)); }
+function answeredCount(sess = S) { return Object.keys(sess.ans).length + wroteList(sess).length; }
 function qbarHTML() {
   const bare = S.blind || (S.mock && ["speak", "essay", "trans", "rewrite"].includes(getQ(S.idx).q.type));   // 正式考模式、口說／寫作模擬卷：不顯示提示、生字（2026-12-13 I4）
   const hintOK = !bare || !!((getQ(S.idx).bank || {}).hints && getQ(S.idx).q.hint);   // hints 的考卷（學生專區）正式考模式也留著提示鍵，但只在這題真的有提示時才出現
@@ -1028,7 +1044,7 @@ function quizPost(html) {
 }
 function quizHTML() {
   const i = S.idx, X = getQ(i); const q = X.q; const a = S.blind && q.type !== "essay" ? null : S.ans[i];   // 作文的 AI 批改回饋在正式考模式也照常顯示
-  const answered = Object.keys(S.ans).length + (S.mock ? S.qs.filter((_, k) => essayWrote(k)).length : 0) + (S.blind && !S.ans[i] && draftResp(i) !== undefined ? 1 : 0);   // 這題寫好還沒自動存的也算（和存檔清單一致）
+  const answered = answeredCount();
   const typeLabel = X.ftype === "vocab" ? "單字練習" : q.label ? q.label : offTag(X) ? offTag(X) : q.ctx ? "Build a Sentence" : X.group && KIND_LABEL[X.group.kind] ? KIND_LABEL[X.group.kind] : TYPE_LABEL[X.ftype] + (q.type === "order" ? "・排序" : "");
   let h = `<section class="view ${wordMode ? "wordmode" : ""}" style="gap:16px">
   <div class="qtop glass pill"><button class="icon-btn" data-act="exit" aria-label="離開">${I.x}</button>
@@ -1046,7 +1062,7 @@ function quizHTML() {
     ${typeof toeflLHide === "function" && toeflLHide(i) ? `<div class="lhide-note muted">${I.speaker}<span>聽完錄音後才會顯示題目和選項（和正式考試一樣）</span></div>` : ""}
     ${showHint && !a && !grpPage(i) ? `<div class="hintbox">${I.bulb}<div>${esc(q.hint || "這題沒有提示")}</div></div>` : ""}
     ${grpPage(i) ? "" : a ? feedbackHTML(X, a) : S.blind && S.ans[i] && !isMC(q) && !["speak", "essay", "cword"].includes(q.type) ? blindSavedHTML(q, S.ans[i]) : ""}
-    ${i === 0 && !a && !S.tipSeen && !S.blind && !S.mock && q.type !== "speak" ? `<div class="muted" style="font-size:13.5px">小技巧：題目裡不會的字直接點一下就會加入生字表；${isMC(q) ? "選項裡的字請先打開下方「生字」。選項右邊的圓圈斜線按鈕可以先劃掉不要的答案。" : ""}</div>` : ""}
+    ${i === 0 && !a && !S.tipSeen && !S.blind && !S.mock && q.type !== "speak" ? `<div class="muted" style="font-size:13.5px">小技巧：題目裡不會的字直接點一下就會加入生字表。${isMC(q) ? "選項裡的字請先打開下方「生字」。選項右邊的圓圈斜線按鈕可以先劃掉不要的答案。" : ""}</div>` : ""}
   </div></div></section>`;
   return h;
 }
@@ -1356,7 +1372,7 @@ function questionBody(X, i, a, review) {
     <textarea class="field essay" id="essayin" spellcheck="false" placeholder="${q.part === "trans" ? "在這裡寫你的英文譯文…" : "在這裡寫你的短文…"}" ${sub ? "readonly" : ""}>${esc(txt)}</textarea>
     <div class="muted tnum" id="wc" style="font-size:13.5px">${wcount(txt)} 字（建議 ${q.minWords || 50} 字以上）</div>
     ${fin ? `<div class="muted" style="font-size:13.5px">正式考：寫好直接作答下一題。和正式考試一樣，參考${q.part === "trans" ? "譯文" : "範文"}交卷後才能在解析看。</div>` : !sub ? `<div class="row"><button class="btn primary" data-act="essay-submit">寫好了，看範文和檢查表</button></div>` : `
-    <div class="model"><div class="step-label">${q.part === "trans" ? "參考譯文" : "參考範文"}</div><div class="ptext" style="font-size:16px">${String(q.model).split(/\n+/).map(p => `<p>${esc(p)}</p>`).join("")}</div></div>
+    <div class="model"><div class="step-label">${q.part === "trans" ? "參考譯文" : "參考範文"}</div><div class="ptext" style="font-size:16px">${paraHTML(q.model)}</div></div>
     ${q.exp && q.gi ? `<div class="muted" style="font-size:14px">${esc(q.exp)}</div>` : ""}
     <div class="step-label">自我檢查</div><div class="checklist">${essayCheck(q).map((c, k) => `<label class="ck"><input type="checkbox" id="ck${k}" ${locked ? "disabled" : ""}><span>${esc(c)}</span></label>`).join("")}</div>
     ${locked ? "" : selfButtonsHTML(q, X.bank, "essay-rate")}`}`;
@@ -1481,20 +1497,35 @@ function foldHTML(key, label, on, all, inner) {
 }
 function rerenderKeep() {
   const sy = scrollY, keep = {};
+  // 正在打字的輸入框：重畫後把游標、選取範圍、框內捲動位置放回去（例如聽力播完、AI 批完時還在填答案，2026-12-25）
+  const f0 = document.activeElement, fsel = f0 && f0.matches && f0.matches("#app input, #app textarea") ? f0.id ? "#" + f0.id : f0.dataset.j ? `.${f0.classList[0]}[data-j="${f0.dataset.j}"]` : "" : "";
+  const f1 = fsel ? { v: f0.value, a: f0.selectionStart, b: f0.selectionEnd, top: f0.scrollTop, ro: f0.readOnly } : null;
+  const imgs = {}; document.querySelectorAll("#app img").forEach(m => { if (m.complete && m.naturalWidth) (imgs[m.getAttribute("src")] || (imgs[m.getAttribute("src")] = [])).push(m); });
   const keyOf = (d, k) => d.id || d.dataset.key || d.dataset.who || d.dataset.group || "d" + k;
   document.querySelectorAll("#app details").forEach((d, k) => keep[keyOf(d, k)] = d.open);
   render();
   document.querySelectorAll("#app details").forEach((d, k) => { const key = keyOf(d, k); if (key in keep) d.open = keep[key]; });
+  // 已經載入的圖沿用原本那一張：新的圖要等一下才有高度，頁面會先縮短、被捲回上面
+  document.querySelectorAll("#app img").forEach(m => { const o = (imgs[m.getAttribute("src")] || []).shift(); if (o) { o.className = m.className; o.style.cssText = m.style.cssText; m.replaceWith(o); } });
+  if (view === "quiz") essayFit();
+  if (f1 && document.activeElement !== f0) { const t = document.querySelector("#app " + fsel);
+    if (t && t.readOnly === f1.ro) { if (!t.readOnly && t.value !== f1.v) t.value = f1.v; t.focus({ preventScroll: true }); try { t.setSelectionRange(f1.a, f1.b); } catch (e) { } t.scrollTop = f1.top; } }
   scrollTo(0, sy);
+}
+/* 作答頁最上面的「第幾題・已答幾題」：只換數字，不重畫題目 */
+function quizMetaSync() {
+  if (!S || view !== "quiz") return; const n = answeredCount();
+  document.querySelectorAll(".qtop .mt-l, .qtop .mt-s").forEach(e => { e.textContent = e.textContent.replace(/已答 \d+/, "已答 " + n); });
+  const b = document.querySelector(".qtop .bar i"); if (b) b.style.width = n / qTotal() * 100 + "%";
 }
 /* 「做完才公布答案」的卷子（S.blind）：離開一題時自動存檔，不用每題按確認。
    2026-11-26 Allen：反正最後才公布分數，填空寫完直接按下一題就好。作文不在此列（要按「送出批改」才會送 AI）。 */
 /* 這一題寫好、還沒存進 ans 的答案（正式考模式離開一題時自動存） */
-function draftResp(i) {
-  const X = getQ(i); if (!X) return;
-  const q = X.q, w = S.work[i] || {};
+function draftResp(i, sess = S) {
+  const X = getQ(i, sess); if (!X) return;
+  const q = X.q, w = (sess.work || {})[i] || {};
   let resp;
-  if (["trans", "rewrite", "spell", "cword", "gap"].includes(q.type)) { const t = String(w.val || "").trim(); if (t) resp = t; }
+  if (["trans", "rewrite", "spell", "cword", "gap"].includes(q.type)) { const t = String(w.val || "").trim(); if (t && t !== q.start) resp = t; }   // 只有網站幫忙寫好的開頭不算作答
   else if (q.type === "msel") { if ((w.picks || []).length) resp = w.picks.slice().sort((x, y) => x - y); }
   else if (q.type === "error") { const f = String(w.fix || "").trim(); if (w.tok !== undefined && w.tok !== null && f) resp = { tok: w.tok, fix: f }; }
   else if (q.type === "scramble") { if ((w.seq || []).length === q.tiles.length && !w.seq.includes(null)) resp = scrPQ(q) ? w.seq.concat(w.mark || "") : w.seq; }
@@ -1562,7 +1593,7 @@ function draftIdx() {
   return S.qs.map((_, i) => i).filter(i => {
     if (S.ans[i]) return false;
     const X = getQ(i); if (!X) return false;
-    const t = X.q.type; if (!["essay", "trans", "rewrite", "spell", "gap"].includes(t)) return false;
+    const t = X.q.type; if (t !== "essay") return draftResp(i) !== undefined;   // 選好、排好但沒按確認的（多選、重組、配對、挑錯、補字母）也算，交卷時照常判分
     if (t === "essay" && S.blind && !(typeof isAiQ === "function" && isAiQ(X.q))) return false;   // 正式卷不用 AI 的作文：沒有送出鍵，交卷時直接存起來（saveDrafts）
     return wcount(((S.work[i] || {}).val) || "") >= 1;
   });
@@ -1572,7 +1603,7 @@ function draftIdx() {
 const aiHeld = i => { const w = (S.work || {})[i] || {}; return !!(w.submitted && w.aiErr === "ai paused"); };
 function saveDrafts() {
   draftIdx().forEach(i => {
-    const X = getQ(i), q = X.q, txt = String((S.work[i] || {}).val || "").trim();
+    const X = getQ(i), q = X.q, txt = q.type === "essay" ? String((S.work[i] || {}).val || "").trim() : draftResp(i);
     const max = maxPts(q, X.bank);
     if (q.type === "essay") S.ans[i] = { resp: { text: txt }, correct: false, hint: false, t: Math.round(S.elapsed), unsent: true, max, pts: 0, ...(S.blind || S.mock || wcount(txt) >= 5 ? { blindPend: true } : {}) };
     else { const correct = grade(q, txt, X.bank); const a = { resp: txt, correct, hint: !!(S.work[i] || {}).hint, t: Math.round(S.elapsed), unsent: true, max };
@@ -1585,19 +1616,21 @@ function askFinish() {
   // 2026-12-24 Allen：寫了沒送的作文、翻譯，按交卷就自動送批改（finishGo），不再要學生回去按；只有字數太少、AI 沒辦法批改的作文才先提醒
   const ready = i => getQ(i).q.type !== "essay" || typeof essayReady === "function" && essayReady(S, i) && (S.mock || !(typeof aiPausedNow === "function" && aiPausedNow())), drafts = draftIdx();
   const dr = drafts.filter(i => !aiHeld(i) && !ready(i));
+  const blank = S.qs.map((_, i) => i).filter(i => !S.ans[i] && !aiHeld(i) && !drafts.includes(i)), left = blank.length;   // 寫好還沒送的、AI 維護中保留的作文不算沒作答
+  const which = left <= 12 ? `（第 ${blank.map(i => i + 1).join("、")} 題）` : "";
   if (dr.length) {   // 先擋這個：有寫字但沒送出，直接交卷會拿 0 分
     const ai = i => typeof isAiQ === "function" && isAiQ(getQ(i).q);
     const list = dr.map(i => { const q = getQ(i).q; return `<li>第 ${i + 1} 題（${esc(q.label || TYPE_LABEL[getQ(i).ftype] || "")}）：${ai(i) && wcount((S.work[i] || {}).val) < 5 ? `只寫了 <b>${wcount((S.work[i] || {}).val)}</b> 個字，AI 沒辦法批改（至少要 5 個字）` : `寫了 <b>${wcount((S.work[i] || {}).val)}</b> 個字，還沒${ai(i) ? "自評（AI 批改維護中，按「寫好了，送出」就能對照範文自評）" : "送出"}`}</li>`; }).join("");
     sheet(`<h3>有 ${dr.length} 題${dr.every(i => ai(i) && wcount((S.work[i] || {}).val) < 5) ? "寫得太少" : "還沒送出"}</h3>
     <ul class="wl-steps" style="margin:0 0 4px">${list}</ul>
+    ${left ? `<p style="font-size:14.5px;margin:10px 0 0">另外還有 <b>${left} 題空白</b>${which}。</p>` : ""}
     <p class="muted" style="font-size:13.5px;margin:10px 0 0">直接交卷的話，這些題目會以 <b>0 分</b>計算，你寫的內容會保留在紀錄裡。</p>
     <div class="row" style="justify-content:flex-end;margin-top:14px"><button class="btn primary" data-act="goto-draft" data-i="${dr[0]}">回去寫（第 ${dr[0] + 1} 題）</button></div>
     <div class="row" style="justify-content:flex-end;margin-top:8px"><button class="btn" data-act="close-sheet">繼續作答</button><button class="btn danger" data-act="finish-now">還是交卷</button></div>`);
     return;
   }
-  const left = S.qs.filter((_, i) => !S.ans[i] && !aiHeld(i) && !drafts.includes(i)).length;   // 寫好還沒送的、AI 維護中保留的作文不算沒作答
   if (!left) return finishGo();
-  sheet(`<h3>還有 ${left} 題沒作答</h3><p class="muted" style="margin:0 0 16px">沒作答的題目會算錯。要現在交卷嗎？</p>
+  sheet(`<h3>還有 ${left} 題沒作答</h3><p class="muted" style="margin:0 0 16px">${which ? `第 ${blank.map(i => i + 1).join("、")} 題。` : ""}沒作答的題目會算錯。要現在交卷嗎？</p>
   <div class="row" style="justify-content:flex-end"><button class="btn" data-act="close-sheet">繼續作答</button><button class="btn primary" data-act="finish-now">交卷</button></div>`);
 }
 /* 最長連續答對：依題目順序和最後的答案計算（正式考模式作答時不累計 combo，舊紀錄也靠這個補算） */
@@ -1824,7 +1857,7 @@ function resultHTML(id) {
       // 有部分給分的題型（作文、口說、統測重組、學測混合題、填充…）改算得分，不然 3 / 6 分只會顯示 0/1 題（2026-12-15 統測測試）
       const q = X.q, mx = maxPts(q, X.bank); by[t][2] += att.ans[i] ? ptsOf(q, X.bank, att.ans[i]) : 0; by[t][3] += mx;
       if (rubricOf(q, X.bank) || ["essay", "speak", "msel", "gap"].includes(q.type) || q.type === "scramble" && q.pts) by[t][4] = true; });
-    h += `<div class="glass card" style="display:flex;flex-direction:column;gap:14px"><div class="section-h" style="margin:0"><h2>各細項答對率</h2>${paper ? "" : `<span class="muted" style="font-size:12.5px">答對率低的排前面</span>`}</div><div class="tagbars">${Object.entries(by).sort((a, b) => paper ? ord[a[0]] - ord[b[0]] : (a[1][4] ? a[1][2] / (a[1][3] || 1) : a[1][0] / a[1][1]) - (b[1][4] ? b[1][2] / (b[1][3] || 1) : b[1][0] / b[1][1])).map(([t, [o, n, g, mx, pt]]) =>
+    h += `<div class="glass card" style="display:flex;flex-direction:column;gap:14px"><div class="section-h" style="margin:0"><h2>各細項答對率</h2>${paper ? "" : `<span class="muted" style="font-size:12.5px">答對率低的排前面</span>`}</div><div class="tagbars${Object.values(by).some(x => x[4]) ? " pts" : ""}">${Object.entries(by).sort((a, b) => paper ? ord[a[0]] - ord[b[0]] : (a[1][4] ? a[1][2] / (a[1][3] || 1) : a[1][0] / a[1][1]) - (b[1][4] ? b[1][2] / (b[1][3] || 1) : b[1][0] / b[1][1])).map(([t, [o, n, g, mx, pt]]) =>
       `<div class="tb-row"><span>${esc(t)}</span><span class="track"><i style="width:${(pt ? g / (mx || 1) : o / n) * 100}%;background:${scoreColor(pt ? g / (mx || 1) : o / n)}"></i></span><span class="pct">${pt ? `${+g.toFixed(1)}/${+mx.toFixed(1)} 分` : `${o}/${n}`}</span></div>`).join("")}</div></div>`;
   }
   // 單字表
@@ -1946,10 +1979,10 @@ function questionReview(q, bank, noModel) {   // noModel：外面另外會印範
   if (q.type === "gap") return `${q.instr ? `<div class="muted" style="font-size:14px">${esc(q.instr)}</div>` : ""}<div style="font-weight:650">${esc(q.stem)}</div>`;
   if (q.type === "msel") return `<div style="font-weight:650">${esc(q.stem)}</div><ol type="A" style="margin:6px 0 0;padding-left:26px">${q.opts.map((o, k) => `<li style="${q.ans.includes(k) ? "color:var(--good);font-weight:700" : ""}">${esc(o)}</li>`).join("")}</ol>`;
   if (q.type === "rewrite") return `<div class="muted">${esc(q.instr)}</div>${[].concat(q.src).map(s => `<div style="font-weight:650">${esc(s)}</div>`).join("")}`;
-  if (q.type === "essay") return `<div>${esc(q.prompt)}</div>${q.scenario ? `<div class="muted">${esc(q.scenario)}</div>` : ""}${(q.bullets || []).map(b => `<div class="muted">• ${esc(b)}</div>`).join("")}${(q.posts || []).map(([w, t]) => `<div class="muted"><b>${esc(w)}：</b>${esc(t)}</div>`).join("")}${(q.scenes || []).map((s, k) => `<div class="muted">${k + 1}. ${esc(s)}</div>`).join("")}${noModel ? "" : `<div style="margin-top:8px"><b>${q.part === "trans" ? "參考譯文" : "參考範文"}：</b>${esc(q.part === "trans" ? transParts(q).refs.join("／") : q.model)}</div>`}`;
+  if (q.type === "essay") return `<div>${esc(q.prompt)}</div>${q.scenario ? `<div class="muted">${esc(q.scenario)}</div>` : ""}${(q.bullets || []).map(b => `<div class="muted">• ${esc(b)}</div>`).join("")}${(q.posts || []).map(([w, t]) => `<div class="muted"><b>${esc(w)}：</b>${esc(t)}</div>`).join("")}${(q.scenes || []).map((s, k) => `<div class="muted">${k + 1}. ${esc(s)}</div>`).join("")}${q.img ? `<div style="margin-top:8px">${figHTML(q.img, "題目圖片", 520)}</div>` : ""}${noModel ? "" : `<div style="margin-top:8px"><b>${q.part === "trans" ? "參考譯文" : "參考範文"}：</b>${esc(q.part === "trans" ? transParts(q).refs.join("／") : q.model)}</div>`}`;
   if (q.type === "scramble") return `${q.ctx ? `<div>${esc(q.ctx)}</div>` : ""}<div style="font-weight:650">${esc(q.frame ? q.frame.replace(/_/g, "____") : q.zh || "")}</div><div class="muted">${q.tiles.concat(q.extra || []).map(esc).join(" / ")}</div>`;
   if (q.type === "cword") return `<div>${esc(q.pre)}<b>${"_".repeat(q.miss.length)}</b></div>`;
-  if (q.type === "speak") return `${q.scenario ? `<div class="muted">${esc(q.scenario)}</div>` : ""}<div style="font-weight:650">${esc(q.text)}</div>${q.model && !noModel ? `<div style="margin-top:8px"><b>參考回答：</b>${esc(q.model)}</div>` : ""}`;
+  if (q.type === "speak") return `${q.scenario ? `<div class="muted">${esc(q.scenario)}</div>` : ""}<div style="font-weight:650">${esc(q.text)}</div>${q.img ? `<div style="margin-top:8px">${figHTML(q.img, "題目圖片", 520)}</div>` : ""}${q.model && !noModel ? `<div style="margin-top:8px"><b>參考回答：</b>${esc(q.model)}</div>` : ""}`;
   if (q.type === "match") return `<div>${esc(q.stem)}</div>`;
   if (q.type === "error") return `<div style="font-weight:650">${esc(q.sent)}</div>`;
   return "";
@@ -2117,7 +2150,7 @@ document.addEventListener("click", e => {
     case "tag": { const i = sel.tags.indexOf(d.k); if (i >= 0) sel.tags.splice(i, 1); else sel.tags.push(d.k); save(); rerenderKeep(); break; }
     case "type": { const i = sel.types.indexOf(d.t); if (i >= 0) sel.types.splice(i, 1); else sel.types.push(d.t); save(); rerenderKeep(); break; }
     case "mode": sel.mode = d.v; if (d.v === "exam") TYPE_ORDER.slice(0, 5).forEach(t => { if (!sel.types.includes(t)) sel.types.push(t); }); save(); rerenderKeep(); break;
-    case "count": sel.count = +d.v; if (countOf(sel) !== sel.count) sel.count = countOf(sel); save(); rerenderKeep(); break;
+    case "count": if (act.getAttribute("aria-disabled")) { toast("1 題只給作文練習，目前勾選的範圍沒有作文"); break; } sel.count = +d.v; if (countOf(sel) !== sel.count) sel.count = countOf(sel); save(); rerenderKeep(); break;
     case "start-jump": case "start": {
       if (!sel.banks.length) { toast("先勾選一個考試範圍"); break; }
       const refs = sel.mode === "custom" && !geptMock(sel) ? drawFor(sel) : buildRefs(sel); if (!refs.length) { toast("這個範圍沒有題目"); break; }
@@ -2156,6 +2189,7 @@ document.addEventListener("click", e => {
     case "hist-who": store.histWho = d.n; save(); rerenderKeep(); break;
     case "vocab-who": store.vocabWho = d.n; save(); rerenderKeep(); break;
     case "close-sheet": closeSheet(); break;
+    case "wait-cancel": closeSheet(); toast("已取消交卷，可以繼續作答。已經送出的會繼續批改"); break;
 
     // quiz
     case "opt": lgFocus(act); if (S && (!S.ans[S.idx] || S.blind)) { const st = work(S.idx).struck || []; if (st.includes(+d.k)) { toast("這個選項已劃掉，先取消劃掉再選"); break; } commit(+d.k); } break;
@@ -2166,8 +2200,8 @@ document.addEventListener("click", e => {
     case "hint": showHint = !showHint; if (showHint && !S.ans[S.idx]) work(S.idx).hint = true; save(); rerenderKeep(); break;
     case "wordmode": wordMode = !wordMode; toast(wordMode ? "生字模式：點任何單字都會加入生字表" : "已關閉生字模式"); rerenderKeep(); break;
     case "grid": {
-      sheet(`<h3>題號</h3><div class="grid-nums">${S.qs.map((_, i) => { const a = S.ans[i]; return `<button class="gn ${essayWrote(i) ? "done" : a ? (S.blind || S.mock ? "done" : a.correct ? "ok" : "no") : ""} ${i === S.idx ? "cur" : ""}" data-act="goto" data-i="${i}">${i + 1}</button>`; }).join("")}</div>
-      <div class="legend">${S.blind || S.mock ? `<span><i style="background:var(--accent)"></i>已作答</span>` : `<span><i style="background:var(--good)"></i>答對</span><span><i style="background:var(--bad)"></i>答錯</span>`}<span><i style="background:var(--glass-hi);box-shadow:inset 0 0 0 1px var(--edge)"></i>未作答</span></div>
+      sheet(`<h3>題號</h3><div class="grid-nums">${S.qs.map((_, i) => { const a = S.ans[i]; return `<button class="gn ${wroteQ(i) ? (S.blind || S.mock ? "done" : "wrote") : a ? (S.blind || S.mock ? "done" : a.correct ? "ok" : "no") : ""} ${i === S.idx ? "cur" : ""}" data-act="goto" data-i="${i}">${i + 1}</button>`; }).join("")}</div>
+      <div class="legend">${S.blind || S.mock ? `<span><i style="background:var(--accent)"></i>已作答</span>` : `<span><i style="background:var(--good)"></i>答對</span><span><i style="background:var(--bad)"></i>答錯</span>${wroteList().length ? `<span><i style="background:var(--accent-soft);box-shadow:inset 0 0 0 1.5px var(--accent)"></i>寫好，還沒送出</span>` : ""}`}<span><i style="background:var(--glass-hi);box-shadow:inset 0 0 0 1px var(--edge)"></i>未作答</span></div>
       <div class="row" style="justify-content:flex-end;margin-top:16px"><button class="btn" data-act="close-sheet">關閉</button><button class="btn primary" data-act="finish">交卷</button></div>`);   // F26：有關閉鈕（Esc 也可以關）
       break;
     }
@@ -2272,6 +2306,7 @@ document.addEventListener("input", e => {
   if (e.target.id === "spellin" || e.target.id === "transin" || e.target.id === "gapin") { w.val = e.target.value; save(); }
   if (e.target.id === "errfix") { w.fix = e.target.value; save(); }
   if (e.target.id === "essayin") { w.val = e.target.value; save(); const c = $("#wc"); if (c) c.textContent = `${wcount(w.val)} 字（建議 ${getQ(S.idx).q.minWords || 50} 字以上）`; }
+  if (["spellin", "transin", "gapin", "errfix", "essayin"].includes(e.target.id)) quizMetaSync();
 });
 /* 名字輸入完（Enter 或離開輸入框）：學生專區出現或消失 */
 document.addEventListener("change", e => { if (e.target && e.target.id === "who" && view === "home" && !!document.querySelector(".zone-list") !== !!zoneName(store.who)) rerenderKeep(); });

@@ -158,7 +158,8 @@ function rubricButtonsHTML(q, bank, act, cur, extra) {
   const short = SHORT[r.max] || [];
   return `<div class="rubric"><div class="rb-row">${r.levels.map(([lv, d]) =>
     `<button class="rb ${cur === lv ? "on" : ""}" data-act="${act}" data-v="${lv}" title="${esc(d)}" ${extra || ""}><b>${lv}</b>${short[lv] ? `<span>${short[lv]}</span>` : ""}</button>`).join("")}</div>
-  <div class="muted rb-desc">${cur === null || cur === undefined ? `${esc(r.name)}・把滑鼠移到按鈕上可以看說明` : `${cur} 分：${esc(levelDesc(q, bank, cur))}`}</div></div>`;
+  <div class="muted rb-desc">${cur === null || cur === undefined ? esc(r.name) : `${cur} 分：${esc(levelDesc(q, bank, cur))}`}</div>
+  <details class="pfold rb-all"><summary><span>各級分說明</span>${I.chevR.replace("<svg", '<svg width="16" height="16"')}</summary>${r.levels.map(([lv, d]) => `<div><b>${lv}</b> ${esc(d)}</div>`).join("")}</details></div>`;
 }
 /* 英檢初級初試（聽力＋閱讀）成績：官方是量尺分數、各科滿分 120，
    通過標準＝兩科總和 160 分以上，且任一科不低於 72 分（LTTC）。這裡依答對率估算：答對率 × 120。 */

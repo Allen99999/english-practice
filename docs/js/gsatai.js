@@ -69,7 +69,7 @@ function gsatCompHTML(q, res, opt) {
     <b style="font-size:17px">${esc(band)}${GSAT_BAND[band] ? `（${GSAT_BAND[band]}）` : ""}</b>
     <div class="row" style="gap:6px;margin-top:6px"><span class="tag ${num(ai.wordCount) < 120 ? "warn" : ""}">${num(ai.wordCount)} 字</span><span class="tag ${num(ai.paragraphs) < 2 ? "warn" : ""}">${num(ai.paragraphs)} 段</span>${res.secs ? `<span class="tag">⏱️ 用時 ${fmtTime(res.secs)}</span>` : ""}</div></div></div>
   <div class="gx-dims">${GSAT_DIMS.map(([k, n]) => { const d = D[k] || {}, v = Number(d.score) || 0;
-    return `<div class="gx-dim" title="${esc(d.comment || "")}"><span>${n}・${esc(d.level || "")}</span><b style="color:${scoreColor(v / 5)}">${v}</b><i><em style="width:${v / 5 * 100}%;background:${scoreColor(v / 5)}"></em></i></div>`; }).join("")}</div>
+    return `<div class="gx-dim"><span>${n}・${esc(d.level || "")}</span><b style="color:${scoreColor(v / 5)}">${v}</b><i><em style="width:${v / 5 * 100}%;background:${scoreColor(v / 5)}"></em></i></div>`; }).join("")}</div>
   <div class="muted" style="font-size:12px;margin-top:-4px">大考中心：四項得分加總成整體分數（優 5-4、可 3、差 2-1、劣 0）${ai.raw !== sc && !(ai.zero || {}).isZero ? `，四項合計 ${num(ai.raw)} 分` : ""}。</div>
   ${(ai.zero || {}).isZero ? `<div class="gx-cap">⚠️ 0 分：${esc(ai.zero.reason || "")}</div>` : ""}
   ${(ai.deductions || []).map(d => `<div class="gx-cap">⚠️ ${esc(d.text)}</div>`).join("")}
@@ -84,7 +84,7 @@ function gsatCompHTML(q, res, opt) {
   <div class="ptext ai-essay" style="white-space:pre-wrap">${markEssay(res.text, errs)}</div>${gsatErrsHTML(errs)}</div>`;
   if ((ai.upgrades || []).length) h += `<div class="ai-sec"><h4>💡 換個字更精準</h4><div class="gx-ups">${ai.upgrades.map(u => `<div class="gx-upw"><div><s>${esc(u.vague)}</s> → <b>${esc(u.better)}</b></div><div class="muted" style="font-size:12.5px">${esc(u.when || "")}</div><div style="font-size:13.5px">${esc(u.example || "")}</div></div>`).join("")}</div></div>`;
   if (ai.rewrite) h += gsatFold(`gs-rw-${opt.i ?? "x"}`, "✍️ 你的作文改到「優」的版本（先自己改，再點開對照）", `<div class="ptext" style="font-size:16px;margin-top:8px;white-space:pre-wrap">${esc(ai.rewrite)}</div>`);
-  if (q.model) h += gsatFold(`gs-model-${opt.i ?? "x"}`, "📄 參考範文", `<div class="ptext" style="font-size:16px;margin-top:8px">${String(q.model).split(/<br\s*\/?>/i).map(esc).join("<br>")}</div>${q.exp ? `<div class="muted" style="font-size:13.5px;margin-top:6px">💡 ${esc(q.exp)}</div>` : ""}`);
+  if (q.model) h += gsatFold(`gs-model-${opt.i ?? "x"}`, "📄 參考範文", `<div class="ptext" style="font-size:16px;margin-top:8px">${paraHTML(q.model)}</div>${q.exp ? `<div class="muted" style="font-size:13.5px;margin-top:6px">💡 ${esc(q.exp)}</div>` : ""}`);
   if (rub) h += gsatFold(`gs-rub-${opt.i ?? "x"}`, "🏛️ 大考中心評分等級", `<ul style="margin:8px 0 0;padding-left:22px;font-size:13.5px">${rub.levels.map(([v, t]) => `<li>${esc(t)}</li>`).join("")}</ul><div class="muted" style="font-size:12.5px;margin-top:6px">字數明顯不足者，扣總分 1 分；未分段者，亦扣總分 1 分。（網站以不到 100 字為「明顯不足」）</div>`);
   const nf = ai.nextFocus || {};
   if (nf.how) h += `<div class="ai-next">📌 <b>下一篇只練一件事：${esc(GEPT_CODE[nf.code] || "")}</b><br>${esc(nf.how)}</div>`;
