@@ -6,7 +6,7 @@ const CODE_CHARS = "abcdefghjkmnpqrstuvwxyz23456789"; // 拿掉容易看錯的 i
 function newCode() { const r = crypto.getRandomValues(new Uint32Array(6)); return [...r].map(x => CODE_CHARS[x % CODE_CHARS.length]).join(""); }
 function normCode(s) { return String(s || "").trim(); }   // 代碼分大小寫（2026-12-15）：只去掉前後空白；系統產生的代碼仍只用小寫
 function validCode(s) { return /^[A-Za-z0-9]{6,12}$/.test(s); }   // 新代碼 6～12 碼（舊的 4～5 碼照樣能登入）
-function compactAttempt(a) { return { id: a.id, optv: a.optv, who: a.who, kind: a.kind, title: a.title, banks: a.banks, date: a.date, duration: a.duration, qs: a.qs, ans: a.ans, words: a.words, maxCombo: a.maxCombo, score: a.score, total: a.total, hints: a.hints , card: typeof cardOf === "function" && cardOf(a.who) ? { char: cardOf(a.who).char, outfit: cardOf(a.who).outfit, scene: cardOf(a.who).scene, av: cardOf(a.who).av } : undefined }; }
+function compactAttempt(a) { return { id: a.id, optv: a.optv, quick: a.quick ? 1 : undefined, who: a.who, kind: a.kind, title: a.title, banks: a.banks, date: a.date, duration: a.duration, qs: a.qs, ans: a.ans, words: a.words, maxCombo: a.maxCombo, score: a.score, total: a.total, hints: a.hints , card: typeof cardOf === "function" && cardOf(a.who) ? { char: cardOf(a.who).char, outfit: cardOf(a.who).outfit, scene: cardOf(a.who).scene, av: cardOf(a.who).av } : undefined }; }
 async function postSync(payload, timeout) {
   const ctl = timeout ? new AbortController() : null; const tm = ctl && setTimeout(() => ctl.abort(), timeout);
   try {
@@ -152,7 +152,7 @@ async function ensureCode(name, opts) {
     // 離線或逾時：先用新代碼，交卷同步時會再登記
   }
   store.codes[name] = code; save(true);
-  if (opts && opts.sheet) codeSheet(name, code);
+  if (opts && opts.sheet) { if (typeof qsSheet === "function" && view === "home") qsSheet(name, "new", code); else codeSheet(name, code); }   // 首頁：代碼和「你要考什麼？」同一個畫面
   else toast(`你的個人代碼是 ${code}，在「設定」可以查看和修改`);
   return true;
 }
@@ -174,14 +174,14 @@ document.addEventListener("click", e => {
 let flushing = false;
 async function flushOutbox() {
   if (!SYNC_ON || flushing || !store.outbox.length) return;
-  flushing = true;
+  flushing = true; let tell = false;   // 快速練習不提示：新用戶沒有老師，提示又會蓋住「再寫 10 題」
   try {
     while (store.outbox.length) {
-      const a = store.outbox[0];
+      const a = store.outbox[0]; if (!a.quick) tell = true;
       const j = await postSync({ action: "submit", attempt: a, code: store.codes[a.who] || "" });
       store.outbox.shift(); xpKeep(a.who, j); save(true);
     }
-    toast("成績已同步到老師那邊");
+    if (tell) toast("成績已同步到老師那邊");
   } catch (e) {
     if (e.server && e.message === "reserved") { store.outbox.shift(); save(true); flushing = false; toast("這個名字不能使用，這份成績只存在這台裝置"); return flushOutbox(); }
     if (e.server && e.message === "wrong code") { const who = store.outbox[0].who; flushing = false; loginSheet(who, `「${who}」的成績還沒上傳：這個名字已經登記過代碼，請輸入你的個人代碼。`); return; }
