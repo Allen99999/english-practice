@@ -29,6 +29,33 @@ function sheet_() {
   if (!sh) { sh = ss.insertSheet(SHEET_NAME); sh.appendRow(HEADERS); sh.setFrozenRows(1); }
   return sh;
 }
+/* 作答 JSON 太長時分幾格存（2026-12-25）：試算表一格最多 50,000 字元，整份雅思口說的 AI 批改約 6～10 萬，以前會整筆存不進去。
+   第一段照舊放 J 欄；超過 ATT_CELL 才往右接 K～P 欄，每段前面加 ~（不會被當成公式或數字，也看得出是接續的）。一般作答只用 J 欄，舊紀錄不用改。
+   讀寫作答 JSON 一律走 attCells_／attText_／attRead_／attWrite_，不要直接讀 J 欄。 */
+const ATT_COL = 10, ATT_COLS = 7, ATT_CELL = 45000, ATT_MAX = 300000;
+function attSheet_() {   // 確定右邊有足夠的欄位可以讀寫
+  const sh = sheet_(), need = ATT_COL + ATT_COLS - 1, have = sh.getMaxColumns();
+  if (have < need) sh.insertColumnsAfter(have, need - have);
+  return sh;
+}
+function attCells_(txt) {   // 一份 JSON → ATT_COLS 格（用不到的是空字串）；不切在空白旁邊或 emoji 中間
+  const out = []; let s = String(txt);
+  while (s.length) {
+    let n = Math.min(ATT_CELL, s.length);
+    if (n < s.length) while (n > 1 && (/\s/.test(s[n - 1]) || /[\uD800-\uDBFF]/.test(s[n - 1]))) n--;
+    out.push((out.length ? "~" : "") + s.slice(0, n)); s = s.slice(n);
+  }
+  if (out.length > ATT_COLS) throw new Error("too large");
+  while (out.length < ATT_COLS) out.push("");
+  return out;
+}
+function attText_(row, at) {   // 一列的值 → 完整 JSON；at＝J 欄在這列的位置
+  let s = String(row[at] || "");
+  for (let i = at + 1; i < at + ATT_COLS && String(row[i] || "")[0] === "~"; i++) s += String(row[i]).slice(1);
+  return s;
+}
+function attRead_(sh, row) { return JSON.parse(attText_(sh.getRange(row, ATT_COL, 1, ATT_COLS).getValues()[0], 0)); }
+function attWrite_(sh, row, txt) { sh.getRange(row, ATT_COL, 1, ATT_COLS).setValues([attCells_(txt)]); }
 function students_() {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   let sh = ss.getSheetByName(STUDENT_SHEET);
@@ -128,7 +155,7 @@ function submit_(body) {
   // 基本檢查：擋掉格式怪異或過大的資料（避免有人亂塞東西進試算表）
   if (!/^[A-Za-z0-9_-]{4,40}$/.test(String(a.id))) return json_({ ok: false, error: "bad attempt" });
   if (String(a.who || "").length > 30 || String(a.title || "").length > 200) return json_({ ok: false, error: "bad attempt" });
-  if (JSON.stringify(a).length > 150000) return json_({ ok: false, error: "too large" });
+  if (JSON.stringify(a).length > ATT_MAX) return json_({ ok: false, error: "too large" });
   if (rateLimited_("submit", 300)) return json_({ ok: false, error: "busy" });
   const name = name_(a.who), code = code_(body.code);
   if (name && name !== "未署名") {
@@ -139,13 +166,13 @@ function submit_(body) {
     else if (CODE_RE.test(code)) register_(name, code);
     else return json_({ ok: false, error: "wrong code" });   // 2026-12-18 資安：沒登記、也沒給合格代碼的新名字不收（以前會先存假紀錄，等名字被登記後出現在老師總覽）
   }
-  const sh = sheet_();
+  const sh = attSheet_();
   const ids = sh.getLastRow() > 1 ? sh.getRange(2, 2, sh.getLastRow() - 1, 1).getValues().map(r => r[0]) : [];
   if (ids.indexOf(a.id) === -1) {
     const num = v => { const n = Number(v); return isFinite(n) ? n : 0; };   // 2026-12-18 資安：數字欄位一律轉數字、字串防公式
     ["score", "total", "maxCombo", "origScore", "duration"].forEach(k => { if (k in a) a[k] = num(a[k]); });
     sh.appendRow([new Date(), a.id, safe_(a.who || "未署名"), safe_(String(a.title || "")), a.score, a.total,
-      a.total ? Math.round(a.score / a.total * 100) : "", a.duration || 0, a.date && !isNaN(new Date(a.date)) ? new Date(a.date) : "", JSON.stringify(a)]);
+      a.total ? Math.round(a.score / a.total * 100) : "", a.duration || 0, a.date && !isNaN(new Date(a.date)) ? new Date(a.date) : ""].concat(attCells_(JSON.stringify(a))));
     const c = CacheService.getScriptCache(); c.remove("whos4:" + (c.get("whogen") || "0") + ":" + key_(a.who));   // 名片、次數變了
     try { statSubmit_(a); } catch (x) { }   // 狀態頁的每日計數（Stats.gs）
     try { xpAdd_(a); } catch (x) { }   // 經驗值（Xp.gs，2026-12-16 起後端計算）
@@ -160,11 +187,11 @@ function lateFix_(body) {
   if (rateLimited_("latefix", 300)) return json_({ ok: false, error: "busy" });
   const name = name_(body.name), err = check_(name, code_(body.code)); if (err) return json_({ ok: false, error: err });
   const id = String(body.id || ""); if (!/^[A-Za-z0-9_-]{4,40}$/.test(id)) return json_({ ok: false, error: "bad id" });
-  const sh = sheet_(), n = v => { const x = Number(v); return isFinite(x) ? x : 0; }, k = key_(name); let row = 0;
+  const sh = attSheet_(), n = v => { const x = Number(v); return isFinite(x) ? x : 0; }, k = key_(name); let row = 0;
   if (sh.getLastRow() > 1) sh.getRange(2, 2, sh.getLastRow() - 1, 2).getValues().forEach((r, i) => { if (String(r[0]) === id && key_(r[1]) === k) row = i + 2; });
   if (!row) return json_({ ok: false, error: "no such attempt" });
   const got = sh.getRange(row, 1).getValue(); if (got && Date.now() - new Date(got).getTime() > 1728e5) return json_({ ok: false, error: "too old" });
-  let old = null; try { old = JSON.parse(sh.getRange(row, 10).getValue()); } catch (e) { return json_({ ok: false, error: "bad attempt" }); }
+  let old = null; try { old = attRead_(sh, row); } catch (e) { return json_({ ok: false, error: "bad attempt" }); }
   const a = JSON.parse(JSON.stringify(old)), late = a.late || {}, ans = body.ans || {}, pts = x => !x ? 0 : typeof x.pts === "number" ? x.pts : x.correct ? 1 : 0;
   a.ans = a.ans || {}; let diff = 0, hit = 0;
   Object.keys(late).forEach(i => {
@@ -180,8 +207,8 @@ function lateFix_(body) {
   if (rp && rp.data && typeof rp.data === "object" && ra && ra.resp && !ra.resp.report && JSON.stringify(rp.data).length < 8000) { ra.resp.report = rp.data; hit++; }
   if (!hit) return json_({ ok: true, skipped: true });
   a.score = Math.round(Math.max(0, Math.min(n(a.total), n(a.score) + diff)) * 100) / 100;
-  const txt = JSON.stringify(a); if (txt.length > 150000) return json_({ ok: false, error: "too large" });
-  sh.getRange(row, 10).setValue(txt); sh.getRange(row, 5).setValue(a.score); sh.getRange(row, 7).setValue(a.total ? Math.round(a.score / a.total * 100) : "");
+  const txt = JSON.stringify(a); if (txt.length > ATT_MAX) return json_({ ok: false, error: "too large" });
+  attWrite_(sh, row, txt); sh.getRange(row, 5).setValue(a.score); sh.getRange(row, 7).setValue(a.total ? Math.round(a.score / a.total * 100) : "");
   const c = CacheService.getScriptCache(); c.remove("whos4:" + (c.get("whogen") || "0") + ":" + k);
   try { xpFix_(name_(old.who) || name, old, a); } catch (x) { }
   let xv = null; try { xv = xpGet_(name); } catch (x) { }
@@ -206,10 +233,10 @@ function login_(body) {
   const name = name_(body.name), err = check_(name, code_(body.code));
   if (err) return json_({ ok: false, error: err });
   const st = findStudent_(name), k = key_(name);
-  const sh = sheet_();
+  const sh = attSheet_();
   if (sh.getLastRow() < 2) return json_({ ok: true, attempts: [], name: st.name });
-  const rows = sh.getRange(2, 1, sh.getLastRow() - 1, HEADERS.length).getValues();
-  const attempts = rows.filter(r => key_(r[2]) === k).map(r => { try { return JSON.parse(r[9]); } catch (x) { return null; } }).filter(Boolean);
+  const rows = sh.getRange(2, 1, sh.getLastRow() - 1, ATT_COL + ATT_COLS - 1).getValues();
+  const attempts = rows.filter(r => key_(r[2]) === k).map(r => { try { return JSON.parse(attText_(r, ATT_COL - 1)); } catch (x) { return null; } }).filter(Boolean);
   return json_({ ok: true, attempts: attempts, name: st.name });
 }
 /* 新裝置輸入名字時：這個名字有沒有人用？有的話回他的名片、練習次數和上次練習時間（不回代碼） */
@@ -225,13 +252,13 @@ function whois_(body) {
     if (hit) return json_(Object.assign({ ok: true, exists: true }, JSON.parse(hit)));
     const st = findStudent_(name);
     if (!st) { c.remove("whoidx"); return json_({ ok: true, exists: false }); }   // 試算表被手動刪過：索引作廢
-    const sh = sheet_(); let card = cardGet_(st), count = 0, last = 0, lastRow = 0, xp = 0;
+    const sh = attSheet_(); let card = cardGet_(st), count = 0, last = 0, lastRow = 0, xp = 0;
     if (sh.getLastRow() > 1) {
       /* 經驗值（2026-12-14）：和網站 card.js 的 playerStats 同一個算法（每份 20＋每得 1 分 10），新裝置的歡迎名片才顯示得出正確等級（每日任務的 XP 雲端沒有，不算） */
       const rows = sh.getRange(2, 3, sh.getLastRow() - 1, 3).getValues(), kk = key_(st.name);   // C 名字、D 標題、E 分數（不讀 J 欄的整份 JSON，太大）
       for (let i = 0; i < rows.length; i++) if (key_(rows[i][0]) === kk) { count++; lastRow = i + 2; }
       try { xp = xpGet_(st.name).xp; } catch (x) { }   // 2026-12-16 起經驗值由 Xp.gs 計算（含每日任務、正式卷完成獎勵）
-      if (lastRow) { try { const a = JSON.parse(sh.getRange(lastRow, 10).getValue()); card = card || a.card || null; last = a.date || 0; } catch (x) { } }
+      if (lastRow) { try { const a = attRead_(sh, lastRow); card = card || a.card || null; last = a.date || 0; } catch (x) { } }
     }
     const sum = { name: st.name, card: cardClean_(card), xp: xp };   // 2026-12-18 資安：不回練習次數、上次練習時間（未成年人的作息）
     try { c.put(sk, JSON.stringify(sum), 21600); } catch (x) { }
@@ -379,14 +406,14 @@ function teacherRoute_(body) {
   }
   /* tlist：2026-12-15 網站對外公開：老師總覽只看「學生名單」（roster）上的人，過濾在後端做（公開用戶的資料照樣存，只是不回傳） */
   const ros = rosterKeys_(), on = n => !!ros[key_(n)];
-  const sh = sheet_(), st = students_();
+  const sh = attSheet_(), st = students_();
   const students = st.getLastRow() < 2 ? [] : st.getRange(2, 1, st.getLastRow() - 1, 2).getValues().map(r => ({ name: name_(r[0]), code: code_(r[1]) })).filter(s => on(s.name));
   const appeals = appealList_(a => on(a.who));
   const roster = rosterNames_();
   let attempts = [], ids = {};
   if (sh.getLastRow() > 1) {
-    const rows = sh.getRange(2, 1, sh.getLastRow() - 1, HEADERS.length).getValues();
-    attempts = rows.filter(r => on(r[2])).map(r => { try { return JSON.parse(r[9]); } catch (x) { return null; } }).filter(Boolean);
+    const rows = sh.getRange(2, 1, sh.getLastRow() - 1, ATT_COL + ATT_COLS - 1).getValues();
+    attempts = rows.filter(r => on(r[2])).map(r => { try { return JSON.parse(attText_(r, ATT_COL - 1)); } catch (x) { return null; } }).filter(Boolean);
     attempts.forEach(a => { ids[a.id] = 1; });
   }
   const all = reviewMap_(), reviews = {};

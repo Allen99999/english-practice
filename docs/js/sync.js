@@ -171,27 +171,47 @@ document.addEventListener("click", e => {
   (navigator.clipboard ? navigator.clipboard.writeText(c) : Promise.reject()).then(() => { b.textContent = "已複製"; }, () => { b.textContent = "請手動記下"; });
 });
 
+/* 上傳佇列（2026-12-25 改）：一筆送不出去就先跳過，後面的照送；失敗的留在佇列、記 fails，下次排到最後再試。以前第一筆失敗，後面的全部卡住。
+   - 同一份作答的補分數（fix）要等那份先送成功，所以同一個 id 失敗，它的 fix 也先跳過。
+   - 代碼不對／被鎖：只跳過那個名字的，最後才問代碼。後端忙線、連續兩筆連不上：這次先停。 */
 let flushing = false;
 async function flushOutbox() {
   if (!SYNC_ON || flushing || !store.outbox.length) return;
-  flushing = true; let tell = false;   // 快速練習不提示：新用戶沒有老師，提示又會蓋住「再寫 10 題」
+  flushing = true; let tell = false, offline = 0, askWho = "", reserved = false;   // tell：快速練習不提示（新用戶沒有老師，提示又會蓋住「再寫 10 題」）
+  const tried = new Set(), skipId = new Set(), skipWho = new Set();
+  const next = () => {
+    const slow = new Set(store.outbox.filter(x => x.fails).map(x => x.id)), ok = store.outbox.filter(x => !tried.has(x) && !skipId.has(x.id) && !skipWho.has(nameKey(x.who)));
+    return ok.find(x => !slow.has(x.id)) || ok[0];
+  };
+  const drop = a => { const k = store.outbox.indexOf(a); if (k >= 0) store.outbox.splice(k, 1); save(true); };
   try {
-    while (store.outbox.length) {
-      const a = store.outbox[0];
-      if (a.fix) {   // 交卷後才批好的題目：只補那幾題的分數（後端 latefix）；雲端沒有這份或已經補過就不用再送
-        try { xpKeep(a.who, await postSync({ action: "latefix", id: a.id, name: a.who, code: store.codes[a.who] || "", ans: a.ans || {}, drop: a.drop || [], report: a.report })); }
-        catch (e) { if (!e.server || /^(busy|locked|wrong code)$/.test(e.message)) throw e; }
-        store.outbox.shift(); save(true); continue;
+    for (let a; (a = next());) {
+      tried.add(a);
+      try {
+        if (a.fix) {   // 交卷後才批好的題目：只補那幾題的分數（後端 latefix）；雲端沒有這份或已經補過就不用再送
+          try { xpKeep(a.who, await postSync({ action: "latefix", id: a.id, name: a.who, code: store.codes[a.who] || "", ans: a.ans || {}, drop: a.drop || [], report: a.report }, 90000)); }
+          catch (e) { if (!e.server || !/^(no such attempt|too old|too large|bad id|bad attempt|no such name)$/.test(e.message)) throw e; }
+        } else {
+          const { fails, ...att } = a;
+          xpKeep(a.who, await postSync({ action: "submit", attempt: att, code: store.codes[a.who] || "" }, 90000)); if (!a.quick) tell = true;
+        }
+        offline = 0; drop(a);
+      } catch (e) {
+        const m = e.server ? e.message : "";
+        if (m === "busy") break;
+        if (m === "reserved") { drop(a); reserved = true; continue; }
+        if (m === "wrong code" || m === "locked") { skipWho.add(nameKey(a.who)); if (m === "wrong code" && !askWho) askWho = a.who; continue; }
+        skipId.add(a.id);
+        if (!e.server && ++offline >= 2) break;   // 連續兩筆都連不上＝網路斷了，不算這幾筆的錯
+        if (e.server) { offline = 0; a.fails = (a.fails || 0) + 1; save(true); }
       }
-      const j = await postSync({ action: "submit", attempt: a, code: store.codes[a.who] || "" });
-      store.outbox.shift(); xpKeep(a.who, j); save(true); if (!a.quick) tell = true;
     }
-    if (tell) toast("成績已同步到老師那邊");
-  } catch (e) {
-    if (e.server && e.message === "reserved") { store.outbox.shift(); save(true); flushing = false; toast("這個名字不能使用，這份成績只存在這台裝置"); return flushOutbox(); }
-    if (e.server && e.message === "wrong code") { const who = store.outbox[0].who; flushing = false; loginSheet(who, `「${who}」的成績還沒上傳：這個名字已經登記過代碼，請輸入你的個人代碼。`); return; }
-  }
-  flushing = false; if (view === "home" || view === "hist") rerenderKeep();
+  } finally { flushing = false; }
+  const left = store.outbox.filter(x => !x.fix).length;
+  if (reserved) toast("這個名字不能使用，這份成績只存在這台裝置");
+  else if (tell) toast(left ? `有 ${left} 筆成績還沒傳上去，之後會自動再試` : "成績已同步到老師那邊");
+  if (askWho) { loginSheet(askWho, `「${askWho}」的成績還沒上傳：這個名字已經登記過代碼，請輸入你的個人代碼。`); return; }
+  if (view === "home" || view === "hist") rerenderKeep();
 }
 function onAttemptSaved(att) {
   if (!SYNC_ON) return;

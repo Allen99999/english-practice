@@ -12,7 +12,7 @@
  */
 
 /* 後端部署編號：每次 clasp deploy 後加一（狀態頁顯示用） */
-const STATS_DEPLOY = 73;
+const STATS_DEPLOY = 76;
 
 /* 每次 AI 呼叫的估算費用（新台幣）。key＝kind 或 kind:sub；找不到就用同一種 AI 的 default。
    來源：CLAUDE.md 記的實測（托福訪談 0.7＋發音檢查 0.4、Listen and Repeat 0.01、一份英檢初級口說模擬卷約 2 元、回報分流 0.1），其他是依模型與長度推估。
@@ -97,10 +97,10 @@ function statSubs_() {
     try {
       sh = ss.getSheetByName("sublog");
       if (!sh) {
-        const src = sheet_(), rows = [];
+        const src = attSheet_(), rows = [];
         for (let r = 2, last = src.getLastRow(); r <= last; r += 200) {   // 分批讀，作答 JSON 很大
-          src.getRange(r, 1, Math.min(200, last - r + 1), HEADERS.length).getValues().forEach(v => {
-            if (!(v[0] instanceof Date)) return; let a = {}; try { a = JSON.parse(v[9]); } catch (x) { }
+          src.getRange(r, 1, Math.min(200, last - r + 1), ATT_COL + ATT_COLS - 1).getValues().forEach(v => {
+            if (!(v[0] instanceof Date)) return; let a = {}; try { a = JSON.parse(attText_(v, ATT_COL - 1)); } catch (x) { }
             rows.push(statSubRow_(v[0], { title: v[3], qs: a.qs }));
           });
         }
@@ -265,6 +265,7 @@ function statsAttemptsByDay_() {
         if (!(r[0] instanceof Date)) return;
         const d = statDay_(r[0]), o = per[d] || (per[d] = { sub: 0, bank: {}, who: {} });
         o.sub++;
+        // banks 在 JSON 最前面，只看 J 欄就夠
         const mm = String(r[9] || "").match(/"banks":\[([^\]]*)\]/), banks = mm ? (mm[1].match(/"([^"]*)"/g) || []).map(x => x.slice(1, -1)) : [];
         statGroups_(banks).forEach(g => { o.bank[g] = (o.bank[g] || 0) + 1; });
         const who = String(r[2] || "").trim(); if (who && who !== "未署名") o.who[who.toLowerCase()] = 1;

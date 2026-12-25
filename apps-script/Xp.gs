@@ -98,10 +98,10 @@ function xpWrite_(name, st, row) {
 }
 /* 從 attempts 重算一個人（只讀這個人那幾列的 JSON） */
 function xpRebuild_(name) {
-  const sh = sheet_(), k = key_(name), st = {}, list = [];
+  const sh = attSheet_(), k = key_(name), st = {}, list = [];
   if (sh.getLastRow() > 1) {
     const v = sh.getRange(2, 3, sh.getLastRow() - 1, 1).getValues();
-    for (let i = 0; i < v.length; i++) if (key_(v[i][0]) === k) { try { list.push(JSON.parse(sh.getRange(i + 2, 10).getValue())); } catch (e) { } }
+    for (let i = 0; i < v.length; i++) if (key_(v[i][0]) === k) { try { list.push(attRead_(sh, i + 2)); } catch (e) { } }
   }
   list.sort((x, y) => (x.date || 0) - (y.date || 0)).forEach(a => xpFold_(st, a));
   return xpWrite_(name, st, xpFind_(name));
@@ -143,10 +143,10 @@ function xpDrop_(name) {
 /* 全部重算（老師代碼，POST xprebuild）：attempts 分段讀，一次寫回 */
 function xpRebuildAll_(body) {
   const err = teacherErr_(body.teacherCode); if (err) return json_({ ok: false, error: err });
-  const t0 = Date.now(), sh = sheet_(), last = sh.getLastRow(), by = {};
+  const t0 = Date.now(), sh = attSheet_(), last = sh.getLastRow(), by = {};
   for (let r = 2; r <= last; r += 300) {
-    const n = Math.min(300, last - r + 1), v = sh.getRange(r, 3, n, 8).getValues();
-    v.forEach(row => { const name = name_(row[0]); if (!name || name === "未署名") return; try { const a = JSON.parse(row[7]); (by[key_(name)] || (by[key_(name)] = { name: name, list: [] })).list.push(a); } catch (e) { } });
+    const n = Math.min(300, last - r + 1), v = sh.getRange(r, 3, n, ATT_COL + ATT_COLS - 3).getValues();
+    v.forEach(row => { const name = name_(row[0]); if (!name || name === "未署名") return; try { const a = JSON.parse(attText_(row, ATT_COL - 3)); (by[key_(name)] || (by[key_(name)] = { name: name, list: [] })).list.push(a); } catch (e) { } });
   }
   const xs = xpSheet_(); if (xs.getLastRow() > 1) xs.deleteRows(2, xs.getLastRow() - 1);
   const rows = Object.keys(by).map(k => {

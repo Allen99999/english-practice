@@ -591,6 +591,9 @@ gh api -X POST "repos/<帳號>/english-practice/pages" -f "source[branch]=main" 
 - **字體大小與黏住的區塊（2026-12-15）**：字體大小是 `#app` 的 `zoom`，`vh` 也會被放大，所以寬螢幕作答頁黏在畫面上的文章框（`.qlayout.has-passage .passage`）和左欄圖片的 max-height 要除以 `--fz`（html.fs-s／fs-l 設定），並用 `100dvh` 扣掉底部安全區；以前大字體時文章框會伸到底部「上一題／下一題」按鈕下面。新增黏住或用 vh 定高度的區塊時照這個寫法。
 - **瀏覽器上一頁／下一頁**（app.js 的 `pushView`／`popstate`）：切換分頁會寫進歷史、不改網址；作答中按上一頁會先跳「要離開嗎？」不會離站。
   開站時先 `replaceState` 一筆首頁，否則第一次切換會變成取代、第一次按上一頁還是會離站。
+- **作答太長分幾格存、上傳失敗不擋後面（2026-12-25，`?v=243`、後端 @76，退回 tag `big-attempt-before-20261225`）**：整份雅思口說 17 題的 AI 批改約 6～10 萬字元，超過試算表一格 5 萬字元的上限，以前整筆存不進去，同一台裝置後面的成績也全部卡住。
+  - 後端 Code.gs 的 `attCells_`／`attText_`／`attRead_`／`attWrite_`／`attSheet_`：作答 JSON 第一段照舊在 attempts 的 J 欄，超過 45,000 字元才往右接 K～P 欄（每段開頭加 `~`），總上限 30 萬字元。**讀寫作答 JSON 一律走這幾個函式，不要直接 `JSON.parse` J 欄**（交卷、latefix、login、whois、tlist、xpRebuild_、xpRebuildAll_、statSubs_ 都已改）；舊紀錄不用轉換。
+  - 前端 sync.js 的 `flushOutbox`：一筆失敗就跳過、記 `fails`，下次排到最後再試；同一份作答的 `fix` 要等那份先送成功；代碼不對只跳過那個名字；後端 busy 或連續兩筆連不上才整個停。
 - **交卷保底（2026-11-26）**：有學生寫了 10 分鐘的作文沒按「送出批改」就按交卷，文字整個消失、拿 0 分（草稿只存在 `S.work[i].val`，`finish()` 沒寫進 `ans`，交卷後暫存就被刪掉）。
   現在 `askFinish()` 會先用 `draftIdx()` 擋下「寫了字但沒送出」的題目（列出第幾題、幾個字，給「回去送出」按鈕）；學生硬要交卷時 `saveDrafts()` 會把草稿存進 `ans`——
   作文存文字、0 分、`unsent: true`（會進老師的待批改，解析頁顯示「這篇沒有送出批改」），翻譯／改寫／拼字照常判分（打對就給分）。
