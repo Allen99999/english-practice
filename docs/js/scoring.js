@@ -476,6 +476,7 @@ function attMark(att) {
 }
 /* 結果頁大圓圈的大字與小字；不是檢定（或題數太少）就回傳 null，照舊顯示百分比 */
 function officialRing(att) {
+  if (att.quick) return null;   // 快速練習：題數少、只有選擇題，不換算
   const qs = att.qs || [], banks = new Set(qs.map((_, i) => { const X = getQ(i, att); return X && X.bank ? X.bank.id.replace(/-.*$/, m => /^-i/.test(m) ? "-i" : "") : ""; }));
   if (banks.size !== 1) return null;
   const b = [...banks][0];

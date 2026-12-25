@@ -447,7 +447,7 @@ function ratioPick(units, count) {
 }
 function newSession(refs, opts = {}) {
   S = {
-    id: uid(), optv: OPTV, limit: opts.limit || 0, blind: !!opts.blind, mock: !!opts.mock, adaptive: opts.adaptive || null, who: opts.who || store.who || "未署名", kind: opts.kind || "exam", title: opts.title || "", banks: opts.banks || [], saved: Date.now(),
+    id: uid(), optv: OPTV, limit: opts.limit || 0, blind: !!opts.blind, mock: !!opts.mock, quick: opts.quick ? 1 : undefined, adaptive: opts.adaptive || null, who: opts.who || store.who || "未署名", kind: opts.kind || "exam", title: opts.title || "", banks: opts.banks || [], saved: Date.now(),
     qs: refs, idx: 0, ans: {}, work: {}, words: {}, combo: 0, maxCombo: 0, elapsed: 0, started: Date.now()
   };
   store.sessions.unshift(S);
@@ -1507,7 +1507,10 @@ function commit(resp, el) {
     if (t) t.classList.add("shake");
   }
   const fb = R.querySelector(".feedback"); if (fb) fb.classList.add("fresh");   // 只有剛作答時播一次
-  if (fb && fb.getBoundingClientRect().bottom > innerHeight - 90) fb.scrollIntoView({ behavior: reduced() ? "auto" : "smooth", block: "center" });
+  if (fb && fb.getBoundingClientRect().bottom > innerHeight - 90) {
+    fb.scrollIntoView({ behavior: reduced() ? "auto" : "smooth", block: "center" });
+    setTimeout(() => { const qb = document.querySelector(".qbar"); if (qb) qb.classList.remove("qbar-away"); }, 700);   // 自動捲到解析不算在讀文章：「下一題」要留著（小手機、解析很長時）
+  }
 }
 function submitCurrent() {
   const i = S.idx, q = getQ(i).q, w = work(i);
@@ -1702,6 +1705,7 @@ function finish() {
     qs: S.qs, ans: S.ans, words: S.words, maxCombo: Math.max(S.maxCombo, S.blind ? streakOf(S) : 0), score: ok, total,
     hints: Object.values(S.work).filter(w => w.hint).length, ...(late ? { late } : {})
   };
+  if (S.quick) att.quick = 1;   // 註冊完的快速練習（quickstart.js）：結果頁顯示「接下來」
   store.attempts.unshift(att); justFinished = att.id;
   if (typeof onAttemptSaved === "function") { try { onAttemptSaved(att); } catch (e) { } }
   // 單字本
@@ -1868,15 +1872,17 @@ function resultHTML(id) {
   <div class="glass card res-top"><div class="ring-score"><svg viewBox="0 0 160 160"><circle cx="80" cy="80" r="70" fill="none" stroke="var(--edge)" stroke-width="12"/>
   <circle cx="80" cy="80" r="70" fill="none" stroke="${scoreColor(p)}" stroke-width="12" stroke-linecap="round" stroke-dasharray="${C * p} ${C}"/></svg>
   <div class="lbl"><div>${(o => o ? `<div class="big tnum${String(o.big).length > 3 ? " sm" : ""}">${esc(o.big)}</div><div class="small">${o.small}</div>` : null)(typeof officialRing === "function" ? officialRing(att) : null) || `<div class="big tnum sm">${Math.round(p * 100)}%</div><div class="small">${Math.round(p * 100) !== Math.round((att.total ? att.score / att.total : 0) * 100) ? `官方換算 / 100・原始得分 ${num(att.score)} / ${num(att.total)}` : att.total !== (att.qs || []).length ? `得分 ${num(att.score)} / ${num(att.total)}` : `${num(att.score)} / ${num(att.total)} 題答對`}</div>`}</div></div></div>
-  <div class="stats"><div class="stat"><div class="k">用時</div><div class="v">${fmtTime(att.duration)}</div></div>
+  ${att.quick ? "" : `<div class="stats"><div class="stat"><div class="k">用時</div><div class="v">${fmtTime(att.duration)}</div></div>
   <div class="stat"><div class="k">最高 Combo</div><div class="v" style="color:var(--gold)">×${attCombo(att)}</div></div>
   <div class="stat"><div class="k">用了提示</div><div class="v">${hintCount}</div></div>
-  <div class="stat"><div class="k">生字</div><div class="v">${Object.keys(att.words || {}).length}</div></div></div></div>`;
+  <div class="stat"><div class="k">生字</div><div class="v">${Object.keys(att.words || {}).length}</div></div></div>`}</div>`;   // 快速練習不顯示四格數據，手機一進來就看得到「接下來」
   if (att.regrade && att.regrade.length && !(typeof isRemote === "function" && isRemote(att) && store.teacherCode)) h += `<div class="glass card regrade-card"><div class="section-h" style="margin:0"><h2>老師的批改</h2><span class="tag regrade-tag">${att.regrade.length} 題分數有調整</span></div>
     ${att.regrade.map(c => { const X = getQ(num(c.i), att); return `<button class="pend-row" data-act="rv-jump" data-i="${num(c.i)}"><span class="tag">第 ${num(c.i) + 1} 題</span><span style="flex:1;text-align:left;min-width:0">${esc(X ? tagName(X.bank, X.q.tag) : "")}<br><span class="muted" style="font-size:13px">${num(c.from)} 分 → <b style="color:${num(c.to) > num(c.from) ? "var(--good)" : "var(--bad)"}">${num(c.to)} 分</b>（滿分 ${X ? maxPts(X.q, X.bank) : "?"}）</span></span>${I.chevR}</button>`; }).join("")}</div>`;
   if (typeof lateBannerHTML === "function") h += lateBannerHTML(att);   // 還有題目在批改：批完自動補進總分
+  if (typeof qsNextHTML === "function") h += qsNextHTML(att);   // 快速練習：接下來做什麼
   if (att.id === justFinished && typeof questResultHTML === "function") h += questResultHTML(att);
   if (typeof teacherResultBar === "function") h += teacherResultBar(att);
+  if (!att.quick) {   // 快速練習只有幾題選擇題，換算成級分、總分會失真，只顯示答對率（2026-12-25）
   if (typeof geptLRHTML === "function") h += geptLRHTML(att);   // 英檢初試（聽力＋閱讀）估算
   if (typeof toeicHTML === "function") h += toeicHTML(att);   // 多益聽力＋閱讀估算
   if (typeof ieltsHTML === "function") h += ieltsHTML(att);   // 雅思四科 Band 估算（ielts.js）
@@ -1885,6 +1891,7 @@ function resultHTML(id) {
   if (typeof gsaReportHTML === "function") h += gsaReportHTML(att);   // 英檢口說（AI 估算）
   if (typeof toeflBandHTML === "function") h += toeflBandHTML(att);
   if (typeof capHTML === "function") h += capHTML(att) + gsatHTML(att) + tcteHTML(att);   // 會考等級、學測級分（官方對照表）
+  }
   // 細項分析
   if (att.kind !== "vocab") {
     const by = {}, ord = {}, paper = (att.banks || []).some(id => (bankById(id) || {}).fixed) || att.qs.some((r, i) => { const X = getQ(i, att); return X && X.bank && X.bank.tagIsType; });   // 正式模擬卷、英檢托福這類「細項就是題型」的題庫：照題型順序（聽力一、二…，2026-12-13 I6）
@@ -2141,7 +2148,7 @@ document.addEventListener("click", e => {
   // 點單字
   if (w && view === "quiz" && S) {
     const inOpt = w.closest(".opt-main, .mitem, .order-item, .tile");
-    const locked = !!S.ans[S.idx];
+    const sub = w.closest(".lsub[data-i],.rsub[data-i]"), locked = !!S.ans[sub ? +sub.dataset.i : S.idx];   // 題組整組一頁：看點的是哪一小題，還沒作答的要能點字選答案
     if (!inOpt || wordMode || locked) { e.preventDefault(); e.stopPropagation(); markWord(w); return; }
   } else if (w && view !== "quiz") { showPop(w, w.dataset.p || w.dataset.k, false, !!w.dataset.p); return; }
 

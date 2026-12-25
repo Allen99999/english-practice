@@ -136,7 +136,7 @@ function aeDraw(all, act) {
   if (act) avPlay(av, act);
 }
 function closeAvEditor(saveIt) {
-  const sc = document.querySelector(".ae-scrim"); if (!sc || !AE) return;
+  const sc = document.querySelector(".ae-scrim"); if (!sc || !AE || sc.dataset.closing) return;   // 正在關：連點「完成」只算一次
   if (!saveIt && AE.welcome) return;   // 第一次選角色：一定要按完成（點外面不關）
   const fixed = aeLocks(AE.cfg).length;
   if (saveIt && fixed) aeFixLocks(AE.cfg);   // 沒解鎖的換回預設（原本的或免費款）
@@ -146,14 +146,18 @@ function closeAvEditor(saveIt) {
     save(true);
     if (typeof syncCards === "function" && (store.codes || {})[AE.who]) setTimeout(() => syncCards(true), 0);   // 馬上傳到雲端，其他裝置開站就會更新
   }
-  document.documentElement.classList.remove("ae-open");
+  sc.dataset.closing = "1"; document.documentElement.classList.remove("ae-open");
   const out = sc.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 180, fill: "forwards" });
   const who = AE.who, reg = saveIt && typeof SYNC_ON !== "undefined" && SYNC_ON && typeof ensureCode === "function" && !(store.codes || {})[who];
-  out.onfinish = () => {
+  let ended = false;
+  const end = () => {
+    if (ended) return; ended = true;
     sc.remove(); AE = null; if (["home", "hist", "result", "settings"].includes(view)) rerenderKeep();
     /* 選完角色就登記名字（2026-12-17 Allen：以前要按開始作答才登記，只選了角色的人後台看不到、角色也沒上雲端） */
+    if (reg && view === "home" && typeof qsSheet === "function" && !userLimitHit(who)) qsSheet(who, "new");   // 先顯示「你要考什麼？」，代碼登記好再補上
     if (reg) ensureCode(who, { sheet: true }).then(ok => { if (ok && typeof syncCards === "function") syncCards(true); if (ok && view === "home") rerenderKeep(); });
   };
+  out.onfinish = end; setTimeout(end, 600);   // 保底：切到別的 App、螢幕關掉時動畫不會回報結束，登記照樣要進行（2026-12-25）
   if (saveIt && !reg) toast(fixed ? `角色已儲存（${fixed} 件未解鎖的換回預設）` : "角色已儲存");
 }
 document.addEventListener("click", e => {
