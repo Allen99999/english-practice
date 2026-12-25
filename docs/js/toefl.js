@@ -125,21 +125,24 @@ function adaptAdvance(n) {
 
 /* ---------- 預估級分（1～6，每 0.5 一級）：依各部分答對率估算，僅供參考 ---------- */
 const BAND_CUTS = [[.95, 6], [.9, 5.5], [.83, 5], [.75, 4.5], [.66, 4], [.57, 3.5], [.48, 3], [.38, 2.5], [.28, 2], [.18, 1.5], [0, 1]];
-function toeflBandHTML(att) {
-  const secs = { r: ["Reading", 0, 0], l: ["Listening", 0, 0], w: ["Writing", 0, 0], s: ["Speaking", 0, 0] };
-  let any = false;
-  att.qs.forEach((r, i) => {
-    const X = getQ(i, att); if (!X || !X.bank || !/^toefl/.test(X.bank.id)) return;
-    const sec = secs[(X.q.tag || "")[0]]; if (!sec) return;
-    any = true; sec[2] += maxPts(X.q, X.bank); sec[1] += ptsOf(X.q, X.bank, att.ans[i]);
-  });
-  if (!any) return "";
+/* 閱讀、聽力空白算錯；寫作、口說照 scoreScope：正式卷空白算 0 分，隨機組卷有題目沒做就不換算那一部分（也就沒有總分） */
+function toeflCalc(att) {
+  const secs = { r: ["Reading", 0, 0], l: ["Listening", 0, 0], w: ["Writing", 0, 0], s: ["Speaking", 0, 0] }, of = X => X && X.bank && /^toefl/.test(X.bank.id) ? (X.q.tag || "")[0] : "";
+  (att.qs || []).forEach((r, i) => { const X = getQ(i, att), sec = secs[of(X)]; if (!sec) return; sec[2] += maxPts(X.q, X.bank); sec[1] += ptsOf(X.q, X.bank, (att.ans || {})[i]); });
   const band = p => BAND_CUTS.find(([c]) => p >= c)[1];
-  const rows = Object.values(secs).filter(s => s[2]);
-  const avg = Math.round(rows.reduce((t, s) => t + band(s[1] / s[2]), 0) / rows.length * 2) / 2;
-  return `<div class="glass card" style="display:flex;flex-direction:column;gap:14px"><div class="section-h" style="margin:0"><h2>預估級分（TOEFL 1～6）</h2>${rows.length > 1 ? `<span class="tag">總分約 ${avg.toFixed(1)}</span>` : ""}</div>
-  <div class="stats">${rows.map(([n, o, t]) => `<div class="stat"><div class="k">${n}</div><div class="v">${band(o / t).toFixed(1)}</div><div class="muted tnum" style="font-size:12px">${o}/${t}</div></div>`).join("")}</div>
-  <div class="muted" style="font-size:12.5px">依得分率估算的參考級分（ETS 沒有公開換算表）；Email、討論、口說每題 0～5 分，依自評或老師評分計算。</div></div>`;
+  const rows = Object.entries(secs).filter(([, s]) => s[2]).map(([k, [name, got, max]]) => {
+    const sc = scoreScope(att, X => of(X) === k && (k === "r" || k === "l" || X.q.type === "essay" || X.q.type === "speak")), ok = k === "r" || k === "l" || !sc.n || sc.ok;
+    return { k, name, got, max, band: ok ? band(got / max) : null, why: ok && !sc.pend ? "" : sc.why };
+  });
+  if (!rows.length) return null;
+  return { rows, avg: rows.every(r => r.band !== null) ? Math.round(rows.reduce((t, r) => t + r.band, 0) / rows.length * 2) / 2 : null };
+}
+function toeflBandHTML(att) {
+  const c = toeflCalc(att); if (!c) return "";
+  const ws = X => X.bank && /^toefl/.test(X.bank.id) && (X.q.type === "essay" || X.q.type === "speak");
+  return `<div class="glass card" style="display:flex;flex-direction:column;gap:14px"><div class="section-h" style="margin:0"><h2>預估級分（TOEFL 1～6）</h2>${c.rows.length > 1 && c.avg !== null ? `<span class="tag">總分約 ${c.avg.toFixed(1)}</span>` : ""}</div>
+  <div class="stats">${c.rows.map(r => `<div class="stat"><div class="k">${r.name}</div><div class="v">${r.band === null ? "—" : r.band.toFixed(1)}</div><div class="muted tnum" style="font-size:12px">${r.got}/${r.max}</div></div>`).join("")}</div>
+  <div class="muted" style="font-size:12.5px">依得分率估算的參考級分（ETS 沒有公開換算表）；Email、討論、口說每題 0～5 分。${c.rows.filter(r => r.why).map(r => `${r.name}：${r.why}`).join("")}${scoreSrc(att, ws)}</div></div>`;
 }
 
 /* ---------- 事件 ---------- */

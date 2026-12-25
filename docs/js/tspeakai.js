@@ -64,10 +64,10 @@ function tsaIvHTML(q, ai, opt) {   // opt：英檢中級看圖敘述換標題、
   // 原文標註
   if (ai.transcript) {
     let t = esc(ai.transcript);
-    (ai.errors || []).forEach((e, j) => { const o = esc(e.original || ""); if (o && t.includes(o)) t = t.replace(o, `<mark class="ts-hl" title="${esc(e.corrected + "：" + e.why)}">${o}<sup>${j + 1}</sup></mark>`); });
+    aiErrList(ai).forEach((e, j) => { const o = esc(e.original || ""); if (o && t.includes(o)) t = t.replace(o, `<mark class="ts-hl" title="${esc(e.corrected + "：" + e.why)}">${o}<sup>${j + 1}</sup></mark>`); });
     t = t.replace(/\(\.\.\.\)/g, `<span class="ts-pause" title="停頓">⏸</span>`);
     h += `<div class="sp-sec"><h4>你說的內容</h4><div class="ptext" style="font-size:15.5px;line-height:1.9">${t}</div>`;
-    if ((ai.errors || []).length) h += `<ol class="sp-wlist">${ai.errors.map(e => `<li>${gsaTag(e.code)}<div><div class="ts-diff">${tsaDiff(e.original, e.corrected)}</div><div class="muted">${esc(e.why)}</div></div></li>`).join("")}</ol>`;
+    if (aiErrList(ai).length) h += `<ol class="sp-wlist">${aiErrList(ai).map(e => `<li>${gsaTag(e.code)}<div><div class="ts-diff">${tsaDiff(e.original, e.corrected)}</div><div class="muted">${esc(e.why)}</div></div></li>`).join("")}</ol>`;
     h += `</div>`;
   }
   if (ai.pronCheck) h += tsaPronHTML(ai.pronCheck, q);
@@ -121,17 +121,17 @@ async function tsaReport(sess) {
   try {
     const payload = { action: "aigrade", kind: "toefl-speak", sub: "report", name: sess.who, code: store.codes[sess.who] || "", items: sum, est };
     if (!payload.code && store.teacherCode) payload.teacherCode = store.teacherCode;
-    const r = await postSync(payload, 60000);
+    const r = await aiSend(payload, 60000);
     first.resp.report = Object.assign({ est }, r.result); save(true);
   } catch (e) { first.resp.report = { est, err: true }; }
 }
 function tsaReportHTML(att) {
   const items = tsaItems(att), done = items.filter(x => x.done); if (!done.length) return "";
-  const est = done.length === items.length ? tsaEstimate(items) : null, rep = (att.ans[items[0].i] || {}).resp && att.ans[items[0].i].resp.report;
+  const fill = spkFill(att, items), est = fill ? tsaEstimate(fill) : null, rep = (att.ans[items[0].i] || {}).resp && att.ans[items[0].i].resp.report;
   let h = `<div class="glass card sp-report"><div class="section-h" style="margin:0"><h2>🎙️ 托福口說成績（AI 估算）</h2>${est ? `<span class="tag" style="white-space:nowrap">Speaking ${est.band.toFixed(1)}・${est.cefr}</span>` : ""}</div>`;
   if (est) h += `<div class="sp-dials four">${[["口說級分", est.band.toFixed(1), est.band / 6 * 100, `1～6・CEFR ${est.cefr}`], ["原始分", est.raw, est.raw / 55 * 100, "滿分 55（11 題 × 5）"]].map(([n, v, p, s]) => `<div class="sp-dial"><div class="sp-ring" style="--p:${p};--c:${gsaCol(Math.round(p / 20))}"><b>${v}</b></div><div><b>${n}</b><div class="muted" style="font-size:12.5px">${s}</div></div></div>`).join("")}
     ${[["Listen and Repeat", est.lr], ["Take an Interview", est.iv]].filter(x => x[1] !== null).map(([n, v]) => `<div class="sp-dial"><div class="sp-ring" style="--p:${v / 5 * 100};--c:${gsaCol(Math.floor(v))}"><b>${v}</b></div><div><b>${n}</b><div class="muted" style="font-size:12.5px">每題平均・滿分 5</div></div></div>`).join("")}</div>`;
-  else h += `<div class="muted">AI 已批改 ${done.length} / ${items.length} 題，全部批完才換算級分。</div>`;
+  else h += `<div class="muted">${spkPart(items, att)}</div>`;
   h += `<div class="sp-parts">${items.map(x => `<span class="sp-pc" title="${esc(x.q.text || "")}" style="--c:${x.done ? gsaCol(x.level) : "var(--ink-3)"}">${x.kind === "lr" ? "複述" : "訪談"} ${x.i + 1}<b>${x.done ? x.level : "–"}</b></span>`).join("")}</div>`;
   if (rep && !rep.err) {
     h += `<div class="sp-say">🎯 ${esc(rep.oneLine || "")}</div><div class="sp-two"><div><b>🔁 Listen and Repeat</b><div>${esc(rep.lr || "")}</div></div><div><b>💬 Take an Interview</b><div>${esc(rep.iv || "")}</div></div></div>`;
@@ -139,7 +139,7 @@ function tsaReportHTML(att) {
     h += `<div class="sp-sec"><h4>先改這三件事</h4><div class="sp-fixes">${(rep.priorities || []).slice(0, 3).map((p, k) => `<div class="sp-pri"><b><span class="tnum">${k + 1}</span>${esc(p.title)}</b><div class="muted">${esc(p.why)}</div><div>${esc(p.how)}</div></div>`).join("")}</div></div>`;
     if ((rep.week || []).length) h += `<details class="pfold" data-key="ts-week-${esc(att.id)}"><summary><span>📅 接下來一週每天練</span>${I.chevR.replace("<svg", '<svg width="16" height="16"')}</summary><ol style="margin:8px 0 0;padding-left:22px">${rep.week.map(x => `<li>${esc(x)}</li>`).join("")}</ol></details>`;
   }
-  h += `<div class="muted" style="font-size:12px">每題依 ETS 官方量表 0～5 分；ETS 沒有公布原始分換成 1～6 級分的方法，這裡用得分率估算（和其他科同一套）${est && !est.full ? "，這次不是完整的 11 題，原始分已換算成 55 分制" : ""}。每題的回饋在下方解析裡。</div></div>`;
+  h += `<div class="muted" style="font-size:12px">每題依 ETS 官方量表 0～5 分；ETS 沒有公布原始分換成 1～6 級分的方法，這裡用得分率估算（和其他科同一套）${est && !est.full ? "，這次不是完整的 11 題，原始分已換算成 55 分制" : ""}。${fill ? spkWhy(fill) : ""}每題的回饋在下方解析裡。</div></div>`;
   return h;
 }
 

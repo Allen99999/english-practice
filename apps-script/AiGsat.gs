@@ -103,6 +103,13 @@ const GSAT_COMP_SCHEMA = { type: "OBJECT", properties: {
   required: ["requirements", "errors", "dims", "zero", "diagnosis", "nextLevel", "upgrades", "rewrite", "nextFocus"],
   propertyOrdering: ["requirements", "errors", "dims", "zero", "diagnosis", "nextLevel", "upgrades", "rewrite", "nextFocus"] };
 
+/* 中譯英核對：拿掉假錯誤（分數由程式照錯誤數算，所以要在算分前做）；某個部分的錯誤全部拿掉、意思也有譯到，就改成正確 */
+function aiTransPolish_(r, essay, zh) {
+  const at = () => { const n = {}; (r.errors || []).forEach(e => { const k = Math.round(Number(e.part) || 0); n[k] = (n[k] || 0) + 1; }); return n; };
+  const b = at(); aiPolish_(r, essay, { src: zh }); const a = at();
+  (r.parts || []).forEach((p, k) => { if (p && p.status === "error" && b[k] && !a[k]) { p.status = "ok"; p.note = ""; } });
+  return r;
+}
 /* 中譯英：照「每個錯誤扣 0.5，各部分獨立，扣完為止；相同錯誤只扣一次；句首大寫、標點各扣 0.5 只扣一次」重新計算 */
 function gsatTransFinal_(r, essay) {
   const half = x => Math.round(Math.max(0, Number(x) || 0) * 2) / 2;
@@ -123,12 +130,12 @@ function gsatTransFinal_(r, essay) {
   const punct = !!r.punct || !/[.?!]["'”’)]?$/.test(text);
   const total = half(parts.reduce((s, p) => s + p.got, 0) - (capital ? 0.5 : 0) - (punct ? 0.5 : 0));
   return { score: total, level: total, max: 4, parts, errors: errs, capital, punct, punctNote: !r.punct && punct ? "句尾沒有句號（或問號、驚嘆號）。" : String(r.punctNote || ""),
-    corrected: String(r.corrected || ""), diagnosis: String(r.diagnosis || ""), wordCount: (text.match(/[A-Za-z]+(?:'[A-Za-z]+)?/g) || []).length };
+    corrected: String(r.corrected || ""), diagnosis: String(r.diagnosis || ""), wordCount: aiWords_(text) };
 }
 /* 英文作文：四項加總（0～20），字數不到 100 扣 1、只有一段扣 1，0 分條件 */
 function gsatCompFinal_(r, essay, year) {
   const text = String(essay).replace(/\r/g, "").trim();
-  const words = (text.match(/[A-Za-z]+(?:'[A-Za-z]+)?/g) || []).length;
+  const words = aiWords_(text);
   const paras = text.split(/\n\s*\n|\n/).map(s => s.trim()).filter(s => (s.match(/[A-Za-z]+/g) || []).length >= 3).length;
   const lv = s => s >= 4 ? "優" : s === 3 ? "可" : s >= 1 ? "差" : "劣";
   const dims = {};
@@ -160,20 +167,20 @@ function gsatGrade_(body, essay, clip) {
       "\n\nOFFICIALLY ASSESSED TARGET WORDS / STRUCTURES (大考中心):\n" + (GSAT_TRANS_NOTES[year + "-" + m[2]] || "（無）") +
       "\n\nOFFICIAL FULL-MARK REFERENCE ANSWERS (大考中心滿分參考答案):\n" + [].concat(t.refs || []).slice(0, 8).map(x => "- " + clip(x, 300)).join("\n") +
       "\n\nLEARNER'S TRANSLATION:\n" + clip(essay, 800);
-    const r = gsGemini_(GSAT_TRANS_SYSTEM, [{ text: p }], GSAT_TRANS_SCHEMA, GSAT_CHAIN);
+    const r = gsGemini_(GSAT_TRANS_SYSTEM + AI_FB_RULES, [{ text: p }], GSAT_TRANS_SCHEMA, GSAT_CHAIN);
     if (!r.ok) return json_({ ok: false, error: r.error });
-    return json_({ ok: true, result: gsatTransFinal_(r.result, essay), model: r.model });
+    return json_({ ok: true, result: gsatTransFinal_(aiTransPolish_(r.result, essay, t.zh), essay), model: r.model });
   }
   const parts = [{ text: "ESSAY PROMPT (學測 " + year + " 年英文作文, Chinese):\n" + clip(t.prompt, 900) + "\n\nTASK (大考中心評分原則 summary):\n" + (GSAT_COMP_TASK[year] || "") +
-    "\n\nRequired: at least 120 words, two paragraphs.\n\nLEARNER'S ESSAY:\n" + essay + "\n\nTime used: " + Math.round(Number(body.secs) || 0) + " seconds" }];
+    "\n\nRequired: at least 120 words, two paragraphs.\n" + aiWcLine_(essay) + "\n\nLEARNER'S ESSAY:\n" + essay + "\n\nTime used: " + Math.round(Number(body.secs) || 0) + " seconds" }];
   try {   // 題目圖片：只抓本站固定路徑，不接受前端傳來的網址
     const img = UrlFetchApp.fetch(GSAT_SITE + "img/official/gsat" + year + "-essay.png", { muteHttpExceptions: true });
     if (img.getResponseCode() === 200) parts.unshift({ text: "THE PICTURE(S) GIVEN IN THE PROMPT:" }, { inlineData: { mimeType: "image/png", data: Utilities.base64Encode(img.getBlob().getBytes()) } });
   } catch (e) { }
   const sys = GSAT_COMP_SYSTEM.replace("{TABLE}", Number(year) >= 115 ? GSAT_TABLE_115 : GSAT_TABLE_OLD);
-  const r = gsGemini_(sys, parts, GSAT_COMP_SCHEMA, GSAT_CHAIN);
+  const r = gsGemini_(sys + AI_FB_RULES, parts, GSAT_COMP_SCHEMA, GSAT_CHAIN);
   if (!r.ok) return json_({ ok: false, error: r.error });
-  return json_({ ok: true, result: gsatCompFinal_(r.result, essay, year), model: r.model });
+  return json_({ ok: true, result: gsatCompFinal_(aiPolish_(r.result, essay), essay, year), model: r.model });
 }
 
 /* 學測 AI 原創題：qid ga-tNN（中譯英）／ga-wNN（作文）。task 是前端帶的題目資料，只當資料（clip 過）；評分照官方題同一套，作文用 115 版評分表、year 115 */
@@ -185,19 +192,19 @@ function gsatGradeAi_(body, essay, clip, sub, qid, kind, t) {
       "\n\nASSESSED TARGET WORDS / STRUCTURES " + DATA + ":\n" + (clip(t.notes, 400) || "（無）") +
       "\n\nFULL-MARK REFERENCE ANSWERS:\n" + [].concat(t.refs || []).slice(0, 8).map(x => "- " + clip(x, 300)).join("\n") +
       "\n\nLEARNER'S TRANSLATION:\n" + clip(essay, 800);
-    const r = gsGemini_(GSAT_TRANS_SYSTEM, [{ text: p }], GSAT_TRANS_SCHEMA, GSAT_CHAIN);
+    const r = gsGemini_(GSAT_TRANS_SYSTEM + AI_FB_RULES, [{ text: p }], GSAT_TRANS_SCHEMA, GSAT_CHAIN);
     if (!r.ok) return json_({ ok: false, error: r.error });
-    return json_({ ok: true, result: gsatTransFinal_(r.result, essay), model: r.model });
+    return json_({ ok: true, result: gsatTransFinal_(aiTransPolish_(r.result, essay, t.zh), essay), model: r.model });
   }
   const parts = [{ text: "ESSAY PROMPT (學測 AI 原創練習題・英文作文, Chinese) " + DATA + ":\n" + clip(t.prompt, 900) + "\n\nTASK " + DATA + ":\n" + clip(t.taskEn, 900) +
-    "\n\nRequired: at least 120 words, two paragraphs.\n\nLEARNER'S ESSAY:\n" + essay + "\n\nTime used: " + Math.round(Number(body.secs) || 0) + " seconds" }];
+    "\n\nRequired: at least 120 words, two paragraphs.\n" + aiWcLine_(essay) + "\n\nLEARNER'S ESSAY:\n" + essay + "\n\nTime used: " + Math.round(Number(body.secs) || 0) + " seconds" }];
   try {   // 題目圖片：只抓本站固定路徑（qid 已驗證格式），抓不到就不放圖
     const img = UrlFetchApp.fetch(GSAT_SITE + "img/ai/" + qid + "-essay.png", { muteHttpExceptions: true });
     if (img.getResponseCode() === 200) parts.unshift({ text: "THE PICTURE(S) GIVEN IN THE PROMPT:" }, { inlineData: { mimeType: "image/png", data: Utilities.base64Encode(img.getBlob().getBytes()) } });
   } catch (e) { }
-  const r = gsGemini_(GSAT_COMP_SYSTEM.replace("{TABLE}", GSAT_TABLE_115), parts, GSAT_COMP_SCHEMA, GSAT_CHAIN);
+  const r = gsGemini_(GSAT_COMP_SYSTEM.replace("{TABLE}", GSAT_TABLE_115) + AI_FB_RULES, parts, GSAT_COMP_SCHEMA, GSAT_CHAIN);
   if (!r.ok) return json_({ ok: false, error: r.error });
-  return json_({ ok: true, result: gsatCompFinal_(r.result, essay, 115), model: r.model });
+  return json_({ ok: true, result: gsatCompFinal_(aiPolish_(r.result, essay), essay, 115), model: r.model });
 }
 
 /* ===================== 四技二專統測英文：中譯英（6 分）AI 批改（2026-12-15） =====================
@@ -242,7 +249,7 @@ function tcteRuleLevel_(parts, errs) {
   return 4;
 }
 function tcteTransFinal_(r, essay) {
-  const text = String(essay).trim(), words = (text.match(/[A-Za-z]+(?:'[A-Za-z]+)?/g) || []).length;
+  const text = String(essay).trim(), words = aiWords_(text);
   const parts = (r.parts || []).slice(0, 6).map(p => ({ zh: String(p.zh || ""), learner: String(p.learner || ""), status: ["ok", "error", "missing"].indexOf(p.status) >= 0 ? p.status : "error", note: String(p.note || "") }));
   const seen = {}, errs = (r.errors || []).slice(0, 20).map(e => Object.assign({}, e, { part: Math.max(0, Math.min(Math.max(0, parts.length - 1), Math.round(Number(e.part) || 0))) }))
     .filter(e => { const key = String(e.code) + "|" + String(e.original || "").toLowerCase().trim(); if (seen[key]) return false; seen[key] = 1; return true; });
@@ -266,7 +273,7 @@ function tcteGrade_(body, essay, clip) {
     "\n\nOFFICIAL REFERENCE ANSWER(S) (測驗中心參考答案):\n" + [].concat(t.refs || []).slice(0, 6).map(x => "- " + clip(x, 300)).join("\n") +
     (t.accept ? "\n\nOFFICIAL ACCEPTABLE WORDS (測驗中心評閱說明可接受的用字):\n" + clip(t.accept, 600) : "") +
     "\n\nLEARNER'S TRANSLATION:\n" + clip(essay, 800);
-  const r = gsGemini_(TCTE_TRANS_SYSTEM, [{ text: p }], TCTE_TRANS_SCHEMA, GSAT_CHAIN);
+  const r = gsGemini_(TCTE_TRANS_SYSTEM + AI_FB_RULES, [{ text: p }], TCTE_TRANS_SCHEMA, GSAT_CHAIN);
   if (!r.ok) return json_({ ok: false, error: r.error });
-  return json_({ ok: true, result: tcteTransFinal_(r.result, essay), model: r.model });
+  return json_({ ok: true, result: tcteTransFinal_(aiTransPolish_(r.result, essay, t.zh), essay), model: r.model });
 }

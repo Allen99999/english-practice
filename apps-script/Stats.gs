@@ -131,9 +131,10 @@ function statAiWrap_(body) {
   catch (e) { statAi_(bucket, ck, false); throw e; }
   try {
     const r = JSON.parse(out.getContent());
+    if (r.ok && r.cached) { if (body.name && !body.teacherCode) statSeen_(body.name); return out; }   // 重送拿到同一份結果（Ai.gs 的 aiGrade_）：不重複記次數和費用
     if (r.ok && r.model && !/^(none|rule)$/.test(r.model)) statAi_(bucket, ck, true);
     if (r.ok && body.name && !body.teacherCode) statSeen_(body.name);
-    else if (!r.ok && !/^(busy|s?limit-|klimit-|wrong |locked|no such|bad |empty|missing|not |reserved|ai paused)/.test(String(r.error || ""))) statAi_(bucket, ck, false);
+    else if (!r.ok && !/^(busy|pending|s?limit-|klimit-|wrong |locked|no such|bad |empty|missing|not |reserved|ai paused)/.test(String(r.error || ""))) statAi_(bucket, ck, false);
     else if (!r.ok && !body.teacherCode && !/^zz-/.test(String(body.name || ""))) statAiReject_(bucket, String(r.error || ""));
   } catch (x) { }
   return out;

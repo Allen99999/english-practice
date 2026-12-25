@@ -29,13 +29,28 @@ const AI_CFG = {
 };
 const aiCfg = q => q && q.ielts ? AI_CFG[q.part === "t1" ? "iw1" : "iw2"] : q && q.tcte ? AI_CFG.vtrans : q && q.gsat ? AI_CFG[q.part === "trans" ? "strans" : "scomp"] : q && q.gi ? AI_CFG[q.part === "trans" ? "gtrans" : "gcomp"] : isGeptQ(q) ? AI_CFG.gept : isDiscQ(q) ? AI_CFG.disc : AI_CFG.email;
 /* 英檢錯誤代碼 → 國中生看得懂的名稱 */
-const GEPT_CODE = { G1: "動詞時間（時態）", G2: "主詞和動詞要搭配", G3: "be 動詞和一般動詞混用", G4: "單數、複數", G5: "a／an／the", G6: "介系詞", G7: "詞性用錯", G8: "句子不完整／逗號連接兩句",
+const GEPT_CODE = { G1: "動詞時間（時態）", G2: "主詞和動詞要搭配", G3: "be 動詞和一般動詞混用", G4: "單數、複數", G5: "冠詞與限定詞（a、the、many、much…）", G6: "介系詞", G7: "詞性用錯", G8: "句子不完整／逗號連接兩句",
   G9: "字的順序", G10: "比較級、最高級", G11: "助動詞與問句", G12: "連接詞句型", V1: "用字不恰當", V2: "中式英文", V3: "拼字", V4: "字的搭配", M1: "大小寫", M2: "標點", O1: "漏寫重點", O2: "順序混亂", O3: "缺少連接詞", O4: "離題、和圖不符", O5: "缺主題句或結論句", UP: "升級挑戰" };
 const GEPT_DIMS = [["T", "任務"], ["O", "組織"], ["G", "文法"], ["V", "用字"], ["M", "格式"]];
 const GEPT_REQ = { ok: ["✅", "ok"], partial: ["⚠️", "thin"], missing: ["❌", "missing"] };
 const AI_PEER = { advance: ["↗️", "有推進"], restate: ["↔️", "只點名或重述"], none: ["⛔", "未回應"] };
 const AI_LINKS = [["claim", "主張"], ["reason", "理由"], ["example", "例子"], ["tieback", "回扣"]];
-const bodyWords = t => wcount(String(t || "").split("\n").filter((l, k, arr) => !(k === 0 && /^(dear|hi|hello|to)\b/i.test(l.trim())) && !(k >= arr.length - 3 && /^(best|sincerely|regards|kind regards|thanks|thank you|cheers|warm|all the best|wishing)/i.test(l.trim()) && l.trim().split(/\s+/).length <= 4)).join(" "));
+/* Email 本文：去掉開頭稱呼、結尾敬語與署名，整封寫成一行也可以（以前沒換行會變成 0 字）；後端 Ai.gs 的 aiMailBody_ 同一套，要一起改 */
+function mailBody(t) {
+  let s = String(t || "").replace(/\r/g, "").trim();
+  s = s.replace(/^(?:dear|hi|hello|hey|to whom)\b(?:(?:mrs?|ms|dr|prof)\.|[^,:.!?\n]){0,60}(?:[,:!]|\n|$)/i, "").replace(/^(?:Dear|Hi|Hello)(?:\s+(?!I\b)[A-Z][\w.'’-]*){1,3}\s/, "");
+  const close = "(?:(?:best|kind|warm|warmest) (?:regards|wishes)|all the best|yours (?:sincerely|truly|faithfully)|sincerely(?: yours)?|respectfully|regards|best|many thanks|thanks|thank you|cheers)";
+  s = s.replace(new RegExp("(^|[\\n.!?])\\s*" + close + "\\s*(?:[,.!\\n]\\s*(?:[\\w.'’-]+\\s*){0,4})?$", "i"), "$1").replace(new RegExp("(^|[\\n.!?])\\s*(?:(?:best |kind |warm )?regards|sincerely)\\s+(?:[A-Z][\\w.'’-]*\\s*){1,3}$"), "$1");
+  return s.trim();
+}
+const bodyWords = t => wcount(mailBody(t));
+/* 要顯示的錯誤：去掉「改正和原文一樣」「說明自己寫原句正確」的假錯誤（後端 aiPolish_ 會再核對一次，這裡讓舊紀錄和錯誤日誌也不出現；學測舊紀錄已經扣分的保留） */
+function aiErrList(ai) {
+  const n = s => String(s || "").replace(/[\u2018\u2019]/g, "'").replace(/[\u201C\u201D]/g, '"').replace(/\s+/g, " ").trim();
+  return (Array.isArray((ai || {}).errors) ? ai.errors : []).filter(e => { if (!e || typeof e !== "object") return false; if (e.cost) return true;
+    const o = n(e.original ?? e.wrong), c = n(e.corrected ?? e.right);
+    return (o || c) && o !== c && !/(原句|原文|原本的?寫法|這個寫法|這樣寫)[^。；，]{0,8}(完全正確|正確無誤|沒有錯|是正確的|已經正確|無誤)/.test(String(e.why || e.rule || "")); });
+}
 const aiBand = s => s % 1 ? `介於「${AI_LEVEL[Math.ceil(s)]}」與「${AI_LEVEL[Math.floor(s)]}」之間` : AI_LEVEL[s] || "";
 
 /* 學測中譯英：大考中心滿分參考答案收在 exp 最後一段（用「／」分隔） */
@@ -67,16 +82,17 @@ function emailHTML(X, i, a, st, m) {
   <div class="muted tnum" id="wc" style="font-size:13.5px">${wcText(q, txt)}</div>`;
   if (!sub && typeof aiPausedNow === "function" && aiPausedNow()) h += `<div class="muted" style="font-size:13px;margin-top:4px">🛠️ AI 批改系統維護中：${mock ? "寫完直接做下一題，交卷時不會送 AI，你寫的內容會保留下來" : "按下送出後會保留你寫的內容，改用" + (q.part === "trans" ? "參考譯文" : "範文") + "自評"}。</div>`;
   if (mock && !a) { aiLeftText(); return h + `<div class="muted" id="prenote" style="font-size:13px">${essayNote(q, st)}</div>`; }   // 正式卷：沒有送出鍵、交卷後才看結果（2026-12-24 Allen，所有測驗一致）
-  if (!sub) return h + `<div class="row"><button class="btn primary" data-act="ai-submit">${I.check}${typeof aiPausedNow === "function" && aiPausedNow() ? "寫好了，送出" : "寫好了，交給 AI 批改"}</button><span class="muted ai-left" style="font-size:13px">${aiLeftText()}</span></div>
+  if (!sub) return h + `<div class="row"><button class="btn primary" data-act="ai-submit">${I.check}${typeof aiPausedNow === "function" && aiPausedNow() ? "寫好了，送出" : "寫好了，交給 AI 批改"}</button><span class="muted ai-left" style="font-size:13px">${aiLeftText(q)}</span></div>
     <div class="muted" style="font-size:12.5px">${q.ielts ? "AI 依 IELTS 官方 Band Descriptors 批改（四項各 0～9），約需 30～90 秒；這是 AI 估算，非官方成績；覺得分數不對，可以在解析按「申訴這題」" : q.tcte ? "AI 依測驗中心評閱等級批改（0～4 級分，每級 1.5 分，滿分 6 分）" : q.gsat ? (q.part === "trans" ? "AI 依大考中心評分原則批改（每題 4 分，每個錯誤扣 0.5 分）" : "AI 依大考中心評分原則批改（20 分）") : isGeptQ(q) ? "AI 依全民英檢官方 0～5 級分標準批改" : "AI 依 ETS 官方 0～5 分標準批改"}${q.ielts ? "" : `，約需 ${isGsatQ(q) && q.part === "trans" ? "10～30" : "30～90"} 秒；覺得分數不對，可以在解析按「申訴這題」`}。練習時建議關掉自動校正。</div>`;
-  if (st.aiBusy && !a && !AI_LIVE.has(S.id + ":" + i + ":first")) { st.aiBusy = false; st.aiErr = "interrupted"; }   // 暫存裡的「批改中」，但這次開網頁沒有送出過＝請求已經斷了
+  if (st.aiBusy && !a && !AI_LIVE.has(S.id + ":" + i + ":first")) setTimeout(() => S && aiResume(S), 0);   // 重新整理或離開過：自動接著等，不顯示失敗、不露出範文
   if (st.aiBusy && !a) return h + aiBusyHTML(`AI 正在依${q.ielts ? " IELTS 官方評分標準" : q.tcte ? "測驗中心評閱等級" : q.gsat ? "大考中心評分原則" : isGeptQ(q) ? "全民英檢官方標準" : " ETS 標準"}批改你的${K.what}…`, st.aiT0);
   if (!a && st.aiErr === "ai paused" && S && S.blind) return h + `<div class="feedback"><span class="fb-ic">🛠️</span><div><b>AI 批改系統維護中</b><p>你寫的內容已經保留下來，<b>直接交卷就可以</b>，不用等。交卷後在解析看參考答案；維護結束後要評分，按「申訴這題」請老師批改。</p></div></div>`;
   if (!a && st.aiErr === "ai paused") return h + `<div class="feedback"><span class="fb-ic">🛠️</span><div><b>AI 批改系統維護中</b><p>${esc(aiErrText(st.aiErr, q))}</p></div></div>
     <div class="muted" style="font-size:13px">先看${q.part === "trans" ? "參考譯文" : "範文"}自評：</div>${modelsHTML(q)}${selfButtonsHTML(q, X.bank, "essay-rate")}`;
-  if (!a) return h + `<div class="feedback no"><span class="fb-ic">${I.x}</span><div><b>AI 批改沒有完成</b><p>${esc(aiErrText(st.aiErr, q))}</p></div></div>
+  if (!a) return h + `<div class="feedback no"><span class="fb-ic">${I.x}</span><div><b>AI 批改沒有完成</b><p>${esc(aiErrText(st.aiErr, q, st.aiErrT))}</p></div></div>
     <div class="row"><button class="btn primary" data-act="ai-retry">再試一次</button></div>
-    ${S && S.blind ? `<div class="muted" style="font-size:13px">正式考不顯示參考答案。一直失敗的話可以直接交卷，交卷後在解析看參考答案、按「申訴這題」請老師批改。</div>` : `<div class="muted" style="font-size:13px">也可以先看${q.part === "trans" ? "參考譯文" : "範文"}自評；覺得分數不對，交卷後可以在解析按「申訴這題」：</div>${modelsHTML(q)}${selfButtonsHTML(q, X.bank, "essay-rate")}`}`;
+    ${S && S.blind ? `<div class="muted" style="font-size:13px">正式考不顯示參考答案。一直失敗的話可以直接交卷，交卷後在解析看參考答案、按「申訴這題」請老師批改。</div>` : `<div class="muted" style="font-size:13px">你寫的內容有保留，再試一次不會重複扣額度。</div>
+    <details class="pfold" data-key="ai-giveup-${i}"><summary><span>不等 AI 了，看${q.part === "trans" ? "參考譯文" : "範文"}自評</span>${I.chevR.replace("<svg", '<svg width="16" height="16"')}</summary><div style="display:flex;flex-direction:column;gap:12px;margin-top:8px">${modelsHTML(q)}${selfButtonsHTML(q, X.bank, "essay-rate")}</div></details>`}`;
   if (!res.ai) return h + modelsHTML(q);   // 舊紀錄或自評（沒有 AI 結果）
   const fallback = () => `<div class="feedback"><span class="fb-ic">${I.check}</span><div><b>AI 給分：${esc(String(res.ai.score ?? res.level ?? "—"))} / ${q.ielts ? 9 : isGsatQ(q) ? gsMax(q) : 5}</b><p>詳細回饋這次無法顯示（批改結果的格式有問題），分數已經記錄；覺得不對可以在解析按「申訴這題」。</p></div></div>${modelsHTML(q)}`;
   try {
@@ -99,11 +115,17 @@ function aiWaitTick() {
   const s = Math.round((Date.now() - Number(el.dataset.t0)) / 1000);
   el.textContent = `（已等 ${fmtTime(s)}${s > 120 ? "，這次比較慢，可以先做其他題" : ""}）`;
 }
-function aiErrText(e, q) {
-  const t = aiErrMsg(e); return q && q.part === "trans" ? t.replace(/範文/g, "參考譯文") : t;   // 中譯英沒有範文
+/* 額度用完：上限多少、什麼時候可以再送（後端 Ai.gs 的上限是固定時段，每 h 小時一格；t＝被擋下的時間） */
+const AI_LIMITS = { "limit-1h": ["作文 AI 批改", 5, "篇", 1], "limit-5h": ["作文 AI 批改", 10, "篇", 5], "slimit-1h": ["單句、中譯英的 AI 批改", 40, "題", 1], "slimit-5h": ["單句、中譯英的 AI 批改", 120, "題", 5], "klimit-1h": ["口說 AI 批改", 60, "題", 1], "klimit-5h": ["口說 AI 批改", 150, "題", 5] };
+const aiSlotEnd = (h, t) => (Math.floor((t || Date.now()) / (h * 3600000)) + 1) * h * 3600000;
+const aiClock = t => { const d = new Date(t), n = new Date(); return (d.getDate() !== n.getDate() ? "明天 " : "") + d.getHours() + ":" + String(d.getMinutes()).padStart(2, "0"); };
+function aiLimitText(e, t) {
+  const L = AI_LIMITS[e]; if (!L) return ""; const [what, n, unit, h] = L, end = aiSlotEnd(h, t);
+  return `${what}${h === 1 ? "每小時" : `每 ${h} 小時`}最多 ${n} ${unit}，這段時間的額度用完了，${end > Date.now() ? `${aiClock(end)} 之後可以再送` : "現在可以再送了"}。`;
 }
+function aiErrText(e, q, t) { return AI_LIMITS[e] ? aiLimitText(e, t) + "你寫的內容會保留。" : aiErrMsg(e); }
 function aiErrMsg(e) {
-  return { interrupted: "批改中斷了（網頁重新整理或離開過），請按「再試一次」重新送出。", timeout: "AI 批改超過 4 分鐘沒有回應，請按「再試一次」。", busy: "現在批改的人太多，請稍後再試。", "limit-1h": "AI 批改每小時最多 5 篇，請到下一個整點再試（可以先看範文自評）。", "limit-5h": "AI 批改每 5 小時最多 10 篇，請稍後再試（可以先看範文自評）。", empty: "內容太短，AI 無法批改。", "wrong code": "個人代碼不對，請到「設定」確認代碼（代碼有分大小寫）。", locked: "代碼輸錯太多次，請 15 分鐘後再試（代碼有分大小寫）。", "no such name": "這個名字還沒登記，請先完成一次作答讓系統產生代碼。", offline: "沒有網路連線。", "ai paused": "AI 批改系統維護中，暫時無法使用。你寫的內容已經保留下來，先看範文自評；維護結束後覺得分數不對，可以在解析按「申訴這題」。" }[e] || "連線逾時或發生錯誤，請再試一次。";
+  return { interrupted: "批改中斷了，請按「再試一次」，不會重複扣額度。", pending: "AI 還在批改，請稍等再按「再試一次」，不會重複扣額度。", timeout: "AI 批改超過 4 分鐘沒有回應，請按「再試一次」。", busy: "現在批改的人太多，請過幾分鐘再試一次。", empty: "內容太短，AI 無法批改。", "wrong code": "個人代碼不對，請到「設定」確認代碼（代碼有分大小寫）。", locked: "代碼輸錯太多次，請 15 分鐘後再試（代碼有分大小寫）。", "no such name": "這個名字還沒登記，請先完成一次作答讓系統產生代碼。", offline: "沒有網路連線。", "ai paused": "AI 批改系統維護中，暫時無法使用。你寫的內容已經保留下來，先看參考答案自評；維護結束後覺得分數不對，可以在解析按「申訴這題」。" }[e] || "連線逾時或發生錯誤，請再試一次。";
 }
 function modelsHTML(q) {
   if (q.part === "trans" && q.type === "essay") return transRefsHTML(q) + (q.gi && q.exp ? `<div class="muted" style="font-size:13.5px;margin-top:6px">💡 ${esc(q.exp)}</div>` : "");
@@ -131,14 +153,14 @@ function aiFeedbackHTML(q, res, opt = {}) {
     <div class="step-label">（b）同學觀點回應</div><div class="ai-points">${(ai.peers || []).map(p => { const st = AI_PEER[p.status] || AI_PEER.none;
       return `<div class="ai-point ${p.status === "advance" ? "ok" : p.status === "restate" ? "thin" : "missing"}"><div class="ai-pt-h"><span>${st[0]} ${st[1]}</span><b>${esc(p.name)}：${esc(p.stance)}</b></div>${p.quote ? `<div class="ai-quote">「${esc(p.quote)}」</div>` : `<div class="ai-quote muted">（未提及）</div>`}<div class="muted" style="font-size:13.5px">${esc(p.note)}</div></div>`; }).join("")}</div>
     <div class="step-label">（c）我的新增貢獻 🧩</div>${(c => `<div class="ai-point ${c.quote && c.isNew ? "ok" : "thin"}"><div class="ai-pt-h"><span>${c.quote && c.isNew ? "🟢 兩位同學都沒提" : c.quote ? "🟡 同學已經說過" : "⚠️ 沒有新增點"}</span></div>${c.quote ? `<div class="ai-quote">「${esc(c.quote)}」</div>` : ""}<div class="muted" style="font-size:13.5px">${esc(c.note || "")}</div></div>`)(ai.contribution || {})}</div>`;
-    const ch = ai.chain || {};
+    const ch = aiChain(ai.chain);
     h += `<div class="ai-sec"><h4>🧱 論證鏈</h4><div class="ai-chain">${AI_LINKS.map(([k, n], x) => `${x ? `<span class="ai-arrow">→</span>` : ""}<div class="ai-link ${ch.broken === k ? "broken" : ch[k] ? "" : "empty"}"><span>${n}${ch.broken === k ? "・⛓️ 斷在這裡" : ""}</span><b>${esc(ch[k] || "（沒有）")}</b></div>`).join("")}</div>
     ${ch.note ? `<div class="muted" style="font-size:13.5px">${esc(ch.note)}</div>` : ""}</div>`;
   } else {
   h += `<div class="ai-sec"><h4>✅ 任務檢核</h4><div class="ai-points">${(ai.points || []).map((p, k) => { const s = AI_STATUS[p.status] || AI_STATUS.thin;
     return `<div class="ai-point ${clsOk(p.status)}"><div class="ai-pt-h"><span>${s[0]} ${s[1]}</span><b>要點 ${k + 1}：${esc(p.point)}</b></div>${p.quote ? `<div class="ai-quote">「${esc(p.quote)}」</div>` : `<div class="ai-quote muted">（沒有回應這一點）</div>`}<div class="muted" style="font-size:13.5px">${esc(p.note)}</div></div>`; }).join("")}</div></div>`;
   }
-  const errs = ai.errors || [];
+  const errs = aiErrList(ai);
   h += `<div class="ai-sec"><h4>🔍 原文標註與錯誤清單</h4><div class="muted" style="font-size:12.5px">${Object.values(AI_SEV).map(([e, t]) => `${e} ${t}`).join("　")}</div>
   <div class="ptext ai-essay">${markEssay(res.text, errs)}</div>
   ${errs.length ? `<ol class="ai-errs">${errs.map((e, k) => `<li id="aie-${opt.i ?? "x"}-${k}"><span class="ai-sev"><b class="tnum">${k + 1}</b>${(AI_SEV[e.severity] || AI_SEV.yellow)[0]}</span><div><div>${typeof tsaDiff === "function" ? tsaDiff(e.original, e.corrected) : `<s>${esc(e.original)}</s> → <b>${esc(e.corrected)}</b>`}</div><div class="muted" style="font-size:13px">${esc(e.category || "")}｜${esc(e.rule)}</div></div></li>`).join("")}</ol>` : `<div class="muted">沒有找到明顯錯誤，做得好！</div>`}</div>`;
@@ -153,18 +175,24 @@ function aiFeedbackHTML(q, res, opt = {}) {
 }
 /* 原文標註：把 AI 指出的錯誤片段在原文裡標色（找不到的片段只列在清單） */
 function markEssay(text, errs) {
-  const spans = []; const lower = String(text);
+  const spans = [], src = String(text), rx = t => new RegExp(t.trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/\s+/g, "\\s+"), "gi");
+  const wb = t => { const r = rx(t).source; return new RegExp((/^\w/.test(t) ? "(?<!\\w)" : "") + r + (/\w$/.test(t) ? "(?!\\w)" : ""), "gi"); };   // 整個字才算（was 不會標到 wasn 裡面）
+  const all = (t, s0, base) => { const out = []; let m; const re = (() => { try { return wb(t); } catch (e) { return rx(t); } })(); while ((m = re.exec(s0)) && out.length < 50) { out.push([base + m.index, base + m.index + m[0].length]); if (!m[0]) re.lastIndex++; } return out; };
   errs.forEach((e, k) => {
     const o = String(e.original || "").trim(); if (!o) return;
-    let from = 0, at = -1;
-    while ((at = lower.indexOf(o, from)) >= 0 && spans.some(s => at < s.end && at + o.length > s.start)) from = at + 1;
-    if (at < 0) { const re = new RegExp(o.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/\s+/g, "\\s+"), "i"), mm = re.exec(lower); if (mm && !spans.some(s => mm.index < s.end && mm.index + mm[0].length > s.start)) at = mm.index, spans.push({ start: at, end: at + mm[0].length, k, sev: e.severity }); return; }
-    spans.push({ start: at, end: at + o.length, k, sev: e.severity });
+    const free = r => !spans.some(s => r[0] < s.end && r[1] > s.start), exact = L => L.find(r => src.slice(r[0], r[1]) === o) || L[0];
+    let hits = [];
+    if (e.context) { const c = rx(String(e.context)).exec(src); if (c) hits = all(o, c[0], c.index).filter(free); }   // 有前後文：標在 AI 指的那一個
+    if (!hits.length) { const L = all(o, src, 0); if (!L.length) { const m = rx(o).exec(src); if (m) L.push([m.index, m.index + m[0].length]); }
+      const ex = L.filter(r => src.slice(r[0], r[1]) === o), use = (ex.length ? ex : L).filter(free);
+      if (!e.context && use.length > 1 && o.split(/\s+/).length <= 2) return;   // 舊紀錄沒有前後文，同一個字又出現好幾次：不知道是哪一個，只列在清單，不亂標在對的字上
+      hits = use; }
+    const at = exact(hits); if (at) spans.push({ start: at[0], end: at[1], k, sev: e.severity });
   });
   spans.sort((a, b) => a.start - b.start);
   let out = "", p = 0;
-  spans.forEach(s => { out += esc(lower.slice(p, s.start)) + `<mark class="m-${clsOk(s.sev)}" title="${esc(errs[s.k].corrected)}">${esc(lower.slice(s.start, s.end))}<sup>${s.k + 1}</sup></mark>`; p = s.end; });
-  return out + esc(lower.slice(p));
+  spans.forEach(s => { out += esc(src.slice(p, s.start)) + `<mark class="m-${clsOk(s.sev)}" title="${esc(errs[s.k].corrected)}">${esc(src.slice(s.start, s.end))}<sup>${s.k + 1}</sup></mark>`; p = s.end; });
+  return out + esc(src.slice(p));
 }
 
 /* ---------- 限時重寫（Email 5 分鐘、AD 7 分鐘） ---------- */
@@ -178,7 +206,7 @@ function rewriteHTML(q, res, st, i) {
   if (rw && !rw.done) return h + `<div class="muted" style="font-size:13.5px">參考上面的回饋，同一題在 ${M} 分鐘內重寫一次，時間到會自動送出。</div>
     <div class="etimer ${K.rw - (rw.secs || 0) < 60 ? "low" : ""}" id="rwtime">${I.flag}剩 <b class="tnum">${fmtTime(Math.max(0, K.rw - (rw.secs || 0)))}</b></div>
     <textarea class="field essay" id="rwin" spellcheck="false" autocorrect="off" placeholder="重寫你的${K.what}…">${esc(rw.val || "")}</textarea>
-    ${rw.err ? `<div class="muted" style="color:var(--bad)">${esc(aiErrText(rw.err))}</div>` : ""}
+    ${rw.err ? `<div class="muted" style="color:var(--bad)">${esc(aiErrText(rw.err, q, rw.errT))}</div>` : ""}
     <div class="row"><button class="btn primary" data-act="rw-submit">送出重寫</button></div></div>`;
   return h + `<div class="row"><button class="btn" data-act="rw-start">${I.redo}${rws.length ? "再重寫一次" : `開始 ${M} 分鐘重寫`}</button></div></div>`;
 }
@@ -195,7 +223,7 @@ function emailLogHTML(who, atts, K = AI_CFG.email) {
   const hist = emailHistory(who, atts); if (!hist.length) return "";
   const nth = { email: 0, disc: 0 }; hist.forEach(e => e.no = AI_CFG[e.kind].tag + (++nth[e.kind]));
   const cats = {};
-  hist.forEach((e, n) => (e.ai.errors || []).forEach(x => { const c = x.category || "其他", o = cats[c] || (cats[c] = { n: 0, essays: new Set(), last: null, lastN: -1 }); o.n++; o.essays.add(n); o.last = x; o.lastN = n; o.lastNo = e.no; }));
+  hist.forEach((e, n) => aiErrList(e.ai).forEach(x => { const c = x.category || "其他", o = cats[c] || (cats[c] = { n: 0, essays: new Set(), last: null, lastN: -1 }); o.n++; o.essays.add(n); o.last = x; o.lastN = n; o.lastNo = e.no; }));
   const N = hist.length, rows = Object.entries(cats).map(([c, o]) => ({ c, ...o, status: N - 1 - o.lastN >= 3 ? "🟢" : (o.essays.size > 1 || o.n >= 2) ? "🔴" : "🟡" })).sort((a, b) => ({ "🔴": 0, "🟡": 1, "🟢": 2 }[a.status] - { "🔴": 0, "🟡": 1, "🟢": 2 }[b.status]) || b.n - a.n);
   const mine = hist.filter(e => e.kind === K.kind), recent = mine.slice(-10), W = 100 / Math.max(recent.length, 1);
   const bars = recent.map((e, k) => `<div class="tr-col" style="width:${W}%"><div class="tr-bar" style="height:${num(e.ai.score) / 5 * 100}%;background:${scoreColor(num(e.ai.score) / 5)}"><span>${num(e.ai.score)}</span></div><div class="tr-x">${k + 1}</div></div>`).join("");
@@ -204,13 +232,13 @@ function emailLogHTML(who, atts, K = AI_CFG.email) {
   <div class="muted" style="font-size:12.5px">累積 ${N} 篇（Email ${nth.email}、AD ${nth.disc}）。🔴 重複出現　🟡 偶爾出現　🟢 連續 3 篇沒再犯</div>
   ${rows.length ? `<table class="vtable ai-logt"><thead><tr><th>狀態</th><th>錯誤類型</th><th>次數</th><th>最近一次</th></tr></thead><tbody>${rows.map(r => `<tr><td>${r.status}</td><td>${esc(r.c)}</td><td class="tnum">${r.n}</td><td><span class="tag">${esc(r.lastNo)}</span> <s>${esc(r.last.original)}</s> → <b>${esc(r.last.corrected)}</b></td></tr>`).join("")}</tbody></table>` : ""}
   ${recent.length ? `<div class="step-label" style="margin-top:6px">${K.name} 最近 ${recent.length} 篇任務分</div><div class="trend">${bars}</div>` : ""}
-  <div class="ai-dimavg">${dimAvg.map(([n, v]) => `<span class="tag">${esc(n.split(" ")[0])} ${esc(n.split(" ")[1])} ${v}</span>`).join("")}<span class="muted" style="font-size:12px">（最近 3 篇平均）</span></div></div>`;
+  <div class="ai-dimavg">${dimAvg.map(([n, v]) => `<span class="tag">${esc(n.split(" ")[0])} ${esc(n.split(" ")[1])} ${v}</span>`).join("")}<span class="muted" style="font-size:12px">${recent.length > 1 ? `（最近 ${Math.min(3, recent.length)} 篇平均）` : "（這一篇的分數）"}</span></div></div>`;
 }
 
 /* ---------- 計時、送出、重寫 ---------- */
 function emailTick() {
   if (!S || view !== "quiz") return;
-  aiWaitTick();
+  aiResume(S); aiWaitTick();
   const i = S.idx, X = getQ(i); if (!X || !isAiQ(X.q)) return;
   const K = aiCfg(X.q);
   const w = work(i);
@@ -238,7 +266,14 @@ function rewriteSubmit(auto) {
   aiRun(S, S.idx, "rw");
 }
 /* AI 回傳的欄位格式偶爾不一樣（該是陣列的給成物件或字串）：先整理成畫面要的型別 */
-const AI_ARR = ["errors", "caps", "fixes", "strengths", "upgrades", "swaps", "checklist", "chain", "drill", "parts", "pronWords", "scenes", "points", "tips"];
+const AI_ARR = ["errors", "caps", "fixes", "strengths", "upgrades", "swaps", "checklist", "drill", "parts", "pronWords", "scenes", "points", "tips"];
+/* 論證鏈是物件 {claim, reason, example, tieback, broken, note}。2026-12-25 前存的紀錄被轉成陣列（畫面就一直顯示「沒有」），照欄位順序還原 */
+function aiChain(c) {
+  if (!Array.isArray(c)) return c && typeof c === "object" ? c : {};
+  const o = {}, B = ["none", "claim", "reason", "example", "tieback"], k = c.findIndex(x => B.includes(x));
+  if (c.length === 6 && k >= 0) { const rest = c.filter((_, j) => j !== k), order = k === 0 ? ["claim", "example", "note", "reason", "tieback"] : ["claim", "reason", "example", "tieback", "note"]; o.broken = c[k]; order.forEach((n, j) => { o[n] = String(rest[j] || ""); }); }
+  return o;
+}
 function aiNorm(ai) {
   ai = ai && typeof ai === "object" && !Array.isArray(ai) ? ai : {};
   AI_ARR.forEach(k => { if (k in ai && !Array.isArray(ai[k])) ai[k] = ai[k] == null || ai[k] === "" ? [] : typeof ai[k] === "object" ? Object.values(ai[k]) : [ai[k]]; });
@@ -288,6 +323,19 @@ function exactHTML(q, res) {
 }
 /* 這一次開網頁送出、還在等結果的批改（不存進暫存）。重新整理或換裝置後，暫存裡的 aiBusy 其實已經沒有請求在跑 */
 const AI_LIVE = new Set();
+/* 重新整理、關掉網頁再打開：暫存裡還在「批改中」的作文、重寫、單句、口說自動接著批改（2026-12-25）。
+   後端記得同一份內容，批好了直接回結果、還在批就等同一個結果，所以不會多扣額度；批完前一直顯示批改中，不露出範文。 */
+function aiResume(sess) {
+  if (!sess || aiLeaving() || !sess.work) return;
+  Object.keys(sess.work).forEach(k => {
+    const i = +k, w = sess.work[k]; if (!w || typeof w !== "object") return; const live = m => AI_LIVE.has(sess.id + ":" + i + ":" + m);
+    if (w.aiBusy && !live("first")) { if (sess.ans[i]) w.aiBusy = false; else aiRun(sess, i, "first"); }
+    if (w.pre && w.pre.busy && !live("pre" + w.pre.n)) { if (!sess.ans[i] && w.pre.text === w.val) aiRun(sess, i, "pre"); else { w.pre.busy = false; w.pre.err = "interrupted"; } }   // 內容改過了：交卷時再批
+    if (w.rw && w.rw.busy && !live("rw")) { if (sess.ans[i]) aiRun(sess, i, "rw"); else w.rw.busy = false; }
+    if (w.sentBusy && !live("sent")) { if (sess.ans[i] && !sess.ans[i].aiSent) sentAiRun(sess, i); else w.sentBusy = false; }
+    if (w.gsaBusy && typeof gsaResume === "function") gsaResume(sess, i);
+  });
+}
 async function aiRun(sess, i, mode) {
   const X = getQ(i, sess), q = X.q, w = sess.work[i] || (sess.work[i] = {}), rw = mode === "rw";
   const pre = mode === "pre" ? w.pre = { text: w.val, n: ((w.pre || {}).n || 0) + 1, busy: true, err: "", ans: null } : null;   // 正式卷：結果先收在 w.pre，交卷時才放進答案
@@ -303,7 +351,7 @@ async function aiRun(sess, i, mode) {
     else { sess.ans[i] = a; w.aiBusy = false; w.aiErr = ""; if (S === sess && sess.idx === i) sfxGood(1); }
     AI_LIVE.delete(key); refresh(); return;
   }
-  if (rw) { w.rw.busy = true; w.rw.err = ""; w.rw.t0 = Date.now(); } else if (!pre) { w.aiBusy = true; w.aiErr = ""; w.aiT0 = Date.now(); }
+  if (rw) { w.rw.busy = true; w.rw.err = ""; w.rw.t0 = Date.now(); } else if (!pre) { const again = w.aiBusy && w.aiT0 && Date.now() - w.aiT0 < 600000; w.aiBusy = true; w.aiErr = ""; if (!again) w.aiT0 = Date.now(); }   // again：重新整理後接著等，等待時間接續算
   refresh();
   const payload = { action: "aigrade", kind: aiCfg(q).kind, sub: aiCfg(q).sub, name: sess.who, code: store.codes[sess.who] || "", essay: text, secs,
     qid: isGsatQ(q) ? (q.gradeAs || q.id) : q.ielts ? q.id : undefined,   // gradeAs：AI 原創題借用官方題號格式送批改（統測後端只用年份當標籤，參考答案、可接受用字都由 task 帶，2026-12-16）
@@ -313,7 +361,7 @@ async function aiRun(sess, i, mode) {
     if (typeof aiPausedNow === "function" && aiPausedNow()) { const e = new Error("ai paused"); e.server = true; throw e; }   // AI 維護中：不送出、不重試（aipause.js）
     if (typeof SYNC_ON === "undefined" || !SYNC_ON) { const e = new Error("offline"); e.server = true; throw e; }
     if (!payload.code && !payload.teacherCode && typeof ensureCode === "function") { await ensureCode(sess.who); payload.code = store.codes[sess.who] || ""; }
-    const r = await postSync(payload, 240000), ai = aiNorm(r.result);
+    const r = await aiSend(payload, 240000), ai = aiNorm(r.result);
     if (q.ielts) ai.score = Math.max(0, Math.min(9, Math.round(Number(ai.score) * 2) / 2 || 0));   // 雅思：0～9（0.5 為單位）
     else if (q.tcte) ai.score = Math.max(0, Math.min(6, Math.round(Number(ai.score) * 4) / 4 || 0));   // 統測中譯英：0～6（兩位委員平均，0.75 為單位）
     else if (isGsatQ(q)) { const mx = q.part === "trans" ? 4 : 20; ai.score = Math.max(0, Math.min(mx, Math.round(Number(ai.score) * 2) / 2 || 0)); }   // 學測：中譯英 0～4（0.5 為單位）、作文 0～20
@@ -329,9 +377,10 @@ async function aiRun(sess, i, mode) {
       if (pre) pre.ans = a; else { sess.ans[i] = a; w.aiBusy = false; if (S === sess && sess.idx === i) sfxGood(1); }
     }
   } catch (e) {
-    const msg = e.server ? e.message : e.name === "AbortError" ? "timeout" : "error";
+    if (!e.server && aiLeaving()) { AI_LIVE.delete(key); return; }   // 正在重新整理：不是失敗，保留「批改中」，開網頁後自動接回（aiResume）
+    const msg = e.server ? e.message : e.name === "AbortError" ? "timeout" : "error", errT = Date.now();
     if (msg === "ai paused" && typeof aiPausedSet === "function") aiPausedSet(true);
-    if (rw) { if (w.rw) { w.rw.busy = false; w.rw.err = msg; } } else if (pre) pre.err = msg; else { w.aiBusy = false; w.aiErr = msg; }
+    if (rw) { if (w.rw) { w.rw.busy = false; w.rw.err = msg; w.rw.errT = errT; } } else if (pre) { pre.err = msg; pre.errT = errT; } else { w.aiBusy = false; w.aiErr = msg; w.aiErrT = errT; }
   }
   if (pre) pre.busy = false;
   AI_LIVE.delete(key);
@@ -377,7 +426,7 @@ function aiReviewHTML(q, a, att, i) {
 /* ===================== 全民英檢初級：段落寫作回饋（學生版，一頁看完） ===================== */
 const gLv = v => scoreColor(v / 5);
 function geptFeedbackHTML(q, res, opt = {}) {
-  const ai = res.ai, lv = Math.max(0, Math.min(5, Number(ai.level) || 0)), wc = wcount(res.text), secs = res.secs || 0, errs = ai.errors || [];
+  const ai = res.ai, lv = Math.max(0, Math.min(5, Number(ai.level) || 0)), wc = wcount(res.text), secs = res.secs || 0, errs = aiErrList(ai);
   const gi = !!q.gi, trans = gi && q.part === "trans", few = gi ? (trans ? wc < 25 : wc < 90) : wc < 35, many = gi ? (!trans && wc > 180) : wc > 90;
   const desc = typeof levelDesc === "function" ? levelDesc(q, null, lv) : "";
   let h = `<div class="ai-card glass gx">
@@ -395,7 +444,7 @@ function geptFeedbackHTML(q, res, opt = {}) {
   <div class="ptext ai-essay">${markEssay(res.text, errs)}</div>
   ${errs.length ? `<ol class="ai-errs">${errs.map((e, k) => `<li><span class="ai-sev"><b class="tnum">${k + 1}</b>${(AI_SEV[e.severity] || AI_SEV.yellow)[0]}</span><div><div>${typeof tsaDiff === "function" ? tsaDiff(e.original, e.corrected) : `<s>${esc(e.original)}</s> → <b>${esc(e.corrected)}</b>`}<span class="tag gx-code">${esc(GEPT_CODE[e.code] || e.code)}</span></div><div class="muted" style="font-size:13px">${esc(e.why || "")}</div></div></li>`).join("")}</ol>` : `<div class="muted">沒有找到錯誤，很棒！</div>`}</div>`;
   if ((ai.upgrades || []).length) h += `<div class="ai-sec"><h4>💡 換個字更厲害</h4><div class="gx-ups">${ai.upgrades.map(u => `<div class="gx-upw"><div><s>${esc(u.vague)}</s> → <b>${esc(u.better)}</b></div><div class="muted" style="font-size:12.5px">${esc(u.when || "")}</div><div style="font-size:13.5px">${esc(u.example || "")}</div></div>`).join("")}</div></div>`;
-  if (ai.rewrite) h += `<details class="pfold gx-rw" data-key="gx-rw-${opt.i ?? "x"}"><summary><span>✍️ ${trans ? "把你的譯文改到 5 級分" : "5 級分示範"}（先自己改完，再點開對照）</span>${I.chevR.replace("<svg", '<svg width="16" height="16"')}</summary><div class="ptext" style="font-size:16px;margin-top:8px">${esc(ai.rewrite)}</div></details>`;
+  if (ai.rewrite) h += `<details class="pfold gx-rw" data-key="gx-rw-${opt.i ?? "x"}"><summary><span>✍️ ${lv >= 5 ? (trans ? "你的譯文已經 5 級分，這是再潤飾過的寫法（參考用）" : "已經 5 級分，這是再潤飾過的寫法（參考用）") : (trans ? "把你的譯文改到 5 級分" : "5 級分示範") + "（先自己改完，再點開對照）"}</span>${I.chevR.replace("<svg", '<svg width="16" height="16"')}</summary><div class="ptext" style="font-size:16px;margin-top:8px">${esc(ai.rewrite)}</div></details>`;
   if (q.model) h += `<details class="pfold" data-key="gx-model-${opt.i ?? "x"}"><summary><span>📄 ${trans ? "參考譯文" : "參考範文"}</span>${I.chevR.replace("<svg", '<svg width="16" height="16"')}</summary><div class="ptext" style="font-size:16px;margin-top:8px">${esc(q.model)}</div>${q.exp ? `<div class="muted" style="font-size:13.5px;margin-top:6px">💡 ${esc(q.exp)}</div>` : ""}</details>`;
   const nf = ai.nextFocus || {};
   if (nf.how) h += `<div class="ai-next">📌 <b>下一篇只練一件事：${esc(GEPT_CODE[nf.code] || "")}</b><br>${esc(nf.how)}</div>`;
@@ -409,7 +458,7 @@ function geptLogHTML(who, atts, gi) {
   (atts || store.attempts.filter(x => (x.who || "未署名") === (who || "未署名"))).forEach(att => take(att, att.date || 0));
   if (!atts && S && S.who === who && !store.attempts.some(x => x.id === S.id)) take(S, Date.now());
   hist.sort((a, b) => a.date - b.date); if (!hist.length) return "";
-  const cats = {}; hist.forEach((e, n) => (e.ai.errors || []).forEach(x => { const o = cats[x.code] || (cats[x.code] = { n: 0, essays: new Set(), last: null, lastN: -1 }); o.n++; o.essays.add(n); o.last = x; o.lastN = n; }));
+  const cats = {}; hist.forEach((e, n) => aiErrList(e.ai).forEach(x => { const o = cats[x.code] || (cats[x.code] = { n: 0, essays: new Set(), last: null, lastN: -1 }); o.n++; o.essays.add(n); o.last = x; o.lastN = n; }));
   const N = hist.length, rows = Object.entries(cats).map(([c, o]) => ({ c, ...o, status: N - 1 - o.lastN >= 3 ? "🟢" : (o.essays.size > 1 || o.n >= 2) ? "🔴" : "🟡" }))
     .sort((a, b) => ({ "🔴": 0, "🟡": 1, "🟢": 2 }[a.status] - { "🔴": 0, "🟡": 1, "🟢": 2 }[b.status]) || b.n - a.n).slice(0, 8);
   const recent = hist.slice(-10), W = 100 / recent.length;
@@ -433,6 +482,7 @@ async function sentAiRun(sess, i) {
   const X = getQ(i, sess), q = X.q, a = sess.ans[i]; if (!a || a.correct || a.aiSent) return;
   const w = sess.work[i] || (sess.work[i] = {});
   const refresh = () => { save(true); if (S === sess && view === "quiz" && sess.idx === i) rerenderKeep(); };
+  const key = sess.id + ":" + i + ":sent"; if (AI_LIVE.has(key)) return; AI_LIVE.add(key);
   w.sentBusy = true; w.sentErr = ""; refresh();
   const mode = sentMode(X), exp1 = x => typeof expand === "function" ? expand(x)[0] : x;
   const task = q.type === "trans"
@@ -444,18 +494,20 @@ async function sentAiRun(sess, i) {
     if (typeof aiPausedNow === "function" && aiPausedNow()) { const e = new Error("ai paused"); e.server = true; throw e; }   // AI 維護中：不送出、不重試（aipause.js）
     if (typeof SYNC_ON === "undefined" || !SYNC_ON) { const e = new Error("offline"); e.server = true; throw e; }
     if (!payload.code && !payload.teacherCode && typeof ensureCode === "function") { await ensureCode(sess.who); payload.code = store.codes[sess.who] || ""; }
-    const r = await postSync(payload, 120000), res = r.result, sc = Math.max(0, Math.min(2, Math.round(Number(res.score)) || 0));
+    const r = await aiSend(payload, 120000), res = r.result, sc = Math.max(0, Math.min(2, Math.round(Number(res.score)) || 0));
     a.aiSent = { score: sc, point: res.point || "", reason: res.reason || "", corrected: res.corrected || "", model: r.model };
     if (!a.claim && !a.self && !a.tmark) { a.pts = sc; a.correct = sc >= 2; }
-  } catch (e) { w.sentErr = e.server ? e.message : "error"; if (w.sentErr === "ai paused" && typeof aiPausedSet === "function") aiPausedSet(true); }
-  w.sentBusy = false; refresh();
+  } catch (e) {
+    if (!e.server && aiLeaving()) { AI_LIVE.delete(key); return; }   // 正在重新整理：開網頁後自動接回
+    w.sentErr = e.server ? e.message : "error"; w.sentErrT = Date.now(); if (w.sentErr === "ai paused" && typeof aiPausedSet === "function") aiPausedSet(true); }
+  AI_LIVE.delete(key); w.sentBusy = false; refresh();
 }
 function sentAiHTML(X, a, w) {
   if (!isGeptSent(X) || !a || (a.sys !== false && !a.aiSent)) return "";
   const jh = sentMode(X) === "jh", std = jh ? "合理性" : "英檢標準";
   if (w && w.sentBusy) return `<div class="gx-sent busy"><span class="ai-spin"></span>AI 正在依${std}評分（0～2 分）…</div>`;
   const s = a.aiSent;
-  if (!s) return w && w.sentErr ? `<div class="gx-sent"><span class="muted">${esc(w.sentErr === "slimit-1h" ? "AI 單句評分每小時最多 40 句，先依系統判定，你可以在解析裡按「申訴這題」請老師看。" : w.sentErr === "slimit-5h" ? "AI 單句評分每 5 小時最多 120 句，先依系統判定，你可以在解析裡按「申訴這題」請老師看。" : w.sentErr === "ai paused" ? "🛠️ AI 批改系統維護中，先依系統判定；覺得自己寫的對，可以在解析裡按「申訴這題」。" : "AI 評分沒有完成，先依系統判定；覺得自己寫的對，可以在解析裡按「申訴這題」。")}</span></div>` : "";
+  if (!s) return w && w.sentErr ? `<div class="gx-sent"><span class="muted">${esc(AI_LIMITS[w.sentErr] ? aiLimitText(w.sentErr, w.sentErrT) + "先依系統判定，覺得自己寫的對，可以在解析裡按「申訴這題」請老師看。" : w.sentErr === "ai paused" ? "🛠️ AI 批改系統維護中，先依系統判定；覺得自己寫的對，可以在解析裡按「申訴這題」。" : "AI 評分沒有完成，先依系統判定；覺得自己寫的對，可以在解析裡按「申訴這題」。")}</span></div>` : "";
   const col = s.score === 2 ? "var(--good)" : s.score === 1 ? "var(--gold)" : "var(--bad)";
   return `<div class="gx-sent"><div class="gx-sent-h"><b style="color:${col}">🤖 AI 依${std}：${num(s.score)} / 2 分</b><span class="tag">${s.score === 2 ? "正確無誤" : s.score === 1 ? "重點對了，有小錯" : "重點結構有誤"}</span></div>
   ${s.point ? `<div class="muted" style="font-size:13px">考點：${esc(s.point)}</div>` : ""}<div style="font-size:14px">${esc(s.reason)}</div>
@@ -521,7 +573,7 @@ function essaysThenFinish() {
     const w = sess.work[i]; if (tried.has(i) || preLive(sess, i) && w.pre.text === w.val || w.aiBusy && AI_LIVE.has(sess.id + ":" + i + ":first")) return;
     tried.add(i); w.submitted = true; AI_LEFT.t = 0; aiRun(sess, i, sess.mock ? "pre" : "first");
   }); };
-  kick();
+  aiResume(sess); kick();
   if (!aiWritePending(sess) && !(essayTodo(sess).length && !paused())) return finish();
   const n = aiWritePending(sess), essay = essayTodo(sess).length;
   sheet(`<div id="aiw-wait"><h3>AI 正在批改寫作</h3><p class="muted" style="margin:0 0 12px">還有 <b id="aiw-left">${n}</b> 題在批改，完成後會自動交卷。</p><div class="ai-busy" style="margin-bottom:12px"><span class="ai-spin"></span><div class="muted" style="font-size:13px">${essay ? "通常 30～90 秒" : "通常幾秒"}</div></div>
@@ -535,9 +587,11 @@ function essaysThenFinish() {
     const bad = paused() ? [] : essayTodo(sess);
     closeSheet();
     if (!bad.length) return finish();
-    const errs = [...new Set(bad.map(i => { const w = sess.work[i]; return sess.mock ? (w.pre || {}).err : w.aiErr; }))];
-    const why = errs.some(e => /^s?limit/.test(e)) ? "這段時間的 AI 批改額度用完了。" : errs.includes("offline") || errs.includes("error") ? "可能是網路不穩。" : "";
-    sheet(`<h3>有 ${bad.length} 題批改沒有完成</h3><p class="muted" style="margin:0 0 14px">第 ${bad.map(i => i + 1).join("、")} 題：${why}可以再試一次；直接交卷的話這${bad.length > 1 ? "些題目" : "題"}先記 0 分，寫的內容會保留，之後可以在解析看參考答案、按「申訴這題」。</p>
+    const err1 = i => { const w = sess.work[i]; return sess.mock ? [(w.pre || {}).err, (w.pre || {}).errT] : [w.aiErr, w.aiErrT]; };
+    const seen = new Set(), errs = bad.map(err1).filter(([e]) => e && !seen.has(e) && seen.add(e)), lim = errs.some(([e]) => AI_LIMITS[e]);
+    const why = errs.map(([e, t]) => aiErrText(e, null, t).replace("你寫的內容會保留。", "")).join("");
+    sheet(`<h3>有 ${bad.length} 題批改沒有完成</h3><p class="muted" style="margin:0 0 14px">第 ${bad.map(i => i + 1).join("、")} 題：${esc(why)}</p>
+    <p class="muted" style="margin:0 0 14px">${lim ? "可以先不交卷：回首頁時作答會自動存著，時間到再回來按交卷，就會送 AI 批改。" : "可以再試一次，不會重複扣額度。"}直接交卷的話，這${bad.length > 1 ? "些題目" : "題"}先記 0 分，寫的內容會保留，之後可以在解析看參考答案、按「申訴這題」。</p>
     <div class="row" style="justify-content:flex-end;flex-wrap:wrap"><button class="btn" data-act="close-sheet">繼續作答</button><button class="btn" data-act="aiw-skip">直接交卷</button><button class="btn primary" data-act="finish-now">再試一次</button></div>`);
   };
   setTimeout(tick, 300);
@@ -545,27 +599,25 @@ function essaysThenFinish() {
 document.addEventListener("click", e => { if (!e.target.closest('[data-act="aiw-skip"]')) return; closeSheet(); if (S) finish(); });
 
 /* 送出作文前顯示「這小時還能批改幾篇」（後端 aileft 只讀，不計數；60 秒內用快取）。2026-12-13 */
-const AI_LEFT = { who: "", t: 0, txt: "", busy: false, n: undefined };   // n：還能用幾篇（沒有上限或還不知道＝undefined）
-function aiLeftText() {
+const AI_LEFT = { who: "", t: 0, busy: false, n: undefined, left: null, sent: null };   // n：作文還能用幾篇（沒有上限或還不知道＝undefined）；left／sent：作文、單句（學測、統測中譯英）兩種額度
+function aiLeftText(q) {
   if (typeof aiPausedNow === "function" && aiPausedNow()) return "";
-  const who = S && S.who;
+  const who = S && S.who; q = q || (S && (getQ(S.idx) || {}).q);
   if (who && (AI_LEFT.who !== who || Date.now() - AI_LEFT.t > 60000)) setTimeout(aiLeftFetch, 0);
-  return AI_LEFT.who === who ? AI_LEFT.txt : "";
+  const st = q && isSentQuota(q), L = AI_LEFT.who === who ? (st ? AI_LEFT.sent : AI_LEFT.left) : null; if (!L || !L.length) return "";
+  const unit = st ? "題" : "篇", zero = L.filter(x => x.left <= 0).sort((a, b) => b.hours - a.hours)[0];
+  return zero ? `${st ? "中譯英" : "作文"} AI 批改額度已用完（${L.map(x => `${x.hours === 1 ? "每小時" : `每 ${x.hours} 小時`} ${x.max} ${unit}`).join("、")}），${aiClock(aiSlotEnd(zero.hours, AI_LEFT.t))} 之後可以再送`
+    : `${st ? "中譯英" : "作文"} AI 批改這段時間還能用 ${Math.min(...L.map(x => x.left))} ${unit}`;
 }
 async function aiLeftFetch() {
   const who = S && S.who; if (!who || AI_LEFT.busy || typeof postSync !== "function") return;
   const code = (store.codes || {})[who]; if (!code) return;
   AI_LEFT.busy = true;
   try {
-    const j = await postSync({ action: "aileft", name: who, code }, 15000);
-    let txt = "", left;
-    if (j && j.ok && !j.unlimited && j.left) {
-      const h1 = j.left.find(x => x.hours === 1), h5 = j.left.find(x => x.hours === 5);
-      const n = Math.min(h1 ? h1.left : 99, h5 ? h5.left : 99); left = n;
-      txt = n <= 0 ? `AI 批改額度已用完（每小時 ${h1 ? h1.max : 5} 篇、每 5 小時 ${h5 ? h5.max : 10} 篇）` : `AI 批改這段時間還能用 ${n} 篇`;
-    }
-    Object.assign(AI_LEFT, { who, t: Date.now(), txt, n: left });
-    document.querySelectorAll(".ai-left").forEach(el => el.textContent = txt);
+    const j = await postSync({ action: "aileft", name: who, code }, 15000), has = j && j.ok && !j.unlimited, arr = x => Array.isArray(x) ? x.map(o => ({ hours: num(o.hours), max: num(o.max), left: num(o.left) })) : null;
+    const left = has ? arr(j.left) : null, sent = has ? arr(j.sent) : null;
+    Object.assign(AI_LEFT, { who, t: Date.now(), left, sent, n: left && left.length ? Math.min(...left.map(x => x.left)) : undefined });
+    document.querySelectorAll(".ai-left").forEach(el => el.textContent = aiLeftText());
   } catch (e) { AI_LEFT.t = Date.now(); }
   AI_LEFT.busy = false;
 }

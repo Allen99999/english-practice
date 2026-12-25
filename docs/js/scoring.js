@@ -207,6 +207,28 @@ function toeicHTML(att) {
   ${half}<div class="stats">${cell("聽力", L, P.l)}${cell("閱讀", R, P.r)}${totalCell}</div>
   <div class="muted" style="font-size:12.5px">官方成績是量尺分數（聽力、閱讀各 5～495），ETS 沒有公布換算表，這裡用答對率照常見的換算區間估算${full || (one && P[one][1] === 100) ? "" : "；這次題數不是完整的 100 題，只能當參考"}。</div></div>`;
 }
+/* 寫作、口說能不能換算成總分（2026-12-25，所有考試共用；上面的大圓圈、下面的成績卡、紀錄頁都用這一套）：
+   正式模擬卷：空白照正式考試算 0 分，一律換算；隨機組卷：有任何一題沒寫就不換算（只做一部分，換出來的分數沒有意義）。
+   兩種都一樣：寫了但 AI 還沒批好的（blindPend），等有分數才換算。pick(X)＝這份成績要看的題目 */
+function scoreScope(att, pick) {
+  const r = { n: 0, blank: 0, pend: 0, mock: true };
+  (att.qs || []).forEach((_, i) => {
+    const X = getQ(i, att); if (!X || !pick(X, i)) return; const a = (att.ans || {})[i];
+    r.n++; if (!(X.bank && X.bank.fixed)) r.mock = false;
+    if (a && a.unsent && a.blindPend && !a.tmark) r.pend++; else if (!a || a.unsent && !a.tmark) r.blank++;
+  });
+  r.ok = r.n > 0 && !r.pend && (r.mock || !r.blank);
+  r.why = r.ok ? (r.blank ? `有 ${r.blank} 題空白，照正式考試算 0 分。` : "") : r.pend ? `有 ${r.pend} 題還沒評分，所以先不換算總分。` : r.blank ? `這次 ${r.n} 題裡有 ${r.blank} 題沒做，所以不換算總分。` : "";
+  return r;
+}
+/* 這些分數是誰給的：AI、自評、老師（以前固定寫「現在是自評」，2026-12-25） */
+function scoreSrc(att, pick) {
+  let ai = 0, self = 0, tm = 0;
+  (att.qs || []).forEach((_, i) => { const X = getQ(i, att), a = (att.ans || {})[i]; if (!X || !a || !pick(X, i) || a.unsent && !a.tmark) return;
+    if (a.tmark) tm++; else if (a.ai || a.resp && a.resp.ai || a.aiSent) ai++; else if (a.resp && typeof a.resp === "object") self++; });
+  const p = [ai && "AI 批改", self && "你的自評", tm && "老師批改"].filter(Boolean);
+  return p.length ? `級分來自${p.join("、")}${tm && !ai && !self ? "" : "；覺得不對，可以在解析按「申訴這題」請老師看"}。` : "";
+}
 /* 英檢初級寫作成績（官方換算） */
 function geptWritingCalc(att) {
   let p1 = 0, m1 = 0, p2 = [], any = false, other = false;
@@ -218,8 +240,9 @@ function geptWritingCalc(att) {
     if (r === RUBRICS.gs) { p1 += p; m1 += r.max; } else if (r === RUBRICS.ge) p2.push(p);
   });
   const lv = p2.length ? p2.reduce((a, b) => a + b, 0) / p2.length : null;
-  const full = !!(m1 && lv !== null), score = full ? Math.round((p1 / m1 + lv / 5) * 50) : null;
-  return { any, other, p1, m1, lv, full, score };
+  const scope = scoreScope(att, X => { const r = X.bank && /^gept/.test(X.bank.id) ? rubricOf(X.q, X.bank) : null; return r === RUBRICS.gs || r === RUBRICS.ge; });
+  const full = !!(m1 && lv !== null) && scope.ok, score = full ? Math.round((p1 / m1 + lv / 5) * 50) : null;
+  return { any, other, p1, m1, lv, full, score, scope };
 }
 /* 整份都是英檢寫作、而且單句＋段落都有做 → 用官方換算的百分制當這份的成績（結果頁大字、紀錄、首頁、Dashboard 一致；2026-12-13）。其他卷子＝得分 ÷ 滿分 */
 function attPct(att) {
@@ -229,48 +252,43 @@ function attPct(att) {
   return att.total ? att.score / att.total : 0;
 }
 function geptWritingHTML(att) {
-  const { any, p1, m1, lv, full, score } = geptWritingCalc(att);
+  const { any, p1, m1, lv, full, score, scope } = geptWritingCalc(att);
   if (!any) return "";
   return `<div class="glass card" style="display:flex;flex-direction:column;gap:14px"><div class="section-h" style="margin:0"><h2>英檢寫作成績（官方換算）</h2>${full ? `<span class="tag" style="background:${score >= 70 ? "var(--good)" : "var(--bad)"};color:#fff">${score} / 100・${score >= 70 ? "通過" : "未通過"}</span>` : ""}</div>
   <div class="stats">${m1 ? `<div class="stat"><div class="k">單句寫作</div><div class="v">${p1}<span class="muted" style="font-size:15px"> / ${m1}</span></div></div>` : ""}${lv !== null ? `<div class="stat"><div class="k">段落寫作</div><div class="v">${Number.isInteger(lv) ? lv : lv.toFixed(1)}<span class="muted" style="font-size:15px"> / 5 級分</span></div></div>` : ""}</div>
-  <div class="muted" style="font-size:12.5px">單句寫作每題 0～2 分、段落寫作 0～5 級分；寫作成績＝（單句得分 ÷ 30 ＋ 段落級分 ÷ 5）× 50，70 分通過。${full ? "" : "這次只做了部分題型，所以不換算總分。"}</div></div>`;
+  <div class="muted" style="font-size:12.5px">單句寫作每題 0～2 分、段落寫作 0～5 級分；寫作成績＝（單句得分 ÷ 30 ＋ 段落級分 ÷ 5）× 50，70 分通過。${scope.why || (full ? "" : "這次只考了部分題型，所以不換算總分。")}</div></div>`;
 }
 
 /* 英檢中級寫作（官方）：中譯英 40%＋英文作文 60%，各 0～5 級分 × 20 換成百分制，80 分通過；
    口說：整體 0～5 級分 × 20，80 分通過（兩位評分員平均；這裡用自評／老師給的級分，多題就取平均） */
+const giRub = X => X && X.q && X.q.gi ? Object.keys({ it: 1, ic: 1, is: 1 }).find(k => RUBRICS[k] === rubricOf(X.q, X.bank)) : undefined;
 function geptIWritingCalc(att) {
-  const L = { it: [], ic: [] }; let other = false;
+  const L = { it: [], ic: [] }, D = { it: 0, ic: 0 }; let other = false;
   (att.qs || []).forEach((_, i) => {
     const X = getQ(i, att); if (!X) return;
-    const r = X.q.gi ? rubricOf(X.q, X.bank) : null, k = Object.keys(L).find(k => RUBRICS[k] === r); if (!k) { other = true; return; }
-    const a = (att.ans || {})[i]; L[k].push(a ? ptsOf(X.q, X.bank, a) : 0);
+    const k = giRub(X); if (!k || !L[k]) { other = true; return; }
+    const a = (att.ans || {})[i]; if (a && !(a.unsent && !a.tmark)) D[k]++; L[k].push(a ? ptsOf(X.q, X.bank, a) : 0);
   });
-  const avg = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : null, t = avg(L.it), c = avg(L.ic);
-  return { only: !other && (t !== null || c !== null), score: t !== null && c !== null ? t * 20 * 0.4 + c * 20 * 0.6 : null };
+  const avg = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : null, t = avg(L.it), c = avg(L.ic), scope = scoreScope(att, X => /^i[tc]$/.test(giRub(X) || ""));
+  return { only: !other && (t !== null || c !== null), t, c, n: { it: L.it.length, ic: L.ic.length }, done: D, scope, score: t !== null && c !== null && scope.ok ? t * 20 * 0.4 + c * 20 * 0.6 : null };
 }
 function geptIWritingHTML(att) {
-  const L = { it: [], ic: [], is: [] };
-  (att.qs || []).forEach((_, i) => {
-    const X = getQ(i, att); if (!X || !X.q.gi) return;
-    const r = rubricOf(X.q, X.bank), k = Object.keys(L).find(k => RUBRICS[k] === r); if (!k) return;
-    if (X.group && recIdx(att, i) !== i) return;   // 朗讀 2 篇共用一個評分
-    const a = (att.ans || {})[i]; if (!a) return;
-    L[k].push(ptsOf(X.q, X.bank, a));
-  });
-  const avg = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : null, f = v => Number.isInteger(v) ? v : v.toFixed(1);
-  const t = avg(L.it), c = avg(L.ic), sp = avg(L.is); let h = "";
+  const G = geptIWritingCalc(att), f = v => Number.isInteger(v) ? v : v.toFixed(1), sum = [], own = X => /^i[tc]$/.test(giRub(X) || ""); let h = "";
   const tag = (v) => `<span class="tag" style="background:${v >= 80 ? "var(--good)" : "var(--bad)"};color:#fff">${Math.round(v)} / 100・${v >= 80 ? "通過" : "未通過"}</span>`;
-  if (t !== null || c !== null) {
-    const full = t !== null && c !== null, score = full ? t * 20 * 0.4 + c * 20 * 0.6 : null;
-    h += `<div class="glass card" style="display:flex;flex-direction:column;gap:14px"><div class="section-h" style="margin:0"><h2>英檢中級寫作成績（官方換算）</h2>${full ? tag(score) : ""}</div>
-    <div class="stats">${t !== null ? `<div class="stat"><div class="k">中譯英（40%）</div><div class="v">${f(t)}<span class="muted" style="font-size:15px"> / 5 級分</span></div></div>` : ""}${c !== null ? `<div class="stat"><div class="k">英文作文（60%）</div><div class="v">${f(c)}<span class="muted" style="font-size:15px"> / 5 級分</span></div></div>` : ""}</div>
-    <div class="muted" style="font-size:12.5px">寫作成績＝中譯英級分 × 20 × 40% ＋ 英文作文級分 × 20 × 60%，80 分通過（官方是兩位評分老師的平均）。${full ? "" : "這次只做了其中一部分，所以不換算總分。"}現在是自評；老師批改後會以老師的級分為準。</div></div>`;
+  if (G.t !== null || G.c !== null) {
+    const part = (k, name, v) => v === null ? "" : `<div class="stat"><div class="k">${name}</div><div class="v">${G.scope.ok || G.done[k] === G.n[k] ? `${f(v)}<span class="muted" style="font-size:15px"> / 5 級分</span>` : "—"}</div>${G.done[k] < G.n[k] ? `<div class="muted" style="font-size:12.5px">${G.n[k]} 題做了 ${G.done[k]} 題</div>` : G.n[k] > 1 ? `<div class="muted" style="font-size:12.5px">${G.n[k]} 題平均</div>` : ""}</div>`;
+    h += `<div class="glass card" style="display:flex;flex-direction:column;gap:14px"><div class="section-h" style="margin:0"><h2>英檢中級寫作成績（官方換算）</h2>${G.score !== null ? tag(G.score) : ""}</div>
+    <div class="stats">${part("it", "中譯英（40%）", G.t)}${part("ic", "英文作文（60%）", G.c)}</div>
+    <div class="muted" style="font-size:12.5px">寫作成績＝中譯英級分 × 20 × 40% ＋ 英文作文級分 × 20 × 60%，80 分通過（官方是兩位評分老師的平均）。${G.scope.why || (G.score !== null ? "" : "這次只考了其中一部分，所以不換算總分。")}${scoreSrc(att, own)}</div></div>`;
   }
-  if (sp !== null && !(typeof giaItems === "function" && giaItems(att).some(x => x.done))) {   // 有 AI 批改時改看「英檢中級口說成績（AI 估算）」
-    const v = sp * 20;
-    h += `<div class="glass card" style="display:flex;flex-direction:column;gap:14px"><div class="section-h" style="margin:0"><h2>英檢中級口說成績（官方換算）</h2>${tag(v)}</div>
-    <div class="stats"><div class="stat"><div class="k">口說</div><div class="v">${f(sp)}<span class="muted" style="font-size:15px"> / 5 級分</span></div><div class="muted" style="font-size:12.5px">共 ${L.is.length} 個評分</div></div></div>
-    <div class="muted" style="font-size:12.5px">官方口說是整體評分 0～5 級分，× 20 換成百分制，80 分（4 級分）通過。這裡取各題級分的平均；現在是自評，老師批改後以老師的級分為準。</div></div>`;
+  // 口說：有 AI 批改時看「英檢中級口說成績（AI 估算）」，這張只給自評或老師評分用
+  const isSp = (X, i) => giRub(X) === "is" && !(X.group && recIdx(att, i) !== i);   // 朗讀 2 篇共用一個評分
+  (att.qs || []).forEach((_, i) => { const X = getQ(i, att); if (!X || !isSp(X, i)) return; const a = (att.ans || {})[i]; sum.push(a ? ptsOf(X.q, X.bank, a) : 0); });
+  if (sum.length && (att.qs || []).some((_, i) => (att.ans || {})[i] && isSp(getQ(i, att), i)) && !(typeof giaItems === "function" && giaItems(att).some(x => x.done))) {
+    const sc = scoreScope(att, isSp), sp = sum.reduce((x, y) => x + y, 0) / sum.length;
+    h += `<div class="glass card" style="display:flex;flex-direction:column;gap:14px"><div class="section-h" style="margin:0"><h2>英檢中級口說成績（官方換算）</h2>${sc.ok ? tag(sp * 20) : ""}</div>
+    <div class="stats"><div class="stat"><div class="k">口說</div><div class="v">${sc.ok ? `${f(sp)}<span class="muted" style="font-size:15px"> / 5 級分</span>` : "—"}</div><div class="muted" style="font-size:12.5px">共 ${sum.length} 個評分</div></div></div>
+    <div class="muted" style="font-size:12.5px">官方口說是整體評分 0～5 級分，× 20 換成百分制，80 分（4 級分）通過。這裡取各題級分的平均。${sc.why}${scoreSrc(att, isSp)}</div></div>`;
   }
   return h;
 }
@@ -456,12 +474,9 @@ function officialRing(att) {
     else { const g = geptIWritingCalc(att); if (g && g.only && g.score !== null) return { big: Math.round(g.score), small: `英檢中級寫作 / 100・80 分通過` }; }
     return null;
   }
-  if (b === "toefl" && typeof BAND_CUTS !== "undefined") {
-    const secs = {};
-    qs.forEach((_, i) => { const X = getQ(i, att), s = X && (X.q.tag || "")[0]; if (!s || !"rlws".includes(s)) return; secs[s] = secs[s] || [0, 0]; secs[s][1] += maxPts(X.q, X.bank); secs[s][0] += ptsOf(X.q, X.bank, (att.ans || {})[i]); });
-    const rows = Object.values(secs).filter(s => s[1]); if (!rows.length || qs.length < 5) return null;
-    const band = p => BAND_CUTS.find(([c]) => p >= c)[1], avg = Math.round(rows.reduce((t, s) => t + band(s[0] / s[1]), 0) / rows.length * 2) / 2;
-    return { big: avg.toFixed(1), small: `TOEFL 級分 1～6<br>（估算${rows.length < 4 ? `・${rows.length} 部分` : ""}）` };
+  if (b === "toefl" && typeof toeflCalc === "function") {   // 和下面「預估級分」同一套（toefl.js 的 toeflCalc）
+    const c = toeflCalc(att); if (!c || c.avg === null || qs.length < 5) return null;
+    return { big: c.avg.toFixed(1), small: `TOEFL 級分 1～6<br>（估算${c.rows.length < 4 ? `・${c.rows.length} 部分` : ""}）` };
   }
   if (b === "cap") { const c = capCalc(att); if (!c || !c.mark && !c.lLv) return null; return c.mark ? { big: c.mark, small: `會考英語 ${capLv(c.mark)}<br>${c.y} 年標準${!c.full || !c.exact ? "（估算）" : ""}` } : { big: c.lLv, small: `會考聽力等級<br>${c.y} 年標準` }; }
   if (b === "tcte") { const g = tcteCalc(att); if (!g) return null; return { big: g.full ? g.got : g.raw, small: `統測英文 / 100${!g.full || !g.exact ? "（估算）" : ""}<br>贏過約 ${g.beat}% 考生` }; }

@@ -9,7 +9,7 @@ const fmtTime = s => { s = Math.max(0, Math.round(s)); const m = Math.floor(s / 
 const num = x => Number(x) || 0;
 const clsOk = x => String(x == null ? "" : x).replace(/[^A-Za-z0-9_-]/g, "");
 const ATT_NUM = ["score", "total", "origScore", "origTotal", "maxCombo", "duration", "date", "optv"];
-const DEEP_NUM = new Set(["score", "got", "points", "wordCount", "paragraphs", "raw", "pts", "secs", "from", "to"]);
+const DEEP_NUM = new Set(["score", "got", "points", "wordCount", "paragraphs", "raw", "pts", "secs"]);   // from／to 不在這裡：雅思「換個更好的字」用這兩個欄位放英文字，轉成數字會變成 0 → 0（2026-12-25；老師改分的 from／to 在 cleanAtt 另外轉）
 const DEEP_CLS = new Set(["status", "sev"]);
 function cleanDeep(o, d) {
   if (!o || typeof o !== "object" || d > 12) return;
@@ -97,7 +97,7 @@ const isMC = q => q.type === "mc" || q.type === "dict" || q.type === "listen";
 /* 題組依內容分類：補字母（Complete the Words）、聽力題組、一般閱讀題組 */
 const unitType = it => it.type === "group" ? (it.kind === "ctest" ? "cword" : it.kind === "listening" ? "lgroup" : "group") : it.type;
 const KIND_LABEL = { ctest: "Complete the Words", listening: "聽力題組", readaloud: "口說・朗讀句子與短文" };
-const wcount = s => (String(s || "").match(/[A-Za-z]+(?:['’-][A-Za-z]+)*/g) || []).length;
+const wcount = s => (String(s || "").match(/\S+/g) || []).filter(w => /[A-Za-z0-9]/.test(w)).length;   // 全站同一種算法（後端 Ai.gs 的 aiWords_ 也是）：用空白切開，有字母或數字就算 1 個字，和雅思、托福考試畫面一樣（2026-12-25）
 /* 選項順序平衡：每份題庫的單選正解平均落在 A/B/C/D，其餘選項以題號為種子固定打散；
    解析裡的 (A)（B 錯）等字母會跟著換。舊紀錄（沒有 optv）仍用原始順序顯示。
    OPTV 3（2026-12-13）：照順序作答的整份卷子（fixed 模擬卷、學生專區 balance 卷）原本正解照 A→B→C→D 輪流，看得出規律；
@@ -2012,7 +2012,7 @@ function skillBarsHTML(root, atts, who, canGo) {
     ${canGo ? `<button class="chip" data-act="skill-go" data-b="${esc(root.id)}" data-k="${k}" style="min-height:28px;padding:0 10px;font-size:12.5px">練這部分</button>` : ""}</div></div>`;
   }).join("")}
   <div class="sk-tip">${esc(tip)}</div>
-  <div class="muted" style="font-size:12px">長條長度＝做過的題目佔這部分總題數（練習題＋正式模擬卷，同一題只算一次）；顏色＝最近一次作答的得分率：綠 ≥ 85%、黃 ≥ 60%、紅 &lt; 60%。寫作、口說依自評或老師評分計算。</div></div>`;
+  <div class="muted" style="font-size:12px">長條長度＝做過的題目佔這部分總題數（練習題＋正式模擬卷，同一題只算一次）；顏色＝最近一次作答的得分率：綠 ≥ 85%、黃 ≥ 60%、紅 &lt; 60%。寫作、口說用 AI 批改的分數（自評或老師改判過的，用那個分數）。</div></div>`;
 }
 function histItem(a) {
   const p = attPct(a);

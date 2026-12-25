@@ -14,6 +14,21 @@ async function postSync(payload, timeout) {
     const j = await r.json(); if (!j.ok) { const e = new Error(j.error || "sync failed"); e.server = true; e.data = j; throw e; } return j;
   } finally { clearTimeout(tm); }
 }
+/* AI 批改專用（2026-12-25）：網路斷掉（換 Wi-Fi、手機鎖定畫面）會自動再送。同一份內容後端只批改一次、只扣一次額度（Ai.gs 的 aiGrade_），重送會接到同一份結果。
+   aiLeaving：正在重新整理或離開網頁，請求被瀏覽器中斷不算失敗，下次開網頁會自動接著等（aigrade.js 的 aiResume）。 */
+let aiLeaveT = 0; const aiLeaving = () => aiLeaveT > 0 && Date.now() - aiLeaveT < 6000;
+["pagehide", "beforeunload"].forEach(n => addEventListener(n, () => { aiLeaveT = Date.now(); }));
+addEventListener("pageshow", () => { aiLeaveT = 0; });
+async function aiSend(payload, timeout) {
+  for (let k = 0; ; k++) {
+    try { return await postSync(payload, timeout); }
+    catch (e) {
+      if (e.name === "AbortError" || e.server && e.message !== "pending" || k >= 3 || aiLeaving()) throw e;
+      for (let n = 0; document.hidden && n < 600; n++) await new Promise(ok => setTimeout(ok, 1000));   // 畫面回來再送
+      await new Promise(ok => setTimeout(ok, 2000 * (k + 1)));
+    }
+  }
+}
 const CODE_ERR = { "wrong code": "名字或代碼不對，請確認和之前輸入的一模一樣（代碼有分大小寫）", "locked": "代碼輸錯太多次，請 15 分鐘後再試（代碼有分大小寫）", "no such name": "名字或代碼不對，請確認和之前輸入的一模一樣（代碼有分大小寫）", "bad code": "代碼要 6～12 個英文字母或數字（有分大小寫）", "reserved": "這個名字不能使用，請換一個名字" };
 /* 保留名字（官方、老師、APX…）：後端 claim／whois 回 reserved 時，直接顯示建議名字 */
 function reservedSheet(name) { suggestSheet(name, true); }

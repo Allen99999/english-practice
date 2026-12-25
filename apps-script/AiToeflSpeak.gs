@@ -163,7 +163,7 @@ function toeflSpeakGrade_(body) {
     ", over 2s: " + metrics.pauses2 + ", longest pause " + metrics.longest + "s, speaking ratio (time with voice ÷ time from first to last word) " + metrics.ratio + "%. For reference, ETS 5-point sample answers have ratios around 65% with several short thinking pauses.";
   const r = gsGemini_(TS_IV_SYSTEM, [{ text: "INTERVIEWER'S QUESTION: " + question }, { text: mt }, { text: "BLIND TRANSCRIPT (made without seeing the question): " + said }, { text: gsPronText_(pron) }, aud], TS_IV_SCHEMA, GS_PRO);
   if (!r.ok) return json_({ ok: false, error: r.error });
-  const x = r.result; x.level = Math.max(0, Math.min(5, Math.round(Number(x.level) || 0)));
+  const x = aiPolish_(r.result, said, { spoken: true }); x.level = Math.max(0, Math.min(5, Math.round(Number(x.level) || 0)));
   if (/[一-鿿]/.test(said) && gsWords_(said).length < 4) { x.level = 0; x.caps = ["X0"]; }
   x.blind = said; if (pron) x.pronCheck = pron;
   return json_({ ok: true, result: gsRude_(x, said), model: tr.model + " → " + r.model + (pron ? " ＋發音 " + pr.model : "") });

@@ -17,7 +17,7 @@ function gsatFeedbackHTML(q, res, opt = {}) {
 const TCTE_LV = ["0 級分：空白、文字瑣碎形同未答、只抄題目、內容完全離題或錯誤。", "1 級分：無法表達原文題意，文法、標點、用字遣詞僅有少數正確之處。",
   "2 級分：僅能部分表達原文題意，文法、標點、用字遣詞有多處失當之處。", "3 級分：能適切表達原文題意，文法、標點、用字遣詞僅有少數不當之處。", "4 級分：能充分表達原文題意，文法、標點正確，用字遣詞沒有不當之處。"];
 function tcteTransHTML(q, res, opt) {
-  const ai = res.ai, sc = Number(ai.score) || 0, errs = ai.errors || [], parts = ai.parts || [];
+  const ai = res.ai, sc = Number(ai.score) || 0, errs = aiErrList(ai), parts = ai.parts || [];
   const lv = typeof ai.level === "number" ? ai.level : Math.round(sc / 1.5 * 2) / 2, A = ai.levelA, B = ai.levelB;
   const lvName = lv % 1 ? `${Math.floor(lv)}～${Math.ceil(lv)} 級分之間` : `${lv} 級分`;
   let h = `<div class="ai-card glass gx">
@@ -42,7 +42,7 @@ function tcteTransHTML(q, res, opt) {
 
 /* 中譯英：分數、各部分扣分、錯誤清單、句首大寫與標點、改好的句子、大考中心參考答案 */
 function gsatTransHTML(q, res, opt) {
-  const ai = res.ai, sc = Number(ai.score) || 0, errs = ai.errors || [], parts = ai.parts || [];
+  const ai = res.ai, sc = Number(ai.score) || 0, errs = aiErrList(ai), parts = ai.parts || [];
   let h = `<div class="ai-card glass gx">
   <div class="ai-score"><div class="ai-big" style="color:${scoreColor(sc / 4)}">${sc}<span style="white-space:nowrap">/ 4 分</span></div><div style="min-width:0"><div class="eyebrow">📊 AI 估分・學測中譯英</div>
     <b style="font-size:16px">大考中心原則：每個錯誤扣 0.5 分，各部分獨立、扣完為止；相同的錯誤只扣一次</b>
@@ -62,7 +62,7 @@ function gsatTransHTML(q, res, opt) {
 
 /* 英文作文：20 分＋等級、四項、扣分、段落任務、診斷、原文標註、換字、改寫、範文、下一篇只練一件事 */
 function gsatCompHTML(q, res, opt) {
-  const ai = res.ai, sc = Number(ai.score) || 0, errs = ai.errors || [], band = ai.band || "", D = ai.dims || {};
+  const ai = res.ai, sc = Number(ai.score) || 0, errs = aiErrList(ai), band = ai.band || "", D = ai.dims || {};
   const rub = typeof rubricOf === "function" ? rubricOf(q) : null;
   let h = `<div class="ai-card glass gx">
   <div class="ai-score"><div class="ai-big" style="color:${scoreColor(sc / 20)}">${sc}<span style="white-space:nowrap">/ 20 分</span></div><div style="min-width:0"><div class="eyebrow">📊 AI 估分・學測英文作文</div>
@@ -83,7 +83,7 @@ function gsatCompHTML(q, res, opt) {
   h += `<div class="ai-sec"><h4>🔍 原文標註與要改的地方</h4><div class="muted" style="font-size:12.5px">🔴 看不懂、一定要改　🟠 明顯錯誤　🟡 小地方</div>
   <div class="ptext ai-essay" style="white-space:pre-wrap">${markEssay(res.text, errs)}</div>${gsatErrsHTML(errs)}</div>`;
   if ((ai.upgrades || []).length) h += `<div class="ai-sec"><h4>💡 換個字更精準</h4><div class="gx-ups">${ai.upgrades.map(u => `<div class="gx-upw"><div><s>${esc(u.vague)}</s> → <b>${esc(u.better)}</b></div><div class="muted" style="font-size:12.5px">${esc(u.when || "")}</div><div style="font-size:13.5px">${esc(u.example || "")}</div></div>`).join("")}</div></div>`;
-  if (ai.rewrite) h += gsatFold(`gs-rw-${opt.i ?? "x"}`, "✍️ 你的作文改到「優」的版本（先自己改，再點開對照）", `<div class="ptext" style="font-size:16px;margin-top:8px;white-space:pre-wrap">${esc(ai.rewrite)}</div>`);
+  if (ai.rewrite) h += gsatFold(`gs-rw-${opt.i ?? "x"}`, sc >= 15 ? "✍️ 你的作文已經是「優」以上，這是再潤飾過的寫法（參考用）" : "✍️ 你的作文改到「優」的版本（先自己改，再點開對照）", `<div class="ptext" style="font-size:16px;margin-top:8px;white-space:pre-wrap">${esc(ai.rewrite)}</div>`);
   if (q.model) h += gsatFold(`gs-model-${opt.i ?? "x"}`, "📄 參考範文", `<div class="ptext" style="font-size:16px;margin-top:8px">${String(q.model).split(/<br\s*\/?>/i).map(esc).join("<br>")}</div>${q.exp ? `<div class="muted" style="font-size:13.5px;margin-top:6px">💡 ${esc(q.exp)}</div>` : ""}`);
   if (rub) h += gsatFold(`gs-rub-${opt.i ?? "x"}`, "🏛️ 大考中心評分等級", `<ul style="margin:8px 0 0;padding-left:22px;font-size:13.5px">${rub.levels.map(([v, t]) => `<li>${esc(t)}</li>`).join("")}</ul><div class="muted" style="font-size:12.5px;margin-top:6px">字數明顯不足者，扣總分 1 分；未分段者，亦扣總分 1 分。（網站以不到 100 字為「明顯不足」）</div>`);
   const nf = ai.nextFocus || {};
@@ -99,7 +99,7 @@ function gsatLogHTML(who, atts) {
   (atts || store.attempts.filter(x => (x.who || "未署名") === (who || "未署名"))).forEach(att => take(att, att.date || 0));
   if (!atts && S && S.who === who && !store.attempts.some(x => x.id === S.id)) take(S, Date.now());
   hist.sort((a, b) => a.date - b.date); if (!hist.length) return "";
-  const cats = {}; hist.forEach((e, n) => (e.ai.errors || []).forEach(x => { const o = cats[x.code] || (cats[x.code] = { n: 0, items: new Set(), last: null, lastN: -1 }); o.n++; o.items.add(n); o.last = x; o.lastN = n; }));
+  const cats = {}; hist.forEach((e, n) => aiErrList(e.ai).forEach(x => { const o = cats[x.code] || (cats[x.code] = { n: 0, items: new Set(), last: null, lastN: -1 }); o.n++; o.items.add(n); o.last = x; o.lastN = n; }));
   const N = hist.length, rows = Object.entries(cats).map(([c, o]) => ({ c, ...o, status: N - 1 - o.lastN >= 3 ? "🟢" : (o.items.size > 1 || o.n >= 2) ? "🔴" : "🟡" }))
     .sort((a, b) => ({ "🔴": 0, "🟡": 1, "🟢": 2 }[a.status] - { "🔴": 0, "🟡": 1, "🟢": 2 }[b.status]) || b.n - a.n).slice(0, 8);
   const trend = (list, mx, label) => { if (!list.length) return ""; const recent = list.slice(-10), W = 100 / recent.length;

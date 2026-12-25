@@ -243,6 +243,7 @@ function speakGrade_(body) {
     if (r.ok) r.result.transcript = said;
   }
   if (!r.ok) return json_({ ok: false, error: r.error });
+  if (sub === "answer") aiPolish_(r.result, r.result.transcript, { spoken: true });   // 核對文法錯誤和中文（Ai.gs）；級分不變
   return json_({ ok: true, result: gsRude_(gsFinal_(sub, r.result, task, metrics)), model: r.model });
 }
 function gsSilent_(sub) {

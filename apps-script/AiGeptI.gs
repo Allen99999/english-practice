@@ -120,7 +120,7 @@ const GI_SCHEMA = { type: "OBJECT", properties: {
 
 /* 程式再檢查一次字數封頂（模型偶爾會算錯字數或忘記封頂） */
 function giFinal_(sub, r, essay) {
-  const words = (String(essay).match(/[A-Za-z]+(?:'[A-Za-z]+)?/g) || []).length;
+  const words = aiWords_(essay);   // 全站同一種字數算法（Ai.gs）
   r.wordCount = words; r.level = Math.max(0, Math.min(5, Math.round(Number(r.level) || 0)));
   const caps = r.caps || (r.caps = []), cap = (max, code, text) => { if (r.level > max) { r.level = max; if (!caps.some(c => c.code === code)) caps.push({ code, text }); } };
   if (sub === "trans") { if (words < 12) cap(1, "T3", "譯文太短（不到 12 個字），大部分的意思都沒有譯出來。"); else if (words < 25) cap(2, "T3", "譯文不到 25 個字，很多意思沒有譯出來。"); }
@@ -132,9 +132,10 @@ function geptIGrade_(body, essay, clip) {
   if (sub !== "trans" && sub !== "comp") return json_({ ok: false, error: "bad kind" });
   const secs = Math.round(Number(body.secs) || 0);
   const p = sub === "trans"
-    ? "CHINESE PARAGRAPH TO TRANSLATE:\n" + clip(t.zh, 600) + "\n\nLEARNER'S ENGLISH TRANSLATION:\n" + essay + "\n\nTime used on this part: " + secs + " seconds (the two writing parts share 40 minutes)"
-    : "PROMPT (Chinese):\n" + clip(t.zh, 800) + "\n\nLEARNER'S ESSAY:\n" + essay + "\n\nTime used on this part: " + secs + " seconds (the two writing parts share 40 minutes)";
-  const r = gemini_(sub === "trans" ? GI_TRANS_SYSTEM : GI_COMP_SYSTEM, p, GI_SCHEMA);
+    ? "CHINESE PARAGRAPH TO TRANSLATE:\n" + clip(t.zh, 600) + "\n\n" + aiWcLine_(essay) + "\n\nLEARNER'S ENGLISH TRANSLATION:\n" + essay + "\n\nTime used on this part: " + secs + " seconds (the two writing parts share 40 minutes)"
+    : "PROMPT (Chinese):\n" + clip(t.zh, 800) + "\n\n" + aiWcLine_(essay) + "\n\nLEARNER'S ESSAY:\n" + essay + "\n\nTime used on this part: " + secs + " seconds (the two writing parts share 40 minutes)";
+  const r = gemini_((sub === "trans" ? GI_TRANS_SYSTEM : GI_COMP_SYSTEM) + AI_FB_RULES, p, GI_SCHEMA);
   if (!r.ok) return json_({ ok: false, error: r.error });
+  aiPolish_(r.result, essay, sub === "trans" ? { src: t.zh } : {});
   return json_({ ok: true, result: giFinal_(sub, r.result, essay), model: r.model });
 }

@@ -135,6 +135,7 @@ function geptISpeakGrade_(body) {
     const secs = Number(t.secs) === 30 ? 30 : 15;
     const r = gsGemini_(GIS_ANSWER_SYSTEM, [{ text: "QUESTION (" + secs + "-second answer): " + clip(t.question, 300) + fl + "\nThe learner's recording follows." }, aud], GS_ANSWER_SCHEMA, GS_FAST);
     if (!r.ok) return json_({ ok: false, error: r.error });
+    aiPolish_(r.result, r.result.transcript, { spoken: true });   // 核對文法錯誤和中文（Ai.gs）；級分不變
     return json_({ ok: true, result: gsRude_(gsFinal_("answer", r.result, {}, metrics)), model: r.model });
   }
   const [tr, pr] = sub === "pic" ? gsGeminiAll_([{ system: GS_TR_SYSTEM, parts: [aud], schema: GS_TR_SCHEMA, chain: GS_FAST }, { system: GS_PRON_SYSTEM, parts: [aud, { text: "Check this recording." }], schema: GS_PRON_SCHEMA, chain: GS_PRON_MODELS }])
@@ -152,7 +153,7 @@ function geptISpeakGrade_(body) {
   const qs = [].concat(t.questions || []).slice(0, 6).map(x => clip(x, 300));
   const r = gsGemini_(GIS_PIC_SYSTEM, [{ text: "QUESTIONS:\n" + qs.map((s, k) => (k + 1) + ". " + s).join("\n") + "\n\nPICTURE DESCRIPTION: " + clip(t.draw, 1200) + "\n\nBLIND TRANSCRIPT: " + said + fl + "\nThe learner's recording follows." }, { text: gsPronText_(pron) }, aud], GIS_PIC_SCHEMA, GS_PRO);
   if (!r.ok) return json_({ ok: false, error: r.error });
-  const x = r.result; x.level = Math.max(0, Math.min(5, Math.round(Number(x.level) || 0))); x.blind = said; if (pron) x.pronCheck = pron;
+  const x = aiPolish_(r.result, said, { spoken: true }); x.level = Math.max(0, Math.min(5, Math.round(Number(x.level) || 0))); x.blind = said; if (pron) x.pronCheck = pron;
   if (/[一-鿿]/.test(said) && gsWords_(said).length < 4) { x.level = 0; x.caps = ["X0"]; }
   return json_({ ok: true, result: gsRude_(x, said), model: tr.model + " → " + r.model });
 }

@@ -39,17 +39,17 @@ async function giaReport(sess) {
   try {
     const payload = { action: "aigrade", kind: "gepti-speak", sub: "report", name: sess.who, code: store.codes[sess.who] || "", items: sum, est };
     if (!payload.code && store.teacherCode) payload.teacherCode = store.teacherCode;
-    const r = await postSync(payload, 60000);
+    const r = await aiSend(payload, 60000);
     first.resp.report = Object.assign({ est }, r.result); save(true);
   } catch (e) { first.resp.report = { est, err: true }; }
 }
 function giaReportHTML(att) {
   const items = giaItems(att), done = items.filter(x => x.done); if (!done.length) return "";
-  const est = done.length === items.length ? giaEstimate(items) : null, rep = (att.ans[items[0].i] || {}).resp && att.ans[items[0].i].resp.report;
+  const fill = spkFill(att, items), est = fill ? giaEstimate(fill) : null, rep = (att.ans[items[0].i] || {}).resp && att.ans[items[0].i].resp.report;
   let h = `<div class="glass card sp-report"><div class="section-h" style="margin:0"><h2>🎙️ 英檢中級口說成績（AI 估算）</h2>${est ? `<span class="tag" style="white-space:nowrap;background:${est.pass ? "var(--good)" : "var(--bad)"};color:#fff">${est.score} / 100・${est.pass ? "達到通過標準" : "未達通過標準"}</span>` : ""}</div>`;
   if (est) h += `<div class="sp-dials four">${[["整體級分", est.level, est.level / 5 * 100, "官方整份一個級分・4 級分通過"], ["朗讀短文", est.read, (est.read || 0) / 5 * 100, "佔 28%"], ["回答問題", est.answer, (est.answer || 0) / 5 * 100, `平均・佔 52%`], ["看圖敘述", est.pic, (est.pic || 0) / 5 * 100, "佔 20%"]]
     .filter(x => x[1] !== null).map(([n, v, p, s]) => `<div class="sp-dial"><div class="sp-ring" style="--p:${p};--c:${gsaCol(Math.floor(v))}"><b>${v}</b></div><div><b>${n}</b><div class="muted" style="font-size:12.5px">${s}</div></div></div>`).join("")}</div>`;
-  else h += `<div class="muted">AI 已批改 ${done.length} / ${items.length} 題，全部批完才換算成績。</div>`;
+  else h += `<div class="muted">${spkPart(items, att)}</div>`;
   const lab = { read: "朗讀", answer: "回答", pic: "看圖" };
   h += `<div class="sp-parts">${items.map((x, k) => `<span class="sp-pc" title="${esc(x.q.text || "")}" style="--c:${x.done ? gsaCol(x.level) : "var(--ink-3)"}">${lab[x.kind]}${x.kind === "answer" ? " " + items.slice(0, k + 1).filter(y => y.kind === "answer").length : ""}<b>${x.done ? x.level : "–"}</b></span>`).join("")}</div>`;
   if (rep && !rep.err) {
@@ -58,6 +58,6 @@ function giaReportHTML(att) {
     h += `<div class="sp-sec"><h4>先改這三件事</h4><div class="sp-fixes">${(rep.priorities || []).slice(0, 3).map((p, k) => `<div class="sp-pri"><b><span class="tnum">${k + 1}</span>${esc(p.title)}</b><div class="muted">${esc(p.why)}</div><div>${esc(p.how)}</div></div>`).join("")}</div></div>`;
     if ((rep.week || []).length) h += `<details class="pfold" data-key="gi-week-${esc(att.id)}"><summary><span>📅 接下來一週每天練</span>${I.chevR.replace("<svg", '<svg width="16" height="16"')}</summary><ol style="margin:8px 0 0;padding-left:22px">${rep.week.map(x => `<li>${esc(x)}</li>`).join("")}</ol></details>`;
   }
-  h += `<div class="muted" style="font-size:12px">官方是兩位評分老師就整份口說給一個 0～5 級分，× 20 換百分制，80 分（4 級分）通過；官方沒有公布三部分的比重，這裡依作答時間加權估算（朗讀 28%、回答問題 52%、看圖敘述 20%），取到 0.5 級分。${est && !est.full ? "這次不是完整的三部分，估算只供參考。" : ""}每題的回饋在下方解析裡。</div></div>`;
+  h += `<div class="muted" style="font-size:12px">官方是兩位評分老師就整份口說給一個 0～5 級分，× 20 換百分制，80 分（4 級分）通過；官方沒有公布三部分的比重，這裡依作答時間加權估算（朗讀 28%、回答問題 52%、看圖敘述 20%），取到 0.5 級分。${fill ? spkWhy(fill) : ""}${est && !est.full ? "這次不是完整的三部分，估算只供參考。" : ""}每題的回饋在下方解析裡。</div></div>`;
   return h;
 }
