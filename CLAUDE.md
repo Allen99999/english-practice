@@ -466,7 +466,7 @@ gh api -X POST "repos/<帳號>/english-practice/pages" -f "source[branch]=main" 
     - 回覆學生的話不能說「已修好」。
 - **開場動畫、角色名片、每日任務、Dashboard（2026-10-22 加入）**：加入名片前的版本保留在 git tag `v-before-namecard`／分支 `backup-before-namecard`，要退回就把 docs 換回那一版。
   - 開場動畫 `docs/js/intro.js`（index.html 的 `#intro` 後面同步載入）：景深字雨（遠、中、近三層字母落過畫面，不在底部堆積）＋APX English 字標登頂（2026-12-14 換上，brand.js 的 `APX_BRAND.play`：A 長出來 → 點跳上山頂 → P、X 進場 → English 逐字淡入；電腦橫式字標寬 min(1200px,78vw)、手機 min(600px,84vw)；字雨先落 0.75 秒字標才開始），約 3.5 秒（MIN 3450 ms、保險 5.1 秒），點一下跳過；
-    等 app.js 的 `apex-ready` 事件才收起；CSS 有 3.6 秒保險自動消失；減少動態效果時只淡入品牌字。網址加 `?nointro` 不播。`docs/intro-lab.html` 是當初 A／B／C 三種版本的比較頁（Allen 選 C）。
+    等 `apex-first`（新訪客第一屏好了）或 `apex-ready`（全部載完）才收起，動畫播完還沒載好就停在字標顯示「正在準備題庫…」，不露出空白首頁（2026-12-25）；CSS 保險 12 秒只給 intro.js 沒載入時用；減少動態效果時只淡入品牌字。網址加 `?nointro` 不播。`docs/intro-lab.html` 是當初 A／B／C 三種版本的比較頁（Allen 選 C）。
   - 角色名片 `docs/js/card.js`：6 位角色（CHARS：Kai、Jaylen、Mateo 男；Yuna、Priya、Freya 女）× 4 套造型（OUTFITS：court 球場、street 街頭、campus 學院、neon 夜城），8 個場景（SCENES）。
     圖：`docs/img/avatar/<角色>-<造型>.webp`（透明背景 604×900）、`-s` 縮圖、`<角色>-face.webp` 頭像；`docs/img/scene/<場景>.webp`（1600×900）、`-s` 縮圖。
     畫風是《Call of the Sea》／迪士尼式手繪動畫風（Allen 指定，不要寫實、不要 AI 感），用 Higgsfield `gpt_image_2_5`（透明背景，0.5 點／張）：先畫各角色一張，
@@ -567,6 +567,16 @@ gh api -X POST "repos/<帳號>/english-practice/pages" -f "source[branch]=main" 
   出現在首頁（選了托福或英檢、有輸入名字時，可按「練這部分」直接選好題型）、紀錄頁（選了某位學生時）、老師總覽的個人詳細。
 - **網站名稱與分享預覽**：名稱 APX English；分頁標題載入後由 index.html 的一行 script 改成「APX English」（iOS 加入主畫面拿分頁標題當名字，不看 apple-mobile-web-app-title；2026-12-15），原始碼 `<title>` 的完整描述留給搜尋引擎；分享預覽圖是 `docs/og-v3.png`（黑底白字標，2026-12-14）（換圖時改新檔名，避免 LINE/FB 快取舊圖）（1200×630，用 Chrome headless 從 HTML 截圖產生），index.html 有 og:／twitter: 標籤。
   新題目裡沒收錄的字要加到 `dict*.js`（格式 `word|詞性|中文`）。
+- **開站速度與耗能（2026-12-25，`?v=242`，退回 tag `speed-before-20261225`）**：
+  - 原因：86 支程式一支接一支下載（CSP 的 meta 讓瀏覽器不會提前掃描），題庫占 2.6 MB 裡的 2.1 MB。現在除了 guard、boot、brand、intro 以外的 script 都加 `defer`＝同時下載、照原順序執行；**新增 script 一律加 defer、照原本順序放**。
+  - **第一次來的人**（這台裝置沒有名字、紀錄、存檔、老師登入）：avatar、brainrot、twfood、fairy、home、`js/first.js` 排在題庫前面，先畫首頁第一屏；題庫載完後 app.js 第一次 render 由 `apxFirst.take()` 接上，只補下面的內容，正在打的字、焦點、角色都不中斷；載完前按的 Enter、底部分頁會記下來補做。
+    home.js 的 `homeGuestHTML`／`hhWrap` 和這幾支檔案的最外層**不能用 app.js 的東西**（esc、I、store…），否則新訪客第一屏會壞掉。舊用戶要用紀錄才能畫首頁，等全部載完。
+  - `defer` 的程式執行時 `document.readyState` 已經是 "interactive"：要等所有模組載完請用 DOMContentLoaded 或 `apex-ready`，**不要用 `readyState === "loading"` 判斷，也不要在模組最外層呼叫 render()**。
+  - 有程式檔下載失敗時，boot.js 顯示「重新載入」提示並設 `window.apxFailed`；這時 start() 不會把找不到題目的存檔刪掉。
+  - Google 字型用 `data-font media="print"`，載好由 boot.js 改成 all，不擋畫面。封面圖（約 2 MB）捲到附近才下載（covers.js 的 `cvNear`、`data-cv`）。
+  - 耗能：滑鼠視差改移動外層 `.bg-move`，**不要再把每格都變的數值寫成 `.bg-photo` 的 CSS 變數**（背景庫的圖是 var()，樣式一重算就整張重畫，每秒約 1,700 次點陣化 → 3 次）；角色呼吸用分段的 `--br-ease`；3 分鐘沒有操作時角色休息（`hh-rest`），一動就繼續。
+  - 首頁卡片外層不能留著有 transform 的動畫（fill），否則毛玻璃會失效，所以開站第一次 render 設 `animNext = false`。
+  - 同網速對照（本機、全新快取、390 寬、中位數，開場結束的時間）：10 Mbps 8.5 → 4.5 秒，5 Mbps 8.7（當時首頁是空的，15.6 秒才能用）→ 4.8 秒，1.6 Mbps 40 秒才能用 → 5.4 秒。GitHub Pages 的 ETag 每次部署都會變，替題庫檔名加內容雜湊沒有用。
 - **效能（2026-11-08，詳細改動與還原方式在本機 `效能改動紀錄.md`，已 gitignore）**：網站原本耗電、風扇轉，原因是背景動畫永不停止，
   底下 14 塊 `backdrop-filter` 覆蓋 158% 畫面、每格都要重算模糊（120fps 不間斷）。已做：背景動畫只留平移、28 秒後停止；光澤層拿掉 `mix-blend-mode`、掃兩趟就停；
   手機／平板／低階裝置（`html.low-perf`）自動關掉毛玻璃與背景動畫，改用 `--glass-solid` 半透明底色（桌機外觀不變）。

@@ -60,17 +60,36 @@ function homeQuestsHTML(who, atts) {
     <span class="hh-qt">${esc(q.text)}</span><span class="hh-qn tnum">${done ? "完成" : `${v}/${q.target}`}</span><i class="hh-qbar"><i style="width:${Math.round(v / q.target * 100)}%"></i></i></div>`).join("")}</div>`;
 }
 
-function homeHeroHTML() {
-  const { who, logged } = homeUser(), atts = logged ? attsOf(who) : [];
-  /* 已登錄：自己的角色；還沒登錄：四位角色輪流站上站台，每位做完自己的動作（系列角色是專屬動作）才換下一位 */
-  const cfgs = logged ? [avCfgOf(who)] : HH_GUESTS.map(g => g.br ? { br: g.br } : AV_PRESETS.find(p => p.name === g.name).cfg);
+/* 第一屏的外框：字標、站台上的角色、右邊的內容。這一段和 homeGuestHTML 不能用 app.js 的東西（esc、I、store…），first.js 在題庫載完前就會呼叫 */
+const hhEsc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const HH_CHEV = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg>';
+function hhWrap(cls, cfgs, edit, side) {
   const logo = `<div class="hh-logo"><h1 class="large-title brand hh-brand" aria-label="APX English">${APX_BRAND.logo({ dot: true })}</h1><span class="byline hh-by">Created and designed by Allen L.</span></div>`;
-  const edit = logged ? `<button class="chip hh-edit" data-act="card-edit" data-who="${esc(who)}" ${cardOf(who) ? "" : 'data-welcome="1"'}>${cardOf(who) ? "換角色・造型" : "選一位角色"}</button>` : "";
   const stage = `<div class="hh-stage"><div class="hh-figure">${podiumSVG()}${cfgs.map((c, k) => `<div class="av hh-av${k ? "" : " on"}" data-expr="idle">${avatarSVG(c)}</div>`).join("")}</div>${edit}</div>`;
-  let side;
-  if (logged) {
-    const stt = playerStats(who, atts), lv = stt.lv, title = titleOf(lv.L), n = store.outbox.length;
-    side = `<div class="hh-side">
+  return `<section class="hh ${cls}">${logo}<div class="hh-main">${stage}${side}</div>
+  <button class="hh-more hh-more-top" data-act="hh-down"><span>選範圍，開始練習</span>${HH_CHEV}</button>
+</section>`;
+}
+/* 還沒登錄：四位角色輪流站上站台，每位做完自己的動作（系列角色是專屬動作）才換下一位；右邊是歡迎詞＋輸入名字 */
+function homeGuestHTML(who, names) {
+  const cfgs = HH_GUESTS.map(g => g.br ? { br: g.br } : AV_PRESETS.find(p => p.name === g.name).cfg);
+  const side = `<div class="hh-side">
+      <div class="hh-wel"><div class="hh-wtx"><div class="hh-name">Welcome</div></div>${filmBtnHTML()}</div>
+      <p class="hh-sub">全方位英語訓練平台。題庫練習、正式模擬考與 AI 批改，聽說讀寫一站完成。</p>
+      <div class="glass card hh-join"><label for="who" class="hh-join-l">先輸入你的名字</label>
+        <div class="who-row"><input id="who" class="field" placeholder="輸入你的名字" autocomplete="off" value="${hhEsc(who)}" maxlength="20" enterkeyhint="done"></div>
+        ${names.length ? `<div class="chips">${names.map(n => `<button class="chip" data-act="pick-who" data-n="${hhEsc(n)}" aria-pressed="${n === who}">${hhEsc(n)}</button>`).join("")}</div>` : ""}
+        <div class="muted" style="font-size:13px">換了裝置？輸入之前的名字，再輸入個人代碼就能找回紀錄。</div></div>
+      ${muteTipHTML()}
+    </div>`;
+  return hhWrap("out", cfgs, "", side);
+}
+function homeHeroHTML() {
+  const { who, logged } = homeUser(); if (!logged) return homeGuestHTML(store.who, store.names);
+  const atts = attsOf(who);
+  const edit = `<button class="chip hh-edit" data-act="card-edit" data-who="${esc(who)}" ${cardOf(who) ? "" : 'data-welcome="1"'}>${cardOf(who) ? "換角色・造型" : "選一位角色"}</button>`;
+  const stt = playerStats(who, atts), lv = stt.lv, title = titleOf(lv.L), n = store.outbox.length;
+  const side = `<div class="hh-side">
       <div class="hh-wel"><div class="hh-wtx"><div class="hh-hi">Welcome back,</div>
       <div class="hh-name">${esc(who)}</div></div>${filmBtnHTML()}</div>
       <div class="hh-lv"><b>Lv ${lv.L}</b><span>${esc(title[1])}</span><i class="hh-xp"><i style="width:${Math.round(lv.cur / lv.need * 100)}%"></i></i><span class="muted tnum">${lv.cur} / ${lv.need} XP</span></div>
@@ -78,20 +97,7 @@ function homeHeroHTML() {
       <div class="glass card hh-today"><div class="hh-col">${homeQuestsHTML(who, atts)}</div><div class="hh-col hh-col-sk">${homeSkillsHTML(who, atts)}</div></div>
       ${n ? `<div class="muted" style="font-size:13px">還有 ${n} 筆成績等待上傳 <button class="chip" data-act="sync-now">重新上傳</button></div>` : ""}
     </div>`;
-  } else {
-    side = `<div class="hh-side">
-      <div class="hh-wel"><div class="hh-wtx"><div class="hh-name">Welcome</div></div>${filmBtnHTML()}</div>
-      <p class="hh-sub">全方位英語訓練平台。題庫練習、正式模擬考與 AI 批改，聽說讀寫一站完成。</p>
-      <div class="glass card hh-join"><label for="who" class="hh-join-l">先輸入你的名字</label>
-        <div class="who-row"><input id="who" class="field" placeholder="輸入你的名字" autocomplete="off" value="${esc(store.who)}" maxlength="20" enterkeyhint="done"></div>
-        ${store.names.length ? `<div class="chips">${store.names.map(n => `<button class="chip" data-act="pick-who" data-n="${esc(n)}" aria-pressed="${n === store.who}">${esc(n)}</button>`).join("")}</div>` : ""}
-        <div class="muted" style="font-size:13px">換了裝置？輸入之前的名字，再輸入個人代碼就能找回紀錄。</div></div>
-      ${muteTipHTML()}
-    </div>`;
-  }
-  return `<section class="hh ${logged ? "in" : "out"}">${logo}<div class="hh-main">${stage}${side}</div>
-  <button class="hh-more hh-more-top" data-act="hh-down"><span>選範圍，開始練習</span>${I.chevR}</button>
-</section>`;
+  return hhWrap("in", [avCfgOf(who)], edit, side);
 }
 /* 手機：聽說讀寫另外一張卡，放在首頁第一屏下面 */
 function homeSkillsCardHTML() {
@@ -130,11 +136,17 @@ function hhOnSync() {
 }
 addEventListener("scroll", hhOnSync, { passive: true });
 addEventListener("resize", () => { hhFit(); hhOnSync(); });
+/* 3 分鐘沒有任何操作（人不在螢幕前）：角色先休息，一動滑鼠、碰螢幕、按鍵或捲動就繼續（2026-12-25 省電） */
+const HH_IDLE = 180000; let hhLast = Date.now();
+["pointermove", "pointerdown", "keydown", "scroll", "touchstart"].forEach(k => addEventListener(k, () => {
+  hhLast = Date.now(); if (document.documentElement.classList.contains("hh-rest")) hhTick();
+}, { passive: true, capture: true }));
 function hhTick() {
   clearTimeout(hhT);
   const avs = [...document.querySelectorAll(".hh-av")];
   if (!avs.length) return;                                     // 離開首頁：停
-  if (!hhVis || document.hidden || matchMedia("(prefers-reduced-motion: reduce)").matches) { hhT = setTimeout(hhTick, 1000); return; }
+  const rest = Date.now() - hhLast > HH_IDLE; document.documentElement.classList.toggle("hh-rest", rest);
+  if (!hhVis || rest || document.hidden || matchMedia("(prefers-reduced-motion: reduce)").matches) { hhT = setTimeout(hhTick, 1000); return; }
   const left = hhBusy - Date.now(); if (left > 0) { hhT = setTimeout(hhTick, left); return; }   // 動作還沒做完：等它
   let cur = avs.find(a => a.classList.contains("on")) || avs[0];
   if (avs.length > 1) {                                        // 沒登錄：這位做完動作就換下一位

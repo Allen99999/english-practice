@@ -32,9 +32,20 @@ function coverFams(shown) {
   shown.filter(b => !coverOf(b)).forEach((b, i) => fams.push({ id: "b-" + b.id, en: "PRACTICE", zh: b.title, sub: b.range || "", foot: "", no: String(7 + i).padStart(2, "0"), banks: [b] }));
   return fams;
 }
-function coverHTML(f, opt = {}) {
-  const art = f.art ? `<img class="cv-bg" src="img/cover/${f.art}.webp" alt="" decoding="async" ${opt.lazy ? 'loading="lazy"' : ""}>` : `<i class="cv-bg ${f.clear ? "cv-clear" : "cv-plain"}"></i>`;
-  const cut = f.cut ? `<img class="cv-cut" src="img/cover/${f.art}-cut.webp" alt="" decoding="async" ${opt.lazy ? 'loading="lazy"' : ""}>` : "";
+/* 封面圖共約 2 MB、都在第一屏下面：捲到附近（1.5 個畫面內）才開始下載，全部封面一起抓，之後換封面不會閃（2026-12-25 開站加速） */
+let cvSeen = false;
+function cvNear() {
+  if (cvSeen) return;
+  const s = document.querySelector(".cv-sec"); if (!s || s.getBoundingClientRect().top > innerHeight * 1.5) return;
+  cvSeen = true; removeEventListener("scroll", cvNear); removeEventListener("resize", cvNear);
+  document.querySelectorAll("img[data-cv]").forEach(i => { i.src = i.dataset.cv; i.removeAttribute("data-cv"); });
+  setTimeout(() => COVERS.forEach(c => { if (c.art) { new Image().src = `img/cover/${c.art}.webp`; if (c.cut) new Image().src = `img/cover/${c.art}-cut.webp`; } }), 1200);
+}
+addEventListener("scroll", cvNear, { passive: true }); addEventListener("resize", cvNear);
+const cvImg = (cls, art) => `<img class="${cls}" ${cvSeen ? "src" : "data-cv"}="img/cover/${art}.webp" alt="" decoding="async">`;
+function coverHTML(f) {
+  const art = f.art ? cvImg("cv-bg", f.art) : `<i class="cv-bg ${f.clear ? "cv-clear" : "cv-plain"}"></i>`;
+  const cut = f.cut ? cvImg("cv-cut", f.art + "-cut") : "";
   const en = f.en2 ? `${esc(f.en)}<br>${esc(f.en2)}` : esc(f.en);
   if (f.zhMain) return `<div class="cv cv-${esc(f.id)} zh-main${f.dark ? " dark" : ""}${f.art ? "" : " no-art"}${f.clear ? " clear" : ""}" style="--ink:${f.ink || "#ece4d2"}" role="img" aria-label="${esc(f.zh)}${f.zh2 ? " " + esc(f.zh2) : ""}・${esc(f.en)}">
     ${art}
@@ -176,12 +187,11 @@ function coverStep(d, wrap = true) {
   coverGo(coverFams(BANKS.filter(b => !b.hidden))[j].id, d); return true;
 }
 const cvMobile = () => matchMedia("(max-width:899px),(orientation:portrait) and (max-width:1100px)").matches;
-let cvPre = false;
 function coverSync() {
   const sec = document.querySelector(".cv-sec"); if (!sec) { cvAnim = null; return; }
   const pan = sec.querySelector(".cv-panel"); if (pan) pan.scrollTop = cvPanelTop;
   const sf = pan && pan.querySelector(".start-float"); if (sf) sec.appendChild(sf);
-  if (!cvPre) { cvPre = true; setTimeout(() => COVERS.forEach(c => { if (c.art) { new Image().src = `img/cover/${c.art}.webp`; if (c.cut) new Image().src = `img/cover/${c.art}-cut.webp`; } }), 1200); }
+  cvNear();
   const rail = sec.querySelector(".cv-rail");
   if (rail && cvMobile()) {
     const m = cvMob; cvMob = null;

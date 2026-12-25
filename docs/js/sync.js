@@ -486,7 +486,6 @@ setTimeout(() => syncCards(true), 1800);
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") syncCards(); });
 addEventListener("online", flushOutbox);
 setTimeout(flushOutbox, 1500);
-if (typeof render === "function" && view === "home") render();
 
 /* 個人代碼預設遮住，按「顯示」才看得到（2026-12-14 建議 13） */
 document.addEventListener("click", e => {

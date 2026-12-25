@@ -18,8 +18,20 @@ document.title = "APX English";
     }
   } catch (e) { document.documentElement.dataset.theme = "dark"; }
 })();
+/* 有程式檔沒下載成功（網路斷掉）：以前會停在空白畫面，現在請他重新載入（2026-12-25） */
+function apxLoadFail() {
+  window.apxFailed = true;
+  if (document.querySelector(".load-fail") || !document.body) return;
+  var d = document.createElement("div"); d.className = "load-fail"; d.setAttribute("role", "alert");
+  d.innerHTML = "<b>網路不太穩，有些檔案沒有載入</b><button type=\"button\">重新載入</button>";
+  d.querySelector("button").onclick = function () { location.reload(); };
+  document.body.appendChild(d);
+}
+/* Google 字型（link[data-font]）不擋畫面：先用 media="print" 載，載好再套用（內嵌 onload 不符合 CSP，所以在這裡接） */
+document.addEventListener("load", function (e) { var t = e.target; if (t && t.tagName === "LINK" && t.hasAttribute("data-font")) t.media = "all"; }, true);
 document.addEventListener("error", function (e) {
   var t = e.target, k = t && t.tagName === "IMG" && t.getAttribute("data-err");
+  if (t && t.tagName === "SCRIPT" && /\/js\//.test(t.src)) apxLoadFail();
   if (!k) return;
   var p = t.parentNode;
   if (k === "limg") { var l = t.closest(".limg"); if (l) l.classList.add("noimg"); t.remove(); }

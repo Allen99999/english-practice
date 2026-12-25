@@ -226,9 +226,9 @@ html.low-perf .av.idle .br-body,html.low-perf .av.idle .br-eyes{animation:none}
 @keyframes tung2Whoosh{0%,26%{opacity:0;transform:rotate(-40deg)}33%{opacity:.95;transform:rotate(0)}42%{opacity:0;transform:rotate(10deg)}64%{opacity:0;transform:rotate(-40deg)}71%{opacity:.95;transform:rotate(0)}80%,100%{opacity:0;transform:rotate(10deg)}}
 
 /* 首頁站台：一直循環的待機；第一屏不在畫面上時暫停 */
-.av.loop .br-body{animation:brBreath 3.2s ease-in-out infinite alternate}
+.av.loop .br-body{animation:brBreath 3.2s var(--br-ease,ease-in-out) infinite alternate}   /* --br-ease 在 avatar.css */
 .av.loop .br-eyes{animation:brBlink 4.6s ease-in-out infinite}
-html:not(.hh-on) .hh .av.loop .br-body,html:not(.hh-on) .hh .av.loop .br-eyes{animation-play-state:paused}
+html.hh-rest .hh .av.loop :is(.br-body,.br-eyes),html:not(.hh-on) .hh .av.loop .br-body,html:not(.hh-on) .hh .av.loop .br-eyes{animation-play-state:paused}
 html.low-perf .av.loop .br-body{animation:none}
 /* 首頁的小動作（紙娃娃的 look／nod／stretch）也讓 brainrot 角色做 */
 .av.act-look .br-head{animation:avLook 1.6s ease-in-out}

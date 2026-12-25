@@ -758,7 +758,10 @@ function render() {
     app.classList.toggle("is-home", view === "home");
     app.classList.toggle("is-quiz", view === "quiz");
     if (view !== "home") app.style.maxWidth = "";
-    if (view === "home") { app.innerHTML = homeHTML(); startFloatSync(); if (typeof homeHeroIn === "function") homeHeroIn(); if (typeof coverSync === "function") coverSync(); }
+    if (view === "home") {
+      const html = homeHTML(), took = window.apxFirst && apxFirst.take(html);   // 第一次來的人：第一屏已經先畫好（first.js），只補下面的內容
+      if (took) animNext = false; else app.innerHTML = html;
+      startFloatSync(); if (!took && typeof homeHeroIn === "function") homeHeroIn(); if (typeof coverSync === "function") coverSync(); }
     else if (view === "quiz") { app.innerHTML = quizPost(quizHTML()); startTick(); }
     else if (view === "result") app.innerHTML = resultHTML(viewArg);
     else if (view === "hist") app.innerHTML = histHTML();
@@ -2371,10 +2374,11 @@ render = function () { if (view === "quiz" && S) prepWork(S.idx); _render(); };
 function start(data) {
   if (data && data.sessions && !store.sessions.length) store.sessions = data.sessions;
   // 題庫改版後，暫存裡有已刪除題目的那一份無法繼續作答，直接移除
-  const ok = r => typeof r !== "string" || QX[r], n0 = store.sessions.length;
+  const ok = r => typeof r !== "string" || QX[r], n0 = store.sessions.length, all0 = store.sessions;
   store.sessions = store.sessions.filter(x => (x.qs || []).every(ok) && (x.adaptive || []).every(p => ["router", "lower", "upper"].every(k => (p[k] || []).every(ok))));
-  if (store.sessions.length !== n0) save(true);
+  if (store.sessions.length !== n0) window.apxFailed ? store.sessions = all0 : save(true);   // 有題庫檔沒下載成功（boot.js）：找不到題目不代表題目被刪掉，存檔不能刪
   fxInit();
+  animNext = false;   // 開站第一次不用進場動畫（被開場動畫蓋住；而且動畫的 fill 會讓首頁卡片的毛玻璃失效）
   render();
   window.dispatchEvent(new Event("apex-ready"));   // 開場動畫（intro.js）等這個訊號再收起
 }
@@ -2383,15 +2387,19 @@ if (window.claude && window.claude.hot) {
 }
 // 等後面的模組（toefl、aigrade、card…）都載入完再畫第一個畫面
 const boot = () => window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
-document.readyState === "loading" ? document.addEventListener("DOMContentLoaded", boot, { once: true }) : boot();
+document.readyState === "complete" ? boot() : document.addEventListener("DOMContentLoaded", boot, { once: true });   // defer 的程式執行時 readyState 已經是 "interactive"，後面的模組還沒跑，不能用 "loading" 判斷
 /* 低階裝置（記憶體 ≤ 4GB 或核心數 ≤ 4）：加 low-perf，CSS 會關掉毛玻璃與背景動畫（2026-11-08） */
 if ((navigator.deviceMemory && navigator.deviceMemory <= 4) || (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4)) document.documentElement.classList.add("low-perf");
 
 /* 背景視差：滑鼠移動或手機傾斜時，背景跟著微微移動 */
 (() => {
-  const el = document.querySelector(".bg-photo"); if (!el || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-  let tx = 0, ty = 0, x = 0, y = 0, raf = 0;
-  const step = () => { x += (tx - x) * .06; y += (ty - y) * .06; el.style.setProperty("--px", x.toFixed(2)); el.style.setProperty("--py", y.toFixed(2)); raf = Math.abs(tx - x) + Math.abs(ty - y) > .05 ? requestAnimationFrame(step) : 0; };
+  const el = document.querySelector(".bg-move"); if (!el || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  let tx = 0, ty = 0, x = 0, y = 0, raf = 0, last = 0;
+  /* 背景一動，上面每塊毛玻璃都要重算：120Hz 螢幕也只更新到 60 次，差不到 0.2px 就停（2026-12-25 省電） */
+  const step = t => {
+    if (t - last < 12) { raf = requestAnimationFrame(step); return; } last = t;
+    x += (tx - x) * .06; y += (ty - y) * .06; el.style.transform = `translate3d(${x.toFixed(2)}px,${y.toFixed(2)}px,0)`; raf = Math.abs(tx - x) + Math.abs(ty - y) > .2 ? requestAnimationFrame(step) : 0;
+  };
   const go = (nx, ny) => { tx = nx * 18; ty = ny * 18; if (!raf) raf = requestAnimationFrame(step); };
   addEventListener("pointermove", e => go(e.clientX / innerWidth - .5, e.clientY / innerHeight - .5), { passive: true });
   addEventListener("deviceorientation", e => { if (e.gamma != null) go(Math.max(-1, Math.min(1, e.gamma / 30)) / 2, Math.max(-1, Math.min(1, (e.beta - 45) / 30)) / 2); }, { passive: true });

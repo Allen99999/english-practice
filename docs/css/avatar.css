@@ -65,9 +65,11 @@
 @keyframes avTilt{0%,100%{transform:none}20%,80%{transform:rotate(5deg)}}
 
 /* 一直循環的待機（首頁第一屏用；JS 在畫面外時會拿掉動作，呼吸只動 transform） */
-.av.loop .av-body{animation:avBreath 3.2s ease-in-out infinite alternate;transform-origin:100px 212px}
+/* 呼吸幅度只有 1～2px：--br-ease＝ease-in-out 切成 24 段（每段不到 0.2px，看不出差別），兩段之間畫面沒變就不用重畫，首頁閒置時送出的畫面少一半（2026-12-25）。不支援 linear() 的舊瀏覽器用原本的 ease-in-out */
+@supports (animation-timing-function:linear(0,1)){:root{--br-ease:linear(0.001 0% 4.17%,0.008 4.17% 8.33%,0.021 8.33% 12.5%,0.043 12.5% 16.67%,0.072 16.67% 20.83%,0.108 20.83% 25%,0.152 25% 29.17%,0.204 29.17% 33.33%,0.262 33.33% 37.5%,0.325 37.5% 41.67%,0.393 41.67% 45.83%,0.464 45.83% 50%,0.536 50% 54.17%,0.607 54.17% 58.33%,0.675 58.33% 62.5%,0.738 62.5% 66.67%,0.796 66.67% 70.83%,0.848 70.83% 75%,0.892 75% 79.17%,0.928 79.17% 83.33%,0.957 83.33% 87.5%,0.979 87.5% 91.67%,0.992 91.67% 95.83%,0.999 95.83% 100%)}}
+.av.loop .av-body{animation:avBreath 3.2s var(--br-ease,ease-in-out) infinite alternate;transform-origin:100px 212px}
 .av.loop .av-eyes{animation:avBlink 4.6s ease-in-out infinite;transform-origin:100px 95px}
-html:not(.hh-on) .hh .av.loop .av-body,html:not(.hh-on) .hh .av.loop .av-eyes{animation-play-state:paused}
+html.hh-rest .hh .av.loop :is(.av-body,.av-eyes),html:not(.hh-on) .hh .av.loop .av-body,html:not(.hh-on) .hh .av.loop .av-eyes{animation-play-state:paused}
 
 /* 左右看 */
 .av.act-look .av-head{animation:avLook 1.6s ease-in-out}

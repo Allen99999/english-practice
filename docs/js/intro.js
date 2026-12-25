@@ -1,16 +1,16 @@
 /* ===== 開場動畫：景深字雨（遠、中、近三層字母落過畫面）＋ APX English 字標「登頂」動畫（brand.js） =====
    字標：A 長出來 → 點沿山坡跳上山頂 → P、X 進場 → English 逐字淡入 → 細線與署名。
    放在 <body> 最前面同步執行（題庫還在載入時就開始播）；點一下或按任意鍵可以跳過；
-   減少動態效果時只淡入品牌字。CSS 有保險：就算 JS 出錯，3.5 秒後遮罩也會自動消失。 */
+   減少動態效果時只淡入品牌字。動畫播完而程式還沒載好時停在字標、顯示進度（2026-12-25）。 */
 (function () {
   const el = document.getElementById("intro");
   if (!el) return;
   if (/[?&]nointro\b/.test(location.search)) { el.remove(); return; }   // 開場動畫試驗頁（intro-lab.html）內嵌網站時不播
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const W = innerWidth, H = innerHeight, t0 = performance.now();
-  const MIN = reduce ? 650 : 3450, MAX = 7000;
-  el.style.animationDelay = reduce ? "1.5s" : "5.1s";   // CSS 保險（introFailsafe）配合較長的字標動畫
-  let ready = false, leaving = false;
+  const MIN = reduce ? 650 : 3450, MAX = 60000;   // MAX：題庫一直載不完時的最後保險
+  el.style.animation = "none";   // 這支有跑起來就由程式決定何時收；CSS 保險（introFailsafe）只留給這支沒載入的情況
+  let ready = false, leaving = false, want = false;
   const anims = [];
   const ease = { gravity: "cubic-bezier(.45,0,.9,.55)", out: "cubic-bezier(.16,1,.3,1)" };
 
@@ -46,9 +46,9 @@
   }
 
   function leave(fast) {
-    if (leaving) return; leaving = true;
+    if (leaving) return; leaving = true; clearInterval(waitT); const w0 = el.querySelector(".intro-wait"); if (w0) w0.remove();
     const d = fast ? 260 : reduce ? 300 : 520;
-    const done = () => { el.remove(); document.documentElement.classList.remove("intro-on"); dispatchEvent(new Event("apex-intro-done")); };
+    const done = () => { removeEventListener("keydown", skip); el.remove(); document.documentElement.classList.remove("intro-on"); dispatchEvent(new Event("apex-intro-done")); };
     /* 首頁的大字標在畫面上：開場字標直接縮放、移動到那個位置（2026-12-14），其他東西淡出 */
     const from = mark.querySelector(".intro-logo svg"), target = document.querySelector(".hh-brand svg");
     const tr = target && target.getBoundingClientRect(), fr = from && from.getBoundingClientRect();
@@ -72,11 +72,24 @@
     const out = el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: d + (reduce ? 0 : 160), easing: "cubic-bezier(.4,0,.2,1)", fill: "forwards" });
     out.onfinish = done;
   }
+  /* 動畫播完、程式還沒載好：停在字標、顯示載入進度，不露出空白首頁（2026-12-25） */
+  let waitT = 0;
+  function showWait() {
+    if (ready || leaving || waitT) return;
+    const w = document.createElement("div"); w.className = "intro-wait"; w.innerHTML = `<i><b></b></i><span>正在準備題庫…</span>`; el.appendChild(w);
+    const bar = w.querySelector("b"), all = () => document.querySelectorAll('script[src^="js/"]').length || 1;
+    const step = () => { const n = performance.getEntriesByType("resource").filter(r => /\/js\/[\w-]+\.js/.test(r.name) && r.responseEnd).length; bar.style.transform = `scaleX(${Math.min(.97, n / all()).toFixed(3)})`; };
+    step(); waitT = setInterval(step, 300);
+  }
   const tryLeave = () => { if (!ready) return; const left = MIN - (performance.now() - t0); left <= 20 ? leave(false) : setTimeout(tryLeave, left); };
-  window.addEventListener("apex-ready", () => { ready = true; setTimeout(tryLeave, Math.max(0, MIN - (performance.now() - t0))); }, { once: true });
+  /* apex-first＝第一次來的人第一屏已經可以用（first.js）；apex-ready＝全部載完 */
+  const onReady = () => { if (ready) return; ready = true; if (want) leave(true); else setTimeout(tryLeave, Math.max(0, MIN - (performance.now() - t0))); };
+  window.addEventListener("apex-first", onReady, { once: true });
+  window.addEventListener("apex-ready", onReady, { once: true });
+  setTimeout(showWait, MIN + 150);
   setTimeout(() => leave(false), MAX);
-  const skip = () => leave(true);
+  const skip = () => { if (ready) leave(true); else { want = true; showWait(); } };   // 還沒載好就先記下來，好了馬上收
   el.addEventListener("pointerdown", skip);
-  addEventListener("keydown", skip, { once: true });
+  addEventListener("keydown", skip);
   document.documentElement.classList.add("intro-on");
 })();
