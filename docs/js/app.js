@@ -1578,7 +1578,7 @@ function autoSave(i, force) {
   if (resp === undefined) return;
   const cur = S.ans[i]; if (cur && JSON.stringify(cur.resp) === JSON.stringify(resp)) return;   // 沒改就不用重存
   const punct = sentPunct(X, resp);
-  const a = { resp, correct: !punct && grade(q, resp, X.bank), hint: !!w.hint, t: Math.round(S.elapsed), auto: true, max: maxPts(q, X.bank), punct };
+  const a = { resp, correct: !punct && grade(q, resp, X.bank), hint: !!w.hint, t: Math.round(S.elapsed), max: maxPts(q, X.bank), punct };
   a.sys = a.correct; a.pts = ptsOf(q, X.bank, a); S.ans[i] = a; save();
   if (!a.correct && !punct && typeof isGeptSent === "function" && isGeptSent(X, S)) sentAiRun(S, i);
 }

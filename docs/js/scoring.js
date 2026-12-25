@@ -316,13 +316,15 @@ function selfButtonsHTML(q, bank, act) {
   return `<div class="row self-rate">${selfLevels(m).map(([lv, t]) => `<button class="btn ${lv === m ? "primary" : ""}" data-act="${act}" data-v="${lv}">${t}<span class="muted" style="font-size:12px;margin-left:4px">${lv} 分</span></button>`).join("")}</div>`;
 }
 /* 系統原本判錯嗎（判對的就不用老師批改） */
-function sysWrong(a) { if (!a) return false; if (a.sys !== undefined) return !a.sys; if (a.self || a.claim) return true; return a.auto !== undefined ? !a.auto : !a.correct; }
-/* 套用老師評分：保留批改前的結果（auto），回傳有變動的題目 */
+function sysWrong(a) { if (!a) return false; if (a.sys !== undefined) return !a.sys; if (a.self || a.claim) return true; return a.autoPts !== undefined ? !a.auto : !a.correct; }
+/* 套用老師評分：保留批改前的結果（auto＋autoPts 一起存），回傳有變動的題目。
+   有沒有存過一律看 autoPts：2026-12-25 以前，沒按確認、換題或交卷時自動收進來的答案也叫 auto: true（意思是「自動存的」），
+   只看 auto 會把那些題全部當成答對（老師總覽的分數比學生端高）。 */
 function applyMarks(att, marks) {
   const changes = [];
   Object.entries(att.ans || {}).forEach(([i, a]) => {
     const X = getQ(+i, att); if (!X) return;
-    if (a.auto === undefined) { a.auto = a.correct; a.autoPts = ptsOf(X.q, X.bank, a); }
+    if (a.autoPts === undefined) { a.auto = !!a.correct; a.autoPts = ptsOf(X.q, X.bank, a); }
     const mk = marks && X.group && X.group.kind === "readaloud" ? recIdx(att, +i) : i;   // 英檢朗讀 6 題共用一個評分
     if (marks && mk in marks && marks[mk] !== null) {
       const v = typeof marks[mk] === "number" ? marks[mk] : (marks[mk] ? maxPts(X.q, X.bank) : 0);
