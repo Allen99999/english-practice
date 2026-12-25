@@ -976,10 +976,11 @@ function offOrigSpan(i) {
 }
 function offNoRaw(i, sess = S) {
   const X = getQ(i, sess); if (!X || !X.bank || !/^(gsat|cap|tcte)/.test(X.bank.id)) return null;
-  const m = /^[sou]\d{3}-0*(\d+[A-Z]?)$/.exec(X.q.id || ""); if (m) return m[1];
+  const m = /^(?:[sou]\d{3}|gm\d+)-0*(\d+[A-Z]?)$/.exec(X.q.id || ""); if (m) return m[1];   // gm1-…：學測原創模擬卷，題號照正式卷排（2026-12-25）
   const u = /^u\d{3}-(f[12]|o|t)$/.exec(X.q.id || ""); if (u) return { f1: "非選 Ⅰ①", f2: "非選 Ⅰ②", o: "非選 Ⅱ", t: "非選 Ⅲ" }[u[1]];   // 統測非選擇題
   const t = /^s\d{3}-(t)(\d)$/.exec(X.q.id || ""); if (t) return "中譯英 " + t[2];
   if (/^s\d{3}-w$/.test(X.q.id || "")) return "作文";
+  if (X.bank.fixed && X.q.gsat) return X.q.part === "trans" ? "中譯英 " + (X.q.pairNo || 1) : "作文";   // 學測原創模擬卷的 ga-tNN、ga-wNN
   return null;
 }
 /* 多益聽力題組（Part 3／4）：一段錄音的三題一頁，和題本一樣聽的時候就看得到三題（2026-12-15 Allen） */
