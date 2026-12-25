@@ -15,6 +15,7 @@ const XP_MOCK_N = {
   "gept-m1": 94, "gept-m2": 94, "gept-m3": 94, "gept-m4": 60,
   "gept-i-m1": 85, "gept-i-m2": 85, "gept-i-m3": 85,
   "gsat-111": 53, "gsat-112": 53, "gsat-113": 53, "gsat-114": 53, "gsat-115": 53,
+  "gsat-m1": 53, "gsat-m2": 53, "gsat-m3": 53,   // 學測原創模擬卷（2026-12-25）
   "tcte-111": 46, "tcte-112": 46, "tcte-113": 46, "tcte-114": 46, "tcte-115": 46,
   "toefl-m1": 120, "toefl-m2": 120, "toefl-m3": 120, "toeic-m1": 200, "toeic-m2": 200, "toeic-m3": 200,
   "ielts-m1": 96, "ielts-m2": 96   // 網站小題數（官方「選兩個」算 2 題，這裡算 1 小題）
