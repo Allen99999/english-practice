@@ -341,6 +341,9 @@ gh api -X POST "repos/<帳號>/english-practice/pages" -f "source[branch]=main" 
     - 產線 `題庫產線/cap_listen_ai/`：`A～D.json`（定稿）→ `build.mjs`（`DOCS=<worktree>/docs/`）→ `voice.py` → `dictmiss.mjs`。
     - 交叉測試：出題和評審是不同的 Claude 子代理，題本混入官方題、選項打亂、不附答案；盲作答全對。第一輪辨識句意、基本問答比官方難約 10 個百分點，改寫後請新評審重測。估計答對率（評審估的，不是實測；官方 → 新題）：辨識句意 83→76、基本問答 71→69、言談理解 64→63。辨識句意另外請評審只看圖作答。
     - 退回：`git checkout cap-listen-before-20261225 -- docs/index.html docs/js docs/audio docs/img/ai` 再把 `?v=` 加一。
+  - **會考原創模擬 1、2（2026-12-27，`?v=247`，退回 tag `cap-tcte-mock-before-20261227`）**：`docs/js/bankcapmock.js`（題庫 `cap-m1`、`cap-m2`，題號 `cm<回>-<題號>`、聽力 `cm<回>-L<nn>`，`hidden`、`fixed`、`blind`，接在 `cap` 的 `mockPapers`／`mockNames` 最後；只在正式卷，不進隨機組卷）。題型、題數、時間照 115 年：閱讀 43 題（單題 19＋題組 24）、聽力 21 題（3＋8＋10）；成績用 115 年標準、標估算。
+    聽力 MP3 在 `docs/audio/cap/cm*.mp3`（cap_listen_ai/voice.py，每題念兩次）；題目圖 `img/ai/cm*.png`（程式排版＋Vertex 插圖）。產線 `題庫產線/cap_mock/`（`DOCS=<worktree>/docs/ node build.mjs 1 2` 整檔取代；聽力稿改了要重跑 voice.py）。
+    交叉測試：兩位評審盲作答，修題後再換新評審整份重做，閱讀四份 43/43、聽力 21/21 全對；最後一輪估計答對率（評審估的，不是實測；官方 111 年 → 新題）卷 1 單題 64→65、題組 57→54；卷 2 單題 66→65、題組 57→55；聽力卷 1 85→76、75→69、61→63，卷 2 82→75、71→68、61→62。
   - **學測混合題**（tag `m`，題組 `s<年>-g47`，原卷版面圖 `gsat<年>-mix.png`）：新題型 `gap`（填充／簡答，`ans` 可接受答案、`half` 給一半分、`pts: 2`；拼錯一兩個字母或字形不對給一半，scoring.js 的 `gapPts`）、`msel`（多選，`pts: 4`，照大考公式 (n−2k)/n 給分、錯超過一半 0 分，`mselPts`）。答案照大考中心「非選擇題參考答案與評分原則」。
   - **學測中譯英、英文作文**（tag `t`／`w`，`type: "essay"`、`gsat: true`、`part: "trans"／"comp"`）：RUBRICS `gt`（每題 4 分）、`gc`（20 分，特優／優／可／差／劣），**有 AI 批改**（2026-12-15，見下方「學測寫作 AI 批改」）；AI 不能用時才看參考答案（中譯英＝大考中心參考譯文、作文＝Gemini 3.1 Pro 範文）自評，學生申訴後老師可改判。
   - 計分與顯示（2026-12-13 網站檢查清單 S1～S8）：學測篇章結構、閱讀測驗每題 2 分（scoring.js 的 `maxPts`，選擇題共 62 分），結果頁直接顯示學測配分得分；官方題題號照原卷（app.js 的 `offNo`，混合題 47、48、47A）；題組標籤用官方題型名稱（文意選填、篇章結構）；學測題型名稱都算進聽說讀寫的「讀／寫」。
@@ -370,6 +373,9 @@ gh api -X POST "repos/<帳號>/english-practice/pages" -f "source[branch]=main" 
   - 封面：covers.js 的 `tcte`（`clear: true`＝透明一塊、虛線框，只有字），**封面畫 Allen 之後自己處理**；換畫時把 `clear` 拿掉、加 `art`。
   - 產線（本機 `題庫產線/tcte/`）：`src/` 官方檔 → `docx2txt.py`（docx 轉文字，畫底線的字標 `__x__`）→ `extract.mjs`（Gemini 3.1 Pro 切題）→ `check.mjs`（每個字串逐字對回原卷＋反向覆蓋檢查，五年都 0 漏）→ `answers.json`／`grade.json` → `crop.py`（裁題組圖）→ `explain.mjs`（Gemini 3.1 Pro 依公告答案寫提示與解析，有圖的題組附圖）→ `build.mjs`（`DOCS=<worktree>/docs/` 產生 banktcte.js）。上線前五份正式卷都照公告答案作答一遍，選擇題＋填充＋重組 94/94。
   - 退回：`git checkout tcte-before-20261215 -- docs/index.html docs/js docs/css` 再把 `?v=` 加一（只退回大題說明與文字整理：tag `tcte-sec-before-20261215`）。
+  - **原創模擬 1、2（2026-12-27，`?v=247`，退回 tag `cap-tcte-mock-before-20261227`）**：`docs/js/banktctemock.js`（題庫 `tcte-m1`、`tcte-m2`，題號 `um<回>-<題號>`、非選 `-f1`、`-f2`、`-o`、`-t`；接在 `tcte` 的 `mockPapers` 最後，只在正式卷）。照 115 學年度：字彙 10、對話 10、綜合測驗 8、閱讀 14、填充、句子重組、中譯英，100 分、100 分鐘；中譯英 `gradeAs: "u115-t"`，成績用 115 年組距估算。
+    產線 `題庫產線/tcte_mock/`（`build.mjs` 整檔取代、`check.mjs` 檢查結構）。盲作答兩輪、最後換新評審整份重做，45/45 全對；估計答對率（官方 112、111 年 → 新題）卷 1 字彙 64→64、對話 72→69、綜合 51→52、閱讀 64→60；卷 2 字彙 64→66、對話 73→69、綜合 52→54、閱讀 60→60。
+    兩份的經驗值題數（cap-m1、m2 各 64，tcte-m1、m2 各 46）已在後端 @77。
   - **AI 原創練習題（2026-12-16，`?v=204`）**：隨機組卷 `tcte` 除了官方題，另有 186 題 AI 原創（題號 `ua-…`，`prov.kind = "ai"`、畫面不標示；不放進正式卷）：字彙 40（同義字 8）、對話 40、綜合測驗 8 篇×4、閱讀 15 組 42 題（2 題 7 組、3 題 4 組、4 題長文 4 組；其中 4 組是對話＋文件）、填充 8 句×2 格、句子重組 8、中譯英 8（AI 批改，`tcte: true`，參考答案與「可以接受的用字」寫在 exp 最後）。大題說明用 115 年原卷的文字。
     產線 `題庫產線/tcte/ai/`：`anchor.mjs`（111～115 官方題＋公告答案當基準）→ `gen.mjs`（Gemini 3.1 Pro，正解放第一個、網站再平衡）→ `verify.mjs`（Gemini 2.5 Pro 盲作答＋估「統測考生答對率」，同一標準給官方 209 題打分）→ `harden.mjs <輪> [檔案字首] [容許]`（太簡單的改到官方難度）→ `review.mjs`（3.1 Pro 校對唯一答案、解析、重組不能有第二種順序）→ `nonmc.mjs`（填充、重組盲作答）→ `layout.mjs`（有版面的 10 組程式排版成題目圖 `docs/img/ai/ua-r??.png`，原文一字不改，沿用會考 layout.css）→ `imgverify.mjs`（只看圖作答）→ `build.mjs` 的 `aiItems()`；新字 `dictmiss.mjs`＋`dictgen.mjs` → dict12.js 最後。
     交叉比對（估計答對率，官方 111～115 → AI）：字彙 75→68、同義字 67→65、對話 75→77、綜合測驗 61→61、閱讀 61→63；選擇題盲作答 154/154 全對、填充與重組 16/16、題目圖 10/10。瀏覽器照標準答案作答 178 題全部滿分（388/388 分）。

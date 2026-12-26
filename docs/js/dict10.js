@@ -1713,4 +1713,10 @@ dare|v.|敢、膽敢
 goalkeeper|n.|守門員
 homeless|adj.|無家可歸的
 puddle|n.|水坑、小水窪
+cheesecake|n.|起司蛋糕
+doghouse|n.|狗屋；in the doghouse＝惹人生氣、被冷落
+hermit|n.|隱士；hermit crab＝寄居蟹
+pajamas|n.|睡衣
+pine|n.|松樹
+postman|n.|郵差
 `;

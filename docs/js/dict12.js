@@ -194,4 +194,12 @@ waiter|n.|服務生
 webpage|n.|網頁
 weird|adj.|奇怪的、怪異的
 yell|v./n.|大叫、吼叫
+edamame|n.|毛豆
+florist|n.|花店老闆、花藝師
+hairdresser|n.|美髮師
+harvesters|n.|收割機、採收機
+shark|n.|鯊魚
+thailand|n.|泰國
+undersea|adj.|海底的
+weavers|n.|編織者、織布的人
 `;
