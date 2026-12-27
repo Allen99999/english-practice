@@ -39,7 +39,7 @@
   }
 
   /* ===== 讀資料 ===== */
-  let DATA = null, EXTRA = {}, RANGE = "week", ARANGE = 30, REG_OPEN = false, REG_DAYS = 7, AIF_OPEN = false, AIF_DAYS = 1, BUG_OPEN = false, BUGS = null, SUB_OPEN = false, SUB_DAYS = 7, SUBS = null, SUB_ERR = "", SUB_CUT = false;
+  let DATA = null, EXTRA = {}, RANGE = "week", ARANGE = 30, REG_OPEN = false, REG_DAYS = 7, SYS_OPEN = false, AIF_OPEN = false, AIF_DAYS = "1", BUG_OPEN = false, BUGS = null, SUB_OPEN = false, SUB_DAYS = 7, SUBS = null, SUB_ERR = "", SUB_CUT = false;
   const BUG_UI = { open: {}, edit: "", draft: {}, busy: "", err: "", imgs: {}, mid: null };
   async function ping() {
     const t0 = performance.now();
@@ -144,22 +144,32 @@
   function render() {
     const D = DATA, X = EXTRA, days = D.days || [], today = days[days.length - 1] || {};
     const ai = D.ai || {}, aiToday = AI.reduce((s, [k]) => s + ((ai[k] || {}).today || {}).n, 0) || 0;
-    const failToday = AI.reduce((s, [k]) => s + (((ai[k] || {}).today || {}).fail || 0), 0);
-    const costToday = AI.reduce((s, [k]) => s + (((ai[k] || {}).today || {}).cost || 0), 0), costMonth = AI.reduce((s, [k]) => s + ((ai[k] || {}).monthCost || 0), 0);
+    const aiMonth = aiRange("m").reduce((s, d) => s + AI.reduce((x, [k]) => x + (Number(d.n[k]) || 0), 0), 0);
     const b = D.bugs || {};
-    $("#updated").textContent = (DEMO ? "示範資料・" : "") + "資料時間 " + hm(D.at) + "（後端每 60 秒更新）";
+    $("#updated").textContent = (DEMO ? "示範資料・" : "") + "資料時間 " + hm(D.at);
 
     /* 狀態列 */
     const pg = X.pages, p = X.ping || {};
     const pingPill = !p.ok ? `<span class="pill bad">連不上</span>` : `<span class="pill ${p.ms < 1500 ? "ok" : p.ms < 4000 ? "warn" : "bad"}">${p.ms < 1500 ? "正常" : "偏慢"}</span>`;
     const pgPill = !pg ? `<span class="pill idle">查不到</span>` : pg.status !== "completed" ? `<span class="pill warn">部署中</span>` : pg.concl === "success" ? `<span class="pill ok">成功</span>` : `<span class="pill bad">失敗</span>`;
-    const health = `<section class="st-card"><div class="health">
+    const sys = !p.ok ? ["bad", "後端連不上"] : pg && pg.status === "completed" && pg.concl !== "success" ? ["bad", "網站部署失敗"] : !D.trigger ? ["warn", "排程還沒建立"] : pg && pg.status !== "completed" ? ["warn", "網站更新中"] : p.ms >= 1500 ? ["warn", "後端偏慢"] : ["ok", "正常"];
+    const health = `<details class="st-card" id="d-sys"${SYS_OPEN ? " open" : ""}><summary>系統狀態 <span class="pill ${sys[0]}">${sys[1]}</span></summary><div class="in"><div class="health">
       <div class="hcell"><div class="lab">後端連線</div><div class="v">${pingPill}${p.ok ? fmt(p.ms) + " ms" : ""}</div><small>從這台裝置 ping Apps Script</small></div>
       <div class="hcell"><div class="lab">AI 批改</div><div class="v">${D.aiPaused ? `<span class="pill bad">暫停中</span>` : `<span class="pill ok">運作中</span>`}</div><small>${D.aiPaused ? "學生送 AI 批改會被擋下" : "老師代碼不受暫停影響"}</small></div>
       <div class="hcell"><div class="lab">網站版本</div><div class="v">?v=${esc(X.ver)}</div><small>正式網站 index.html</small></div>
       <div class="hcell"><div class="lab">後端部署</div><div class="v">@${esc(D.deploy)}</div><small>${D.trigger ? "每天 00:05 寫入 daily" : "每日排程還沒建立"}</small></div>
       <div class="hcell"><div class="lab">GitHub Pages 部署</div><div class="v">${pgPill}${pg ? `<a href="${esc(pg.url)}" target="_blank" rel="noopener">${esc(pg.sha)}</a>` : ""}</div><small>${pg ? esc(ago(pg.at)) + "・" + esc(pg.msg.slice(0, 28)) : "GitHub API 沒有回應"}</small></div>
-    </div></section>`;
+    </div></div></details>`;
+
+    /* AI 額度與開關：平常收在「AI 批改」展開裡，暫停中才直接顯示在外面 */
+    const meters = AI.map(([k, nm, c]) => {
+      const q = (ai[k] || {}).quota || { used: 0, max: 1 }, f = pct(q.used, q.max), cls = f >= 100 ? "bad" : f >= 80 ? "warn" : "";
+      return `<div class="meter ${cls}"><div class="nm"><i class="sw" style="background:var(${c})"></i>${nm}</div><div class="bar" role="meter" aria-valuenow="${f}" aria-valuemin="0" aria-valuemax="100" aria-label="${nm} 12 小時額度"><i style="width:${Math.min(100, f)}%"></i></div>
+        <div class="fig"><b>${f}%</b> ${cls ? (cls === "bad" ? "・已用完" : "・快滿了") : ""}<small>${fmt(q.used)} / ${fmt(q.max)}・<span style="white-space:nowrap">${hm(q.resetAt)} 歸零</span></small></div></div>`;
+    }).join("");
+    const pauseIn = `<div class="txt"><b>${D.aiPaused ? "學生的 AI 批改已暫停" : "AI 批改開放中"}</b><p>和 LINE 回「暫停AI」「恢復AI」是同一個開關；暫停時學生會看到維護提示，老師代碼照常可用。</p></div>
+      <button class="st-btn ${D.aiPaused ? "go" : "danger"}" id="pausebtn" type="button">${D.aiPaused ? "恢復 AI 批改" : "暫停 AI 批改"}</button>`;
+    const pause = D.aiPaused ? `<section class="st-card pause on">${pauseIn}</section>` : "";
 
     /* 數字卡 */
     const u = D.users || {}, newSeries = days.map(d => d.newUsers || 0), subSeries = days.map(d => d.sub || 0), aiSeries = days.map(d => (d.ai.essay || 0) + (d.ai.sent || 0) + (d.ai.speak || 0));
@@ -168,7 +178,7 @@
     const kpis = `<div class="st-row st-r4">
       <button type="button" id="regbtn" class="st-card kpi kbtn${REG_OPEN ? " on" : ""}" aria-expanded="${REG_OPEN}" aria-controls="reg"><div class="lab">註冊使用者<span class="more">${REG_OPEN ? "收起名單" : "看名單"}<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span></div><div class="val">${fmt(u.total)}</div><div class="meta"><span>今天新增 <b>+${fmt(u.newToday)}</b></span><span>7 天 <b>+${fmt(sum7(newSeries))}</b></span></div><div class="spark">${spark(newSeries)}</div></button>
       <button type="button" id="subbtn" class="st-card kpi kbtn${SUB_OPEN ? " on" : ""}" aria-expanded="${SUB_OPEN}" aria-controls="subp"><div class="lab">今天交卷<span class="more">${SUB_OPEN ? "收起" : "看清單"}<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span></div><div class="val">${fmt(D.today.sub)}<small>份</small></div><div class="meta"><span><b>${fmt(D.today.ppl)}</b> 人交卷</span><span>7 天 <b>${fmt(sum7(subSeries))}</b> 份</span></div><div class="spark">${spark(subSeries)}</div></button>
-      <button type="button" id="aifbtn" class="st-card kpi kbtn${AIF_OPEN ? " on" : ""}" aria-expanded="${AIF_OPEN}" aria-controls="aif"><div class="lab">今天 AI 批改<span class="more">${AIF_OPEN ? "收起" : "看失敗"}<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span></div><div class="val">${fmt(aiToday)}<small>次</small></div><div class="meta"><span class="${failToday ? "aif-bad" : ""}">失敗 <b>${fmt(failToday)}</b></span><span>今天 <b>${nt(costToday)}</b></span><span>本月 <b>${nt(costMonth)}</b></span></div><div class="spark">${spark(aiSeries)}</div></button>
+      <button type="button" id="aifbtn" class="st-card kpi kbtn${AIF_OPEN ? " on" : ""}" aria-expanded="${AIF_OPEN}" aria-controls="aif"><div class="lab">今天 AI 批改<span class="more">${AIF_OPEN ? "收起" : "看詳細"}<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span></div><div class="val">${fmt(aiToday)}<small>次</small></div><div class="meta"><span>本月 <b>${fmt(aiMonth)}</b> 次</span></div><div class="spark">${spark(aiSeries)}</div></button>
       <button type="button" id="bugbtn" class="st-card kpi kbtn${BUG_OPEN ? " on" : ""}" aria-expanded="${BUG_OPEN}" aria-controls="bugp"><div class="lab">回報問題<span class="more">${BUG_OPEN ? "收起" : "看回報"}<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span></div><div class="val"><span data-bn="pending">${fmt(b.pending)}</span><small>待確認</small></div><div class="meta"><span>處理中 <b data-bn="working">${fmt(b.working)}</b></span><span>本週修好 <b data-bn="fixedWeek">${fmt(b.fixedWeek)}</b></span></div></button>
     </div>
     <section class="st-card reg" id="reg"${REG_OPEN ? "" : " hidden"}><h2>新註冊名單</h2><p class="sub">拉動選最近幾天，最多一年；有外框的是學生名單上的人</p>
@@ -179,33 +189,12 @@
       <div class="rg-ctl"><input type="range" id="sbr" min="1" max="30" step="1" value="${SUB_DAYS}" aria-label="最近幾天"><output id="sbo"></output></div>
       <div class="seg" id="sbseg"></div>
       <div id="sbbody"></div></section>
-    <section class="st-card reg" id="aif"${AIF_OPEN ? "" : " hidden"}><h2>AI 批改失敗</h2><p class="sub">失敗＝已送到 AI 但沒有批改結果；被擋下＝還沒送到 AI（從 12/23 開始記），不算失敗</p>
-      <div class="seg" id="aifseg">${[[1, "今天"], [7, "7 天"], [30, "30 天"]].map(([k, t]) => `<button type="button" data-f="${k}">${t}</button>`).join("")}</div>
-      <div id="aifbody"></div></section>
+    <section class="st-card reg" id="aif"${AIF_OPEN ? "" : " hidden"}><h2>AI 批改</h2><p class="sub">失敗＝已送到 AI 但沒有批改結果；被擋下＝還沒送到 AI，不算失敗；費用是估算</p>
+      <div class="seg" id="aifseg">${[["1", "今天"], ["7", "7 天"], ["m", "本月"], ["30", "30 天"]].map(([k, t]) => `<button type="button" data-f="${k}">${t}</button>`).join("")}</div>
+      <div id="aifbody"></div>
+      <h3>全站 12 小時額度</h3><p class="sub">用到 80% 和用完時 LINE 會通知</p><div class="meters">${meters}</div>${D.aiPaused ? "" : `<div class="ai-sw">${pauseIn}</div>`}</section>
     <section class="st-card reg" id="bugp"${BUG_OPEN ? "" : " hidden"}><h2>所有回報</h2><p class="sub">還沒處理的直接攤開；已處理的收在下面，按一下標題才會打開</p>
       <div id="bugbody"></div></section>`;
-
-    /* AI 暫停 */
-    const pause = `<section class="st-card pause${D.aiPaused ? " on" : ""}"><div class="txt"><b>${D.aiPaused ? "學生的 AI 批改已暫停" : "AI 批改開放中"}</b><p>和 LINE 回「暫停AI」「恢復AI」是同一個開關；暫停時學生會看到維護提示，老師代碼照常可用。</p></div>
-      <button class="st-btn ${D.aiPaused ? "go" : "danger"}" id="pausebtn" type="button">${D.aiPaused ? "恢復 AI 批改" : "暫停 AI 批改"}</button></section>`;
-
-    /* AI 額度與費用 */
-    const meters = AI.map(([k, nm, c]) => {
-      const q = (ai[k] || {}).quota || { used: 0, max: 1 }, f = pct(q.used, q.max), cls = f >= 100 ? "bad" : f >= 80 ? "warn" : "";
-      return `<div class="meter ${cls}"><div class="nm"><i class="sw" style="background:var(${c})"></i>${nm}</div><div class="bar" role="meter" aria-valuenow="${f}" aria-valuemin="0" aria-valuemax="100" aria-label="${nm} 12 小時額度"><i style="width:${Math.min(100, f)}%"></i></div>
-        <div class="fig"><b>${f}%</b> ${cls ? (cls === "bad" ? "・已用完" : "・快滿了") : ""}<small>${fmt(q.used)} / ${fmt(q.max)}・${hm(q.resetAt)} 歸零</small></div></div>`;
-    }).join("");
-    const rows = AI.map(([k, nm, c]) => {
-      const a = ai[k] || {}, t = a.today || {}, w = a.week || {};
-      return `<tr><td><span style="display:inline-flex;align-items:center;gap:7px"><i class="sw" style="background:var(${c})"></i>${nm}</span></td><td>${fmt(t.n)}</td>
-        <td>${t.n ? pct(t.fail, t.n) + "%" : "—"} <span class="muted">${w.n ? "／" + pct(w.fail, w.n) + "%" : ""}</span></td><td class="c-fb">${fmt(t.fb)}</td><td>${nt(t.cost)}</td><td>${nt(a.monthCost)}</td></tr>`;
-    }).join("");
-    const aiCard = `<div class="st-row st-r2">
-      <section class="st-card"><h2>AI 批改</h2><p class="sub">今天的次數與估算費用；失敗率括號內是 7 天</p>
-        <div class="tscroll"><table class="tbl"><thead><tr><th>種類</th><th>今天</th><th>失敗率</th><th class="c-fb">換備用模型</th><th>今天費用</th><th>本月費用</th></tr></thead><tbody>${rows}</tbody>
-        <tfoot><tr><td>合計</td><td>${fmt(aiToday)}</td><td></td><td class="c-fb">${fmt(AI.reduce((s, [k]) => s + (((ai[k] || {}).today || {}).fb || 0), 0))}</td><td>${nt(costToday)}</td><td>${nt(costMonth)}</td></tr></tfoot></table></div></section>
-      <section class="st-card"><h2>全站 12 小時額度</h2><p class="sub">用到 80% 和用完時 LINE 會通知</p><div class="meters">${meters}</div></section>
-    </div>`;
 
     /* 交卷趨勢＋排行 */
     const trend = `<div class="st-row st-r2">
@@ -250,15 +239,16 @@
     /* 收起的區塊 */
     const aiDaily = `<details class="st-card" id="d-ai"><summary>AI 每日用量 <small>近 30 天，三種疊在一起</small></summary><div class="in">
       <div class="legend">${AI.map(([k, nm, c]) => `<span><i class="sw" style="background:var(${c})"></i>${nm}</span>`).join("")}</div><div class="chart" id="ch-ai"></div></div></details>`;
-    const log = `<details class="st-card"><summary>最近的 AI 錯誤 <small>${(D.ailog || []).length ? "試算表 ailog 最後 " + D.ailog.length + " 筆" : "沒有紀錄"}</small></summary><div class="in"><div class="log">${(D.ailog || []).map(l => `<div><time>${new Date(l.t).toLocaleString("zh-TW", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit", hour12: false })}</time><span>${esc(l.kind)}${l.name ? "・" + esc(l.name) : ""}</span><code>${esc(l.err)}</code></div>`).join("") || `<p class="empty">沒有錯誤紀錄</p>`}</div></div></details>`;
+    const log = `<details class="st-card"><summary>最近的 AI 錯誤 <small>${(D.ailog || []).length ? "最後 " + D.ailog.length + " 筆" : "沒有紀錄"}</small></summary><div class="in"><div class="log">${(D.ailog || []).map(l => `<div><time>${new Date(l.t).toLocaleString("zh-TW", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit", hour12: false })}</time><span>${esc(l.kind)}${l.name ? "・" + esc(l.name) : ""}</span><code>${esc(l.err)}</code></div>`).join("") || `<p class="empty">沒有錯誤紀錄</p>`}</div></div></details>`;
     const about = `<details class="st-card"><summary>資料說明</summary><div class="in" style="font-size:13.5px;color:var(--ink-2);line-height:1.7">
-      <p style="margin-top:0">・交卷、AI 次數在寫入時就累加（Script Properties），每天 00:05 寫進試算表 <b>daily</b> 工作表；AI 次數、失敗、費用從後端 @50 部署那天開始記，之前的日子是 0。</p>
+      <p style="margin-top:0">・後端資料每 60 秒更新一次，按右上角「更新」會馬上重讀。</p>
+      <p>・交卷、AI 次數在寫入時就累加（Script Properties），每天 00:05 寫進試算表 <b>daily</b> 工作表；AI 次數、失敗、費用從後端 @50 部署那天開始記，之前的日子是 0。</p>
       <p>・費用是估算：每次呼叫乘上 <b>apps-script/Stats.gs 的 STATS_COST</b> 單價表（新台幣），實際以 Google Cloud 帳單為準。</p>
       <p>・「換備用模型」＝主力模型失敗或限流，改用備用模型才成功的次數；失敗率只算真的批改失敗（額度用完、代碼錯不算）。</p>
       <p style="margin-bottom:0">・版本與 Pages 部署直接查正式網站和 GitHub；後端連線是這台裝置量的往返時間（Apps Script 冷啟動常在 1～3 秒）。</p></div></details>`;
 
     main.innerHTML = (DEMO ? `<div class="st-demo">示範資料：只用來看版面，不是真的數字。</div>` : "") + (D.notes || []).map(n => `<div class="st-note">${esc(n)}</div>`).join("") +
-      health + kpis + pause + aiCard + trend + phase2 + people + aiDaily + log + about;
+      health + pause + kpis + trend + phase2 + people + aiDaily + log + about;
 
     const drawCharts = () => {
       barChart($("#ch-sub"), days, [{ name: "交卷份數", color: "var(--ink-3)", get: d => d.sub }], { name: "交卷人數", get: d => d.ppl });
@@ -270,6 +260,7 @@
     $("#d-ai").addEventListener("toggle", drawCharts);
     window.onresize = () => { clearTimeout(window.__rz); window.__rz = setTimeout(drawCharts, 150); };
     document.querySelectorAll("#rank-seg button").forEach(bt => bt.onclick = () => { RANGE = bt.dataset.r; document.querySelectorAll("#rank-seg button").forEach(x => x.classList.toggle("on", x === bt)); drawRank(); });
+    $("#d-sys").addEventListener("toggle", e => { SYS_OPEN = e.target.open; });
     $("#pausebtn").onclick = togglePause;
     $("#regbtn").onclick = () => { REG_OPEN = !REG_OPEN; const b = $("#regbtn"); b.classList.toggle("on", REG_OPEN); b.setAttribute("aria-expanded", REG_OPEN); b.querySelector(".more").firstChild.textContent = REG_OPEN ? "收起名單" : "看名單"; $("#reg").hidden = !REG_OPEN; if (REG_OPEN) { drawReg(); $("#reg").scrollIntoView({ behavior: "smooth", block: "nearest" }); } };
     $("#rgr").oninput = e => { REG_DAYS = Number(e.target.value); drawReg(); };
@@ -279,8 +270,8 @@
     $("#sbr").oninput = e => { SUB_DAYS = Number(e.target.value); drawSubs(); };
     $("#sbseg").onclick = e => { const b = e.target.closest("[data-s]"); if (b) { SUB_DAYS = Number(b.dataset.s); drawSubs(); } };
     if (SUB_OPEN) drawSubs();
-    $("#aifbtn").onclick = () => { AIF_OPEN = !AIF_OPEN; const b = $("#aifbtn"); b.classList.toggle("on", AIF_OPEN); b.setAttribute("aria-expanded", AIF_OPEN); b.querySelector(".more").firstChild.textContent = AIF_OPEN ? "收起" : "看失敗"; $("#aif").hidden = !AIF_OPEN; if (AIF_OPEN) { drawAif(); $("#aif").scrollIntoView({ behavior: "smooth", block: "nearest" }); } };
-    document.querySelectorAll("#aifseg button").forEach(bt => bt.onclick = () => { AIF_DAYS = Number(bt.dataset.f); drawAif(); });
+    $("#aifbtn").onclick = () => { AIF_OPEN = !AIF_OPEN; const b = $("#aifbtn"); b.classList.toggle("on", AIF_OPEN); b.setAttribute("aria-expanded", AIF_OPEN); b.querySelector(".more").firstChild.textContent = AIF_OPEN ? "收起" : "看詳細"; $("#aif").hidden = !AIF_OPEN; if (AIF_OPEN) { drawAif(); $("#aif").scrollIntoView({ behavior: "smooth", block: "nearest" }); } };
+    document.querySelectorAll("#aifseg button").forEach(bt => bt.onclick = () => { AIF_DAYS = bt.dataset.f; drawAif(); });
     if (AIF_OPEN) drawAif();
     $("#bugbtn").onclick = () => { BUG_OPEN = !BUG_OPEN; const b = $("#bugbtn"); b.classList.toggle("on", BUG_OPEN); b.setAttribute("aria-expanded", BUG_OPEN); b.querySelector(".more").firstChild.textContent = BUG_OPEN ? "收起" : "看回報"; $("#bugp").hidden = !BUG_OPEN; if (BUG_OPEN) { drawBugs(); bugLoad(); $("#bugp").scrollIntoView({ behavior: "smooth", block: "nearest" }); } };
     $("#bugbody").onclick = bugClick;
@@ -324,26 +315,31 @@
       <div class="rg-names">${g.a.map(x => `<span class="rg-n${x.r ? " ro" : ""}" title="${esc(hm2(x.t))} 註冊${x.r ? "・學生名單" : ""}">${esc(x.n)}<small>${esc(hm2(x.t))}</small></span>`).join("")}</div></div>`).join("")
       : `<p class="empty">這段時間沒有新註冊</p>`;
   }
-  function dayAgo(i) { const d = new Date(Date.now() - i * 864e5); return d.getFullYear() + String(d.getMonth() + 1).padStart(2, "0") + String(d.getDate()).padStart(2, "0"); }
-  /* AI 失敗與被擋下：最近 AIF_DAYS 天 */
+  const dayAgo = i => dayOf(Date.now() - i * 864e5);
+  function dayOf(t) { const d = new Date(t); return d.getFullYear() + String(d.getMonth() + 1).padStart(2, "0") + String(d.getDate()).padStart(2, "0"); }
+  /* AI 批改詳細：次數、失敗、被擋下、費用。範圍 AIF_DAYS＝"1"／"7"／"30" 天，或 "m"＝這個月 */
+  function aiRange(k) {
+    const a = DATA.aiDays || (DATA.days || []).map(d => ({ d: d.d, n: d.ai || {}, fail: d.aiFail || {}, rej: d.aiRej || {}, fb: {}, cost: {} })), t = a.length ? a[a.length - 1].d.slice(0, 6) : "";
+    return k === "m" ? a.filter(d => d.d.slice(0, 6) === t) : a.slice(-Number(k));
+  }
   const REJ = { quota: "個人額度用完", busy: "系統忙線或全站額度滿", paused: "AI 暫停中", code: "名字或代碼不對", input: "內容空白或格式不對" };
   function drawAif() {
-    const ds = (DATA.days || []).slice(-AIF_DAYS), sum = f => ds.reduce((s, d) => s + (Number(f(d)) || 0), 0), rej = {};
-    document.querySelectorAll("#aifseg button").forEach(b => b.classList.toggle("on", Number(b.dataset.f) === AIF_DAYS));
+    const ds = aiRange(AIF_DAYS), sum = f => ds.reduce((s, d) => s + (Number(f(d)) || 0), 0), rej = {};
+    document.querySelectorAll("#aifseg button").forEach(b => b.classList.toggle("on", b.dataset.f === AIF_DAYS));
     const row = AI.map(([k, nm, c]) => {
-      const n = sum(d => d.ai[k]), f = sum(d => (d.aiFail || {})[k]); let r = 0;
-      ds.forEach(d => { const j = (d.aiRej || {})[k] || {}; Object.keys(j).forEach(w => { const v = Number(j[w]) || 0; r += v; rej[w] = (rej[w] || 0) + v; }); });
-      return { nm, c, n, f, r };
+      const n = sum(d => d.n[k]), f = sum(d => d.fail[k]); let r = 0;
+      ds.forEach(d => { const j = d.rej[k] || {}; Object.keys(j).forEach(w => { const v = Number(j[w]) || 0; r += v; rej[w] = (rej[w] || 0) + v; }); });
+      return { nm, c, n, f, r, fb: sum(d => d.fb[k]), $: sum(d => d.cost[k]) };
     });
-    const T = row.reduce((a, x) => ({ n: a.n + x.n, f: a.f + x.f, r: a.r + x.r }), { n: 0, f: 0, r: 0 });
-    const tr = x => `<td>${fmt(x.n)}</td><td>${fmt(x.n - x.f)}</td><td class="${x.f ? "aif-bad" : ""}"><b>${fmt(x.f)}</b></td><td>${x.n ? pct(x.f, x.n) + "%" : "—"}</td><td>${fmt(x.r)}</td>`;
-    const why = Object.keys(rej).sort((a, b) => rej[b] - rej[a]), bad = ds.map(d => ({ d: d.d, f: AI.reduce((s, [k]) => s + (Number((d.aiFail || {})[k]) || 0), 0) })).filter(x => x.f).reverse();
-    const logs = (DATA.ailog || []).filter(l => l.t >= Date.now() - AIF_DAYS * 864e5);
+    const T = row.reduce((a, x) => ({ n: a.n + x.n, f: a.f + x.f, r: a.r + x.r, fb: a.fb + x.fb, $: a.$ + x.$ }), { n: 0, f: 0, r: 0, fb: 0, $: 0 });
+    const tr = x => `<td>${fmt(x.n)}</td><td class="${x.f ? "aif-bad" : ""}">${fmt(x.f)}</td><td>${x.n ? pct(x.f, x.n) + "%" : "—"}</td><td>${fmt(x.r)}</td><td class="c-fb">${fmt(x.fb)}</td><td>${nt(x.$)}</td>`;
+    const why = Object.keys(rej).sort((a, b) => rej[b] - rej[a]), bad = ds.map(d => ({ d: d.d, f: AI.reduce((s, [k]) => s + (Number(d.fail[k]) || 0), 0) })).filter(x => x.f).reverse();
+    const logs = (DATA.ailog || []).filter(l => ds.length && dayOf(l.t) >= ds[0].d);
     $("#aifbody").innerHTML = `<p class="aif-sum">${T.n ? (T.f ? `送到 AI ${fmt(T.n)} 次，失敗 ${fmt(T.f)} 次` : `送到 AI ${fmt(T.n)} 次，全部成功`) : "這段時間沒有人送出 AI 批改"}${T.r ? `；另有 ${fmt(T.r)} 次被擋下` : ""}</p>
-      <div class="tscroll"><table class="tbl"><thead><tr><th>種類</th><th>送到 AI</th><th>成功</th><th>失敗</th><th>失敗率</th><th>被擋下</th></tr></thead>
+      <div class="tscroll"><table class="tbl"><thead><tr><th>種類</th><th>次數</th><th>失敗</th><th>失敗率</th><th>被擋下</th><th class="c-fb">換備用模型</th><th>費用</th></tr></thead>
       <tbody>${row.map(x => `<tr><td><span style="display:inline-flex;align-items:center;gap:7px"><i class="sw" style="background:var(${x.c})"></i>${x.nm}</span></td>${tr(x)}</tr>`).join("")}</tbody><tfoot><tr><td>合計</td>${tr(T)}</tr></tfoot></table></div>
       ${why.length ? `<h3>被擋下的原因</h3><div class="kv">${why.map(w => `<span>${esc(REJ[w] || w)}</span><b>${fmt(rej[w])}</b>`).join("")}</div>` : ""}
-      ${AIF_DAYS > 1 && bad.length ? `<h3>哪幾天有失敗</h3><div class="kv">${bad.map(x => `<span>${md(x.d)}</span><b>${fmt(x.f)}</b>`).join("")}</div>` : ""}
+      ${AIF_DAYS !== "1" && bad.length ? `<h3>哪幾天有失敗</h3><div class="kv">${bad.map(x => `<span>${md(x.d)}</span><b>${fmt(x.f)}</b>`).join("")}</div>` : ""}
       ${logs.length ? `<h3>最近的錯誤訊息</h3><div class="log">${logs.map(l => `<div><time>${new Date(l.t).toLocaleString("zh-TW", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit", hour12: false })}</time><span>${esc(l.kind)}${l.name ? "・" + esc(l.name) : ""}</span><code>${esc(l.err)}</code></div>`).join("")}</div>` : ""}`;
   }
   /* 所有回報（2026-12-24）：沒處理的攤開、已處理的收折；直接改狀態、改給學生的回覆 */
@@ -480,9 +476,10 @@
       const boost = i <= 0 ? 3.2 : 1, sub = Math.round((8 + rnd() * 18) * boost * (i < 10 ? 1.4 : 1));
       days.push({ d, sub, ppl: Math.round(sub * (.45 + rnd() * .2)), newUsers: Math.round(rnd() * 4 * boost), ai: { essay: Math.round(rnd() * 6 * boost), sent: Math.round(rnd() * 30 * boost), speak: Math.round(rnd() * 40 * boost) }, aiFail: i % 6 ? {} : { essay: 1, speak: 3 }, aiRej: i % 4 ? {} : { sent: { quota: 2 }, speak: { busy: 1, code: 1 } } });
     }
+    const aiDays = days.map(d => ({ d: d.d, n: d.ai, fail: d.aiFail, rej: d.aiRej, fb: { speak: 1 }, cost: { essay: d.ai.essay * 1.6, sent: d.ai.sent * .5, speak: d.ai.speak * .3 } }));
     const now = Date.now(), H = 3600000, reset = (Math.floor(now / (12 * H)) + 1) * 12 * H;
     return Promise.resolve({ ok: true, at: now, deploy: 49, trigger: true, notes: [],
-      users: { total: 212, newToday: 14, roster: 19, public: 193, signups: (() => { const nm = ["Kevin", "Mia_07", "小安", "Leo.English", "Ivy", "Chen88", "Sunny", "Ray", "Zoe", "Max_12", "Nina", "阿哲", "Ken", "Lily"], out = []; let t = Date.now() - 20 * 60e3; for (let i = 0; i < 70; i++) { t -= Math.round(rnd() * 30 * 36e5); const d = new Date(t); out.push({ n: nm[i % nm.length] + (i > 13 ? i : ""), d: d.getFullYear() + String(d.getMonth() + 1).padStart(2, "0") + String(d.getDate()).padStart(2, "0"), t, r: i % 9 === 0 }); } return out; })() }, today: { sub: days[29].sub, ppl: days[29].ppl }, days,
+      users: { total: 212, newToday: 14, roster: 19, public: 193, signups: (() => { const nm = ["Kevin", "Mia_07", "小安", "Leo.English", "Ivy", "Chen88", "Sunny", "Ray", "Zoe", "Max_12", "Nina", "阿哲", "Ken", "Lily"], out = []; let t = Date.now() - 20 * 60e3; for (let i = 0; i < 70; i++) { t -= Math.round(rnd() * 30 * 36e5); const d = new Date(t); out.push({ n: nm[i % nm.length] + (i > 13 ? i : ""), d: d.getFullYear() + String(d.getMonth() + 1).padStart(2, "0") + String(d.getDate()).padStart(2, "0"), t, r: i % 9 === 0 }); } return out; })() }, today: { sub: days[29].sub, ppl: days[29].ppl }, days, aiDays,
       banks: { today: { "英檢初級": 31, "會考": 18, "多益": 12, "國中翰林": 9, "托福": 6, "學測": 4, "統測": 2 }, week: { "英檢初級": 120, "會考": 96, "國中翰林": 71, "多益": 54, "學測": 33, "托福": 28, "英檢中級": 19, "統測": 11, "學生專區": 8 }, month: { "英檢初級": 402, "國中翰林": 330, "會考": 280, "多益": 150, "學測": 102, "托福": 97, "英檢中級": 66, "學生專區": 41, "統測": 25 } },
       ai: { essay: { today: { n: days[29].ai.essay, fail: 1, fb: 2, cost: 23.1 }, week: { n: 70, fail: 3, fb: 6 }, monthCost: 182.4, quota: { used: 41, max: 300, hours: 12, resetAt: reset } },
         sent: { today: { n: days[29].ai.sent, fail: 0, fb: 1, cost: 3.9 }, week: { n: 400, fail: 2, fb: 4 }, monthCost: 22.6, quota: { used: 3320, max: 4000, hours: 12, resetAt: reset } },
@@ -490,7 +487,7 @@
       online: { total: 7, roster: [{ name: "Student A", t: now - 60000 }, { name: "Student B", t: now - 150000 }], public: 5 },
       active: { days: days.map(d => ({ d: d.d, act: d.ppl + Math.round(rnd() * 4), ppl: d.ppl })), dau: days[29].ppl + 3, wau: 141, mau: 236 },
       retention: { tot: { d2: [38, 92], d7: [17, 61], w: [33, 61] }, cohorts: days.slice(-21).reverse().map((d, i) => { const n = d.newUsers + 1; return { d: d.d, n, d2: i ? Math.round(n * .4) : null, d7: i > 5 ? Math.round(n * .25) : null, w: i > 5 ? Math.round(n * .5) : null, w0: Math.round(n * .3) }; }) },
-      aiPaused: false, bugs: { pending: 2, working: 1, fixedWeek: 5, received: 0, ideas: 3 },
+      aiPaused: /[?&]paused\b/.test(location.search), bugs: { pending: 2, working: 1, fixedWeek: 5, received: 0, ideas: 3 },
       ailog: [{ t: now - 3 * H, kind: "gemini", name: "", err: "gemini-3.1-pro-preview: 429 RESOURCE_EXHAUSTED, gemini-2.5-pro: 200" }, { t: now - 20 * H, kind: "speak", name: "demo", err: "quota lock timeout (allowed)" }] });
   }
 

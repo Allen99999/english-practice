@@ -12,7 +12,7 @@
  */
 
 /* 後端部署編號：每次 clasp deploy 後加一（狀態頁顯示用） */
-const STATS_DEPLOY = 77;
+const STATS_DEPLOY = 78;
 
 /* 每次 AI 呼叫的估算費用（新台幣）。key＝kind 或 kind:sub；找不到就用同一種 AI 的 default。
    來源：CLAUDE.md 記的實測（托福訪談 0.7＋發音檢查 0.4、Listen and Repeat 0.01、一份英檢初級口說模擬卷約 2 元、回報分流 0.1），其他是依模型與長度推估。
@@ -250,6 +250,8 @@ function statsBuild_() {
     users: { total: nSt, newToday, roster: inRoster, public: nSt - inRoster, signups },
     today: { sub: days[29].sub, ppl: days[29].ppl },
     days: days.map(x => ({ d: x.d, sub: x.sub, ppl: x.ppl, newUsers: x.newUsers, ai: { essay: ((x.ai || {}).essay || {}).n || 0, sent: ((x.ai || {}).sent || {}).n || 0, speak: ((x.ai || {}).speak || {}).n || 0 }, aiFail: statPick_(x.ai, "fail"), aiRej: statPick_(x.ai, "rej") })),
+    /* AI 每天的次數、失敗、被擋下、換備用、費用；31 天，31 號時「本月」才不會少算 1 號 */
+    aiDays: Array.from({ length: 31 }, (_, i) => { const d = statDayAgo_(30 - i), a = sget(d).ai; return { d, n: statPick_(a, "n"), fail: statPick_(a, "fail"), rej: statPick_(a, "rej"), fb: statPick_(a, "fb"), cost: statPick_(a, "cost") }; }),
     banks: { today: sumBanks(1), week: sumBanks(7), month: sumBanks(30) },
     ai, aiPaused: all.aiPaused === "1", bugs, ailog
   };
