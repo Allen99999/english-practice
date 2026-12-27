@@ -86,9 +86,9 @@ function reserved_(name) {
 
 /* 找名字在 students 的哪一列（不分大小寫；回傳 {row, code, name＝登記時的寫法} 或 null） */
 function findStudent_(name) {
-  const k = key_(name), sh = students_();
-  if (sh.getLastRow() < 2) return null;
-  const rows = sh.getRange(2, 1, sh.getLastRow() - 1, 2).getValues();
+  const k = key_(name), sh = students_(), n = sh.getLastRow() - 1;
+  if (n < 1) return null;
+  const rows = sh.getRange(2, 1, n, 2).getValues();
   for (let i = 0; i < rows.length; i++) if (key_(rows[i][0]) === k) return { row: i + 2, code: code_(rows[i][1]), name: name_(rows[i][0]) };
   return null;
 }
@@ -98,8 +98,13 @@ function register_(name, code) {
   CacheService.getScriptCache().remove("whoidx");
 }
 /* 輸錯次數（CacheService，10 分鐘後自動歸零） */
-function locked_(name) { return Number(CacheService.getScriptCache().get("fail:" + key_(name)) || 0) >= MAX_FAILS; }
-function fail_(name) { const c = CacheService.getScriptCache(), k = "fail:" + key_(name); c.put(k, String(Number(c.get(k) || 0) + 1), LOCK_SEC); }
+function locked_(name) { return fails_(name) >= MAX_FAILS; }
+function fails_(name) { return Number(CacheService.getScriptCache().get("fail:" + key_(name)) || 0); }
+/* 輸錯次數一定要排隊加（2026-12-27）：同時送很多個錯的代碼才不會少算 */
+function fail_(name) {
+  const c = CacheService.getScriptCache(), k = "fail:" + key_(name), how = lockTake_(10000);
+  try { c.put(k, String(Number(c.get(k) || 0) + 1), LOCK_SEC); } finally { lockFree_(how); }
+}
 function okCode_(name) { CacheService.getScriptCache().remove("fail:" + key_(name)); }
 /* 檢查名字＋代碼；回傳錯誤字串或 "" */
 function check_(name, code) {
@@ -109,11 +114,29 @@ function check_(name, code) {
 }
 /* 已找到的學生＋代碼：所有比對學生代碼的地方都走這裡（輸錯計次、10 次鎖 10 分鐘），回傳錯誤字串或 "" */
 function verify_(st, code) {
-  if (locked_(st.name)) return "locked";
+  const n = fails_(st.name); if (n >= MAX_FAILS) return "locked";
   if (st.code !== code_(code)) { fail_(st.name); return "wrong code"; }
-  okCode_(st.name); return "";
+  if (n) okCode_(st.name); return "";
 }
 
+/* 排隊（2026-12-27）：同一時間只有一個請求能寫入。LOCK_ON＝這次執行已經拿到鎖（裡面再呼叫不會重複上鎖，也不會提早放掉）。
+   放掉之前一定先 flush：試算表的寫入會先暫存，不 flush 的話下一個請求會讀到舊資料。flush 失敗會丟出錯誤，前端就知道沒存成功、會重送。 */
+var LOCK_ON = null;
+function lockTake_(ms) {
+  if (LOCK_ON) return "in";
+  const l = LockService.getScriptLock(); if (!l.tryLock(ms)) return "";
+  LOCK_ON = l; return "new";
+}
+function lockFree_(how, flush) {
+  if (how !== "new") return;
+  const l = LOCK_ON;
+  try { if (flush) SpreadsheetApp.flush(); } finally { LOCK_ON = null; l.releaseLock(); }
+}
+/* 等不到就回 busy（前端會隔一下自動重送） */
+function withLock_(fn, ms) {
+  const how = lockTake_(ms || 15000); if (!how) return json_({ ok: false, error: "busy" });
+  try { return fn(); } finally { lockFree_(how, true); }
+}
 function doPost(e) {
   try {
     const body = JSON.parse(e.postData.contents);
@@ -131,26 +154,29 @@ function doPost(e) {
     if (body.action === "myaudio") return myAudio_(body);   // 學生重聽自己的錄音（只讀，不佔用鎖）   // AI 批改要跑幾十秒，不佔用鎖（見 Ai.gs）
     if (/^(bug|mybugs$)/.test(String(body.action || ""))) { const r = bugRoute_(body); if (r) return r; }   // 回報問題（Bugs.gs），不佔用鎖
     if (body.action === "audio") return audioUpload_(body);   // 上傳錄音不佔用鎖（檔名各不相同）：寫雲端硬碟要好幾秒，佔著鎖會讓同時送出的 AI 批改等不到而失敗
-    const lock = LockService.getScriptLock(); lock.waitLock(10000);
-    try {
+    /* 只有真的要寫入時才排隊（2026-12-27）：下面這幾個先在外面查資料、驗證代碼，要寫的那一小段自己用 withLock_ 上鎖。
+       以前全部動作一次只能處理一件，人多時光是開網站的查詢就會塞住交卷。 */
+    switch (body.action) {
+      case "submit": return statSeenRoute_(body, submit_);   // statSeenRoute_：成功了記「有動作」（Stats.gs 線上人數）
+      case "claim": return claim_(body);
+      case "login": if (rateLimited_("login", 400)) return json_({ ok: false, error: "busy" }); return login_(body);
+      case "cardsync": if (rateLimited_("cardsync", 2000)) return json_({ ok: false, error: "busy" }); return statSeenRoute_(body, cardSync_);   // 角色外觀跨裝置同步
+      case "myreviews": if (rateLimited_("myreviews", 1000)) return json_({ ok: false, error: "busy" }); return statSeenRoute_(body, myReviews_);
+    }
+    return withLock_(() => {
       switch (body.action) {
-        case "submit": return statSeenRoute_(body, submit_);   // statSeenRoute_：成功了記「有動作」（Stats.gs 線上人數）
         case "latefix": return statSeenRoute_(body, lateFix_);   // 交卷後 AI 才批好的題目：補分數
-        case "claim": return claim_(body);
-        case "login": if (rateLimited_("login", 200)) return json_({ ok: false, error: "busy" }); return login_(body);
         case "setcode": return setcode_(body);
-        case "cardsync": if (rateLimited_("cardsync", 400)) return json_({ ok: false, error: "busy" }); return statSeenRoute_(body, cardSync_);   // 角色外觀跨裝置同步
         case "review": return review_(body);
         case "appeal": return appeal_(body);   // 學生申訴一題（只有申訴的才會進老師的待批改）
         case "delete": return deleteAttempt_(body);
         case "delstudent": return deleteStudent_(body);
         case "xprebuild": return xpRebuildAll_(body);   // 經驗值全部重算（老師代碼，Xp.gs）
         case "roster": return roster_(body);
-        case "unlock": { const te = teacherErr_(body.teacherCode); if (te) return json_({ ok: false, error: te }); const nm = name_(body.name); if (!nm) return json_({ ok: false, error: "missing name" }); const was = locked_(nm); okCode_(nm); return json_({ ok: true, wasLocked: was }); }   // 老師：清掉某個名字的輸錯計數（有人故意輸錯讓同學被鎖時用）   // 老師：學生名單（列出／加入／移出）
-        case "myreviews": if (rateLimited_("myreviews", 400)) return json_({ ok: false, error: "busy" }); return statSeenRoute_(body, myReviews_);
+        case "unlock": { const te = teacherErr_(body.teacherCode); if (te) return json_({ ok: false, error: te }); const nm = name_(body.name); if (!nm) return json_({ ok: false, error: "missing name" }); const was = locked_(nm); okCode_(nm); return json_({ ok: true, wasLocked: was }); }   // 老師：清掉某個名字的輸錯
       }
       return json_({ ok: false, error: "unknown action" });
-    } finally { lock.releaseLock(); }
+    });
   } catch (err) { return json_({ ok: false, error: String(err) }); }
 }
 
@@ -182,28 +208,41 @@ function submit_(body) {
   if (!attOk_(a)) return json_({ ok: false, error: "bad attempt" });
   if (String(a.who || "").length > 30 || String(a.title || "").length > 200) return json_({ ok: false, error: "bad attempt" });
   if (JSON.stringify(a).length > ATT_MAX) return json_({ ok: false, error: "too large" });
-  if (rateLimited_("submit", 300)) return json_({ ok: false, error: "busy" });
-  const name = name_(a.who), code = code_(body.code);
+  if (rateLimited_("submit", 1000)) return json_({ ok: false, error: "busy" });
+  const name = name_(a.who), code = code_(body.code); let reg = false;
   if (name && name !== "未署名") {
     const st = findStudent_(name);
     if (st) { const e = verify_(st, code); if (e) return json_({ ok: false, error: e }); a.who = st.name; }   // 統一存成登記時的寫法
     else if (reserved_(name)) return json_({ ok: false, error: "reserved" });   // 保留名字不能自動登記（也不收紀錄）
     else if (!nameOk_(name)) return json_({ ok: false, error: "bad name" });   // 新名字格式不對
-    else if (CODE_RE.test(code)) register_(name, code);
+    else if (CODE_RE.test(code)) reg = true;   // 真正登記在下面（鎖裡面再查一次有沒有人用）
     else return json_({ ok: false, error: "wrong code" });   // 2026-12-18 資安：沒登記、也沒給合格代碼的新名字不收（以前會先存假紀錄，等名字被登記後出現在老師總覽）
   }
-  const sh = attSheet_();
-  const ids = sh.getLastRow() > 1 ? sh.getRange(2, 2, sh.getLastRow() - 1, 1).getValues().map(r => r[0]) : [];
-  if (ids.indexOf(a.id) === -1) {
-    const num = v => { const n = Number(v); return isFinite(n) ? n : 0; };   // 2026-12-18 資安：數字欄位一律轉數字、字串防公式
-    ["score", "total", "maxCombo", "origScore", "duration"].forEach(k => { if (k in a) a[k] = num(a[k]); });
+  const num = v => { const n = Number(v); return isFinite(n) ? n : 0; };   // 2026-12-18 資安：數字欄位一律轉數字、字串防公式
+  ["score", "total", "maxCombo", "origScore", "duration"].forEach(k => { if (k in a) a[k] = num(a[k]); });
+  /* 鎖裡面只做：登記新名字、確認沒存過、寫入、計數、經驗值 */
+  let added = false, xv = null, xr = null; try { if (name && name !== "未署名") xr = xpFind_(name); } catch (x) { }
+  const out = withLock_(() => {
+    if (reg) {
+      const st = findStudent_(name);
+      if (st) { const e = verify_(st, code); if (e) return json_({ ok: false, error: e }); a.who = st.name; }
+      else register_(name, code);
+    }
+    const sh = attSheet_(), last = sh.getLastRow();
+    if (last > 1 && sh.getRange(2, 2, last - 1, 1).getValues().some(r => r[0] === a.id)) return json_({ ok: true });
     sh.appendRow([new Date(), a.id, safe_(a.who || "未署名"), safe_(String(a.title || "")), a.score, a.total,
       a.total ? Math.round(a.score / a.total * 100) : "", a.duration || 0, a.date && !isNaN(new Date(a.date)) ? new Date(a.date) : ""].concat(attCells_(JSON.stringify(a))));
-    const c = CacheService.getScriptCache(); c.remove("whos4:" + (c.get("whogen") || "0") + ":" + key_(a.who));   // 名片、次數變了
+    added = true;
     try { statSubmit_(a); } catch (x) { }   // 狀態頁的每日計數（Stats.gs）
-    try { xpAdd_(a); } catch (x) { }   // 經驗值（Xp.gs，2026-12-16 起後端計算）
+    try { xv = xpAdd_(a, xr) || null; } catch (x) { }   // 經驗值（Xp.gs，2026-12-16 起後端計算）
+    return json_({ ok: true });
+  }, 12000);   // 等不到就先回 busy，前端隔一下自動重送；等太久會占住 Google 同時 30 個執行的名額
+  if (!JSON.parse(out.getContent()).ok) return out;
+  if (added) {
+    const c = CacheService.getScriptCache(); c.remove("whos4:" + (c.get("whogen") || "0") + ":" + key_(a.who));   // 名片、次數變了
+    try { statSubLog_(a); } catch (x) { }   // 狀態頁的交卷清單（appendRow 本身不會互相蓋到，不用排隊）
   }
-  let xv = null; try { if (name && name !== "未署名") xv = xpGet_(a.who); } catch (x) { }
+  try { if (!xv && name && name !== "未署名") xv = xpGet_(a.who); } catch (x) { }
   return json_(xv ? { ok: true, xp: xv.xp, xpLast: xv.last } : { ok: true });
 }
 /* 交卷後 AI 才批好的題目（「不等了，直接交卷」，2026-12-25）：把那幾題的答案和分數補進原本那一列。
@@ -242,7 +281,7 @@ function lateFix_(body) {
   return json_(xv ? { ok: true, score: a.score, xp: xv.xp, xpLast: xv.last } : { ok: true, score: a.score });
 }
 function claim_(body) {
-  if (rateLimited_("claim", 120)) return json_({ ok: false, error: "busy" });
+  if (rateLimited_("claim", 400)) return json_({ ok: false, error: "busy" });
   const name = name_(body.name), code = code_(body.code);
   if (!name) return json_({ ok: false, error: "missing name" });
   if (!CODE_RE.test(code)) return json_({ ok: false, error: "bad code" });
@@ -253,8 +292,11 @@ function claim_(body) {
     if (!body.teacherCode) return json_({ ok: false, error: "reserved" });
     const terr = teacherErr_(body.teacherCode); if (terr) return json_({ ok: false, error: terr });
   }
-  register_(name, code);
-  return json_({ ok: true, created: true });
+  return withLock_(() => {   // 上面都是先查；真正登記前在鎖裡再確認一次，兩個人同時搶同一個名字只有一個會成功
+    const now = findStudent_(name); if (now) return json_({ ok: false, error: "taken", name: now.name });
+    register_(name, code);
+    return json_({ ok: true, created: true });
+  });
 }
 function login_(body) {
   const name = name_(body.name), err = check_(name, code_(body.code));
@@ -262,14 +304,19 @@ function login_(body) {
   const st = findStudent_(name), k = key_(name);
   const sh = attSheet_();
   if (sh.getLastRow() < 2) return json_({ ok: true, attempts: [], name: st.name });
-  const rows = sh.getRange(2, 1, sh.getLastRow() - 1, ATT_COL + ATT_COLS - 1).getValues();
+  /* 只讀這個人的列（2026-12-27）：作答 JSON 很大，以前每次登入都把全站的作答讀出來。讀出來的列再核對一次名字 */
+  const n = sh.getLastRow() - 1, w = ATT_COL + ATT_COLS - 1, at = [];
+  sh.getRange(2, 3, n, 1).getValues().forEach((r, i) => { if (key_(r[0]) === k) at.push(i + 2); });
+  let rows = [];
+  if (at.length > 40) rows = sh.getRange(at[0], 1, at[at.length - 1] - at[0] + 1, w).getValues();
+  else at.forEach(r => { rows.push(sh.getRange(r, 1, 1, w).getValues()[0]); });
   const attempts = rows.filter(r => key_(r[2]) === k).map(r => { try { return JSON.parse(attText_(r, ATT_COL - 1)); } catch (x) { return null; } }).filter(Boolean);
   return json_({ ok: true, attempts: attempts, name: st.name });
 }
 /* 新裝置輸入名字時：這個名字有沒有人用？有的話回他的名片、練習次數和上次練習時間（不回代碼） */
 function whois_(body) {
   try {
-    if (rateLimited_("whois", 300)) return json_({ ok: false, error: "busy" });
+    if (rateLimited_("whois", 900)) return json_({ ok: false, error: "busy" });
     const name = name_(body.name);
     if (!name || name.length > 30) return json_({ ok: false, error: "missing name" });
     // 快取（2026-12-14）：名字索引和每個人的名片摘要放 CacheService，大多數查詢不用打開試算表（約 3 秒 → 1.5 秒）
@@ -330,15 +377,26 @@ function cardGet_(st) { try { return cardClean_(JSON.parse(students_().getRange(
 function cardSync_(body) {
   const name = name_(body.name), err = check_(name, code_(body.code));
   if (err) return json_({ ok: false, error: err });
-  const st = findStudent_(name); let srv = cardGet_(st);
+  const k = key_(name), look = () => {   // 名字和角色同一次讀，列號變動也不會拿到別人的
+    const sh = students_(), v = sh.getLastRow() > 1 ? sh.getRange(2, 1, sh.getLastRow() - 1, 5).getValues() : [], i = v.findIndex(r => key_(r[0]) === k);
+    if (i < 0) return null; let card = null; try { card = cardClean_(JSON.parse(v[i][4] || "null")); } catch (x) { }
+    return { row: i + 2, name: name_(v[i][0]), card };
+  };
+  let st = look(); if (!st) return json_({ ok: false, error: "no such name" });
+  let srv = st.card;
   const cli = JSON.stringify(body.card || null).length < 3000 ? cardClean_(body.card) : null;
-  if (cli && cli.updated && (!srv || cli.updated > (srv.updated || 0))) {
+  if (cli && cli.updated && (!srv || cli.updated > (srv.updated || 0))) { const e = withLock_(() => {
+    st = look(); if (!st) return json_({ ok: false, error: "no such name" });
+    srv = st.card; if (srv && cli.updated <= (srv.updated || 0)) return json_({ ok: true });
     const sh = students_(); if (sh.getRange(1, 5).getValue() !== "card") sh.getRange(1, 5).setValue("card");
     sh.getRange(st.row, 5).setValue(JSON.stringify(cli)); srv = cli;
     const c = CacheService.getScriptCache(); c.remove("whos4:" + (c.get("whogen") || "0") + ":" + key_(st.name));
-  }
-  let xv = null; try { xv = xpGet_(st.name); } catch (x) { }
-  return json_(xv ? { ok: true, card: srv, xp: xv.xp, xpLast: xv.last } : { ok: true, card: srv });
+    return json_({ ok: true });
+  }); if (!JSON.parse(e.getContent()).ok) return e; }
+  /* roster（在不在學生名單上）、bugs（有沒有回報過問題）：前端用來決定要不要再問 myreviews、mybugs，一般使用者開網站就不用再多問兩次（2026-12-27） */
+  const more = { ok: true, card: srv, roster: has_(rosterKeys_(), k), bugs: has_(bugSum_(), k) };
+  try { const xv = xpGet_(st.name); more.xp = xv.xp; more.xpLast = xv.last; } catch (x) { }
+  return json_(more);
 }
 /* 名字索引：{ 小寫名字: 登記的寫法 }，6 小時；登記新名字、刪學生時清掉 */
 function whoIdx_(c) {
@@ -458,14 +516,13 @@ function teacherErr_(code) {
   let s = st();
   if (s.until && s.until > now) return "locked";
   if (String(code || "") === TEACHER_CODE) { if (s.n || s.until) P.deleteProperty("tlock"); return ""; }
-  const lock = LockService.getScriptLock(), had = lock.hasLock();
-  if (!had && !lock.tryLock(10000)) return "busy";
+  const how = lockTake_(10000); if (!how) return "busy";
   try {
     s = st(); if (s.until && s.until <= now) s = {};
     s.n = (s.n || 0) + 1;
     if (s.n >= TEACHER_MAX_FAILS) { s.until = now + TEACHER_LOCK_MS; try { linePush_("🔒 老師代碼連續猜錯 " + s.n + " 次，已鎖 24 小時。是你自己的話，回「解鎖老師」解除。"); } catch (x) { } }
     P.setProperty("tlock", JSON.stringify(s));
-  } finally { if (!had) lock.releaseLock(); }
+  } finally { lockFree_(how); }
   return s.until ? "locked" : "wrong teacher code";
 }
 function teacherOk_(body) { return !!(body && body.teacherCode) && teacherErr_(body.teacherCode) === ""; }

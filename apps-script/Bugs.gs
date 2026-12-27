@@ -66,10 +66,18 @@ function bugRows_() {
     return o;
   });
 }
+/* { 小寫名字: 回報獎勵的 XP }，有回報過的人才在裡面；快取 10 分鐘，回報表有變動就清掉（2026-12-27：交卷、開網站都會用到，不要每次讀整張表） */
+function bugSum_() {
+  const c = CacheService.getScriptCache(), hit = c.get("bugsum"); if (hit) return JSON.parse(hit);
+  const m = Object.create(null); bugRows_().forEach(b => { const k = key_(b.name); if (k) m[k] = (m[k] || 0) + (b.status === "已上線" ? Number(b.xp) || 0 : 0); });
+  try { c.put("bugsum", JSON.stringify(m), 600); } catch (x) { }
+  return m;
+}
+function bugSumDrop_() { try { CacheService.getScriptCache().remove("bugsum"); } catch (x) { } }
 function bugWrite_(row, set) {
   const sh = bugSheet_();
   Object.keys(set).forEach(h => { const j = BUG_HEADERS.indexOf(h); if (j >= 0) sh.getRange(row.r, j + 1).setValue(safe_(set[h])); row[h] = set[h]; });
-  const u = BUG_HEADERS.indexOf("updatedAt"); sh.getRange(row.r, u + 1).setValue(new Date());
+  const u = BUG_HEADERS.indexOf("updatedAt"); sh.getRange(row.r, u + 1).setValue(new Date()); if ("status" in set || "xp" in set) { SpreadsheetApp.flush(); bugSumDrop_(); }
 }
 function bugFind_(id) { return bugRows_().find(o => o.id === String(id)); }
 const bugClip_ = (s, n) => String(s == null ? "" : s).slice(0, n);
@@ -114,7 +122,7 @@ function bugReport_(body) {
   const idea = body.kind ? body.kind === "idea" : diag.indexOf("學生選擇：提出建議") >= 0;   // 照學生自己選的類型回罐頭訊息
   const msgs = [{ t: Date.now(), by: "sys", x: idea ? BUG_CANNED.idea : BUG_CANNED.bug }];
   Object.assign(row, { id, msgs: JSON.stringify(msgs), msgSeen: "t" + msgs[0].t, createdAt: new Date(), name, text, page: bugClip_(body.page, 100), qref: bugClip_(body.qref, 200), diag, images: files.join(","), status: "已收到", xp: 0, coins: 0, coinsPaid: false, seen: false, updatedAt: new Date() });
-  const sh = bugSheet_(); sh.appendRow(BUG_HEADERS.map(h => safe_(row[h])));   // safe_：防公式注入（Code.gs）
+  const sh = bugSheet_(); sh.appendRow(BUG_HEADERS.map(h => safe_(row[h]))); SpreadsheetApp.flush(); bugSumDrop_();   // safe_：防公式注入（Code.gs）
   return json_({ ok: true, id, msgs });
 }
 
@@ -278,7 +286,7 @@ function bugDel_(body) {
   const terr = teacherErr_(body.teacherCode); if (terr) return json_({ ok: false, error: terr });
   const row = bugFind_(body.id); if (!row) return json_({ ok: false, error: "no such report" });
   String(row.images || "").split(",").filter(Boolean).forEach(f => { try { DriveApp.getFileById(f).setTrashed(true); } catch (e) { } });
-  bugSheet_().deleteRow(row.r);
+  bugSheet_().deleteRow(row.r); SpreadsheetApp.flush(); bugSumDrop_();
   return json_({ ok: true });
 }
 function bugImg_(p) {
@@ -300,7 +308,7 @@ function bugRoute_(body) {
   switch (body.action) {
     case "bugreport": return bugReport_(body);
     case "bugtriage": return bugTriage_(body);
-    case "mybugs": if (rateLimited_("mybugs", 400)) return json_({ ok: false, error: "busy" }); return myBugs_(body);
+    case "mybugs": if (rateLimited_("mybugs", 1000)) return json_({ ok: false, error: "busy" }); return myBugs_(body);
     case "bugseen": return bugSeen_(body);
     case "bugread": return bugRead_(body);
     case "bugsay": return bugSay_(body);

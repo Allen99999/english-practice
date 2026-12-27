@@ -639,6 +639,13 @@ gh api -X POST "repos/<帳號>/english-practice/pages" -f "source[branch]=main" 
   練習模式（會立刻公布對錯）維持原本的「按確認」流程不變。
 - **限時**：所有限時的卷子（學生專區、模擬卷）**時間到都不會自動交卷**，只把計時器改成「超時 X:XX」（紅色）並跳一次提示，學生可以寫完再自己交卷（app.js 的 `timeText`／`startTick`）。
   唯一例外是托福／英檢**正式模擬卷的寫作題**（aigrade.js），那是照正式考試規則，時間到會自動送出。
+- **減少後端排隊（2026-12-27，後端 @82、`?v=258`，退回 tag `queue-before-20261227`）**：用戶一天多兩百多人，以前交卷、註冊、開站同步全部共用一個鎖、一次只能處理一件。
+  - 後端只有「真的要寫入」時才上鎖，一律用 Code.gs 的 `withLock_(fn, ms)`（或 `lockTake_`／`lockFree_`），**不要再直接用 LockService**：它會避免重複上鎖，而且放掉鎖之前先 `SpreadsheetApp.flush()`（不 flush 的話下一個請求會讀到舊資料、互相蓋掉）。先在鎖外查資料、驗證代碼，鎖裡面再確認一次才寫。login、cardsync、myreviews、claim、submit 已改；其他動作照舊整個在鎖裡。
+  - 在鎖外讀到的列號，寫入前要再核對名字（別人刪列時列號會變）。等不到鎖回 `busy`，前端會重送。
+  - 線上人數與今日活躍（Stats.gs 的 `statSeen_`、`statAbsorb_`）不排隊：先記在 CacheService `on0`～`on7`，由下一個拿到鎖的請求補進當天人數。CacheService 全部最多 1,000 個項目，不要每人存一個長效的 key。
+  - 回報獎勵的 XP 用 Bugs.gs 的 `bugSum_`（快取 10 分鐘，回報表有變動就清掉），不要每次交卷都讀整張回報表。
+  - 前端：開站只送 `cardsync`，回應的 `roster`、`bugs` 決定要不要再問 `myreviews`、`mybugs`（一般使用者都不用）；切回分頁最多每 10 分鐘同步一次；交卷失敗由 `flushLater` 隨機錯開自動重送（8～20 秒起，每次加倍）；註冊時後端太忙記在 `store.claimPend`，`syncCards` 會補登記。**新增開站就會送的請求前先想：能不能併進 cardsync 的回應。**
+  - 上限（Google 個人帳號）：同時 30 個執行（AI 批改一篇作文占 30～90 秒）、設定值（Script Properties）讀寫每天 5 萬次、對外連線每天 2 萬次。網站容量 GitHub Pages 上限 1 GB（2026-12-27 已 781 MB，621 MB 是語音）。
 - **全站限流 `rateLimited_`（Code.gs）是固定的 10 分鐘時段**（key `rl:<名稱>:<時段>`）。2026-12-15 以前每次 put 都把 10 分鐘倒數重設，流量不斷時計數一直累積、永遠回 busy（交卷 300、查名字 300…），新增限流時不要再用「重設倒數」的寫法；輸錯代碼鎖定（`fail_`、`tfail`）則是刻意的。
 - **改完之後**：`node tools/build_tts_jobs.mjs && .venv/bin/python tools/gen_audio.py`，再 `git add -A && git commit && git push`
 - **解析裡的選項字母一律寫成括號 (A)**（2026-12-15）：載入時選項平衡會重排選項，只會跟著改「(A」後面接「)」或空白的字母；寫成「選項 A」「故選 A」「正確答案為 B」不會被改，學生會看到錯的字母（已修會考 AI 題 c102、c105、c108 與英檢初級 r05、r06、r09、r10、r14、l322～l328，退回 tag `toeic-exp-before-20261215`）。多益 Part 1、2 不重排（fixedOrder），產線 build.mjs 的 `place()` 移動正解時用 `reL` 一起換解析字母（43 題）。

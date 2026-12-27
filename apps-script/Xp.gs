@@ -80,24 +80,26 @@ function xpQuestXp_(who, key, d) {
   return done * XP_QUEST + (done === qs.length ? XP_QBONUS : 0);
 }
 function xpBugs_(name) {
-  try { const k = key_(name); return bugRows_().reduce((s, b) => s + (key_(b.name) === k && b.status === "已上線" ? Number(b.xp) || 0 : 0), 0); } catch (e) { return 0; }
+  try { const k = key_(name), m = bugSum_(); return has_(m, k) ? m[k] : 0; } catch (e) { return 0; }   // bugSum_：Bugs.gs，有快取（以前每次交卷都讀整張回報表）
 }
 function xpTotal_(name, st) {
   let q = 0; Object.keys(st.days || {}).forEach(k => { q += xpQuestXp_(name, k, st.days[k]); });
   return (st.a || 0) + q + (st.md || []).length * XP_MOCK + xpBugs_(name);
 }
 function xpFind_(name) {
-  const sh = xpSheet_(), k = key_(name); if (sh.getLastRow() < 2) return null;
-  const v = sh.getRange(2, 1, sh.getLastRow() - 1, 1).getValues();
+  const sh = xpSheet_(), k = key_(name), n = sh.getLastRow() - 1; if (n < 1) return null;
+  const v = sh.getRange(2, 1, n, 1).getValues();
   for (let i = 0; i < v.length; i++) if (key_(v[i][0]) === k) return i + 2;
   return null;
 }
 function xpWrite_(name, st, row) {
   const sh = xpSheet_(), xp = xpTotal_(name, st), vals = [[name, xp, JSON.stringify(st), new Date()]];
   if (row) sh.getRange(row, 1, 1, 4).setValues(vals); else sh.appendRow(vals[0]);
-  CacheService.getScriptCache().remove("xpv:" + key_(name));
-  return { xp: xp, last: st.last || 0 };
+  const out = { xp: xp, last: st.last || 0 };
+  try { CacheService.getScriptCache().put("xpv:" + key_(name), JSON.stringify(out), 600); } catch (e) { }
+  return out;
 }
+function xpHas_(name) { const sh = sheet_(), k = key_(name); return sh.getLastRow() > 1 && sh.getRange(2, 3, sh.getLastRow() - 1, 1).getValues().some(r => key_(r[0]) === k); }
 /* 從 attempts 重算一個人（只讀這個人那幾列的 JSON） */
 function xpRebuild_(name) {
   const sh = attSheet_(), k = key_(name), st = {}, list = [];
@@ -109,12 +111,12 @@ function xpRebuild_(name) {
   return xpWrite_(name, st, xpFind_(name));
 }
 /* 交卷時呼叫（submit_ 新增一列之後） */
-function xpAdd_(a) {
+function xpAdd_(a, guess) {   // guess：排隊前先找好的列號，這裡只讀那一列核對名字，縮短占用時間
   const name = name_(a.who); if (!name || name === "未署名") return;
-  const row = xpFind_(name);
-  if (!row) { xpRebuild_(name); return; }
-  let st = {}; try { st = JSON.parse(xpSheet_().getRange(row, 3).getValue() || "{}"); } catch (e) { st = {}; }
-  xpWrite_(name, xpFold_(st, a), row);
+  let row = guess, v = row ? xpSheet_().getRange(row, 1, 1, 3).getValues()[0] : null;
+  if (!v || key_(v[0]) !== key_(name)) { row = xpFind_(name); if (!row) return xpRebuild_(name); v = xpSheet_().getRange(row, 1, 1, 3).getValues()[0]; }
+  let st = {}; try { st = JSON.parse(v[2] || "{}"); } catch (e) { st = {}; }
+  return xpWrite_(name, xpFold_(st, a), row);
 }
 /* 交卷後才補上分數的那份（Code.gs 的 lateFix_）：只加差額，不重算整個人 */
 function xpFix_(name, old, now) {
@@ -131,9 +133,11 @@ function xpGet_(name) {
   name = name_(name); if (!name) return { xp: 0, last: 0 };
   const c = CacheService.getScriptCache(), ck = "xpv:" + key_(name), hit = c.get(ck);
   if (hit) return JSON.parse(hit);
-  const row = xpFind_(name); let out;
-  if (!row) out = xpRebuild_(name);
-  else { let st = {}; try { st = JSON.parse(xpSheet_().getRange(row, 3).getValue() || "{}"); } catch (e) { } out = { xp: xpTotal_(name, st), last: st.last || 0 }; }
+  /* 沒有排隊也能讀（2026-12-27）：讀出來的列再核對一次名字；要重算（會寫入）才上鎖。還沒交過卷的人不用寫一列 */
+  const row = xpFind_(name), v = row ? xpSheet_().getRange(row, 1, 1, 3).getValues()[0] : null; let out;
+  if (v && key_(v[0]) === key_(name)) { let st = {}; try { st = JSON.parse(v[2] || "{}"); } catch (e) { } out = { xp: xpTotal_(name, st), last: st.last || 0 }; }
+  else if (!row && !xpHas_(name)) out = { xp: xpTotal_(name, {}), last: 0 };
+  else { const how = lockTake_(10000); if (!how) throw new Error("busy"); try { return xpRebuild_(name); } finally { lockFree_(how, true); } }
   try { c.put(ck, JSON.stringify(out), 600); } catch (e) { }
   return out;
 }

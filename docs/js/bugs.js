@@ -143,11 +143,12 @@ function bugSend(btn) { bugSendUI(btn, bugOwner(), bugImgs, () => { store.bugDra
 
 /* ---------- 取回我的回報＋修好後的感謝彈窗 ---------- */
 let bugPullBusy = false, bugToasted = false;
-async function pullMyBugs(showThanks) {
+async function pullMyBugs(showThanks, open) {   // open：開網站時自動問的；從來沒回報過的人不用問（cardsync 回傳的 store.bugHas，2026-12-27）
   if (!SYNC_ON || bugPullBusy) return; bugPullBusy = true;
   const thanks = [];
   try {
     for (const who of Object.keys(store.codes || {})) {
+      if (open && (store.bugHas || {})[nameKey(who)] === false && !(store.bugs[who] || []).length) continue;
       let j; try { j = await postSync({ action: "mybugs", name: who, code: store.codes[who] }, 20000); } catch (e) { continue; }
       store.bugs[who] = j.bugs || [];
       store.bugs[who].filter(b => b.status === "已上線" && !b.seen).forEach(b => thanks.push(Object.assign({ who }, b)));
@@ -299,7 +300,7 @@ function bugSheetSend(btn) {
 
 /* 開站：取回我的回報（修好的跳感謝）；切到回報頁時也更新 */
 document.addEventListener("click", e => { const t = e.target.closest('[data-act="tab"][data-v="bugs"]'); if (t) { bugCtx = null; setTimeout(() => pullMyBugs(true), 0); } });
-setTimeout(() => pullMyBugs(true), 3500);
+setTimeout(() => pullMyBugs(true, true), 3500);
 /* 老師打開總覽：自動載入回報（每次開站第一次） */
 let tBugAuto = false;
 document.addEventListener("click", e => { const t = e.target.closest('[data-act="tab"][data-v="teacher"]'); if (t && store.teacherCode && !tBugAuto) { tBugAuto = true; setTimeout(() => tBugLoad(true), 0); } });

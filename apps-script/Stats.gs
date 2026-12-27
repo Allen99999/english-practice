@@ -12,7 +12,7 @@
  */
 
 /* 後端部署編號：每次 clasp deploy 後加一（狀態頁顯示用） */
-const STATS_DEPLOY = 81;
+const STATS_DEPLOY = 82;
 
 /* 每次 AI 呼叫的估算費用（新台幣）。key＝kind 或 kind:sub；找不到就用同一種 AI 的 default。
    來源：CLAUDE.md 記的實測（托福訪談 0.7＋發音檢查 0.4、Listen and Repeat 0.01、一份英檢初級口說模擬卷約 2 元、回報分流 0.1），其他是依模型與長度推估。
@@ -54,13 +54,13 @@ function statEmpty_() { return { sub: 0, ppl: 0, bank: {}, ai: {} }; }
 function statGet_(P, day) { try { return Object.assign(statEmpty_(), JSON.parse(P.getProperty("sd:" + day) || "{}")); } catch (x) { return statEmpty_(); } }
 /* 改當天的計數：已經在鎖裡（doPost 的交卷）就直接改；不在就短暫上鎖（等不到就不記，不影響原本的功能） */
 function statBump_(fn, wait) {
-  const lock = LockService.getScriptLock(), had = lock.hasLock();
-  if (!had && !lock.tryLock(wait || 5000)) return;
+  const how = lockTake_(wait || 5000); if (!how) return false;
   try {
     const P = PropertiesService.getScriptProperties(), day = statDay_(), o = statGet_(P, day);
     fn(o, P, day);
-    P.setProperty("sd:" + day, JSON.stringify(o));
-  } catch (x) { } finally { if (!had) lock.releaseLock(); }
+    try { statAbsorb_(o, P, day); } catch (x) { }
+    P.setProperty("sd:" + day, JSON.stringify(o)); return true;
+  } catch (x) { return false; } finally { lockFree_(how); }
 }
 function statGroup_(id) {
   id = String(id || "").toLowerCase();
@@ -73,8 +73,8 @@ function statHash_(name) {
 }
 
 /* 交卷（Code.gs submit_，在鎖裡、新的一份才呼叫） */
+function statSubLog_(a) { const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName("sublog"); if (sh) sh.appendRow(statSubRow_(new Date(), a)); }
 function statSubmit_(a) {
-  try { const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName("sublog"); if (sh) sh.appendRow(statSubRow_(new Date(), a)); } catch (x) { }
   statBump_((o, P, day) => {
     o.sub++;
     statGroups_(a.banks).forEach(g => { o.bank[g] = (o.bank[g] || 0) + 1; });
@@ -83,7 +83,7 @@ function statSubmit_(a) {
     if (("," + set + ",").indexOf("," + h + ",") >= 0) return;
     o.ppl++;
     if (set.length < 8900) P.setProperty(k, set ? set + "," + h : h);   // 約 1,100 人以上就不再存雜湊（人數照樣加，同一個人可能重複算）
-    P.deleteProperty("sdu:" + statDayAgo_(3));
+    if (!set) P.deleteProperty("sdu:" + statDayAgo_(3));   // 每天第一個人交卷時清一次就好
   });
 }
 
@@ -369,28 +369,35 @@ function statsSetupTrigger() {
    線上＝最近 5 分鐘有動作；CacheService「online」＝{ id: 時間 }，學生名單上的人 id＝「n:名字」，其他人只存「h:雜湊」（不存名字）。
    每天有動作的人：Script Properties「sda:yyyyMMdd」（名字雜湊，留 3 天），每天寫進 daily 的 actHashes。 */
 function statUnion_(lists) { const s = {}; lists.forEach(l => String(l || "").split(",").forEach(h => { if (h) s[h] = 1; })); return Object.keys(s); }
+/* 2026-12-27：不再排隊。線上名單分成 8 格（on0～on7），每人固定一格，同時寫到同一格頂多漏掉一次，下次動作就補回來。
+   每人記 [最後動作時間, 哪一天已經算進今日活躍]。今天第一次出現先記成「還沒算」，由下一個拿到鎖的請求順便補進今日活躍（statAbsorb_），所以這裡不用等鎖。 */
+const STAT_ON = ["on0", "on1", "on2", "on3", "on4", "on5", "on6", "on7"], STAT_ON_KEEP = 21600;
+function statOnRead_(txt) {   // 已經算過的留 30 分鐘；還沒算的留到 6 小時
+  const on = Object.create(null), now = Date.now();
+  try { const o = JSON.parse(txt || "{}"); Object.keys(o).forEach(h => { if (now - o[h][0] < (o[h][1] ? 1800000 : 21600000)) on[h] = o[h]; }); } catch (x) { }
+  return on;
+}
 function statSeen_(name) {
   const nm = name_(name), k = key_(nm); if (!nm || nm === "未署名") return;
-  const c = CacheService.getScriptCache(), idx = whoIdx_(c); if (!has_(idx, k)) return;   // 沒登記的名字不算
-  const h = statHash_(k), id = has_(rosterKeys_(), k) ? "n:" + idx[k] : "h:" + h, now = Date.now(), day = statDay_();
-  const lock = LockService.getScriptLock(), had = lock.hasLock();
-  if (!had && !lock.tryLock(3000)) return;
-  try {
-    let on = {}; try { on = JSON.parse(c.get("online") || "{}"); } catch (x) { }
-    Object.keys(on).forEach(x => { if (now - on[x] > 600000) delete on[x]; });
-    on[id] = now; c.put("online", JSON.stringify(on), 3600);
-    const ck = "sda1:" + day + ":" + h;
-    if (!c.get(ck)) {
-      c.put(ck, "1", 21600);
-      statBump_((o, P) => {
-        const pk = "sda:" + day, set = P.getProperty(pk) || "";
-        if (("," + set + ",").indexOf("," + h + ",") >= 0) return;
-        o.act = (o.act || 0) + 1;
-        if (set.length < 8900) P.setProperty(pk, set ? set + "," + h : h);
-        P.deleteProperty("sda:" + statDayAgo_(3));
-      });
-    }
-  } catch (x) { } finally { if (!had) lock.releaseLock(); }
+  const c = CacheService.getScriptCache(); if (!has_(whoIdx_(c), k)) return;   // 沒登記的名字不算
+  const h = statHash_(k), day = statDay_(), ok = STAT_ON[(h.charCodeAt(0) + h.charCodeAt(1)) % 8], on = statOnRead_(c.get(ok)), done = on[h] && on[h][1] === day;
+  on[h] = [Date.now(), done ? day : ""]; c.put(ok, JSON.stringify(on), STAT_ON_KEEP);
+  if (!done) statBump_(() => { }, 300);   // 沒人在排隊就馬上算；有人排隊就留給他們補
+}
+/* 在鎖裡呼叫（statBump_）：把「還沒算」的人加進今天的活躍人數 */
+function statAbsorb_(o, P, day) {
+  const c = CacheService.getScriptCache(), all = c.getAll(STAT_ON); let set = null, n = 0;
+  Object.keys(all).forEach(s => {
+    const on = statOnRead_(all[s]); let hit = false;
+    Object.keys(on).forEach(h => {
+      if (on[h][1] === day || statDay_(on[h][0]) !== day) return;
+      if (set === null) set = P.getProperty("sda:" + day) || "";
+      if (("," + set + ",").indexOf("," + h + ",") < 0) { o.act = (o.act || 0) + 1; if (set.length < 8900) set = set ? set + "," + h : h; n++; }
+      on[h][1] = day; hit = true;
+    });
+    if (hit) c.put(s, JSON.stringify(on), STAT_ON_KEEP);
+  });
+  if (n) { P.setProperty("sda:" + day, set); if (o.act === n) P.deleteProperty("sda:" + statDayAgo_(3)); }
 }
 /* 交卷、角色同步、取回批改：照常執行，成功了才記「有動作」 */
 function statSeenRoute_(body, fn) {
@@ -410,14 +417,11 @@ function statHb_(body) {
 }
 /* 線上人數：名字只列學生名單上的人，公開使用者只給人數 */
 function statsOnline_() {
-  let on = {}; try { on = JSON.parse(CacheService.getScriptCache().get("online") || "{}"); } catch (x) { }
-  const now = Date.now(), names = [], seen = Object.create(null); let pub = 0;
-  const roster = rosterKeys_();
-  Object.keys(on).forEach(id => {
-    if (now - on[id] > 300000) return;
-    if (id.indexOf("n:") === 0 && has_(roster, key_(id.slice(2)))) { if (!seen[key_(id.slice(2))]) { seen[key_(id.slice(2))] = 1; names.push([id.slice(2), on[id]]); } }
-    else pub++;
-  });
+  const c = CacheService.getScriptCache(), now = Date.now(), names = [], roster = rosterKeys_(), idx = whoIdx_(c), by = Object.create(null); let pub = 0;
+  Object.keys(roster).forEach(k => { by[statHash_(k)] = has_(idx, k) ? idx[k] : k; });
+  const all = c.getAll(STAT_ON);
+  Object.keys(all).forEach(s => { let on = {}; try { on = JSON.parse(all[s]); } catch (x) { }
+    Object.keys(on).forEach(h => { const t = on[h][0]; if (now - t > 300000) return; if (by[h]) names.push([by[h], t]); else pub++; }); });
   names.sort((a, b) => b[1] - a[1]);
   return { total: names.length + pub, roster: names.map(x => ({ name: x[0], t: x[1] })), public: pub };
 }

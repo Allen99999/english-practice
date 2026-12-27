@@ -149,7 +149,8 @@ async function ensureCode(name, opts) {
     if (e.server && e.message === "taken") { welcomeSheet({ name: e.data && e.data.name || name }); return false; }
     if (e.server && e.message === "reserved") { reservedSheet(name); return false; }
     if (e.server && e.message === "bad name") { badNameSheet(name); return false; }
-    // 離線或逾時：先用新代碼，交卷同步時會再登記
+    // 離線、逾時或後端忙線：先用新代碼，記下來，角色同步時再登記一次（syncCards；以前要等到交卷才會登記）
+    (store.claimPend || (store.claimPend = {}))[name] = 1;
   }
   store.codes[name] = code; save(true);
   if (opts && opts.sheet) { if (typeof qsSheet === "function" && view === "home") qsSheet(name, "new", code); else codeSheet(name, code); }   // 首頁：代碼和「你要考什麼？」同一個畫面
@@ -175,7 +176,16 @@ document.addEventListener("click", e => {
    - 同一份作答的補分數（fix）要等那份先送成功，所以同一個 id 失敗，它的 fix 也先跳過。
    - 代碼不對／被鎖：只跳過那個名字的，最後才問代碼。後端忙線、連續兩筆連不上：這次先停。 */
 let flushing = false;
-async function flushOutbox() {
+/* 沒傳上去的自動重送（2026-12-27）：第一次隔 8～20 秒，之後每次加倍、最長約 5 分鐘；時間隨機錯開，全班同時交卷才不會又一起撞上。
+   代碼不對、名字不能用的不自動重送（要學生自己處理）。自動重送時不重複跳「還沒傳上去」的提示。 */
+let reT = 0, reN = 0;
+function flushLater() {
+  clearTimeout(reT); if (reN >= 12) return;
+  const base = Math.min(300000, 8000 * 2 ** reN++);
+  reT = setTimeout(() => flushOutbox(true), base * (1 + Math.random() * 1.5));
+}
+async function flushOutbox(auto) {
+  auto = auto === true;   // 也當事件處理函式用（online），那時會收到 Event
   if (!SYNC_ON || flushing || !store.outbox.length) return;
   flushing = true; let tell = false, offline = 0, askWho = "", reserved = false;   // tell：快速練習不提示（新用戶沒有老師，提示又會蓋住「再寫 10 題」）
   const tried = new Set(), skipId = new Set(), skipWho = new Set();
@@ -208,8 +218,9 @@ async function flushOutbox() {
     }
   } finally { flushing = false; }
   const left = store.outbox.filter(x => !x.fix).length;
+  if (store.outbox.some(x => !skipWho.has(nameKey(x.who)) && !(x.fails >= 5))) flushLater(); else { clearTimeout(reT); reN = 0; }
   if (reserved) toast("這個名字不能使用，這份成績只存在這台裝置");
-  else if (tell) toast(left ? `有 ${left} 筆成績還沒傳上去，之後會自動再試` : "成績已同步到老師那邊");
+  else if (tell && !(auto && left)) toast(left ? `有 ${left} 筆成績還沒傳上去，之後會自動再試` : "成績已同步到老師那邊");
   if (askWho) { loginSheet(askWho, `「${askWho}」的成績還沒上傳：這個名字已經登記過代碼，請輸入你的個人代碼。`); return; }
   if (view === "home" || view === "hist") rerenderKeep();
 }
@@ -457,6 +468,7 @@ async function pullMyReviews(silent) {
   try {
     for (const who of Object.keys(store.codes || {})) {
       const mine = store.attempts.filter(a => (a.who || "未署名") === who); if (!mine.length) continue;
+      if ((store.rosterOk || {})[nameKey(who)] === false) continue;   // 不在學生名單上＝沒有老師批改，不用問（2026-12-27；名單有變動時 cardsync 會告訴我們）
       let j; try { j = await postSync({ action: "myreviews", name: who, code: store.codes[who] }, 20000); } catch (e) { continue; }   // 一個名字出錯（例如被老師刪掉）不影響其他名字
       store.myAppeals = (store.myAppeals || []).filter(x => String(x.who || "").toLowerCase() !== String(who).toLowerCase()).concat(j.appeals || []);   // 自己送出的申訴與處理狀態
       const ros = store.rosterOk || (store.rosterOk = {}), rk = nameKey(who);   // 在不在學生名單上（決定解析頁要不要有「申訴這題」，2026-12-15）
@@ -478,6 +490,7 @@ setTimeout(() => pullMyReviews(true), 2500);
 /* 角色外觀跨裝置同步（2026-12-14）：每個有個人代碼的名字送出這台的名片，後端以 updated 較新的為準並回傳；
    開站、切回分頁（最多每分鐘一次）、存完角色時各跑一次 */
 let cardSyncBusy = false, cardSyncAt = 0;
+const CARD_GAP = 600000;   // 切回分頁時，最多每 10 分鐘問一次（2026-12-27 從 1 分鐘放寬，減少後端排隊）；開站和換角色照樣馬上同步
 /* 經驗值以後端為準（2026-12-16，apps-script/Xp.gs）：交卷、cardsync 回傳的 xp 存起來，card.js 的 xpOf 會用 */
 function xpKeep(who, j) {
   if (!j || typeof j.xp !== "number") return;
@@ -486,12 +499,23 @@ function xpKeep(who, j) {
   if (!old || old.xp !== j.xp) { save(true); if (["home", "hist", "settings"].includes(view) && !document.querySelector(".ae-scrim")) setTimeout(rerenderKeep, 0); }
 }
 async function syncCards(force) {
-  if (!SYNC_ON || cardSyncBusy || (!force && Date.now() - cardSyncAt < 60000)) return;
-  cardSyncBusy = true; cardSyncAt = Date.now(); let changed = false;
+  if (!SYNC_ON || cardSyncBusy || (!force && Date.now() - cardSyncAt < CARD_GAP)) return;
+  cardSyncBusy = true; cardSyncAt = Date.now(); let changed = false, joined = false;
   try {
     for (const who of Object.keys(store.codes || {})) {
       const mine = (store.cards || {})[who] || null;
-      let j; try { j = await postSync({ action: "cardsync", name: who, code: store.codes[who], card: mine }, 15000); } catch (e) { continue; }
+      const ask = () => postSync({ action: "cardsync", name: who, code: store.codes[who], card: mine }, 15000), pend = store.claimPend || {};
+      let j; try { j = await ask(); }
+      catch (e) {
+        if (!(pend[who] && e.server && e.message === "no such name")) continue;   // 選角時後端太忙、沒登記成功的名字：現在補登記
+        try { await postSync({ action: "claim", name: who, code: store.codes[who] }, 15000); j = await ask(); } catch (x) { continue; }
+      }
+      if (pend[who]) { delete pend[who]; changed = true; }
+      if (typeof j.roster === "boolean") {
+        const ros = store.rosterOk || (store.rosterOk = {}), k = nameKey(who);
+        if (ros[k] !== j.roster) { if (j.roster) joined = true; ros[k] = j.roster; save(true); }
+      }
+      if (typeof j.bugs === "boolean") (store.bugHas || (store.bugHas = {}))[nameKey(who)] = j.bugs;
       xpKeep(who, j);
       const srv = j && j.card;
       if (srv && srv.char && (!mine || (srv.updated || 0) > (mine.updated || 0))) {
@@ -500,6 +524,7 @@ async function syncCards(force) {
     }
   } catch (e) { }
   cardSyncBusy = false;
+  if (joined) pullMyReviews(true);   // 剛被加進學生名單：馬上取回老師批改
   if (changed) { save(true); if (["home", "hist", "settings"].includes(view) && !document.querySelector(".ae-scrim")) rerenderKeep(); }
 }
 setTimeout(() => syncCards(true), 1800);
