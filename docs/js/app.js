@@ -1967,7 +1967,7 @@ function finish() {
   Object.values(S.words).forEach(w => {
     if (!w.ph && (!w.ctx || /^[a-z]/.test(w.ctx))) { try { w.ctx = [optionCtx(w, S), exampleOf(w.k), w.ctx].find(x => x && isSent(x)) || w.ctx || ""; } catch (e) { console.warn(e); } }
     const v = VB[w.k] || (VB[w.k] = { k: w.k, pos: w.pos, zh: w.zh, ph: !!w.ph, surf: w.surf || null, n: 0, ctx: [], ok: 0, miss: 0, first: Date.now() });
-    v.n++; v.last = Math.max(Date.now(), num(((store.wmark || {})[att.who] || {})[w.k] && store.wmark[att.who][w.k].t) + 1); if (w.ctx && !v.ctx.includes(w.ctx)) v.ctx.unshift(w.ctx); v.ctx = v.ctx.slice(0, 3);
+    v.n++; v.last = Math.max(Date.now(), num((((store.wmark || {})[att.who] || {})[w.k] || {}).t) + 1); if (w.ctx && !v.ctx.includes(w.ctx)) v.ctx.unshift(w.ctx); v.ctx = v.ctx.slice(0, 3);
   });
   if (S.kind === "vocab") S.qs.forEach((q, i) => { const v = VB[q.word]; const a = S.ans[i]; if (v && a) a.correct ? v.ok++ : v.miss++; });
   } catch (e) { console.warn(e); }
@@ -2129,6 +2129,7 @@ function scoreColor(p) { return p >= .85 ? "var(--good)" : p >= .6 ? "var(--gold
 function resultHTML(id) {
   const att = cleanAtt(findAtt(id));   // 雲端或舊紀錄：數字欄位轉成數字再畫
   if (!att) return `<section class="view"><div class="glass card empty"><b>找不到這筆紀錄</b><button class="btn" data-act="tab" data-v="hist">回紀錄</button></div></section>`;
+  const sl = typeof slimHTML === "function" ? slimHTML(att) : ""; if (sl) return sl;   // 精簡版：先抓完整內容（devsync.js）
   const p = attPct(att);
   const C = 2 * Math.PI * 70;
   const hintCount = Object.values(att.ans).filter(a => a.hint).length;

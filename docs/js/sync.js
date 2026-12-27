@@ -201,11 +201,11 @@ async function flushOutbox(auto) {
       tried.add(a);
       try {
         if (a.fix) {   // 交卷後才批好的題目：只補那幾題的分數（後端 latefix）；雲端沒有這份或已經補過就不用再送
-          try { xpKeep(a.who, await postSync({ action: "latefix", id: a.id, name: a.who, code: store.codes[a.who] || "", ans: a.ans || {}, drop: a.drop || [], report: a.report }, 90000)); }
+          try { xpKeep(a.who, await postSync({ action: "latefix", id: a.id, name: a.who, code: store.codes[a.who] || "", ans: a.ans || {}, drop: a.drop || [], report: a.report }, 90000).then(j => { attAck(a, j); return j; })); }
           catch (e) { if (!e.server || !/^(no such attempt|too old|too large|bad id|bad attempt|no such name)$/.test(e.message)) throw e; }
         } else {
           const { fails, ...att } = a;
-          xpKeep(a.who, await postSync({ action: "submit", attempt: att, code: store.codes[a.who] || "" }, 90000)); if (!a.quick) tell = true;
+          xpKeep(a.who, await postSync({ action: "submit", attempt: att, code: store.codes[a.who] || "" }, 90000).then(j => { attAck(a, j); return j; })); if (!a.quick) tell = true;
         }
         offline = 0; drop(a);
       } catch (e) {
@@ -233,23 +233,6 @@ function onAttemptSaved(att) {
   flushOutbox();
 }
 
-/* 用代碼找回紀錄（換裝置時）：把雲端紀錄合併進這台裝置，並重建單字本 */
-function mergeAttempts(list) {
-  const ids = new Set(store.attempts.map(a => a.id)); let n = 0;
-  cleanAtts(list).forEach(a => {
-    if (ids.has(a.id)) {   // 這台還停在「批改中」、別台已經補好分數：換成雲端那份
-      const o = store.attempts.find(x => x.id === a.id); if (o && o.late && !a.late) { o.ans = a.ans; o.score = a.score; delete o.late; } return; }
-    ids.add(a.id); store.attempts.push(a); n++;
-    const VB = store.vocab[a.who] || (store.vocab[a.who] = {});
-    Object.values(a.words || {}).forEach(w => {
-      const v = VB[w.k] || (VB[w.k] = { k: w.k, pos: w.pos, zh: w.zh, ph: !!w.ph, surf: w.surf || null, n: 0, ctx: [], ok: 0, miss: 0, first: a.date });
-      v.n++; v.last = Math.max(v.last || 0, a.date); if (w.ctx && !v.ctx.includes(w.ctx)) v.ctx.push(w.ctx); v.ctx = v.ctx.slice(0, 3);
-    });
-    if (a.kind === "vocab") (a.qs || []).forEach((q, i) => { const v = VB[q.word]; const r = (a.ans || {})[i]; if (v && r) r.correct ? v.ok++ : v.miss++; });
-  });
-  store.attempts.sort((a, b) => b.date - a.date);
-  return n;
-}
 function loginSheet(name, msg) {
   sheet(`<h3>用個人代碼找回紀錄</h3><p class="muted" style="margin:0 0 12px">${esc(msg || "在其他裝置做過練習？輸入當時的名字和個人代碼，就能把紀錄找回這台裝置。")}</p>
   <div style="display:flex;flex-direction:column;gap:10px"><input id="lg-name" class="field" placeholder="名字（要和之前一模一樣）" autocomplete="off" maxlength="20" value="${esc(name || "")}">
@@ -264,13 +247,17 @@ async function doLogin(btn) {
   if (userLimitHit(canonName(name))) { userLimitSheet(); return; }
   const label = btn.textContent; btn.disabled = true; btn.textContent = "查詢中…";
   try {
-    const j = await postSync({ action: "login", name, code }, 15000);
+    const j = await postSync({ action: "login", name, code, pull: 1 }, 15000);   // 新版後端只確認代碼，紀錄用 attpull 分批抓（devsync.js）；舊版照舊整包回
     const who = j.name || name;   // 以後端登記的寫法為準
     store.codes[who] = code; store.who = who; store.names = [who, ...store.names.filter(n => nameKey(n) !== nameKey(who))].slice(0, 8);
-    const n = mergeAttempts(j.attempts || []);
-    restoreCard(who); save(true); closeSheet(); render();
-    toast(n ? `找回 ${n} 筆紀錄` : "代碼正確，雲端沒有其他新紀錄");
-    flushOutbox();
+    if (store.attGone) delete store.attGone[nameKey(who)];   // 自己輸入代碼找回：以前在這台刪掉的也一起找回來
+    const all = Array.isArray(j.attempts) ? j.attempts : []; let n = attMerge(all, who).n; syncV(who).att = "";
+    restoreCard(who); save(true); closeSheet(); render(); flushOutbox();
+    if (all.length) { toast(n ? `找回 ${n} 筆紀錄` : "代碼正確，雲端沒有其他新紀錄"); syncCards(true); return; }
+    toast("代碼正確，正在找回紀錄…");
+    try { n = await attPull(who); restoreCard(who); save(true); dsRefresh(); toast(n ? `找回 ${n} 筆紀錄` : "雲端沒有其他新紀錄"); }
+    catch (e) { toast(e.server && /unknown action/.test(e.message) ? "雲端沒有其他新紀錄" : "紀錄還沒抓完，之後會自動再試"); }
+    syncCards(true);
   } catch (e) { toast(e.server ? (CODE_ERR[e.message] || "找回失敗") : "連不上網路，請稍後再試"); btn.disabled = false; btn.textContent = label; }
 }
 /* 找回紀錄後：用最新一筆紀錄裡的名片設定還原這台裝置的名片 */
@@ -493,7 +480,7 @@ setTimeout(() => pullMyReviews(true), 2500);
 /* 角色外觀跨裝置同步（2026-12-14）：每個有個人代碼的名字送出這台的名片，後端以 updated 較新的為準並回傳；
    開站、切回分頁（最多每分鐘一次）、存完角色時各跑一次 */
 let cardSyncBusy = false, cardSyncAt = 0;
-const CARD_GAP = 600000;   // 切回分頁時，最多每 10 分鐘問一次（2026-12-27 從 1 分鐘放寬，減少後端排隊）；開站和換角色照樣馬上同步
+const CARD_GAP = 180000;   // 切回分頁時，最多每 3 分鐘問一次（2026-12-28 從 10 分鐘縮短：別台的新紀錄要早點看到）；開站和換角色照樣馬上同步。只在切回分頁時問，不要改成定時輪詢
 /* 經驗值以後端為準（2026-12-16，apps-script/Xp.gs）：交卷、cardsync 回傳的 xp 存起來，card.js 的 xpOf 會用 */
 function xpKeep(who, j) {
   if (!j || typeof j.xp !== "number") return;
@@ -503,7 +490,7 @@ function xpKeep(who, j) {
 }
 async function syncCards(force) {
   if (!SYNC_ON || cardSyncBusy || (!force && Date.now() - cardSyncAt < CARD_GAP)) return;
-  cardSyncBusy = true; cardSyncAt = Date.now(); let changed = false, joined = false;
+  cardSyncBusy = true; cardSyncAt = Date.now(); let changed = false, joined = false; const dev = [];
   try {
     for (const who of Object.keys(store.codes || {})) {
       const mine = (store.cards || {})[who] || null;
@@ -519,7 +506,7 @@ async function syncCards(force) {
         if (ros[k] !== j.roster) { if (j.roster) joined = true; ros[k] = j.roster; save(true); }
       }
       if (typeof j.bugs === "boolean") (store.bugHas || (store.bugHas = {}))[nameKey(who)] = j.bugs;
-      xpKeep(who, j);
+      xpKeep(who, j); dev.push([who, j]);
       const srv = j && j.card;
       if (srv && srv.char && (!mine || (srv.updated || 0) > (mine.updated || 0))) {
         (store.cards || (store.cards = {}))[who] = { char: srv.char, outfit: srv.outfit || "court", scene: srv.scene || "court", av: srv.av, updated: srv.updated }; changed = true;
@@ -529,6 +516,7 @@ async function syncCards(force) {
   cardSyncBusy = false;
   if (joined) pullMyReviews(true);   // 剛被加進學生名單：馬上取回老師批改
   if (changed) { save(true); if (["home", "hist", "settings"].includes(view) && !document.querySelector(".ae-scrim")) rerenderKeep(); }
+  for (const [who, j] of dev) await devSync(who, j);   // 別台的新紀錄、單字標記：記號有變才抓（devsync.js）
 }
 setTimeout(() => syncCards(true), 1800);
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") syncCards(); });

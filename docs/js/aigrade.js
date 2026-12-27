@@ -659,7 +659,8 @@ function lateBannerHTML(att) {
 /* 開站時：上次交卷後還沒批完的題目接著等 */
 function lateResume() {
   store.attempts.slice(0, 40).forEach(att => {
-    if (!att.late) return; const sess = { id: att.id, who: att.who, qs: att.qs, ans: att.ans, optv: att.optv, banks: att.banks, elapsed: num(att.duration), work: {} };
+    if (!att.late || att.far) return;   // 別台做的（devsync.js）：由那一台接著等；這台沒有錄音，接手會把還在批改的題目記成失敗
+    const sess = { id: att.id, who: att.who, qs: att.qs, ans: att.ans, optv: att.optv, banks: att.banks, elapsed: num(att.duration), work: {} };
     Object.keys(att.late).map(Number).forEach(i => {
       const L = (att.late || {})[i]; if (!L) return; const a = att.ans[i], X = getQ(i, att);
       if (!store.codes[att.who]) return;
