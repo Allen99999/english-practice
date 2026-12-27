@@ -133,7 +133,7 @@ function coverGo(id, dir) {
   if (!sel.multi && !f.banks.some(b => sel.banks.includes(b.id))) {
     const keep = f.banks.find(b => b.id === (ui["cvLast:" + id])) || f.banks[0];
     sel.banks = [keep.id]; sel.tags = Object.keys(keep.tags); sel.gMock = 0;
-    if (keep.mockPapers) { sel.gMock = 1; sel.mode = "exam"; }
+    if (keep.mockPapers) sel.mode = "custom";   // 換考試時先選隨機組卷（2026-12-27 Allen：希望先做隨機卷）
   }
   if (was && was !== id) { const cur = fams.find(g => g.id === was); if (cur) { const b = cur.banks.find(x => sel.banks.includes(x.id)); if (b) ui["cvLast:" + was] = b.id; } }
   /* 記下換之前每張封面的位置，換完再從那裡動過去（FLIP） */

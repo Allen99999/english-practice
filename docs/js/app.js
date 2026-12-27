@@ -965,8 +965,11 @@ function bankCardHTML(b, sel, gm) {
         <span style="min-width:0"><span class="bank-title" style="display:block">${esc(b.title)}</span><span class="muted" style="font-size:14px">${esc(b.range)}・${n} 題</span></span></button>
 </div>
       ${b.note ? `<details class="bnote"><summary>題庫說明</summary><div class="muted" style="font-size:13.5px">${esc(b.note)}</div></details>` : ""}
-      ${papers ? `<div class="opt-block"><label>選擇考卷</label><div class="seg">${b.mockPapers.map((id, i) => `<button data-act="gmock" data-v="${i + 1}" aria-pressed="${!!gm && gm.n === i + 1}">${esc((b.mockNames || [])[i] || "正式模擬卷 " + (i + 1))}</button>`).join("")}<button data-act="gmock" data-v="0" aria-pressed="${!gm}">隨機組卷</button></div>
-      <div class="muted" style="font-size:13px">${gm ? "正式模擬卷＝照官方題型、題數、時間出的完整考卷" : "隨機組卷＝從練習題庫依題型、細項自由抽題"}</div></div>
+      ${papers ? `<div class="opt-block"><label>選擇考卷</label>
+      <button class="rand-pick" data-act="gmock" data-v="0" aria-pressed="${!gm}"><span class="rp-t"><b>隨機組卷</b><span class="rp-tag">建議先做</span></span><span class="rp-d">題型、題數都能自己選</span><span class="check ${gm ? "" : "on"}">${gm ? "" : I.check}</span></button>
+      <label class="rp-or">或做整份正式模擬卷</label>
+      <div class="seg">${b.mockPapers.map((id, i) => `<button data-act="gmock" data-v="${i + 1}" aria-pressed="${!!gm && gm.n === i + 1}">${esc((b.mockNames || [])[i] || "正式模擬卷 " + (i + 1))}</button>`).join("")}</div>
+      ${gm ? `<div class="muted" style="font-size:13px">正式模擬卷＝照官方題型、題數、時間出的完整考卷</div>` : ""}</div>
       ${gm ? `<div class="opt-block"><div class="row" style="justify-content:space-between;gap:10px"><label>考哪一部分</label></div><div class="seg">${gm.bank.exams.map((ex, i) => `<button data-act="gpart" data-v="${i}" aria-pressed="${gm.pis.includes(i)}">${esc(ex.name)}</button>`).join("")}</div>
       <div class="muted" style="font-size:13px">可以點好幾個部分一起考，會照正式考試的順序接在一起；再點一次取消（至少留一個）</div></div>
       ${b.officialLinks ? `<div class="muted" style="font-size:13px">想做官方真題：${b.officialLinks.map(([t, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener" style="color:var(--ink);text-decoration:underline">${esc(t)}</a>`).join("、")}</div>` : ""}` : chips()}`
