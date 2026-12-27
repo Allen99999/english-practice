@@ -554,6 +554,12 @@ gh api -X POST "repos/<帳號>/english-practice/pages" -f "source[branch]=main" 
 - **首頁介紹影片（2026-12-16）**：「Welcome back, 名字」右側（還沒登錄時在「Welcome」右側，2026-12-17 加）的「認識 APX」入口（App 圖示＋播放小圓點，Allen 從 5 種樣式選第 5 種），點了開全螢幕播放視窗（播放／暫停、進度條、Esc／✕ 關閉）。程式在 home.js 最後（`filmBtnHTML`／`openFilm`），影片 `docs/video/apx-intro.mp4`（品牌短片加長版 v5，1080p 60fps，約 20 MB）＋封面 `apx-intro.jpg`；手機直拿時改播直式 `apx-intro-v.mp4`（直式 v1 手機版，720×1280）＋`apx-intro-v.jpg`。目前只有已登錄的首頁有入口。
 - **靜音提醒（2026-12-16）**：手機開著靜音時聽力、朗讀、影片沒有聲音，首頁在今日任務上面（還沒登錄的在輸入名字卡下面）放一張提醒卡（home.js 的 `muteTipHTML`）：左邊手機側面＋橘色靜音鍵的圖示（Allen 指定要用），「練習前，先關掉靜音／沒聲音先檢查手機側邊的靜音鍵，光調音量沒有用」。只在觸控裝置顯示（CSS `pointer:coarse`），每次重新整理頁面都會出現，按「知道了」收起到下次重新整理（2026-12-16 Allen 決定；只記在記憶體 `muteTipOff`，不存 localStorage）。Allen：文字一定要點出「靜音鍵」（很多人只會一直調音量），但新款 iPhone 已改成按鍵，**不要描述怎麼撥開關**。
 - **功能介紹影片**：製作工具和完整風格規範在 `video-tools/README.md`（本機資料夾，不上傳 GitHub）。做新影片前先讀它。
+- **寫作錯誤的分類、日誌順序、總評對清單 G1～G3（2026-12-27，退回 tag `err-code-before-20261227`）**：
+  - **分類只有一份定義**：後端 Ai.gs 的 `AI_ERR_GUIDE`（G1～G17、V1～V5、M1、M2，由上往下取第一個符合的），所有作文、翻譯的提示詞（`AI_FB_RULES`）和核對（`aiPolish_`）共用；各考試的提示詞不要再自己列定義。新增的類別：G13 被動語態、G14 關係子句、G15 動詞變化、G16 使役動詞與動詞句型、G17 代名詞。托福存中文名稱（`AI_CAT`，和代碼一對一）。
+  - 前端 `docs/js/errtype.js`：`errType(e)` 用程式規則再判一次原文和改正，畫面、錯誤日誌一律用它，**不要直接用 `e.code`／`e.category` 顯示或分組**。舊紀錄也靠它顯示新分類，存的資料不改、分數不變。加新類別要一起改 `AI_ERR_GUIDE`、`AI_TYPES`、`AI_CAT`、各考試的代碼清單、errtype.js 的 `ERR_NAME`／`ERR_CAT`、gspeakai.js 的 `GSA_CODE`。
+  - 學測、統測「相同錯誤只扣一次」看 `code0`（分類校正前的代碼），所以改分類不影響分數。
+  - **完成時間**：作文答案存 `ans[i].at`（學生最後一次改那一題的時間）。`ansAt(att, i)` 讀它；舊紀錄用交卷時間和 `t` 推算。錯誤日誌用 `writeHist`＋`logRows`，聽說讀寫進度的「最近一次」也用 `ansAt`；新增這類統計不要用 `att.date` 排。統測、雅思目前沒有錯誤日誌。
+  - **總評提到的錯，清單裡一定要有**：`aiPolish_` 找得到就補進清單（`aiAddMissing_`），找不到就改掉那句；程式再用 `aiClaims_` 逐句檢查，還對不上才多問一次 AI（`aiReconcile_`）。中譯英的分數照錯誤數算，所以只改總評、不補錯誤（`noAdd`）。口說只統一分類，不做這一步。
 - **作文批改重測 C1、C2、C4、C5、C6、C8（2026-12-25，`?v=241`、後端 @73，退回 tag `essay-retest-before-20261225`）**：
   - **交卷後才批好的題目會補進總分**：按「不等了，直接交卷」時，還在批改的題目記在 `att.late[題號]`＝{ m: essay／sent／spk, t, secs }（aigrade.js 的 `lateOf`）。批完時 `lateDone` 把結果放進紀錄、重算總分、更新正在看的結果頁／首頁／紀錄頁，再用 outbox 的 `{ fix: true }` 送後端 `latefix`（Code.gs 的 `lateFix_`）。中途關掉網頁，下次開站 `lateResume` 接著等；超過 6 小時當成沒批到（scoring.js 的 `lateOn`）。口說正式卷全部批完後補寫總回饋（`lateReport`）。
   - `latefix` 只能改那份紀錄交卷時標成 late 的題目，要同名字＋代碼、2 天內；總分由後端用分數差額算，老師的批改（reviews）不會動；經驗值用 `xpFix_` 加差額。新增會在交卷後才有結果的批改，結尾一定要呼叫 `lateDone`。

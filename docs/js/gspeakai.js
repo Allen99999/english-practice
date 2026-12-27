@@ -4,7 +4,7 @@
 const GSA_SUB = { "g-repeat": "repeat", "g-read": "read", "g-answer": "answer", repeat: "lr", interview: "iv", "i-read": "read", "i-answer": "answer", "i-pic": "pic", "ie-p1": "p1", "ie-p2": "p2", "ie-p2r": "p2r", "ie-p3": "p3" };   // 雅思（ie-）的畫面與整份估算在 ieltsai.js   // 英檢中級（i-）的畫面與整份估算在 gispeakai.js   // 托福（lr、iv）的畫面在 tspeakai.js
 const GSA_CODE = { P1: "尾音", P2: "th 音", P3: "v／f／w 音", P4: "l／r／n 音", P5: "母音", P6: "單字重音", P7: "句子語調", P8: "字尾 -s／-ed", P9: "節奏與連音",
   F1: "停頓", F2: "速度", F3: "重複、um", C1: "漏字", C2: "加字或換字", C3: "數字時間唸法", C4: "字的順序",
-  G1: "動詞時間", G2: "主詞動詞搭配", G3: "be 動詞混用", G4: "單複數", G5: "冠詞與限定詞", G6: "介系詞", G7: "詞性", G8: "句子不完整", G9: "語序", G11: "助動詞與問句", V1: "用字", V2: "中式英文", V3: "字彙太簡單重複" };
+  G1: "動詞時間", G2: "主詞動詞搭配", G3: "be 動詞混用", G4: "單複數", G5: "冠詞與限定詞", G6: "介系詞", G7: "詞性", G8: "句子不完整", G9: "語序", G10: "比較級最高級", G11: "助動詞與問句", G12: "連接詞句型", G13: "被動語態", G14: "關係子句", G15: "動詞變化", G16: "使役動詞與動詞句型", G17: "代名詞", V1: "用字", V2: "中式英文", V3: "字彙太簡單重複", V4: "字的搭配", V5: "語氣" };   // G、V 的定義和寫作同一份（後端 Ai.gs 的 AI_ERR_GUIDE）；V3 在口說是「字彙太簡單重複」
 const gsaKind = c => /^P/.test(c) ? "pr" : /^F/.test(c) ? "fl" : /^C/.test(c) ? "ct" : "gr";   // 顏色分類：發音、流利、內容、文法用字
 const GSA_SEG = { ok: ["ok", "唸得好"], minor: ["mi", "小問題"], major: ["ma", "要改"], skipped: ["sk", "沒唸到"] };
 const GSA_TONE = { flat: "語調太平", wrong: "語調方向不對" };
@@ -125,7 +125,7 @@ function gsaShortHTML(q, ai) {
   if (sub === "repeat" && ai.transcript) h += `<div class="sp-line"><span class="sp-k">原句</span><span>${gsaMarkTarget(q.text, ai.transcript)}</span></div><div class="sp-line"><span class="sp-k">你說</span><span class="muted">${esc(ai.transcript)}</span></div>`;
   if (sub === "answer") {
     if (ai.transcript) h += `<div class="sp-line"><span class="sp-k">你說</span><span>${esc(ai.transcript)}</span></div>`;
-    aiErrList(ai).forEach(e => { h += `<div class="sp-fix">${gsaTag(e.code)}<div>${typeof tsaDiff === "function" ? tsaDiff(e.original, e.corrected) : `<s>${esc(e.original)}</s> → <b>${esc(e.corrected)}</b>`}<div class="muted">${esc(e.why)}</div></div></div>`; });
+    aiErrList(ai).forEach(e => { h += `<div class="sp-fix">${gsaTag(errType(e))}<div>${typeof tsaDiff === "function" ? tsaDiff(e.original, e.corrected) : `<s>${esc(e.original)}</s> → <b>${esc(e.corrected)}</b>`}<div class="muted">${esc(e.why)}</div></div></div>`; });
   }
   (ai.problems || []).forEach(p => { h += `<div class="sp-fix">${gsaTag(p.code)}<div><b>${esc(p.word)}</b><div class="muted">${esc(p.tip)}</div></div></div>`; });
   if (sub === "answer" && ai.better) h += `<div class="sp-better"><div class="sp-k">💬 可以這樣說</div><div>${esc(ai.better)}</div></div>`;
@@ -211,7 +211,7 @@ async function gsaReport(sess) {
   const first = sess.ans[items[0].i]; if (!first || first.resp.report) return;
   const est = gsaEstimate(items); if (!est) return;
   const sum = items.map((x, k) => ({ n: x.i + 1, part: x.kind, level: x.level, pron: x.pron, said: String(x.ai.transcript || "").slice(0, 200),
-    problems: (x.ai.problems || x.ai.words || []).map(p => (GSA_CODE[p.code] || "") + "：" + (p.word || "")).slice(0, 5), errors: (x.ai.errors || []).map(e => (GSA_CODE[e.code] || "") + "：" + e.original + " → " + e.corrected).slice(0, 3), note: x.ai.comment || x.ai.diagnosis || "" }));
+    problems: (x.ai.problems || x.ai.words || []).map(p => (GSA_CODE[p.code] || "") + "：" + (p.word || "")).slice(0, 5), errors: (x.ai.errors || []).map(e => (GSA_CODE[errType(e)] || "") + "：" + e.original + " → " + e.corrected).slice(0, 3), note: x.ai.comment || x.ai.diagnosis || "" }));
   try {
     const payload = { action: "aigrade", kind: "gept-speak", sub: "report", name: sess.who, code: store.codes[sess.who] || "", items: sum, est };
     if (!payload.code && store.teacherCode) payload.teacherCode = store.teacherCode;

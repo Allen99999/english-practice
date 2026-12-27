@@ -5,7 +5,7 @@
  * 分數一律由程式依官方規則重新計算（gsatTransFinal_、gsatCompFinal_），不採用模型自己寫的總分。
  * 注意：頂層只放字面常數，不引用別的 .gs 檔的常數（檔案載入順序不一定）；gsGemini_、aiLog_ 在 AiSpeak.gs，執行時才呼叫。
  */
-const GSAT_CODES = ["G1", "G2", "G3", "G4", "G5", "G6", "G7", "G8", "G9", "G10", "G11", "G12", "V1", "V2", "V3", "V4", "M1", "M2", "O1", "O2", "O3", "O4", "O5"];
+const GSAT_CODES = ["G1", "G2", "G3", "G4", "G5", "G6", "G7", "G8", "G9", "G10", "G11", "G12", "G13", "G14", "G15", "G16", "G17", "V1", "V2", "V3", "V4", "M1", "M2", "O1", "O2", "O3", "O4", "O5"];
 const GSAT_CHAIN = [["gemini-3.1-pro-preview", null], ["gemini-2.5-pro", null]];
 const GSAT_SITE = "https://apxenglish.com/";
 
@@ -44,7 +44,7 @@ const GSAT_TABLE_115 = `表一、英文作文評分指標（115 學年度，逐�
 0分：空白、完全文不對題或離題、完全抄襲選文、文句完全錯誤或文字不足成句。`;
 
 const GSAT_FEEDBACK = `Write ALL feedback in Traditional Chinese (台灣用語) for a Taiwanese senior high school student: plain words; common school grammar terms are fine (現在完成式、主詞動詞一致、關係子句、分詞構句、轉承語), no linguistics jargon. Keep quoted English exactly as written. Every error's "original" must be copied character-for-character from the learner's text (1–12 words). Do not invent errors.
-Error codes (use only these): G1 時態, G2 主詞動詞一致, G3 be 動詞與一般動詞混用, G4 單複數, G5 冠詞與限定詞, G6 介系詞, G7 詞性, G8 句子不完整或連寫句, G9 語序, G10 比較級最高級, G11 助動詞與問句, G12 連接詞句型, V1 用字不當（意思不對，例如 listen 寫成 hear）, V2 中式英文, V3 拼字, V4 搭配詞, M1 大小寫, M2 標點, O1 題目重點或意思漏掉, O2 順序混亂, O3 缺連接, O4 離題, O5 缺主題句或結論句.
+Error codes (use only these): G1–G17, V1–V4, M1, M2 exactly as defined in the error type guide at the end, O1 題目重點或意思漏掉, O2 順序混亂, O3 缺連接, O4 離題, O5 缺主題句或結論句.
 Severity: red = the meaning is wrong or the reader must guess; orange = a clear grammar/word error but the meaning is understood; yellow = small slips (spelling that does not change the word, punctuation, capitalization).`;
 
 const GSAT_TRANS_SYSTEM = `You are a rater for Taiwan's General Scholastic Ability Test (學測) English, grading 中譯英 (Chinese-to-English sentence translation). Each item is worth 4 points.
@@ -80,7 +80,7 @@ CEEC says its published top essays "雖然在詞彙、文法、句構與拼字�
 3. dims: content, organization, grammar, vocab — each {level 優/可/差/劣, score 0–5 (優 5 or 4, 可 3, 差 2 or 1, 劣 0), comment: one Chinese sentence}. Content rules: one paragraph's task not done → content at most 3; both paragraphs' tasks not responded to though on the general topic → content at most 2.
 4. zero: set isZero=true ONLY for: blank, completely off-topic, copies the prompt or a model text, every sentence wrong, or too few words to form sentences. reason in Chinese.
 5. Do NOT apply the word-count or paragraph deductions yourself — the program does that. Do not output a total.
-6. errors: at most 10, most serious first. upgrades: up to 3 plain or repeated words/phrases → more precise words a senior high student can use {vague, better, when (short Chinese), example (English sentence)}. rewrite: the learner's OWN essay improved to 優 level (keep their ideas and examples; two paragraphs separated by a blank line; 130–180 words). diagnosis: ONE Chinese sentence on what holds the score back most. nextLevel: ONE Chinese sentence: what to change to reach the next band (特優 19-20、優 15-18、可 10-14、差 5-9、劣 0-4; "" if already 特優). nextFocus {code, how: one concrete action in Chinese}; code "UP" if almost no errors.
+6. errors: at most 15, most serious first. upgrades: up to 3 plain or repeated words/phrases → more precise words a senior high student can use {vague, better, when (short Chinese), example (English sentence)}. rewrite: the learner's OWN essay improved to 優 level (keep their ideas and examples; two paragraphs separated by a blank line; 130–180 words). diagnosis: ONE Chinese sentence on what holds the score back most. nextLevel: ONE Chinese sentence: what to change to reach the next band (特優 19-20、優 15-18、可 10-14、差 5-9、劣 0-4; "" if already 特優). nextFocus {code, how: one concrete action in Chinese}; code "UP" if almost no errors.
 
 ${GSAT_FEEDBACK}`;
 
@@ -106,7 +106,7 @@ const GSAT_COMP_SCHEMA = { type: "OBJECT", properties: {
 /* 中譯英核對：拿掉假錯誤（分數由程式照錯誤數算，所以要在算分前做）；某個部分的錯誤全部拿掉、意思也有譯到，就改成正確 */
 function aiTransPolish_(r, essay, zh) {
   const at = () => { const n = {}; (r.errors || []).forEach(e => { const k = Math.round(Number(e.part) || 0); n[k] = (n[k] || 0) + 1; }); return n; };
-  const b = at(); aiPolish_(r, essay, { src: zh }); const a = at();
+  const b = at(); aiPolish_(r, essay, { src: zh, noAdd: true }); const a = at();
   (r.parts || []).forEach((p, k) => { if (p && p.status === "error" && b[k] && !a[k]) { p.status = "ok"; p.note = ""; } });
   return r;
 }
@@ -119,7 +119,7 @@ function gsatTransFinal_(r, essay) {
   if (Math.abs(sum - 4) > 0.01) { const each = Math.floor(4 / parts.length * 2) / 2; parts.forEach((p, k) => p.points = k < parts.length - 1 ? each : 4 - each * (parts.length - 1)); }
   const seen = {}, errs = (r.errors || []).slice(0, 20).map(e => Object.assign({}, e, { part: Math.max(0, Math.min(parts.length - 1, Math.round(Number(e.part) || 0))) }))
     .filter(e => e.code !== "M1" && e.code !== "M2");   // 大小寫、標點另外算（整題只扣一次）
-  errs.forEach(e => { const key = String(e.code) + "|" + String(e.original || "").toLowerCase().trim(); if (seen[key]) e.repeat = true; seen[key] = 1; e.cost = e.repeat ? 0 : 0.5; });
+  errs.forEach(e => { const key = String(e.code0 || e.code) + "|" + String(e.original || "").toLowerCase().trim(); if (seen[key]) e.repeat = true; seen[key] = 1; e.cost = e.repeat ? 0 : 0.5; });
   parts.forEach((p, k) => {
     const ded = errs.filter(e => e.part === k).reduce((s, e) => s + e.cost, 0);
     p.lost = p.status === "missing" ? p.points : Math.min(p.points, ded);
@@ -252,7 +252,7 @@ function tcteTransFinal_(r, essay) {
   const text = String(essay).trim(), words = aiWords_(text);
   const parts = (r.parts || []).slice(0, 6).map(p => ({ zh: String(p.zh || ""), learner: String(p.learner || ""), status: ["ok", "error", "missing"].indexOf(p.status) >= 0 ? p.status : "error", note: String(p.note || "") }));
   const seen = {}, errs = (r.errors || []).slice(0, 20).map(e => Object.assign({}, e, { part: Math.max(0, Math.min(Math.max(0, parts.length - 1), Math.round(Number(e.part) || 0))) }))
-    .filter(e => { const key = String(e.code) + "|" + String(e.original || "").toLowerCase().trim(); if (seen[key]) return false; seen[key] = 1; return true; });
+    .filter(e => { const key = String(e.code0 || e.code) + "|" + String(e.original || "").toLowerCase().trim(); if (seen[key]) return false; seen[key] = 1; return true; });
   const first = (text.match(/[A-Za-z]/) || [""])[0];
   if (first && first === first.toLowerCase() && !errs.some(e => e.code === "M1")) errs.push({ part: 0, severity: "yellow", code: "M1", original: text.split(/\s+/)[0], corrected: text.split(/\s+/)[0].replace(/[a-z]/, c => c.toUpperCase()), why: "句首第一個字母要大寫。" });
   if (words && !/[.?!]["'”’)]?$/.test(text) && !errs.some(e => e.code === "M2")) { const last = text.split(/\s+/).pop(); errs.push({ part: Math.max(0, parts.length - 1), severity: "yellow", code: "M2", original: last, corrected: last + ".", why: "句尾要有句號。" }); }

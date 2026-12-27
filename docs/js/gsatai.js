@@ -7,7 +7,7 @@ const GSAT_DIMS = [["content", "內容"], ["organization", "組織"], ["grammar"
 const GSAT_PART = { ok: ["✅", "ok"], error: ["⚠️", "thin"], missing: ["❌", "missing"] };
 const GSAT_BAND = { "特優": "19～20 分", "優": "15～18 分", "可": "10～14 分", "差": "5～9 分", "劣": "0～4 分" };
 const gsatFold = (key, title, body) => `<details class="pfold" data-key="${key}"><summary><span>${title}</span>${I.chevR.replace("<svg", '<svg width="16" height="16"')}</summary>${body}</details>`;
-const gsatErrsHTML = errs => errs.length ? `<ol class="ai-errs">${errs.map((e, k) => `<li><span class="ai-sev"><b class="tnum">${k + 1}</b>${(AI_SEV[e.severity] || AI_SEV.yellow)[0]}</span><div><div>${typeof tsaDiff === "function" ? tsaDiff(e.original, e.corrected) : `<s>${esc(e.original)}</s> → <b>${esc(e.corrected)}</b>`}<span class="tag gx-code">${esc(GEPT_CODE[e.code] || e.code || "")}</span>${e.cost === 0.5 ? `<span class="tag warn">−0.5</span>` : e.repeat ? `<span class="tag">同一個錯誤，不重扣</span>` : ""}</div><div class="muted" style="font-size:13px">${esc(e.why || "")}</div></div></li>`).join("")}</ol>` : `<div class="muted">沒有找到錯誤，很棒！</div>`;
+const gsatErrsHTML = errs => errs.length ? `<ol class="ai-errs">${errs.map((e, k) => `<li><span class="ai-sev"><b class="tnum">${k + 1}</b>${(AI_SEV[e.severity] || AI_SEV.yellow)[0]}</span><div><div>${typeof tsaDiff === "function" ? tsaDiff(e.original, e.corrected) : `<s>${esc(e.original)}</s> → <b>${esc(e.corrected)}</b>`}<span class="tag gx-code">${esc(GEPT_CODE[errType(e)] || e.code || "")}</span>${e.cost === 0.5 ? `<span class="tag warn">−0.5</span>` : e.repeat ? `<span class="tag">同一個錯誤，不重扣</span>` : ""}</div><div class="muted" style="font-size:13px">${esc(e.why || "")}</div></div></li>`).join("")}</ol>` : `<div class="muted">沒有找到錯誤，很棒！</div>`;
 
 function gsatFeedbackHTML(q, res, opt = {}) {
   return q.tcte ? tcteTransHTML(q, res, opt) : q.part === "trans" ? gsatTransHTML(q, res, opt) : gsatCompHTML(q, res, opt);
@@ -94,14 +94,8 @@ function gsatCompHTML(q, res, opt) {
 
 /* 學測寫作錯誤日誌與分數趨勢（只算學測，中譯英和作文分開畫趨勢） */
 function gsatLogHTML(who, atts) {
-  const hist = [];
-  const take = (att, date) => (att.qs || []).forEach((r, i) => { const a = (att.ans || {})[i], X = a && getQ(i, att); if (X && isGsatQ(X.q) && !X.q.tcte && a.resp && a.resp.ai) hist.push({ date, trans: X.q.part === "trans", ai: a.resp.ai }); });
-  (atts || store.attempts.filter(x => (x.who || "未署名") === (who || "未署名"))).forEach(att => take(att, att.date || 0));
-  if (!atts && S && S.who === who && !store.attempts.some(x => x.id === S.id)) take(S, Date.now());
-  hist.sort((a, b) => a.date - b.date); if (!hist.length) return "";
-  const cats = {}; hist.forEach((e, n) => aiErrList(e.ai).forEach(x => { const o = cats[x.code] || (cats[x.code] = { n: 0, items: new Set(), last: null, lastN: -1 }); o.n++; o.items.add(n); o.last = x; o.lastN = n; }));
-  const N = hist.length, rows = Object.entries(cats).map(([c, o]) => ({ c, ...o, status: N - 1 - o.lastN >= 3 ? "🟢" : (o.items.size > 1 || o.n >= 2) ? "🔴" : "🟡" }))
-    .sort((a, b) => ({ "🔴": 0, "🟡": 1, "🟢": 2 }[a.status] - { "🔴": 0, "🟡": 1, "🟢": 2 }[b.status]) || b.n - a.n).slice(0, 8);
+  const hist = writeHist(who, atts, q => isGsatQ(q) && !q.tcte).map(h => ({ ...h, trans: h.q.part === "trans" })); if (!hist.length) return "";   // 照完成時間排（errtype.js）
+  const N = hist.length, rows = logRows(hist).slice(0, 12);
   const trend = (list, mx, label) => { if (!list.length) return ""; const recent = list.slice(-10), W = 100 / recent.length;
     return `<div class="step-label" style="margin-top:6px">${label}（最近 ${recent.length} 次）</div><div class="trend">${recent.map((e, k) => { const v = Number(e.ai.score) || 0; return `<div class="tr-col" style="width:${W}%"><div class="tr-bar" style="height:${v / mx * 100}%;background:${scoreColor(v / mx)}"><span>${v}</span></div><div class="tr-x">${k + 1}</div></div>`; }).join("")}</div>`; };
   return `<details class="pfold ai-log" data-key="gs-log" ${N > 1 ? "open" : ""}><summary><span>📒 ${esc(who || "")} 的學測寫作錯誤日誌與分數趨勢（${N} 題）</span>${I.chevR.replace("<svg", '<svg width="16" height="16"')}</summary>

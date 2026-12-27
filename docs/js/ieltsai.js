@@ -17,8 +17,7 @@ const IE_CAP_ZH = {
 const IE_ERR_ZH = { K1: "漏了主要特徵", K2: "沒有或不清楚的 overview", K3: "數據或趨勢寫錯", K4: "沒有數據支持", K5: "寫了圖表以外的推測或意見", K6: "只列數字沒比較",
   R1: "題目某部分沒回答", R2: "立場不清楚或前後不一", R3: "論點沒有延伸", R4: "例子模糊或不相關", R5: "結論不清楚或重複", R6: "套用背好的句子",
   O1: "漏掉重點", O2: "順序混亂", O3: "句子之間沒有銜接", O4: "離題", O5: "缺主題句或結論", O6: "分段問題", O7: "連接詞太多或太機械", O8: "指代不清或名詞重複",
-  G1: "時態", G2: "主詞動詞一致", G3: "be 動詞和一般動詞混用", G4: "單複數", G5: "冠詞、限定詞", G6: "介系詞", G7: "詞性", G8: "句子不完整、逗號連接兩句", G9: "字的順序", G10: "比較級、最高級", G11: "助動詞、問句", G12: "連接詞句型", G13: "被動語態", G14: "關係子句",
-  V1: "用字不恰當", V2: "中式英文", V3: "拼字", V4: "字的搭配", V5: "語氣太口語", V6: "沒有換句話說", M1: "大小寫", M2: "標點", M3: "格式（條列、標題、書信）",
+  ...ERR_NAME, V5: "語氣太口語", V6: "沒有換句話說", M3: "格式（條列、標題、書信）",
   F1: "停頓太多太長", F2: "太慢或太快", F3: "重複、um 太多", D1: "沒有直接回答", D2: "只回答一部分", D3: "沒有理由或例子", D4: "沒有連接詞", D5: "重複同一個意思", D6: "照念題目" };
 const IE_PCODE = { P1: "子音", P2: "母音", P3: "字尾子音漏掉", P4: "重音位置", P5: "句子重音", P6: "語調", P7: "連音", P8: "音節", P9: "th 音" };
 const IE_INTEL = { clear: "很好懂", minor: "偶爾有字不夠清楚", occasional: "有時候聽不太懂", frequent: "常常聽不懂", mostly: "大部分聽不懂" };
@@ -45,7 +44,7 @@ function ieCritHTML(keys, ai, fin, key) {
 }
 const ieMarks = errs => errs.map(e => ({ original: e.wrong, corrected: e.right, context: e.context, severity: e.sev === "major" ? "red" : e.sev === "slip" ? "yellow" : "orange" }));
 function ieErrsHTML(errs) {
-  return `<ol class="ie-errs">${errs.map(e => `<li><span class="tag">${esc(IE_ERR_ZH[e.code] || e.code)}</span>${e.sys ? `<span class="tag">重複出現</span>` : ""} <s>${esc(e.wrong)}</s> → <b>${esc(e.right) || "（刪掉）"}</b>${e.why ? `<div class="muted" style="font-size:13.5px">${esc(e.why)}</div>` : ""}</li>`).join("")}</ol>`;
+  return `<ol class="ie-errs">${errs.map(e => `<li><span class="tag">${esc(IE_ERR_ZH[errType(e)] || e.code)}</span>${e.sys ? `<span class="tag">重複出現</span>` : ""} <s>${esc(e.wrong)}</s> → <b>${esc(e.right) || "（刪掉）"}</b>${e.why ? `<div class="muted" style="font-size:13.5px">${esc(e.why)}</div>` : ""}</li>`).join("")}</ol>`;
 }
 function iePriHTML(pr) {
   return pr.length ? `<div class="ai-sec"><h4>先改這${["", "一", "兩", "三"][Math.min(3, pr.length)]}件事</h4><div class="sp-fixes">${pr.slice(0, 3).map((p, k) => `<div class="sp-pri"><b><span class="tnum">${k + 1}</span>${esc(IE_CN[p.crit] ? IE_CN[p.crit] + "：" : "")}${esc(p.what)}</b><div>${esc(p.how)}</div></div>`).join("")}</div></div>` : "";

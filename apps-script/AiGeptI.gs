@@ -4,7 +4,7 @@
  * POST {action:"aigrade", kind:"gept-i", sub:"trans"|"comp", name, code (或 teacherCode), essay, secs, task:{zh}|{prompt}}
  * 共用 Ai.gs 的 gemini_（3.1 Pro，限流改 2.5 Pro）與 essay 額度；回傳格式和初級段落寫作相同，前端沿用同一個畫面。
  */
-const GI_CODES = ["G1", "G2", "G3", "G4", "G5", "G6", "G7", "G8", "G9", "G10", "G11", "G12", "V1", "V2", "V3", "V4", "M1", "M2", "O1", "O2", "O3", "O4", "O5"];
+const GI_CODES = ["G1", "G2", "G3", "G4", "G5", "G6", "G7", "G8", "G9", "G10", "G11", "G12", "G13", "G14", "G15", "G16", "G17", "V1", "V2", "V3", "V4", "M1", "M2", "O1", "O2", "O3", "O4", "O5"];
 const GI_COMMON = `The learner is a Taiwanese senior high school student (CEFR B1). Write ALL feedback in Traditional Chinese (台灣用語) for a high school student: plain words; common school grammar terms are fine (過去式、現在完成式、主詞動詞一致、連接詞、關係代名詞), but no linguistics jargon. Keep quoted English exactly as written.
 
 ## Severity lights (the only thing that decides whether an error costs points)
@@ -14,7 +14,7 @@ const GI_COMMON = `The learner is a Taiwanese senior high school student (CEFR B
 An accent-free "native" style is NOT required. Do not invent errors; every error's "original" must be copied character-for-character from the learner's text (1–12 words).
 
 ## Error codes (use only these)
-G1 時態（含現在完成式）, G2 主詞動詞一致, G3 be 動詞與一般動詞混用, G4 單複數, G5 冠詞與限定詞, G6 介系詞, G7 詞性, G8 句子不完整或連寫句（逗號連接兩句、子句被句點切斷）, G9 語序, G10 比較級最高級, G11 助動詞與問句, G12 連接詞句型（Although…but、not only…but also、because…so）, V1 用字不當, V2 中式英文, V3 拼字, V4 搭配詞, M1 大小寫, M2 標點, O1 題目重點或意群缺漏, O2 順序混亂, O3 缺連接、句子各自獨立, O4 離題, O5 缺主題句或結論句.
+G1–G17, V1–V4, M1, M2 exactly as defined in the error type guide at the end, O1 題目重點或意群缺漏, O2 順序混亂, O3 缺連接、句子各自獨立, O4 離題, O5 缺主題句或結論句.
 
 ## Research on 360 real Intermediate essays rated by LTTC (use it to calibrate)
 Even 5-point essays still often have spelling, collocation, verb-form, singular/plural and word-choice errors. 4-point essays additionally often have preposition, determiner, run-on and incomplete-clause errors. What separates 3 from 4: unclear meaning, semantic anomalies, subject-verb agreement problems, and weak topic / concluding sentences.
@@ -27,7 +27,7 @@ Even 5-point essays still often have spelling, collocation, verb-form, singular/
 - caps: only caps that were triggered, each {code, text: one Chinese sentence to the student}; empty if none.
 - diagnosis: ONE Chinese sentence naming the single thing that holds the score back most.
 - nextLevel: ONE Chinese sentence: exactly what to change to reach the next level ("" if 5).
-- errors: at most 8, most serious first: {severity red/orange/yellow, code, original, corrected (the fixed span), why (one short Chinese sentence)}.
+- errors: at most 15, most serious first: {severity red/orange/yellow, code, original, corrected (the fixed span), why (one short Chinese sentence)}.
 - upgrades: up to 3 plain or repeated words/phrases from the learner's text → more precise words within the GEPT Intermediate word list: {vague, better, when (short Chinese), example (B1 sentence)}.
 - rewrite: see the task section.
 - nextFocus: {code, how: one concrete action the student can do today, in Chinese}. Choose: the code that appears most among red errors; if each red code appears once, a code repeated at least twice; otherwise the most frequent orange code; if almost no errors, "UP" with an upgrade goal.`;

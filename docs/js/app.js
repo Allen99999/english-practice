@@ -2110,12 +2110,13 @@ function skillStats(root, atts) {
     (it.type === "group" ? it.qs : [it]).forEach(q => { const c = canonRef(id + ":" + q.id); if (!cnted.has(c)) { cnted.add(c); st[k].total++; } });
     if (id === root.id && !st[k].tags.includes(it.tag)) st[k].tags.push(it.tag); }); });
   const seen = new Set();   // 同一題做過好幾次：只算最近一次
-  atts.slice().sort((a, b) => (b.date || 0) - (a.date || 0)).forEach(att => (att.qs || []).forEach((r, i) => {
-    if (typeof r !== "string" || seen.has(canonRef(r)) || !ids.includes(r.split(":")[0])) return;
-    const a = (att.ans || {})[i], X = a && getQ(i, att); if (!X) return;
+  const list = []; atts.forEach(att => (att.qs || []).forEach((r, i) => { if (typeof r === "string" && (att.ans || {})[i] && ids.includes(r.split(":")[0])) list.push({ att, r, i, at: ansAt(att, i) }); }));   // 照每一題完成的時間，不是照交卷時間（2026-12-27）
+  list.sort((x, y) => y.at - x.at).forEach(({ att, r, i }) => {
+    if (seen.has(canonRef(r))) return;
+    const a = att.ans[i], X = getQ(i, att); if (!X) return;
     const k = skillOf(X.bank, X.q.tag); if (!k) return;
     seen.add(canonRef(r)); st[k].done++; st[k].max += maxPts(X.q, X.bank); st[k].pts += ptsOf(X.q, X.bank, a);
-  }));
+  });
   return st;
 }
 function skillBarsHTML(root, atts, who, canGo) {

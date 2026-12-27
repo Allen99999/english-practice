@@ -30,8 +30,8 @@ const AI_CFG = {
 const aiWaitText = q => q && q.part === "trans" ? "10～30 秒" : "30～90 秒";   // 批改大約要等多久（按鈕旁、等待中、交卷視窗都用這一個）
 const aiCfg = q => q && q.ielts ? AI_CFG[q.part === "t1" ? "iw1" : "iw2"] : q && q.tcte ? AI_CFG.vtrans : q && q.gsat ? AI_CFG[q.part === "trans" ? "strans" : "scomp"] : q && q.gi ? AI_CFG[q.part === "trans" ? "gtrans" : "gcomp"] : isGeptQ(q) ? AI_CFG.gept : isDiscQ(q) ? AI_CFG.disc : AI_CFG.email;
 /* 英檢錯誤代碼 → 國中生看得懂的名稱 */
-const GEPT_CODE = { G1: "動詞時間（時態）", G2: "主詞和動詞要搭配", G3: "be 動詞和一般動詞混用", G4: "單數、複數", G5: "冠詞與限定詞（a、the、many、much…）", G6: "介系詞", G7: "詞性用錯", G8: "句子不完整／逗號連接兩句",
-  G9: "字的順序", G10: "比較級、最高級", G11: "助動詞與問句", G12: "連接詞句型", V1: "用字不恰當", V2: "中式英文", V3: "拼字", V4: "字的搭配", M1: "大小寫", M2: "標點", O1: "漏寫重點", O2: "順序混亂", O3: "缺少連接詞", O4: "離題、和圖不符", O5: "缺主題句或結論句", UP: "升級挑戰" };
+const GEPT_CODE = { ...ERR_NAME, G1: "動詞時間（時態）", G2: "主詞和動詞要搭配", G5: "冠詞與限定詞（a、the、many、much…）", G7: "詞性用錯",
+  O1: "漏寫重點", O2: "順序混亂", O3: "缺少連接詞", O4: "離題、和圖不符", O5: "缺主題句或結論句", UP: "升級挑戰" };
 const GEPT_DIMS = [["T", "任務"], ["O", "組織"], ["G", "文法"], ["V", "用字"], ["M", "格式"]];
 const GEPT_REQ = { ok: ["✅", "ok"], partial: ["⚠️", "thin"], missing: ["❌", "missing"] };
 const AI_PEER = { advance: ["↗️", "有推進"], restate: ["↔️", "只點名或重述"], none: ["⛔", "未回應"] };
@@ -166,7 +166,7 @@ function aiFeedbackHTML(q, res, opt = {}) {
   const errs = aiErrList(ai);
   h += `<div class="ai-sec"><h4>🔍 原文標註與錯誤清單</h4><div class="muted" style="font-size:12.5px">${Object.values(AI_SEV).map(([e, t]) => `${e} ${t}`).join("　")}</div>
   <div class="ptext ai-essay">${markEssay(res.text, errs)}</div>
-  ${errs.length ? `<ol class="ai-errs">${errs.map((e, k) => `<li id="aie-${opt.i ?? "x"}-${k}"><span class="ai-sev"><b class="tnum">${k + 1}</b>${(AI_SEV[e.severity] || AI_SEV.yellow)[0]}</span><div><div>${typeof tsaDiff === "function" ? tsaDiff(e.original, e.corrected) : `<s>${esc(e.original)}</s> → <b>${esc(e.corrected)}</b>`}</div><div class="muted" style="font-size:13px">${esc(e.category || "")}｜${esc(e.rule)}</div></div></li>`).join("")}</ol>` : `<div class="muted">沒有找到明顯錯誤，做得好！</div>`}</div>`;
+  ${errs.length ? `<ol class="ai-errs">${errs.map((e, k) => `<li id="aie-${opt.i ?? "x"}-${k}"><span class="ai-sev"><b class="tnum">${k + 1}</b>${(AI_SEV[e.severity] || AI_SEV.yellow)[0]}</span><div><div>${typeof tsaDiff === "function" ? tsaDiff(e.original, e.corrected) : `<s>${esc(e.original)}</s> → <b>${esc(e.corrected)}</b>`}</div><div class="muted" style="font-size:13px">${esc(errType(e))}｜${esc(e.rule)}</div></div></li>`).join("")}</ol>` : `<div class="muted">沒有找到明顯錯誤，做得好！</div>`}</div>`;
   const rc = ai.registerCheck || {};
   if (!D) h += `<div class="ai-sec"><h4>🗣️ 語域檢查</h4><dl class="kv ai-kv"><dt>稱謂</dt><dd>${esc(rc.greeting || "")}</dd><dt>結尾署名</dt><dd>${esc(rc.closing || "")}</dd><dt>請求句</dt><dd>${esc(rc.requests || "")}</dd><dt>語氣跳動</dt><dd>${esc(rc.toneShifts || "")}</dd></dl></div>`;
   if ((ai.upgrades || []).length) h += `<div class="ai-sec"><h4>🔄 替換字</h4><div class="ai-ups">${ai.upgrades.map(u => `<div class="ai-up"><div><s>${esc(u.vague)}</s> → <b>${esc(u.better)}</b></div><div class="muted" style="font-size:13.5px">${esc(u.example)}</div></div>`).join("")}</div></div>`;
@@ -196,7 +196,12 @@ function markEssay(text, errs) {
       const ex = L.filter(r => src.slice(r[0], r[1]) === o), use = (ex.length ? ex : L).filter(free);
       if (!e.context && use.length > 1 && o.split(/\s+/).length <= 2) return;   // 舊紀錄沒有前後文，同一個字又出現好幾次：不知道是哪一個，只列在清單，不亂標在對的字上
       hits = use; }
-    const at = exact(hits); if (at) spans.push({ start: at[0], end: at[1], k, sev: e.severity });
+    let at = exact(hits);
+    if (!at) {   // 和前一個標註重疊（always ask 和 ask question）：標沒有重疊的那一段，不要整個不標
+      const c = e.context && rx(String(e.context)).exec(src), L = (c ? all(o, c[0], c.index) : all(o, src, 0)).filter(r => src.slice(r[0], r[1]) === o); if (L.length !== 1) return;
+      let [a, b] = L[0]; spans.forEach(s => { if (s.start <= a && s.end > a) a = s.end; else if (s.start < b && s.end >= b) b = s.start; else if (s.start > a && s.end < b) b = s.start; });
+      while (a < b && /\s/.test(src[a])) a++; while (b > a && /\s/.test(src[b - 1])) b--; if (b - a > 1) at = [a, b]; }
+    if (at) spans.push({ start: at[0], end: at[1], k, sev: e.severity });
   });
   spans.sort((a, b) => a.start - b.start);
   let out = "", p = 0;
@@ -221,19 +226,11 @@ function rewriteHTML(q, res, st, i) {
 }
 
 /* ---------- 錯誤日誌（Email＋AD 共用）與分數趨勢（只看同一題型），同一個名字 ---------- */
-function emailHistory(who, atts) {
-  const list = [];
-  const take = (att, date) => (att.qs || []).forEach((r, i) => { const a = (att.ans || {})[i], X = a && getQ(i, att); if (X && (isEmailQ(X.q) || isDiscQ(X.q)) && a.resp && a.resp.ai) list.push({ date, ai: a.resp.ai, rewrites: a.resp.rewrites || [], kind: aiCfg(X.q).kind }); });
-  (atts || store.attempts.filter(x => (x.who || "未署名") === (who || "未署名"))).forEach(att => take(att, att.date || 0));
-  if (!atts && S && S.who === who && !store.attempts.some(x => x.id === S.id)) take(S, Date.now());
-  return list.sort((a, b) => a.date - b.date);
-}
+function emailHistory(who, atts) { return writeHist(who, atts, q => isEmailQ(q) || isDiscQ(q)).map(h => ({ ...h, kind: aiCfg(h.q).kind })); }   // 照完成時間排（errtype.js）
 function emailLogHTML(who, atts, K = AI_CFG.email) {
   const hist = emailHistory(who, atts); if (!hist.length) return "";
   const nth = { email: 0, disc: 0 }; hist.forEach(e => e.no = AI_CFG[e.kind].tag + (++nth[e.kind]));
-  const cats = {};
-  hist.forEach((e, n) => aiErrList(e.ai).forEach(x => { const c = x.category || "其他", o = cats[c] || (cats[c] = { n: 0, essays: new Set(), last: null, lastN: -1 }); o.n++; o.essays.add(n); o.last = x; o.lastN = n; o.lastNo = e.no; }));
-  const N = hist.length, rows = Object.entries(cats).map(([c, o]) => ({ c, ...o, status: N - 1 - o.lastN >= 3 ? "🟢" : (o.essays.size > 1 || o.n >= 2) ? "🔴" : "🟡" })).sort((a, b) => ({ "🔴": 0, "🟡": 1, "🟢": 2 }[a.status] - { "🔴": 0, "🟡": 1, "🟢": 2 }[b.status]) || b.n - a.n);
+  const N = hist.length, rows = logRows(hist);
   const mine = hist.filter(e => e.kind === K.kind), recent = mine.slice(-10), W = 100 / Math.max(recent.length, 1);
   const bars = recent.map((e, k) => `<div class="tr-col" style="width:${W}%"><div class="tr-bar" style="height:${num(e.ai.score) / 5 * 100}%;background:${scoreColor(num(e.ai.score) / 5)}"><span>${num(e.ai.score)}</span></div><div class="tr-x">${k + 1}</div></div>`).join("");
   const dimAvg = recent.length ? K.dims.map(([k, n]) => { const last = recent.slice(-3), v = last.reduce((s, e) => s + (Number((e.ai.dims || {})[k] && e.ai.dims[k].score) || 0), 0) / last.length; return [n, Math.round(v * 10) / 10]; }) : [];
@@ -352,10 +349,11 @@ async function aiRun(sess, i, mode) {
   const here = () => S === sess && view === "quiz";
   const refresh = () => { save(true); stateSync(sess); if (!here()) return; if (pre) essayNoteSync(); else if (sess.idx === i) rerenderKeep(); else quizMetaSync(); };   // 學生已經在寫別題：不重畫，免得打字到一半游標不見、畫面跳回最上面（2026-12-25）
   const key = sess.id + ":" + i + ":" + mode + (pre ? pre.n : ""); if (AI_LIVE.has(key)) return; AI_LIVE.add(key);
+  const at = rw || !w.tEdit ? Date.now() : w.tEdit;   // 完成時間＝學生最後一次改這一題（不是 AI 批好的時間），錯誤日誌照它排（errtype.js 的 ansAt）
   const hit = rw ? null : exactHit(q, text);
   if (hit) {   // 和參考答案完全一樣：直接滿分，不送 AI
     const ai = exactAi(q, hit), resp = { text, level: ai.score, ai, model: "exact", secs }, correct = grade(q, resp);
-    const a = { resp, correct, hint: false, t: Math.round(sess.elapsed), max: maxPts(q, X.bank), sys: correct, ai: true };
+    const a = { resp, correct, hint: false, t: Math.round(sess.elapsed), at, max: maxPts(q, X.bank), sys: correct, ai: true };
     a.pts = ptsOf(q, X.bank, a);
     if (pre) { pre.ans = a; pre.busy = false; }
     else { sess.ans[i] = a; w.aiBusy = false; w.aiErr = ""; if (S === sess && sess.idx === i) sfxGood(1); }
@@ -382,7 +380,7 @@ async function aiRun(sess, i, mode) {
     if (rw) { const a = sess.ans[i]; (a.resp.rewrites || (a.resp.rewrites = [])).push({ text, secs, ai, model: r.model }); w.rw = null; }
     else {
       const resp = { text, level: ai.score, ai, model: r.model, secs }, correct = grade(q, resp);
-      const a = { resp, correct, hint: false, t: Math.round(sess.elapsed), max: maxPts(q, X.bank), sys: correct, ai: true };
+      const a = { resp, correct, hint: false, t: Math.round(sess.elapsed), at, max: maxPts(q, X.bank), sys: correct, ai: true };
       a.pts = ptsOf(q, X.bank, a);
       if (pre) pre.ans = a; else { sess.ans[i] = a; w.aiBusy = false; if (S === sess && sess.idx === i) sfxGood(1); }
     }
@@ -455,7 +453,7 @@ function geptFeedbackHTML(q, res, opt = {}) {
     return `<div class="gx-req ${st[1]}"><span class="gx-ric">${st[0]}</span><div style="min-width:0"><b>${esc(r.item)}</b>${r.quote ? `<div class="ai-quote">「${esc(r.quote)}」</div>` : ""}<div class="muted" style="font-size:13px">${esc(r.note || "")}</div></div></div>`; }).join("")}</div></div>`;
   h += `<div class="ai-sec"><h4>🔍 原文標註與要改的地方</h4><div class="muted" style="font-size:12.5px">🔴 看不懂、一定要改　🟠 明顯錯誤　🟡 小地方</div>
   <div class="ptext ai-essay">${markEssay(res.text, errs)}</div>
-  ${errs.length ? `<ol class="ai-errs">${errs.map((e, k) => `<li><span class="ai-sev"><b class="tnum">${k + 1}</b>${(AI_SEV[e.severity] || AI_SEV.yellow)[0]}</span><div><div>${typeof tsaDiff === "function" ? tsaDiff(e.original, e.corrected) : `<s>${esc(e.original)}</s> → <b>${esc(e.corrected)}</b>`}<span class="tag gx-code">${esc(GEPT_CODE[e.code] || e.code)}</span></div><div class="muted" style="font-size:13px">${esc(e.why || "")}</div></div></li>`).join("")}</ol>` : `<div class="muted">沒有找到錯誤，很棒！</div>`}</div>`;
+  ${errs.length ? `<ol class="ai-errs">${errs.map((e, k) => `<li><span class="ai-sev"><b class="tnum">${k + 1}</b>${(AI_SEV[e.severity] || AI_SEV.yellow)[0]}</span><div><div>${typeof tsaDiff === "function" ? tsaDiff(e.original, e.corrected) : `<s>${esc(e.original)}</s> → <b>${esc(e.corrected)}</b>`}<span class="tag gx-code">${esc(GEPT_CODE[errType(e)] || e.code)}</span></div><div class="muted" style="font-size:13px">${esc(e.why || "")}</div></div></li>`).join("")}</ol>` : `<div class="muted">沒有找到錯誤，很棒！</div>`}</div>`;
   if ((ai.upgrades || []).length) h += `<div class="ai-sec"><h4>💡 換個字更厲害</h4><div class="gx-ups">${ai.upgrades.map(u => `<div class="gx-upw"><div><s>${esc(u.vague)}</s> → <b>${esc(u.better)}</b></div><div class="muted" style="font-size:12.5px">${esc(u.when || "")}</div><div style="font-size:13.5px">${esc(u.example || "")}</div></div>`).join("")}</div></div>`;
   if (ai.rewrite) h += `<details class="pfold gx-rw" data-key="gx-rw-${opt.i ?? "x"}"><summary><span>✍️ ${lv >= 5 ? (trans ? "你的譯文已經 5 級分，這是再潤飾過的寫法（參考用）" : "已經 5 級分，這是再潤飾過的寫法（參考用）") : (trans ? "把你的譯文改到 5 級分" : "5 級分示範") + "（先自己改完，再點開對照）"}</span>${I.chevR.replace("<svg", '<svg width="16" height="16"')}</summary><div class="ptext" style="font-size:16px;margin-top:8px">${esc(ai.rewrite)}</div></details>`;
   if (q.model) h += `<details class="pfold" data-key="gx-model-${opt.i ?? "x"}"><summary><span>📄 ${trans ? "參考譯文" : "參考範文"}</span>${I.chevR.replace("<svg", '<svg width="16" height="16"')}</summary><div class="ptext" style="font-size:16px;margin-top:8px">${paraHTML(q.model)}</div>${q.exp ? `<div class="muted" style="font-size:13.5px;margin-top:6px">💡 ${esc(q.exp)}</div>` : ""}</details>`;
@@ -466,14 +464,8 @@ function geptFeedbackHTML(q, res, opt = {}) {
 }
 /* 英檢寫作錯誤日誌與級分趨勢（同一個名字的所有英檢段落寫作） */
 function geptLogHTML(who, atts, gi) {
-  const hist = [];   // 初級、中級各自一組，不混在一起
-  const take = (att, date) => (att.qs || []).forEach((r, i) => { const a = (att.ans || {})[i], X = a && getQ(i, att); if (X && isGeptQ(X.q) && !!X.q.gi === !!gi && a.resp && a.resp.ai) hist.push({ date, ai: a.resp.ai }); });
-  (atts || store.attempts.filter(x => (x.who || "未署名") === (who || "未署名"))).forEach(att => take(att, att.date || 0));
-  if (!atts && S && S.who === who && !store.attempts.some(x => x.id === S.id)) take(S, Date.now());
-  hist.sort((a, b) => a.date - b.date); if (!hist.length) return "";
-  const cats = {}; hist.forEach((e, n) => aiErrList(e.ai).forEach(x => { const o = cats[x.code] || (cats[x.code] = { n: 0, essays: new Set(), last: null, lastN: -1 }); o.n++; o.essays.add(n); o.last = x; o.lastN = n; }));
-  const N = hist.length, rows = Object.entries(cats).map(([c, o]) => ({ c, ...o, status: N - 1 - o.lastN >= 3 ? "🟢" : (o.essays.size > 1 || o.n >= 2) ? "🔴" : "🟡" }))
-    .sort((a, b) => ({ "🔴": 0, "🟡": 1, "🟢": 2 }[a.status] - { "🔴": 0, "🟡": 1, "🟢": 2 }[b.status]) || b.n - a.n).slice(0, 8);
+  const hist = writeHist(who, atts, q => isGeptQ(q) && !!q.gi === !!gi); if (!hist.length) return "";   // 初級、中級各自一組，不混在一起；照完成時間排
+  const N = hist.length, rows = logRows(hist).slice(0, 12);
   const recent = hist.slice(-10), W = 100 / recent.length;
   const bars = recent.map((e, k) => { const v = Number(e.ai.level) || 0; return `<div class="tr-col" style="width:${W}%"><div class="tr-bar" style="height:${v / 5 * 100}%;background:${gLv(v)}"><span>${v}</span></div><div class="tr-x">${k + 1}</div></div>`; }).join("");
   return `<details class="pfold ai-log" data-key="gx-log" ${N > 1 ? "open" : ""}><summary><span>📒 ${esc(who || "")} 的英檢${gi ? "中級" : "初級"}寫作錯誤日誌與級分趨勢（${N} 篇）</span>${I.chevR.replace("<svg", '<svg width="16" height="16"')}</summary>

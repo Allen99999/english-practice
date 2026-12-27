@@ -35,7 +35,7 @@ async function giaReport(sess) {
   const name = { read: "朗讀短文", answer: "回答問題", pic: "看圖敘述" };
   const sum = items.map((x, k) => ({ n: k + 1, part: name[x.kind], level: x.level, question: x.kind === "read" ? undefined : String(x.q.text || "").slice(0, 160), said: String(x.ai.transcript || "").slice(0, 220),
     note: x.ai.comment || x.ai.diagnosis || "", problems: (x.ai.problems || x.ai.words || x.ai.pronWords || []).map(p => (GSA_CODE[p.code] || "") + "：" + (p.word || "")).slice(0, 3),
-    errors: (x.ai.errors || []).map(e => (GSA_CODE[e.code] || "") + "：" + e.original + " → " + e.corrected).slice(0, 3) }));
+    errors: (x.ai.errors || []).map(e => (GSA_CODE[errType(e)] || "") + "：" + e.original + " → " + e.corrected).slice(0, 3) }));
   try {
     const payload = { action: "aigrade", kind: "gepti-speak", sub: "report", name: sess.who, code: store.codes[sess.who] || "", items: sum, est };
     if (!payload.code && store.teacherCode) payload.teacherCode = store.teacherCode;

@@ -67,7 +67,7 @@ function tsaIvHTML(q, ai, opt) {   // opt：英檢中級看圖敘述換標題、
     aiErrList(ai).forEach((e, j) => { const o = esc(e.original || ""); if (o && t.includes(o)) t = t.replace(o, `<mark class="ts-hl" title="${esc(e.corrected + "：" + e.why)}">${o}<sup>${j + 1}</sup></mark>`); });
     t = t.replace(/\(\.\.\.\)/g, `<span class="ts-pause" title="停頓">⏸</span>`);
     h += `<div class="sp-sec"><h4>你說的內容</h4><div class="ptext" style="font-size:15.5px;line-height:1.9">${t}</div>`;
-    if (aiErrList(ai).length) h += `<ol class="sp-wlist">${aiErrList(ai).map(e => `<li>${gsaTag(e.code)}<div><div class="ts-diff">${tsaDiff(e.original, e.corrected)}</div><div class="muted">${esc(e.why)}</div></div></li>`).join("")}</ol>`;
+    if (aiErrList(ai).length) h += `<ol class="sp-wlist">${aiErrList(ai).map(e => `<li>${gsaTag(errType(e))}<div><div class="ts-diff">${tsaDiff(e.original, e.corrected)}</div><div class="muted">${esc(e.why)}</div></div></li>`).join("")}</ol>`;
     h += `</div>`;
   }
   if (ai.pronCheck) h += tsaPronHTML(ai.pronCheck, q);
@@ -117,7 +117,7 @@ async function tsaReport(sess) {
   const est = tsaEstimate(items);
   const sum = items.map(x => ({ n: x.i + 1, task: x.kind === "lr" ? "Listen and Repeat" : "Interview", level: x.level, said: String(x.ai.transcript || "").slice(0, 220),
     target: x.kind === "lr" ? x.q.text : undefined, why: x.kind === "lr" ? TSA_WHY[x.ai.why] : x.ai.diagnosis, caps: (x.ai.caps || []).map(c => TSA_CAP[c]).filter(Boolean),
-    problems: (x.ai.problems || x.ai.pronWords || []).map(p => (GSA_CODE[p.code] || "") + "：" + (p.word || "")).slice(0, 3), errors: (x.ai.errors || []).map(e => (GSA_CODE[e.code] || "") + "：" + e.original + " → " + e.corrected).slice(0, 3) }));
+    problems: (x.ai.problems || x.ai.pronWords || []).map(p => (GSA_CODE[p.code] || "") + "：" + (p.word || "")).slice(0, 3), errors: (x.ai.errors || []).map(e => (GSA_CODE[errType(e)] || "") + "：" + e.original + " → " + e.corrected).slice(0, 3) }));
   try {
     const payload = { action: "aigrade", kind: "toefl-speak", sub: "report", name: sess.who, code: store.codes[sess.who] || "", items: sum, est };
     if (!payload.code && store.teacherCode) payload.teacherCode = store.teacherCode;
