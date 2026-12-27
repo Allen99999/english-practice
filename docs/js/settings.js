@@ -47,7 +47,8 @@ function settingsHTML() {
 
   /* 關於 */
   h += `<div class="glass card set-card"><div class="set-h">關於</div><div class="muted" style="font-size:14px">APX English${ver ? `・版本 ${esc(ver)}` : ""}・apxenglish.com<br>發現問題或有建議，可以到底部的「回報問題」告訴我們。</div>
-  <div class="muted" style="font-size:14px;margin-top:8px"><b>隱私</b>：網站會記錄你輸入的名字和作答內容，只用來計算成績、批改和改善網站；口說錄音只用來 AI 評分，評完就刪除、不會保留。想刪除自己的資料，可以透過底部的「回報問題」告訴我們。</div></div>`;
+  <div class="muted" style="font-size:14px;margin-top:8px"><b>隱私</b>：網站會記錄你輸入的名字和作答內容，只用來計算成績、批改和改善網站；口說錄音只用來 AI 評分，評完就刪除、不會保留。想刪除自己的資料，可以透過底部的「回報問題」告訴我們。</div>
+  <div class="muted" style="font-size:14px;margin-top:8px"><b>版權</b>：© 2026 APX English。本站原創的題目、解析、語音、插圖和程式，未經同意不得轉載、重製或用於商業用途。會考、學測、統測官方試題與其他第三方素材，權利依法律規定及原權利人所有。</div></div>`;
 
   /* 老師專用：只有在後台登入過的裝置才有，沒登入的人完全看不到 */
   if (store.teacherCode) h += `<details class="set-teach" open><summary>老師專用</summary><div class="glass card set-card">

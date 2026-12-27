@@ -576,6 +576,7 @@ gh api -X POST "repos/<帳號>/english-practice/pages" -f "source[branch]=main" 
 - **聽說讀寫進度條**（app.js 的 `skillBarsHTML`）：有正式模擬卷的題庫（托福、英檢）＋它的模擬卷算一組，依 tag 名稱開頭（Reading／閱讀、Listening／聽力…）分成聽說讀寫。
   長條＝這個學生做過的題目佔該部分總題數（同一題只算一次），顏色＝最近一次的得分率，最弱的部分標「建議加強」。
   出現在首頁（選了托福或英檢、有輸入名字時，可按「練這部分」直接選好題型）、紀錄頁（選了某位學生時）、老師總覽的個人詳細。
+- **版權聲明（2026-12-27，`?v=253`）**：設定頁「關於」最下面一段、index.html 的 `meta copyright`、repo 根目錄 `LICENSE`（保留所有權利，不是開放原始碼）。只主張本站原創的部分，官方試題和第三方素材排除在外；年份換了三處一起改。
 - **網站名稱與分享預覽**：名稱 APX English；分頁標題載入後由 index.html 的一行 script 改成「APX English」（iOS 加入主畫面拿分頁標題當名字，不看 apple-mobile-web-app-title；2026-12-15），原始碼 `<title>` 的完整描述留給搜尋引擎；分享預覽圖是 `docs/og-v3.png`（黑底白字標，2026-12-14）（換圖時改新檔名，避免 LINE/FB 快取舊圖）（1200×630，用 Chrome headless 從 HTML 截圖產生），index.html 有 og:／twitter: 標籤。
   新題目裡沒收錄的字要加到 `dict*.js`（格式 `word|詞性|中文`）。
 - **開站速度與耗能（2026-12-25，`?v=242`、`?v=244`，退回 tag `speed-before-20261225`）**：
