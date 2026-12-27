@@ -1087,7 +1087,7 @@ function qbarHTML() {
   const bare = S.blind || (S.mock && ["speak", "essay", "trans", "rewrite"].includes(getQ(S.idx).q.type));   // 正式考模式、口說／寫作模擬卷：不顯示提示、生字（2026-12-13 I4）
   const hintOK = !bare || !!((getQ(S.idx).bank || {}).hints && getQ(S.idx).q.hint);   // hints 的考卷（學生專區）正式考模式也留著提示鍵，但只在這題真的有提示時才出現
   const last = ctSpan(S.idx)[1] === S.qs.length - 1 && !(typeof adaptPending === "function" && adaptPending());
-  return `<button class="nav" data-act="prev" ${S.idx === 0 || (typeof toeflNoBack === "function" && toeflNoBack()) ? "disabled" : ""} aria-label="上一題">${I.chevL}<span>上一題</span></button>
+  return `<button class="nav" data-act="prev" ${ctSpan(S.idx)[0] === 0 || (typeof toeflNoBack === "function" && toeflNoBack()) ? "disabled" : ""} aria-label="上一題">${I.chevL}<span>上一題</span></button>
   ${hintOK ? `<button class="tb ${showHint ? "on" : ""}" data-act="hint" aria-pressed="${!!showHint}">${I.bulb}提示</button>` : ""}
   <button class="tb" data-act="grid">${I.grid}題號</button>
   ${bare ? "" : `<button class="tb ${wordMode ? "on" : ""}" data-act="wordmode" aria-pressed="${!!wordMode}" aria-label="生字模式：點選項裡的字加入生字">${I.aa}生字</button>`}
@@ -1125,7 +1125,7 @@ function quizPost(html) {
 }
 function quizHTML() {
   const i = S.idx, X = getQ(i); const q = X.q; const a = S.blind && q.type !== "essay" ? null : S.ans[i];   // 作文的 AI 批改回饋在正式考模式也照常顯示
-  const answered = answeredCount();
+  const answered = answeredCount(), cf = typeof cfPage === "function" && cfPage(i);
   const typeLabel = X.ftype === "vocab" ? "單字練習" : q.label ? q.label : offTag(X) ? offTag(X) : q.ctx ? "Build a Sentence" : X.group && KIND_LABEL[X.group.kind] ? KIND_LABEL[X.group.kind] : TYPE_LABEL[X.ftype] + (q.type === "order" ? "・排序" : "");
   let h = `<section class="view ${wordMode ? "wordmode" : ""}" style="gap:16px">
   <div class="qtop glass pill"><button class="icon-btn" data-act="exit" aria-label="離開">${I.x}</button>
@@ -1136,14 +1136,14 @@ function quizHTML() {
     <div class="combo-mini ${S.combo ? "" : "zero"}" id="combomini">×${S.combo}</div></div>`;
   const passage = X.group ? passageHTML(X, i) : "";
   h += `<div class="qlayout ${passage ? "has-passage" : ""}${lgPage(i) ? " lgp" : ""}${rgPage(i) ? " rgp" : ""}">${passage}<div class="glass card qcard${typeof toeflLHide === "function" && toeflLHide(i) ? " lhide" : ""}" id="qcard" data-i="${i}">
-    <div class="qhead"><span class="qnum">${grpPage(i) && offNo(ctSpan(i)[0]) && offNo(ctSpan(i)[1]) ? `第 ${String(offNo(ctSpan(i)[0])).split("–")[0]}–${String(offNo(ctSpan(i)[1])).split("–").pop()} 題` : offNo(i) ? (/^\d/.test(offNo(i)) ? "第 " + offNo(i) + " 題" : offNo(i)) : `Q${ctSpan(i)[0] === ctSpan(i)[1] ? i + 1 : `${ctSpan(i)[0] + 1}–${ctSpan(i)[1] + 1}`}`}</span>${offOrig(i) ? `<span class="muted qorig" style="font-size:12.5px">${esc(offOrigSpan(i))}</span>` : ""}${["trans", "essay", "listen", "cword", "speak"].includes(q.type) || (X.group && X.group.kind === "listening") || (X.bank && /^(to(efl|eic)|ielts)/.test(X.bank.id)) || q.zhPrompt || S.blind ? "" : `<button class="speak" data-act="read-q" aria-label="念題目" title="念題目">${I.speaker}</button>`}<span class="tag">${typeLabel}</span>${X.group || offTag(X) ? "" : X.bank ? `<span class="tag">${esc(tagName(X.bank, q.tag))}</span>` : ""}${srcTagHTML(X)}</div>
-    ${grpPage(i) && typeof ieltsBody === "function" && X.group.ielts ? ieltsBody(X, i) : grpPage(i) ? groupIdx(X.group).sort((x, y) => x - y).map(j => { const Xj = getQ(j), aj = S.blind ? null : S.ans[j], rg = rgPage(j);
+    <div class="qhead"><span class="qnum">${grpPage(i) && offNo(ctSpan(i)[0]) && offNo(ctSpan(i)[1]) ? `第 ${String(offNo(ctSpan(i)[0])).split("–")[0]}–${String(offNo(ctSpan(i)[1])).split("–").pop()} 題` : offNo(i) ? (/^\d/.test(offNo(i)) ? "第 " + offNo(i) + " 題" : offNo(i)) : `Q${ctSpan(i)[0] === ctSpan(i)[1] ? i + 1 : `${ctSpan(i)[0] + 1}–${ctSpan(i)[1] + 1}`}`}</span>${offOrig(i) ? `<span class="muted qorig" style="font-size:12.5px">${esc(offOrigSpan(i))}</span>` : ""}${["trans", "essay", "listen", "cword", "speak"].includes(q.type) || (X.group && X.group.kind === "listening") || (X.bank && /^(to(efl|eic)|ielts)/.test(X.bank.id)) || q.zhPrompt || S.blind || cf ? "" : `<button class="speak" data-act="read-q" aria-label="念題目" title="念題目">${I.speaker}</button>`}<span class="tag">${typeLabel}</span>${X.group || offTag(X) ? "" : X.bank ? `<span class="tag">${esc(tagName(X.bank, q.tag))}</span>` : ""}${srcTagHTML(X)}</div>
+    ${cf ? cfCardHTML(i) : grpPage(i) && typeof ieltsBody === "function" && X.group.ielts ? ieltsBody(X, i) : grpPage(i) ? groupIdx(X.group).sort((x, y) => x - y).map(j => { const Xj = getQ(j), aj = S.blind ? null : S.ans[j], rg = rgPage(j);
       return `<div class="lsub${rg ? " rsub" : ""}" data-i="${j}"><div class="lsub-no">${offNo(j) && /^\d/.test(offNo(j)) ? offNo(j) + "." : "Q" + (j + 1)}</div>${questionBody(Xj, j, aj, false)}${rg && showHint && !aj ? `<div class="hintbox">${I.bulb}<div>${esc(Xj.q.hint || "這題沒有提示")}</div></div>` : ""}${aj ? feedbackHTML(Xj, aj) : ""}</div>`; }).join("")
     : S.blind && S.ans[i] ? questionBody(X, i, a, false).replace(/class="btn primary" data-act="submit"([^>]*)>確認</g, 'class="btn" data-act="submit"$1>重新確認<') : questionBody(X, i, a, false)}
     ${typeof toeflLHide === "function" && toeflLHide(i) ? `<div class="lhide-note muted">${I.speaker}<span>聽完錄音後才會顯示題目和選項（和正式考試一樣）</span></div>` : ""}
     ${showHint && !a && !grpPage(i) ? `<div class="hintbox">${I.bulb}<div>${esc(q.hint || "這題沒有提示")}</div></div>` : ""}
     ${grpPage(i) ? "" : a ? feedbackHTML(X, a) : S.blind && S.ans[i] && !isMC(q) && !["speak", "essay", "cword"].includes(q.type) ? blindSavedHTML(q, S.ans[i]) : ""}
-    ${i === 0 && !a && !S.tipSeen && !S.blind && !S.mock && q.type !== "speak" ? `<div class="muted" style="font-size:13.5px">小技巧：題目裡不會的字直接點一下就會加入生字表。${isMC(q) ? "選項裡的字請先打開下方「生字」。選項右邊的圓圈斜線按鈕可以先劃掉不要的答案。" : ""}</div>` : ""}
+    ${i === 0 && !cf && !a && !S.tipSeen && !S.blind && !S.mock && q.type !== "speak" ? `<div class="muted" style="font-size:13.5px">小技巧：題目裡不會的字直接點一下就會加入生字表。${isMC(q) ? "選項裡的字請先打開下方「生字」。選項右邊的圓圈斜線按鈕可以先劃掉不要的答案。" : ""}</div>` : ""}
   </div></div></section>`;
   return h;
 }
@@ -1185,7 +1185,7 @@ function docHTML(lines, m, blank) {
   return `<div class="doc" data-ctx>${out.join("")}</div>`;
 }
 function passageHTML(X, i) {
-  const g = X.group, m = S.words;
+  const g = X.group, m = S.words, cf = typeof cfPage === "function" && cfPage(i);   // cf：文意選填、篇章結構，點空格選答案（clozefill.js）
   let body = "";
   if (g.kind === "ctest") return ctestPassageHTML(X, i);
   if (g.kind === "listening") return listenGroupHTML(X, i);
@@ -1193,7 +1193,7 @@ function passageHTML(X, i) {
   if (g.kind === "cloze") {
     body = g.passage.map(p => `<p data-ctx>${p.split(/(\[\[\d+\]\])/).map(seg => {
       const mm = /\[\[(\d+)\]\]/.exec(seg); if (!mm) return wrapWords(seg, m);
-      const n = +mm[1]; const qi = S.qs.findIndex((r, k) => { const y = getQ(k); return y && y.group === g && y.q.blank === n; });
+      const n = +mm[1]; if (cf) return cfCz(g, n, i); const qi = S.qs.findIndex((r, k) => { const y = getQ(k); return y && y.group === g && y.q.blank === n; });
       const qa = qi >= 0 ? S.ans[qi] : null; const qq = qi >= 0 ? getQ(qi).q : null;
       if (qa) return `<span class="cz done" data-n="${n}">${n}. ${esc(qq.opts[S.blind ? qa.resp : qq.ans])}</span>`;   // 正式考模式：顯示自己選的，不洩漏答案
       return `<span class="cz ${qi === i && (!rgPage(i) || !S.blind) ? "now" : ""}" data-n="${n}">${n}</span>`;
@@ -1222,7 +1222,7 @@ function passageHTML(X, i) {
   <div class="seg sm">${[0.7, 0.9, 1.1].map(r => `<button data-act="rate" data-v="${r}" aria-pressed="${(store.settings.rate || 0.9) === r}">${r === 0.7 ? "慢" : r === 0.9 ? "中" : "快"}</button>`).join("")}</div></div>`}
   ${g.img && g.imgMode === "page" ? `${figHTML(g.img, "題組原卷圖", 0, "full page")}<details class="ofig txtv"><summary>文字版（點單字查字典）</summary><div class="ptext ${g.kind}">${body}</div></details></div>` : ""}
   ${g.img && g.imgMode === "page" ? "" : `${g.img ? (g.imgMode === "fold" ? `<details class="ofig" open><summary>原卷版面（含圖表，點圖可放大）</summary>${figHTML(g.img, "題組圖片", 0, "full")}</details>` : figHTML(g.img, "題組圖片", 0, g.prov && g.prov.kind === "official" ? "full" : "")) : ""}
-  <div class="ptext ${g.kind}">${body}</div>
+  ${cf ? cfTipHTML() : ""}<div class="ptext ${g.kind}">${body}</div>
   ${g.gloss && !(view === "quiz" && S && (S.mock || S.blind)) ? `<div class="gloss">${g.gloss.map(([e, z]) => `<span><b>${esc(e)}</b> ${esc(z)}</span>`).join("")}</div>` : ""}</div>`}`;
 }
 /* 圖片（點一下開原圖，手機可放大看）；官方試題的年份出處標籤 */
@@ -1610,6 +1610,7 @@ function draftResp(i, sess = S) {
   const q = X.q, w = (sess.work || {})[i] || {};
   let resp;
   if (["trans", "rewrite", "spell", "cword", "gap"].includes(q.type)) { const t = String(w.val || "").trim(); if (t && t !== q.start) resp = t; }   // 只有網站幫忙寫好的開頭不算作答
+  else if (q.type === "mc" && Number.isInteger(w.cf) && w.cf >= 0 && w.cf < q.opts.length) resp = w.cf;   // 文意選填、篇章結構：填進空格、還沒對答案的（clozefill.js）
   else if (q.type === "msel") { if ((w.picks || []).length) resp = w.picks.slice().sort((x, y) => x - y); }
   else if (q.type === "error") { const f = String(w.fix || "").trim(); if (w.tok !== undefined && w.tok !== null && f) resp = { tok: w.tok, fix: f }; }
   else if (q.type === "scramble") { if ((w.seq || []).length === q.tiles.length && !w.seq.includes(null)) resp = scrPQ(q) ? w.seq.concat(w.mark || "") : w.seq; }
@@ -1846,7 +1847,7 @@ function showPop(el, k, inSession, isPh) {
   const card = el.closest("#qcard, .card"), cr = card && card.getBoundingClientRect();
   const lo = cr && cr.width >= pr.width + 8 ? Math.max(12, cr.left + 4) : 12, hi = cr && cr.width >= pr.width + 8 ? Math.min(innerWidth - 12, cr.right - 4) : innerWidth - 12;
   let left = Math.min(Math.max(lo, r.left + r.width / 2 - pr.width / 2), hi - pr.width);
-  const above = r.top - pr.height - 10, below = r.bottom + 10, inOpt = !!el.closest(".opts, .order-list, .tiles, .match");
+  const above = r.top - pr.height - 10, below = r.bottom + 10, inOpt = !!el.closest(".opts, .order-list, .tiles, .match, .cf-pool");
   let top = inOpt && above >= 12 ? above : below;
   if (top + pr.height > innerHeight - 90) top = Math.max(12, above);
   p.style.left = left + "px"; p.style.top = top + "px";
@@ -2199,8 +2200,8 @@ document.addEventListener("click", e => {
 
   // 點單字
   if (w && view === "quiz" && S) {
-    const inOpt = w.closest(".opt-main, .mitem, .order-item, .tile");
-    const sub = w.closest(".lsub[data-i],.rsub[data-i]"), locked = !!S.ans[sub ? +sub.dataset.i : S.idx];   // 題組整組一頁：看點的是哪一小題，還沒作答的要能點字選答案
+    const inOpt = w.closest(".opt-main, .mitem, .order-item, .tile, .cf-o");
+    const sub = w.closest(".lsub[data-i],.rsub[data-i]"), locked = !S.blind && !!S.ans[sub ? +sub.dataset.i : S.idx];   // 題組整組一頁：看點的是哪一小題，還沒作答的要能點字選答案；正式考模式交卷前都能改，所以一律是選答案
     if (!inOpt || wordMode || locked) { e.preventDefault(); e.stopPropagation(); markWord(w); return; }
   } else if (w && view !== "quiz") { showPop(w, w.dataset.p || w.dataset.k, false, !!w.dataset.p); return; }
 
@@ -2299,7 +2300,7 @@ document.addEventListener("click", e => {
       <div class="row" style="justify-content:flex-end;margin-top:16px"><button class="btn" data-act="close-sheet">關閉</button><button class="btn primary" data-act="finish">交卷</button></div>`);   // F26：有關閉鈕（Esc 也可以關）
       break;
     }
-    case "goto": closeSheet(); gotoQ(+d.i); break;
+    case "goto": closeSheet(); if (!pageJump(+d.i)) gotoQ(+d.i); break;
     case "goto-force": closeSheet(); gotoQ(+d.i, true); break;
     case "exit": sheet(`<h3>要離開嗎？</h3><p class="muted" style="margin:0 0 16px">選「暫存離開」之後可以從首頁繼續。</p><div class="row" style="justify-content:flex-end"><button class="btn" data-act="close-sheet">繼續作答</button><button class="btn" data-act="save-exit">暫存離開</button><button class="btn danger" data-act="quit-nosave">不存檔離開</button><button class="btn primary" data-act="finish">交卷</button></div><div class="row" style="justify-content:flex-start;margin-top:10px"><button class="btn ghost sm" data-act="bug-here">${typeof BUG_ICON === "string" ? BUG_ICON : ""}本題有誤？回報問題</button></div>`); break;
     case "quit-nosave": sheet(`<h3>不存檔離開？</h3><p class="muted" style="margin:0 0 16px">這份的答案和生字都不會保存，也不會留在「繼續作答」。</p><div class="row" style="justify-content:flex-end"><button class="btn" data-act="close-sheet">取消</button><button class="btn danger" data-act="quit-now">確定離開</button></div>`); break;
@@ -2413,7 +2414,7 @@ document.addEventListener("keydown", e => {
   if (e.key === "ArrowRight") gotoQ(S.idx + 1);
   if (e.key === "ArrowLeft") gotoQ(S.idx - 1);
   const q = getQ(S.idx).q;
-  if (isMC(q) && (!S.ans[S.idx] || S.blind) && !(typeof toeflLHide === "function" && toeflLHide(S.idx))) { const k = "abcd".indexOf(e.key.toLowerCase()); if (k >= 0 && k < q.opts.length) commit(k); }
+  if (isMC(q) && !cfPage(S.idx) && (!S.ans[S.idx] || S.blind) && !(typeof toeflLHide === "function" && toeflLHide(S.idx))) { const k = "abcd".indexOf(e.key.toLowerCase()); if (k >= 0 && k < q.opts.length) commit(k); }
 });
 // 每次進題目前準備亂序
 const _render = render;
