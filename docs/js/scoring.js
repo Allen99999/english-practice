@@ -379,6 +379,10 @@ function examYear(att, kind) {
   const T = kind === "cap" ? CAP_CUT : GSAT_CUT, y = ys.size === 1 && !ai ? [...ys][0] : 115;
   return { y: T[y] ? y : 115, exact: ys.size === 1 && !ai && !!T[y] };
 }
+/* 統測英文級分（甄選入學委員會「各招生群類考科級距表」，測驗中心各年度試題頁的 <年>Grade_Mapping.pdf）：lo[k]＝15-k 級分的原始分數下限，0 分＝0 級分。
+   英文 111～115 學年度界線完全相同（15 級分 93.34～100.00、14 級分 86.67～93.33…1 級分 0.01～6.62）；成績單同時印原始分數和原始級分 */
+const TCTE_STEP = [93.34, 86.67, 80, 73.33, 66.66, 59.99, 53.32, 46.65, 39.98, 33.31, 26.64, 19.97, 13.3, 6.63, .01];
+function tcteLevel(raw) { const x = Math.round(raw * 100 + 1e-6) / 100, k = TCTE_STEP.findIndex(c => x >= c); return k < 0 ? 0 : 15 - k; }
 /* 統測英文（技專校院入學測驗中心「各單科原始成績組距」，111～115 學年度）：原始分數 100 分；hi＝前標（第 75 百分位）、lo＝後標、mean＝平均（都不含缺考），
    ge[s]＝分數 s 分以上（含）的到考考生比例（%），用來估「贏過多少考生」 */
 const TCTE_CUT = {
@@ -401,17 +405,18 @@ function tcteCalc(att) {
   const y0 = ys.size === 1 && !ai ? [...ys][0] : 115, y = TCTE_CUT[y0] ? y0 : 115, exact = ys.size === 1 && !ai && !!TCTE_CUT[y0];
   const full = Math.abs(max - 100) < 0.01, raw = Math.round((full ? got : got / max * 100) * 100) / 100, C = TCTE_CUT[y];
   const above = C.ge[Math.min(100, Math.max(0, Math.ceil(raw)))] || 0, beat = Math.max(0, Math.min(99.9, Math.round((100 - above) * 10) / 10));
-  return { y, exact, full, got: Math.round(got * 100) / 100, max, raw, C, beat };
+  return { y, exact, full, got: Math.round(got * 100) / 100, max, raw, lv: tcteLevel(raw), C, beat };
 }
 function tcteHTML(att) {
-  const g = tcteCalc(att); if (!g) return ""; if (g.skip) return scopeCard("統測英文成績（估算）", g.skip);
+  const g = tcteCalc(att); if (!g) return ""; if (g.skip) return scopeCard("統測英文級分（估算）", g.skip);
   const C = g.C, pos = g.raw >= C.hi ? "前標以上" : g.raw >= C.mean ? "均標～前標" : g.raw >= C.lo ? "後標～均標" : "後標以下";
   const est = !g.full || !g.exact;
-  return `<div class="glass card" style="display:flex;flex-direction:column;gap:14px"><div class="section-h" style="margin:0"><h2>統測英文成績${est ? "（估算）" : ""}</h2><span class="tag">${g.y} 學年度成績組距</span></div>
-  <div class="stats"><div class="stat"><div class="k">分數</div><div class="v">${g.full ? g.got : g.raw}<span class="muted" style="font-size:15px"> / 100</span></div><div class="muted" style="font-size:12.5px">${g.full ? "" : `原始得分 ${g.got} / ${g.max}・`}當年落在${pos}</div></div>
+  return `<div class="glass card" style="display:flex;flex-direction:column;gap:14px"><div class="section-h" style="margin:0"><h2>統測英文級分${est ? "（估算）" : ""}</h2><span class="tag">${g.y} 學年度標準</span></div>
+  <div class="stats"><div class="stat"><div class="k">級分</div><div class="v">${g.lv}<span class="muted" style="font-size:15px"> / 15</span></div></div>
+  <div class="stat"><div class="k">原始分數</div><div class="v">${g.full ? g.got : g.raw}<span class="muted" style="font-size:15px"> / 100</span></div><div class="muted" style="font-size:12.5px">${g.full ? "" : `原始得分 ${g.got} / ${g.max}・`}當年落在${pos}</div></div>
   <div class="stat"><div class="k">贏過的考生</div><div class="v">約 ${g.beat}%</div><div class="muted" style="font-size:12.5px">${g.y} 年到考 ${C.n.toLocaleString()} 人</div></div>
   <div class="stat"><div class="k">${g.y} 年三標</div><div class="v" style="font-size:16px;white-space:nowrap">${C.hi}・${C.mean}・${C.lo}</div><div class="muted" style="font-size:12.5px">前標・平均・後標</div></div></div>
-  <div class="muted" style="font-size:12.5px">統測英文滿分 100 分（選擇題 42 題 84 分、非選擇題 16 分），沒有級分；這裡照技專校院入學測驗中心 ${g.y} 學年度公布的「各單科原始成績組距」估算你贏過多少到考考生，前標、後標是第 75、25 百分位的考生成績。${g.full ? "" : "這次不是完整的一份（滿分不是 100），所以照得分率換算成 100 分，只能當參考。"}${g.exact ? "" : "這次的題目不是同一年的考卷，所以用最新一年的組距估算。"}句子重組依字卡順序部分給分。${writeSrc(att, "中譯英的")}</div></div>`;
+  <div class="muted" style="font-size:12.5px">統測英文滿分 100 分（選擇題 42 題 84 分、非選擇題 16 分），成績單會印原始分數和級分。級分照 ${g.y} 學年度四技二專甄選入學的「各招生群類考科級距表」換成 0～15 級分；贏過的考生照技專校院入學測驗中心 ${g.y} 學年度的「各單科原始成績組距」估算，前標、後標是第 75、25 百分位的考生成績。${g.full ? "" : "這次不是完整的一份（滿分不是 100），所以照得分率換算成 100 分，只能當參考。"}${g.exact ? "" : "這次的題目不是同一年的考卷，所以用最新一年的標準估算。"}句子重組依字卡順序部分給分。${writeSrc(att, "中譯英的")}</div></div>`;
 }
 function capCalc(att) {
   const P = { l: [0, 0], r: [0, 0] };
@@ -517,7 +522,7 @@ function officialRing(att) {
     return { big: c.avg.toFixed(1), of: "/ 6", name: "TOEFL 級分", sub: `估算成績${c.rows.length < 4 ? `，考了 ${c.rows.length} 個部分` : ""}` };
   }
   if (b === "cap") { const c = capCalc(att); if (!c || c.skip || !c.mark && !c.lLv) return null; return c.mark ? { big: c.mark, of: capLv(c.mark), name: "會考英語", sub: `${c.y} 年標準${!c.full || !c.exact ? "（估算）" : ""}` } : { big: c.lLv, of: "", name: "會考聽力等級", sub: `${c.y} 年標準${!c.full || !c.exact ? "（估算）" : ""}` }; }
-  if (b === "tcte") { const g = tcteCalc(att); if (!g || g.skip) return null; return { big: g.full ? g.got : g.raw, of: "/ 100", name: "統測英文", sub: `贏過約 ${g.beat}% 考生${!g.full || !g.exact ? "（估算）" : ""}` }; }
+  if (b === "tcte") { const g = tcteCalc(att); if (!g || g.skip) return null; return { big: g.lv, of: "/ 15 級分", name: "統測英文", sub: `原始分數 ${g.full ? g.got : g.raw} / 100${!g.full || !g.exact ? "（級分為估算）" : ""}` }; }
   if (b === "gsat") { const g = gsatCalc(att); if (!g || g.skip) return null; return { big: g.lv, of: "/ 15 級分", name: "學測英文", sub: `原始得分 ${g.got} / ${g.max}${!g.full || !g.exact ? "（級分為估算）" : ""}` }; }
   return null;
 }
