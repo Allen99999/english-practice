@@ -554,7 +554,7 @@ gh api -X POST "repos/<帳號>/english-practice/pages" -f "source[branch]=main" 
 - **首頁介紹影片（2026-12-16）**：「Welcome back, 名字」右側（還沒登錄時在「Welcome」右側，2026-12-17 加）的「認識 APX」入口（App 圖示＋播放小圓點，Allen 從 5 種樣式選第 5 種），點了開全螢幕播放視窗（播放／暫停、進度條、Esc／✕ 關閉）。程式在 home.js 最後（`filmBtnHTML`／`openFilm`），影片 `docs/video/apx-intro.mp4`（品牌短片加長版 v5，1080p 60fps，約 20 MB）＋封面 `apx-intro.jpg`；手機直拿時改播直式 `apx-intro-v.mp4`（直式 v1 手機版，720×1280）＋`apx-intro-v.jpg`。目前只有已登錄的首頁有入口。
 - **靜音提醒（2026-12-16）**：手機開著靜音時聽力、朗讀、影片沒有聲音，首頁在今日任務上面（還沒登錄的在輸入名字卡下面）放一張提醒卡（home.js 的 `muteTipHTML`）：左邊手機側面＋橘色靜音鍵的圖示（Allen 指定要用），「練習前，先關掉靜音／沒聲音先檢查手機側邊的靜音鍵，光調音量沒有用」。只在觸控裝置顯示（CSS `pointer:coarse`），每次重新整理頁面都會出現，按「知道了」收起到下次重新整理（2026-12-16 Allen 決定；只記在記憶體 `muteTipOff`，不存 localStorage）。Allen：文字一定要點出「靜音鍵」（很多人只會一直調音量），但新款 iPhone 已改成按鍵，**不要描述怎麼撥開關**。
 - **功能介紹影片**：製作工具和完整風格規範在 `video-tools/README.md`（本機資料夾，不上傳 GitHub）。做新影片前先讀它。
-- **寫作錯誤的分類、日誌順序、總評對清單 G1～G3（2026-12-27，退回 tag `err-code-before-20261227`）**：
+- **寫作錯誤的分類、日誌順序、總評對清單 G1～G3（2026-12-28，`?v=261`、後端 @83，退回 tag `err-code-before-20261228`）**：
   - **分類只有一份定義**：後端 Ai.gs 的 `AI_ERR_GUIDE`（G1～G17、V1～V5、M1、M2，由上往下取第一個符合的），所有作文、翻譯的提示詞（`AI_FB_RULES`）和核對（`aiPolish_`）共用；各考試的提示詞不要再自己列定義。新增的類別：G13 被動語態、G14 關係子句、G15 動詞變化、G16 使役動詞與動詞句型、G17 代名詞。托福存中文名稱（`AI_CAT`，和代碼一對一）。
   - 前端 `docs/js/errtype.js`：`errType(e)` 用程式規則再判一次原文和改正，畫面、錯誤日誌一律用它，**不要直接用 `e.code`／`e.category` 顯示或分組**。舊紀錄也靠它顯示新分類，存的資料不改、分數不變。加新類別要一起改 `AI_ERR_GUIDE`、`AI_TYPES`、`AI_CAT`、各考試的代碼清單、errtype.js 的 `ERR_NAME`／`ERR_CAT`、gspeakai.js 的 `GSA_CODE`。
   - 學測、統測「相同錯誤只扣一次」看 `code0`（分類校正前的代碼），所以改分類不影響分數。
