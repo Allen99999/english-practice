@@ -67,7 +67,7 @@ function teacherHTML() {
   ${typeof syncTeacherHTML === "function" ? syncTeacherHTML() : ""}`;
   h += pendingHTML(atts);
   if (typeof bugTeacherHTML === "function") h += bugTeacherHTML();   // 學生回報的問題（bugs.js）
-  if (!atts.length) return h + `<div class="glass card empty"><b>還沒有資料</b>在上方輸入老師代碼，按「載入全班成績」。學生交卷後成績會自動同步到這裡。</div></section>`;
+  if (!atts.length) return h + `<div class="glass card empty"><b>還沒有資料</b>按上方「更新全班成績」。學生名單上的人交卷後，成績會自動同步到這裡。</div></section>`;
 
   /* 全班摘要表 */
   const rows = names.map(n => {
@@ -172,7 +172,7 @@ function applyReviews() { ((store.imported || {}).attempts || []).forEach(att =>
 function pendingHTML(atts) {
   if (!store.teacherCode) return "";
   const list = atts.filter(a => isRemote(a) && !rv(a).done && gradeIdx(a).length);
-  if (!list.length) return `<div class="glass card" style="display:flex;align-items:center;gap:12px"><span class="fb-ic" style="width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--good);color:#fff">${I.check}</span><div><b>沒有待批改的作答</b><div class="muted" style="font-size:13.5px">寫作、句子改寫、翻譯和口說都由 AI 依官方標準批改；只有學生按「申訴這題」的才會出現在這裡。</div></div></div>`;
+  if (!list.length) return `<div class="glass card" style="display:flex;align-items:center;gap:12px"><span class="fb-ic" style="flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--good);color:#fff">${I.check}</span><div><b>沒有待批改的作答</b><div class="muted" style="font-size:13.5px">寫作、句子改寫、翻譯和口說都由 AI 依官方標準批改；只有學生按「申訴這題」的才會出現在這裡。</div></div></div>`;
   const byWho = {}; list.forEach(a => (byWho[a.who || "未署名"] = byWho[a.who || "未署名"] || []).push(a));
   return `<div class="section-h"><h2>待批改</h2><span class="tag" style="background:var(--bad);color:#fff">${list.length} 回</span></div>
   <div class="pending">${Object.entries(byWho).map(([who, arr]) => `<details class="glass card pend" data-who="${esc(who)}" ${store.ui && store.ui["pend:" + who] ? "open" : ""}>

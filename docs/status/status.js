@@ -175,13 +175,18 @@
     const u = D.users || {}, newSeries = days.map(d => d.newUsers || 0), subSeries = days.map(d => d.sub || 0), aiSeries = days.map(d => (d.ai.essay || 0) + (d.ai.sent || 0) + (d.ai.speak || 0));
     const sum7 = a => a.slice(-7).reduce((s, x) => s + x, 0);
     const SU = u.signups || [], REG_MAX = Math.max(1, Math.min(365, SU.length ? Math.ceil((Date.now() - SU[SU.length - 1].t) / 864e5) + 1 : 30));
+    /* 目前線上：收在「註冊使用者」展開裡（2026-12-27 Allen：會拍後台發社群，平常不顯示名字） */
+    const on = D.online || { total: 0, roster: [], public: 0 };
+    const onIn = `<h2>目前線上 <span class="pill ${on.total ? "ok" : "idle"}">${fmt(on.total)} 人</span></h2><p class="sub">最近 5 分鐘有動作、有登入的人；公開使用者只顯示人數</p>
+      <div class="kv"><span><i class="sw" style="background:var(--ink)"></i>學生名單</span><b>${fmt(on.roster.length)}</b><span><i class="sw" style="background:var(--ink-3)"></i>公開使用者</span><b>${fmt(on.public)}</b></div>
+      ${on.roster.length ? `<div class="st-chips">${on.roster.map(x => `<span class="st-chip">${esc(x.name)}<small>${esc(ago(x.t))}</small></span>`).join("")}</div>` : ""}`;
     const kpis = `<div class="st-row st-r4">
       <button type="button" id="regbtn" class="st-card kpi kbtn${REG_OPEN ? " on" : ""}" aria-expanded="${REG_OPEN}" aria-controls="reg"><div class="lab">註冊使用者<span class="more">${REG_OPEN ? "收起名單" : "看名單"}<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span></div><div class="val">${fmt(u.total)}</div><div class="meta"><span>今天新增 <b>+${fmt(u.newToday)}</b></span><span>7 天 <b>+${fmt(sum7(newSeries))}</b></span></div><div class="spark">${spark(newSeries)}</div></button>
       <button type="button" id="subbtn" class="st-card kpi kbtn${SUB_OPEN ? " on" : ""}" aria-expanded="${SUB_OPEN}" aria-controls="subp"><div class="lab">今天交卷<span class="more">${SUB_OPEN ? "收起" : "看清單"}<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span></div><div class="val">${fmt(D.today.sub)}<small>份</small></div><div class="meta"><span><b>${fmt(D.today.ppl)}</b> 人交卷</span><span>7 天 <b>${fmt(sum7(subSeries))}</b> 份</span></div><div class="spark">${spark(subSeries)}</div></button>
       <button type="button" id="aifbtn" class="st-card kpi kbtn${AIF_OPEN ? " on" : ""}" aria-expanded="${AIF_OPEN}" aria-controls="aif"><div class="lab">今天 AI 批改<span class="more">${AIF_OPEN ? "收起" : "看詳細"}<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span></div><div class="val">${fmt(aiToday)}<small>次</small></div><div class="meta"><span>本月 <b>${fmt(aiMonth)}</b> 次</span></div><div class="spark">${spark(aiSeries)}</div></button>
       <button type="button" id="bugbtn" class="st-card kpi kbtn${BUG_OPEN ? " on" : ""}" aria-expanded="${BUG_OPEN}" aria-controls="bugp"><div class="lab">回報問題<span class="more">${BUG_OPEN ? "收起" : "看回報"}<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span></div><div class="val"><span data-bn="pending">${fmt(b.pending)}</span><small>待確認</small></div><div class="meta"><span>處理中 <b data-bn="working">${fmt(b.working)}</b></span><span>本週修好 <b data-bn="fixedWeek">${fmt(b.fixedWeek)}</b></span></div></button>
     </div>
-    <section class="st-card reg" id="reg"${REG_OPEN ? "" : " hidden"}><h2>新註冊名單</h2><p class="sub">拉動選最近幾天，最多一年；有外框的是學生名單上的人</p>
+    <section class="st-card reg" id="reg"${REG_OPEN ? "" : " hidden"}>${onIn}<h2 class="nx">新註冊名單</h2><p class="sub">拉動選最近幾天，最多一年；有外框的是學生名單上的人</p>
       <div class="rg-ctl"><input type="range" id="rgr" min="1" max="${REG_MAX}" step="1" value="${Math.min(REG_DAYS, REG_MAX)}" aria-label="最近幾天"><output id="rgo"></output></div>
       <div class="seg" id="rgseg">${[[1, "今天"], [7, "7 天"], [30, "30 天"], [90, "90 天"], [REG_MAX, "全部"]].filter((x, i, a) => x[0] <= REG_MAX && a.findIndex(y => y[0] === x[0]) === i).map(([k, t]) => `<button type="button" data-g="${k}">${t}</button>`).join("")}</div>
       <div id="rgbody"></div></section>
@@ -197,7 +202,7 @@
       <div id="bugbody"></div></section>`;
 
     /* 老師總覽的入口（2026-12-27）：主網站已經沒有輸入老師代碼的地方，只能從這裡進去；登入狀態兩邊共用（tcauth.js） */
-    const teach = `<a class="st-card st-link" href="../?teacher&nointro"><span><b>老師總覽</b><small>只包含我自己教的學生</small></span><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M4.5 3l3 3-3 3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></a>`;
+    const teach = `<a class="st-card st-link" href="../?teacher&nointro"><span><b>老師總覽</b></span><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M4.5 3l3 3-3 3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></a>`;
 
     /* 交卷趨勢＋排行 */
     const trend = `<div class="st-row st-r2">
@@ -210,7 +215,7 @@
     /* 使用者＋回報 */
     const pubPct = pct(u.public, u.total);
     const people = `<div class="st-row st-r2e">
-      <section class="st-card"><h2>使用者組成</h2><p class="sub">我自己教的學生（學生名單）和公開使用者</p>
+      <section class="st-card"><h2>使用者組成</h2><p class="sub">學生名單和公開使用者</p>
         <div class="split" role="img" aria-label="學生名單 ${u.roster} 人，公開使用者 ${u.public} 人"><i class="a" style="width:${100 - pubPct}%"></i><i class="b" style="width:${pubPct}%"></i></div>
         <div class="kv"><span><i class="sw" style="background:var(--ink)"></i>學生名單</span><b>${fmt(u.roster)}</b><span><i class="sw" style="background:var(--ink-3)"></i>公開使用者</span><b>${fmt(u.public)}（${pubPct}%）</b><span>今天新註冊</span><b>${fmt(u.newToday)}</b></div></section>
       <section class="st-card"><h2>回報問題</h2><p class="sub">只算原本那則（重複回報不算）</p>
@@ -219,12 +224,8 @@
         <div class="kv" style="margin-top:12px"><span>還沒分流</span><b data-bn="received">${fmt(b.received)}</b><span>功能建議</span><b data-bn="ideas">${fmt(b.ideas)}</b></div></section>
     </div>`;
 
-    /* 第二階段：線上、活躍、回訪 */
-    const on = D.online || { total: 0, roster: [], public: 0 }, A = D.active, R = D.retention;
-    const onCard = `<section class="st-card"><h2>目前線上 <span class="pill ${on.total ? "ok" : "idle"}">${fmt(on.total)} 人</span></h2><p class="sub">最近 5 分鐘有動作、有登入的人（作答中每 3 分鐘回報一次）</p>
-      <div class="kv"><span><i class="sw" style="background:var(--ink)"></i>學生名單</span><b>${fmt(on.roster.length)}</b><span><i class="sw" style="background:var(--ink-3)"></i>公開使用者</span><b>${fmt(on.public)}</b></div>
-      <div class="st-chips">${on.roster.map(x => `<span class="st-chip">${esc(x.name)}<small>${esc(ago(x.t))}</small></span>`).join("") || `<p class="empty">學生名單上目前沒有人在線上</p>`}</div>
-      <p class="st-fine">公開使用者只顯示人數，不顯示名字。</p></section>`;
+    /* 第二階段：活躍、回訪（目前線上在「註冊使用者」展開裡） */
+    const A = D.active, R = D.retention;
     const actCard = A ? `<section class="st-card"><h2>活躍使用者</h2><p class="sub">每天有交卷或登入動作的不重複人數；線是 7 天平均</p>
         <div class="st-trio"><div><b>${fmt(A.dau)}</b><span>今天</span></div><div><b>${fmt(A.wau)}</b><span>7 天內</span></div><div><b>${fmt(A.mau)}</b><span>30 天內</span></div></div>
         <div class="seg" id="aseg">${[[7, "7 天"], [30, "30 天"]].map(([k, t]) => `<button type="button" data-a="${k}" class="${ARANGE === k ? "on" : ""}">${t}</button>`).join("")}</div>
@@ -237,7 +238,7 @@
         <div class="rt-rings">${ring("第 2 天回來", R.tot.d2, "註冊隔天有動作")}${ring("第 7 天回來", R.tot.d7, "註冊後第 7 天有動作")}${ring("一週內回來", R.tot.w, "第 2～7 天任一天")}</div>
         <details class="inner"><summary>每天的註冊與回訪</summary><div class="tscroll"><table class="tbl"><thead><tr><th>註冊日</th><th>人數</th><th>第 2 天</th><th>第 7 天</th><th>一週內</th></tr></thead>
         <tbody>${R.cohorts.slice(0, 14).map(c => `<tr><td>${md(c.d)}</td><td>${fmt(c.n)}</td><td>${cell(c.d2, c.n)}</td><td>${cell(c.d7, c.n)}</td><td>${c.w === null ? `<span class="muted">${fmt(c.w0)}（進行中）</span>` : cell(c.w, c.n)}</td></tr>`).join("") || `<tr><td colspan="5" class="muted">近 35 天沒有新註冊</td></tr>`}</tbody></table></div></details></section>` : "";
-    const phase2 = `<div class="st-row st-r2">${actCard}${onCard}</div>${retCard}`;
+    const phase2 = actCard + retCard;
 
     /* 收起的區塊 */
     const aiDaily = `<details class="st-card" id="d-ai"><summary>AI 每日用量 <small>近 30 天，三種疊在一起</small></summary><div class="in">
