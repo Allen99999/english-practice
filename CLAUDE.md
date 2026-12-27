@@ -647,7 +647,8 @@ gh api -X POST "repos/<帳號>/english-practice/pages" -f "source[branch]=main" 
   唯一例外是托福／英檢**正式模擬卷的寫作題**（aigrade.js），那是照正式考試規則，時間到會自動送出。
 - **測試報告 F1～F25（2026-12-28，`?v=259`，退回 tag `fixlist-before-20261228`）**：
   - **題組整組一頁**：答完一小題，「作答中」標記（`.lsub.now`、`subMark`）移到下一個還沒答的小題；按 A～L 答的是看得到的那一題，不在畫面上時先捲過去、不作答（`keyTarget`）。文意選填、多選題也能按字母。
-  - **打字題一律不分大小寫、去頭尾空白**（`letterQ`、`spellOK`），輸入框要有 autocapitalize／autocorrect／spellcheck off；整句的翻譯、改寫照舊檢查大小寫。以前「拼字大小寫要完全一樣」的規則作廢。
+  - **打字題判分（2026-12-28 Allen 改回分大小寫，`?v=262`，退回 tag `typed-case-before-20261228`；F2 的「一律不分大小寫」作廢）**：拼字、填充、補字母、挑錯改正（練習、正式卷、單字本、錯的再練）大小寫要和答案一樣；只收「完整單字」或「題目沒印出來的那幾個字母」，頭尾只少一邊算錯；前面、中間多空格算錯，最後面的空格不算（送出時用 `trimEnd`，不要用 `trim`）。程式：app.js 的 `typedForms`／`spellOK`／`typedNote`（告訴學生差在哪）、scoring.js 的 `gapPts`。學測混合題大小寫或空格錯＝1 分（和拼錯一兩個字母一樣），統測填充＝0 分。
+    例外：國中翰林版不看大小寫（`caseFree`，H2）；雅思照官方不看大小寫。以前的成績不重算（每題存有 `pts`；`a.correct` 的填充題一律滿分）。輸入框照舊要有 autocapitalize／autocorrect／spellcheck off。
   - **還沒完成**（`halfDone`）：重組沒選句尾標點、排序或配對沒排完，不算已答，題號與交卷提醒會標出來並寫最多少幾分（`markLoss`）。
   - 底部工具列只有使用者自己往下捲才收起；電腦左右兩欄的頁面放在左欄下面（`qbarPos`、`html.qb-left`）。
   - 結果頁一律用 scoring.js 的 `rvState`（ok／part／no／pend／skip），不要用 `a.correct` 判斷顯示；解析照大題收合（`secRuns`），寫作錯誤日誌整份只列一次（`writeLogsHTML`）。
@@ -711,7 +712,7 @@ gh api -X POST "repos/<帳號>/english-practice/pages" -f "source[branch]=main" 
   - 看圖敘述的圖片描述（bankgepti4、模擬卷 pd 題的最後一個欄位）會交給 AI 批改當依據，換圖後一定要照新圖重寫。
   - 複誦題（GS1）沒寫解析時，語調說明由 helpers.js 的 `gsTone` 依句型產生（Wh- 問句下降、Yes/No 問句上揚）。
 - **國中翰林版例外**（2026-12-13 網站檢查清單 H2）：文意字彙、挑錯改正、翻譯不看大小寫（app.js 的 `caseFree`＝題庫 range 含「翰林」）。模擬段考組卷時翻譯不和已抽到的單選同一句（`sameAsMC`），範圍小、某種題目不夠時用重組、配對、挑錯補上不足的題數；選段考範圍時標題寫「七上 第一次段考」（`scopeTitle`）。
-- 大小寫要對（全站）：翻譯、改寫的 norm 比對會忽略大小寫，所以另外用 `caseErr` 檢查（句首、I、專有名詞以標準答案為準，其他字不能亂用大寫），回饋顯示「大小寫有錯」；拼字、填空不分大小寫（2026-12-28 起）。
+- 大小寫要對（全站）：翻譯、改寫的 norm 比對會忽略大小寫，所以另外用 `caseErr` 檢查（句首、I、專有名詞以標準答案為準，其他字不能亂用大寫），回饋顯示「大小寫有錯」；拼字、填空也要分大小寫（2026-12-28）。
   標準答案的開頭要寫成大寫，例如 `{Excuse me, how|How}`，不要寫 `{Excuse me, |}how`。
 - 作答中按 ✕：繼續作答／暫存離開／不存檔離開（直接刪掉這份暫存）／交卷。
 - 文意字彙（`SP` 拼字題）缺幾個字母就顯示幾條底線（app.js 的 `spellBlank`：作答框的 placeholder 和解析頁都用它；2026-12-15 以前解析一律 4 條）。4 個字母以下只給第一個字母（`spellParts`）。重組題作答時字卡一律打亂（`prepWork` 的 `w.perm`，不會和正確順序一樣），解析才照正確順序列。

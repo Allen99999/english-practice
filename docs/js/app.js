@@ -634,8 +634,8 @@ function diffHTML(q, resp) {
 function spellParts(ans, full) { if (full) return { first: "", last: "", mid: Math.max(8, ans.length + 2) }; const show = ans.length >= 4; return { first: ans[0], last: show ? ans[ans.length - 1] : "", mid: ans.length - 1 - (show ? 1 : 0) }; }   // full：不給提示字母（學生專區）
 function spellBlank(q) { const p = spellParts(q.ans, q.full); return q.full ? "____" : Array(Math.max(1, p.mid)).fill("_").join(" "); }   // 缺幾個字母就幾條底線（以前一律 4 條）
 function spellFull(q, typed) {
-  const p = spellParts(q.ans, q.full); const t = String(typed || "").trim();
-  if (t.toLowerCase() === q.ans.toLowerCase()) return t;
+  const p = spellParts(q.ans, q.full); const t = String(typed || "").trimEnd(), l = t.trim().toLowerCase(), a = q.ans.toLowerCase();
+  if (l === a || p.last && (l === a.slice(0, -1) || l === a.slice(1))) return t;   // 打了完整單字，或頭尾只少一邊：照學生打的顯示
   return p.first + t + p.last;
 }
 /* 大小寫：norm 會忽略大小寫，所以另外檢查。句首要大寫；I 和專有名詞要大寫（以標準答案為準）；其他字不能亂用大寫 */
@@ -666,10 +666,29 @@ function sentPunct(X, resp) {
 }
 /* 國中翰林版：文意字彙、挑錯改正、翻譯不看大小寫（2026-12-13 網站檢查清單 H2；英檢、托福等照舊要對） */
 const caseFree = bank => !!bank && /翰林/.test(bank.range || "");
-/* 拼字、填空、補字母、挑錯：所有考試、單字練習都不分大小寫、不管前後空白（2026-12-27 F2）；只有低年級「填出小寫字母」這種考字母本身的題目（full、1～2 個字母）照舊要一樣 */
-const letterQ = q => !!q.full && String(q.ans).length <= 2;
-const loT = x => String(x == null ? "" : x).replace(/[’‘`]/g, "'").trim().replace(/\s+/g, " ").toLowerCase();
-const spellOK = (q, resp) => letterQ(q) ? String(resp || "").trim() === q.ans : [q.ans, ...(q.also || [])].some(a => loT(spellFull(q, resp)) === loT(a) || loT(resp) === loT(a));
+/* 拼字、填空、補字母、挑錯的判分（2026-12-28 Allen）：大小寫要和答案一樣；前面、中間不能多空格（最後面的不算，手機選字會自動補）；
+   有提示字母的只收「完整單字」或「題目沒印出來的那幾個字母」，頭尾只少一邊算錯。國中翰林版照舊不看大小寫（caseFree）。 */
+const typedT = x => String(x == null ? "" : x).replace(/[’‘`]/g, "'").trimEnd();
+/* 這一題可以打的寫法 */
+function typedForms(q) {
+  if (q.type === "spell") { const p = spellParts(q.ans, q.full); return [q.ans, ...(q.also || [])].flatMap(a => q.full ? [a] : [a, a.slice(1, p.last ? -1 : undefined)]).filter(Boolean).map(typedT); }
+  if (q.type === "gap") return q.ans.flatMap(a => q.pre && a.startsWith(q.pre) ? [a, a.slice(q.pre.length)] : [a]).map(typedT);
+  if (q.type === "cword") return [q.ans, ...(q.alt || [])].map(typedT);
+  if (q.type === "error") return q.fix.map(typedT);
+  return [];
+}
+const spellOK = (q, resp, free) => { const c = x => free ? x.toLowerCase() : x, t = c(typedT(resp)); return typedForms(q).some(f => c(f) === t); };
+/* 拼字其實對，只是大小寫、空格或頭尾不合規則：告訴學生差在哪 */
+function typedNote(X, resp) {
+  const q = X.q, t = typedT(q.type === "error" ? (resp || {}).fix : resp), lo = t.toLowerCase(); if (!t || q.ielts || q.type === "error" && resp.tok !== q.wrong) return "";
+  const F = typedForms(q); if (!F.length) return "";
+  const sq = x => x.replace(/\s+/g, ""), sp = "前面和中間不能多空格";
+  if (F.some(f => f.toLowerCase() === lo)) return "拼字對了，但大小寫要和答案一樣";
+  if (F.some(f => sq(f) === sq(t))) return /\s/.test(F[0]) && !/^\s|\s\s/.test(t) ? "拼字對了，但空格的位置不對" : `拼字對了，但${sp}`;
+  if (F.some(f => sq(f).toLowerCase() === sq(lo))) return `拼字對了，但大小寫要和答案一樣，${sp}`;
+  if (q.type === "spell" && !q.full && spellParts(q.ans).last && [q.ans.slice(0, -1), q.ans.slice(1)].some(f => f.toLowerCase() === lo)) return "頭尾的提示字母只打了一邊：要打完整單字，或頭尾都不打、只打中間";
+  return "";
+}
 /* 統測句子重組：官方要「在句尾加上適當標點符號」，所以字卡排完還要選句尾標點（2026-12-15 統測測試）。
    答案存成字卡號碼的陣列，最後一個元素是選的標點字串（舊紀錄沒有標點，照舊只看字卡）。 */
 const scrPQ = q => !!(q && q.type === "scramble" && q.pts && !q.frame);
@@ -677,26 +696,27 @@ const scrEndP = q => q.endP || (String(q.full || q.ans).trim().match(/[.?!]$/) |
 const scrSeq = r => (Array.isArray(r) ? r : []).filter(x => typeof x === "number");
 const scrMark = r => { const l = Array.isArray(r) && r[r.length - 1]; return typeof l === "string" ? l : ""; };
 /* 挑錯改正：改別的字也能讓整句正確的寫法（2026-12-25 盲測），q.also = [[題目裡的字, 改成], …] */
-const errAlso = (q, resp) => (q.also || []).some(([w, f]) => (q.sent.split(" ")[resp.tok] || "").replace(/[.,?!]/g, "") === w && String(resp.fix || "").trim().toLowerCase() === f.toLowerCase());
+const errAlso = (q, resp, free) => (q.also || []).some(([w, f]) => (q.sent.split(" ")[resp.tok] || "").replace(/[.,?!]/g, "") === w && (free ? typedT(resp.fix).toLowerCase() === f.toLowerCase() : typedT(resp.fix) === typedT(f)));
 function grade(q, resp, bank) {
+  const free = caseFree(bank);
   if (caseFree(bank) && typeof resp !== "undefined") {
     if (q.type === "trans") { const n = norm(resp); return transRefs(q).some(r => norm(r) === n); }
   }
   switch (q.type) {
     case "mc": case "dict": case "listen": return resp === q.ans;
     case "order": return JSON.stringify(resp) === JSON.stringify(q.ans);
-    case "spell": return spellOK(q, resp);
+    case "spell": return spellOK(q, resp, free);
     case "gap": return gapPts(q, resp) >= (q.pts || 2);
     case "msel": return mselPts(q, resp) >= (q.pts || 4);
     case "trans": case "rewrite": { const n = norm(resp); return transRefs(q).some(r => norm(r) === n && !caseErr(resp, r)); }
     case "essay": case "speak": return !!resp && (typeof resp.level === "number" ? resp.level >= passPts(q) : resp.rate === "ok");
-    case "cword": return [q.ans, ...(q.alt || [])].some(x => norm(x) === norm(resp));
+    case "cword": return spellOK(q, resp, free);
     case "scramble": { const all = q.tiles.concat(q.extra || []); const s = norm(scrSeq(resp).map(i => all[i]).join(" "));
       if (scrPQ(q) && scrMark(resp) !== scrEndP(q)) return false;   // 統測：句尾標點也要對
       return [q.ans, ...(q.alt || [])].some(a => norm(a) === s); }
     case "match": return resp.every((r, i) => r === i);
-    case "error": return errAlso(q, resp) || resp.tok === q.wrong && q.fix.some(f => { const a = loT(f), b = loT(resp.fix);
-      return a === b || (!/'/.test(a) && !/'/.test(b) && norm(a) === norm(b)); });   // 撇號要完全一樣（childrens ≠ children's）
+    case "error": return errAlso(q, resp, free) || resp.tok === q.wrong && q.fix.some(f => { const a = typedT(f), b = typedT(resp.fix), al = a.toLowerCase(), bl = b.toLowerCase();
+      return a === b || free && al === bl || (!/^\s|\s\s/.test(b) && !/'/.test(a) && !/'/.test(b) && norm(a) === norm(b) && (free || al !== bl && caseSame(a, b))); });   // 撇號要完全一樣（childrens ≠ children's）
   }
   return false;
 }
@@ -1565,7 +1585,7 @@ function questionBody(X, i, a, review) {
       <span class="muted" style="font-size:13.5px">${esc(q.plabel || "聽單字，把它拼出來")}</span></div>`; }
     if (q.zhPrompt) h += `<div class="zh">${esc(q.zhPrompt)}</div>`;
     h += `<div class="stem" data-ctx>${q.stem.split("___").map((s, k, arr) => wrapWords(s, m) + (k < arr.length - 1 ? inp : "")).join("")}</div>
-    <div class="muted" style="font-size:13.5px">${q.full ? (q.ans.length <= 2 ? "請填入正確的字母（大小寫要一樣）。" : "請寫出完整的英文單字。") : `提示字母已給：第一個字母${p.last ? "和最後一個字母" : ""}，請填入中間 ${p.mid} 個字母（也可以打完整單字）。`}</div>
+    <div class="muted" style="font-size:13.5px">${q.full ? (q.ans.length <= 2 ? "請填入正確的字母（大小寫要一樣）。" : "請寫出完整的英文單字（大小寫要正確，不要有多餘的空格）。") : `提示字母已給：第一個字母${p.last ? "和最後一個字母" : ""}，請填入${p.last ? "中間" : "後面"} ${p.mid} 個字母，或打完整單字。${caseFree(X.bank) ? "" : "大小寫要正確，"}不要有多餘的空格。`}</div>
     ${locked ? "" : `<div class="row"><button class="btn primary" data-act="submit">確認</button></div>`}`;
   }
   else if (q.type === "gap") {
@@ -1573,6 +1593,7 @@ function questionBody(X, i, a, review) {
     h += `${q.instr ? `<div class="instr">${esc(q.instr)}</div>` : ""}<div class="stem" data-ctx>${esc(q.stem).replace(/_{3,}/g, `<b class="gap-mk${others ? " cur" : ""}">（${esc(q.no || "")}）</b>`)}</div>
     ${q.no && !q.short ? `<div class="gap-which">本題填 <b>（${esc(q.no)}）</b>${others ? "，其他空格是另一題" : ""}</div>` : ""}
     <input class="field" id="gapin" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done" aria-label="${q.no ? `第 ${esc(q.no)} 題答案` : "答案"}" placeholder="${q.short ? "填入答案…" : q.no ? `填入（${esc(q.no)}）的單詞…` : "填入一個單詞…"}" value="${esc(locked ? a.resp : (st.val || ""))}" ${locked ? "readonly" : ""}>
+    <div class="muted" style="font-size:13.5px">${q.pre ? `可以打完整單字，或只打「${esc(q.pre)}」後面的字母。` : ""}大小寫要正確，不要有多餘的空格。</div>
     ${locked ? "" : `<div class="row"><button class="btn primary" data-act="submit">確認</button></div>`}`;
   }
   else if (q.type === "msel") {
@@ -1668,7 +1689,8 @@ function feedbackHTML(X, a) {
   if (q.type === "speak" || q.type === "essay") { const p = ptsOf(q, X.bank, a), m = maxPts(q, X.bank);
     const part = rvState(X, a) === "part"; return `<div class="feedback ${part ? "part" : a.correct ? "ok" : "no"}"><span class="fb-ic">${part ? RV_HALF : a.correct ? I.check : I.x}</span><div style="min-width:0"><b>自評 ${p} / ${m} 分</b><p>${esc(levelDesc(q, X.bank, p))}</p>${q.gi || q.models ? "" : `<p>${esc(transParts(q).exp)}</p>`}</div></div>`; }   // 英檢中級、托福 Email 的說明已經印在範文下面
   const cn = (q.type === "trans" || q.type === "rewrite") && !a.correct ? caseNote(q, a.resp) : "";
-  const extra = a.punct && !a.correct && !a.tmark ? `<div class="diff"><div><b>句尾標點少了或用錯，扣 1 分（得 1 / 2 分）。</b>其他都對；官方評分「有小錯誤但不影響理解」給 1 分。</div></div>` : cn ? `<div class="diff"><div><b>大小寫有錯：</b>${esc(cn)}</div></div>` : (q.type === "trans" || q.type === "rewrite") && !a.correct ? diffHTML(q, a.resp) : "";
+  const tn = a.correct || a.tmark ? "" : typedNote(X, a.resp);
+  const extra = tn ? `<div class="diff"><div><b>${esc(tn)}。</b></div></div>` : a.punct && !a.correct && !a.tmark ? `<div class="diff"><div><b>句尾標點少了或用錯，扣 1 分（得 1 / 2 分）。</b>其他都對；官方評分「有小錯誤但不影響理解」給 1 分。</div></div>` : cn ? `<div class="diff"><div><b>大小寫有錯：</b>${esc(cn)}</div></div>` : (q.type === "trans" || q.type === "rewrite") && !a.correct ? diffHTML(q, a.resp) : "";
   const canClaim = (q.type === "trans" || q.type === "rewrite") && !a.correct && !a.claim && !a.self && !a.punct;
   const self = canClaim ? `<div class="muted" style="font-size:13.5px;margin-top:10px">標準答案只列出常見寫法。如果你覺得自己的寫法也對：</div><button class="btn" data-act="claim" style="margin-top:6px">我覺得我寫的也對</button>`
     : a.claim ? `<div class="muted" style="font-size:13.5px;margin-top:8px">已反應給老師，這題先給你分數；老師批改後可能會調整。</div>` : "";
@@ -1722,16 +1744,16 @@ function commit(resp, el) {
 }
 function submitCurrent() {
   const i = S.idx, q = getQ(i).q, w = work(i);
-  if (q.type === "spell") { const v = $("#spellin").value.trim(); if (!v) { toast("先填入字母"); return; } commit(v); }
+  if (q.type === "spell") { const v = $("#spellin").value.trimEnd(); if (!v) { toast("先填入字母"); return; } commit(v); }
   else if (q.type === "trans" || q.type === "rewrite") { const v = $("#transin").value.trim(); if (!v) { toast("先輸入英文句子"); return; } commit(v); }
-  else if (q.type === "gap") { const v = $("#gapin").value.trim(); if (!v) { toast("先填入答案"); return; } commit(v); }
+  else if (q.type === "gap") { const v = $("#gapin").value.trimEnd(); if (!v) { toast("先填入答案"); return; } commit(v); }
   else if (q.type === "msel") { if ((w.picks || []).length) commit(w.picks.slice().sort((x, y) => x - y)); }
   else if (q.type === "order") { if ((w.pick || []).length === q.items.length) commit(w.pick.slice()); }
   else if (q.type === "scramble") { if ((w.seq || []).length === q.tiles.length && !w.seq.includes(null) && (!scrPQ(q) || w.mark)) commit(scrPQ(q) ? w.seq.concat(w.mark) : w.seq.slice()); }
   else if (q.type === "match") { const arr = q.left.map((_, k) => w.pairs[k]); if (arr.every(v => v !== undefined && v !== null)) commit(arr); }
   else if (q.type === "error") {
     if (w.tok === undefined || w.tok === null) { toast("先點出錯誤的字"); return; }
-    const v = $("#errfix").value.trim(); if (!v) { toast("輸入改正後的字"); return; }
+    const v = $("#errfix").value.trimEnd(); if (!v) { toast("輸入改正後的字"); return; }
     commit({ tok: w.tok, fix: v });
   }
 }
@@ -1787,10 +1809,10 @@ function draftResp(i, sess = S) {
   const X = getQ(i, sess); if (!X) return;
   const q = X.q, w = (sess.work || {})[i] || {};
   let resp;
-  if (["trans", "rewrite", "spell", "cword", "gap"].includes(q.type)) { const t = String(w.val || "").trim(); if (t && t !== q.start) resp = t; }   // 只有網站幫忙寫好的開頭不算作答
+  if (["trans", "rewrite", "spell", "cword", "gap"].includes(q.type)) { const t = q.type === "trans" || q.type === "rewrite" ? String(w.val || "").trim() : String(w.val || "").trimEnd(); if (t && t !== q.start) resp = t; }   // 只有網站幫忙寫好的開頭不算作答
   else if (q.type === "mc" && Number.isInteger(w.cf) && w.cf >= 0 && w.cf < q.opts.length) resp = w.cf;   // 文意選填、篇章結構：填進空格、還沒對答案的（clozefill.js）
   else if (q.type === "msel") { if ((w.picks || []).length) resp = w.picks.slice().sort((x, y) => x - y); }
-  else if (q.type === "error") { const f = String(w.fix || "").trim(); if (w.tok !== undefined && w.tok !== null && f) resp = { tok: w.tok, fix: f }; }
+  else if (q.type === "error") { const f = String(w.fix || "").trimEnd(); if (w.tok !== undefined && w.tok !== null && f) resp = { tok: w.tok, fix: f }; }
   else if (q.type === "scramble") { if ((w.seq || []).length === q.tiles.length && !w.seq.includes(null)) resp = scrPQ(q) ? w.seq.concat(w.mark || "") : w.seq; }
   else if (q.type === "match") { const arr = q.left.map((_, k) => (w.pairs || {})[k]); if (arr.every(v => v !== undefined && v !== null)) resp = arr; }
   else if (q.type === "order") { if ((w.pick || []).length === q.items.length) resp = w.pick.slice(); }   // 排順序：以前漏了，排好沒按確認就離開會變成沒作答
@@ -2049,7 +2071,7 @@ function makeDrill(words, max, pool) {
   const diff = L => new Set(L).size > 1, P0 = p => String(p || "").split(/[./]/)[0];
   list.forEach((w, wi) => {
     const ph = !!(w.ph || PHR[w.k]);
-    const e = { w: w.k, pos: w.pos, zh: zhPlain(w.zh) }, full = w.ctx || (ph ? "" : exampleOf(w.k)), form = ph ? "" : formIn(w.k, full).replace(/['’]s$/, "");
+    const e = { w: w.k, pos: w.pos, zh: zhPlain(w.zh) }, full = w.ctx || (ph ? "" : exampleOf(w.k)), form = ph ? "" : (f => f.length > 1 && f === f.toUpperCase() && w.k !== w.k.toUpperCase() ? w.k.toLowerCase() === f.toLowerCase() ? w.k : f.toLowerCase() : f)(formIn(w.k, full).replace(/['’]s$/, ""));   // 原句整個字大寫（標題、招牌）：答案用一般寫法
     const avail = ph ? ["en2zh", "zh2en"] : kinds.filter(x => x !== "ctx" || (form && (full.match(/[A-Za-z]+/g) || []).length >= 4 && full.split(new RegExp("\\b" + form + "\\b", "i")).length === 2));
     const used = last[w.k] || new Set(), ks = shuffle(avail.filter(k => !used.has(k))).concat(shuffle(avail.filter(k => used.has(k)))).slice(0, per);   // 上一輪考過的題型排後面：同一個字連兩輪會換題型
     // 提示要真的有幫助：選項的詞性、開頭字母都一樣時不拿來當提示；改用例句、字數，都沒有就不給提示（2026-12-27 F9）
@@ -2211,6 +2233,7 @@ function reviewItem(att, i) {
   ${q.mail || aiQ || q.type === "speak" ? "" : `<dt>${q.type === "essay" ? "參考答案" : "正確答案"}</dt><dd class="ans-ok">${linesHTML(correctText(q))}</dd>`}
   ${q.type === "trans" || q.type === "rewrite" ? `<dt>可接受</dt><dd class="muted" style="font-size:14px">${q.ans.map(x => esc(x).replace(/\{([^}]*)\}/g, (m, g) => `[${g.split("|").map(s => s || "∅").join(" / ")}]`)).join("<br>")}</dd>` : ""}
   ${a && a.aiSent && typeof sentAiHTML === "function" ? `<dt>AI 評分</dt><dd>${sentAiHTML(X, a, null)}</dd>` : ""}
+  ${a && !a.correct && !a.tmark && typedNote(X, a.resp) ? `<dt>差在哪</dt><dd>${esc(typedNote(X, a.resp))}</dd>` : ""}
   ${expT ? `<dt>解析</dt><dd>${esc(expT)}</dd>` : ""}
   ${q.hint ? `<dt>提示</dt><dd class="muted">${esc(q.hint)}</dd>` : ""}</dl>`;
   if ((q.type === "trans" || q.type === "rewrite") && a && !a.correct) body += diffHTML(q, a.resp);

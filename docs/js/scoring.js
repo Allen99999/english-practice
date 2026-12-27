@@ -104,7 +104,7 @@ function ptsOf(q, bank, a) {
   if (typeof a.pts === "number") return Math.max(0, Math.min(m, a.pts));
   if (a.punct && !a.correct) return Math.min(m, 1);   // 英檢單句寫作只錯句尾標點：1 分
   if (a.resp && typeof a.resp.level === "number") return Math.max(0, Math.min(m, a.resp.level));
-  if (q.type === "gap") return gapPts(q, a.resp);
+  if (q.type === "gap") return a.correct && !q.ielts ? m : gapPts(q, a.resp);   // 以前判對的照舊（2026-12-28 改成分大小寫，舊成績不重算）
   if (q.type === "scramble" && q.pts && !a.correct) return scrPts(q, a.resp);   // 統測句子重組：部分給分     // 學測混合題：部分給分
   if (q.type === "msel") return mselPts(q, a.resp);
   return a.correct ? m : 0;
@@ -112,10 +112,12 @@ function ptsOf(q, bank, a) {
 /* 學測混合題 填充／簡答（大考中心）：完全正確 2 分；字形變化錯或拼字錯 1 分；其他 0 分 */
 const gapNorm = s => String(s || "").toLowerCase().replace(/[’‘]/g, "'").replace(/[.,!?;:"“”]+/g, " ").replace(/\s+/g, " ").trim();
 function editDist(a, b) { const d = [...Array(b.length + 1).keys()]; for (let i = 1; i <= a.length; i++) { let p = d[0]; d[0] = i; for (let j = 1; j <= b.length; j++) { const t = d[j]; d[j] = Math.min(d[j] + 1, d[j - 1] + 1, p + (a[i - 1] === b[j - 1] ? 0 : 1)); p = t; } } return d[b.length]; }
+/* 填充：大小寫要對、前面和中間不能多空格（最後面的空格不算，2026-12-28 Allen）；標點照舊不計 */
+const gapCase = s => String(s || "").replace(/[’‘]/g, "'").replace(/[.,!?;:"“”]+/g, " ").replace(/\s+/g, " ").trim();
 function gapPts(q, resp) {
-  const r = gapNorm(resp), full = q.pts || 2; if (!r) return 0;
-  if (q.ans.some(x => gapNorm(x) === r)) return full;
-  if (q.pre && q.ans.some(x => gapNorm(x) === gapNorm(q.pre + r))) return full;   // 統測填充：題目已印字首，只寫後面的字母也算對
+  const r = gapNorm(resp), full = q.pts || 2, rc = gapCase(resp), sp = /^\s|\s\s/.test(String(resp || "").trimEnd()); if (!r) return 0;
+  if (!sp && q.ans.some(x => gapCase(x) === rc)) return full;
+  if (!sp && q.pre && q.ans.some(x => gapCase(x) === gapCase(q.pre + rc))) return full;   // 統測填充：題目已印字首，只寫後面的字母也算對
   if (q.strict) return 0;   // 統測填充：拼對才給分（每格 2 分）
   if ((q.half || []).some(x => gapNorm(x) === r)) return full / 2;
   // 字形變化錯（同字根）或拼錯（差 1～2 個字母）：一半分數

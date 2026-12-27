@@ -22,15 +22,15 @@ function ctestCardHTML(X, i, a) {
     const ok = idxs.filter(k => S.ans[k].correct).length;
     return `<div class="stem" style="font-size:17px">這一段答對 <b>${ok} / ${idxs.length}</b> 格。綠色是答對，紅色後面是正確拼法。</div>`;
   }
-  return `<div class="stem" style="font-size:17px">在段落的空格裡補上缺少的字母（共 ${idxs.length} 格），全部填好再按確認。</div>
+  return `<div class="stem" style="font-size:17px">在段落的空格裡補上缺少的字母（共 ${idxs.length} 格），全部填好再按確認。大小寫要正確，不要有多餘的空格。</div>
   ${S.blind && done ? `<div class="muted" style="font-size:13.5px">已作答 ${done} 格，可以修改後再按一次確認。</div>` : ""}
   <div class="row"><button class="btn primary" data-act="ct-submit">確認這一段</button></div>`;
 }
 function ctSubmit() {
   const X = getQ(S.idx), g = X.group, idxs = groupIdx(g), first = idxs[0], w = work(first), vals = w.ct || (w.ct = {});
-  document.querySelectorAll(".ct-in").forEach(inp => vals[inp.dataset.n] = inp.value.trim());
+  document.querySelectorAll(".ct-in").forEach(inp => vals[inp.dataset.n] = inp.value.trimEnd());
   idxs.forEach(k => {
-    const q = getQ(k).q, typed = (vals[q.blank] || "").replace(/\s+/g, "");
+    const q = getQ(k).q, typed = (vals[q.blank] || "").trimEnd();
     const resp = q.pre + typed;
     S.ans[k] = { resp, correct: grade(q, resp), hint: false, t: Math.round(S.elapsed) };
   });
