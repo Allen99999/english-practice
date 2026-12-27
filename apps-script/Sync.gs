@@ -97,7 +97,7 @@ function goneAdd_(id, who) { goneSheet_(true).appendRow([id, safe_(who), new Dat
 /* ---------- 單字進度 ----------
    words 工作表每人一列：name、updatedAt、JSON（和作答一樣，太長會往右分格存，C～I 欄）。
    JSON＝{ 單字: [t, known, st, day, rm] }，尾端的 0 省略。t＝最後動作時間（毫秒）、known＝記住了、rm＝移出單字本；
-   st（第幾次）、day（上次練習日）給之後的單字練習用，後端只存不解讀。合併規則：逐字比 t，新的為準。 */
+   st（第幾次）、day（上次練習日）給之後的單字練習用，後端只存不解讀。合併規則：逐字比 t，新的為準；t 相同以「沒記住」（留在單字本）為準。 */
 const WORD_RE = /^[A-Za-z\u00C0-\u024F][A-Za-z0-9\u00C0-\u024F '\u2019.,\/()&\u2026-]{0,59}$/;
 function wordSheet_() {
   const ss = SpreadsheetApp.getActiveSpreadsheet(); let sh = ss.getSheetByName("words");
@@ -131,7 +131,7 @@ function wordSync_(body) {
   const src = obj_(body.words) ? body.words : {}, ks = Object.keys(src), now = Date.now(), mine = Number(body.wv) || 0, inc = Object.create(null); let bad = 0, over = 0;
   if (ks.length > WORD_SEND) return json_({ ok: false, error: "too many" });
   ks.forEach(w => { const c = WORD_RE.test(w) ? wordClean_(src[w], now) : null; if (c) inc[w] = c; else bad++; });
-  const say = (m, rev, back) => { const full = mine !== back, keys = Object.keys(m).filter(w => full || (inc[w] && m[w][0] > inc[w][0])), r = { ok: true, wv: rev, full: full, words: wordOut_(m, keys) }; if (bad) r.bad = bad; if (over) r.over = over; return json_(r); };
+  const say = (m, rev, back) => { const full = mine !== back, keys = Object.keys(m).filter(w => full || (inc[w] && (m[w][0] > inc[w][0] || (m[w][0] === inc[w][0] && !m[w][1] && inc[w][1])))), r = { ok: true, wv: rev, full: full, words: wordOut_(m, keys) }; if (bad) r.bad = bad; if (over) r.over = over; return json_(r); };
   const rev = () => { const v = students_().getRange(st.row, 1, 1, 6).getValues()[0]; return key_(v[0]) === key_(st.name) ? Number(v[5]) || 0 : -1; };   // -1：列號變了（老師剛刪過學生）
   if (!Object.keys(inc).length) {   // 只是來拿：不排隊
     const cur = rev(); if (cur >= 0 && cur === mine) return json_({ ok: true, wv: cur, full: false, words: {} });
@@ -141,7 +141,7 @@ function wordSync_(body) {
     let old = rev(); if (old < 0) { const again = findStudent_(st.name); if (!again) return json_({ ok: false, error: "no such name" }); st.row = again.row; old = rev(); }
     const sh = wordSheet_(), row = wordRow_(sh, st.name), m = wordRead_(sh, row); let n = Object.keys(m).length, hit = 0;
     Object.keys(inc).forEach(w => {
-      if (m[w]) { if (inc[w][0] > m[w][0]) { m[w] = inc[w]; hit++; } }
+      if (m[w]) { if (inc[w][0] > m[w][0] || (inc[w][0] === m[w][0] && m[w][1] && !inc[w][1])) { m[w] = inc[w]; hit++; } }
       else if (n < WORD_MAX) { m[w] = inc[w]; n++; hit++; } else over++;
     });
     if (!hit) return say(m, old, old);
