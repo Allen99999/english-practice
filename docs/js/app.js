@@ -143,28 +143,107 @@ const wcount = s => (String(s || "").match(/\S+/g) || []).filter(w => /[A-Za-z0-
 /* 選項順序平衡：每份題庫的單選正解平均落在 A/B/C/D，其餘選項以題號為種子固定打散；
    解析裡的 (A)（B 錯）等字母會跟著換。舊紀錄（沒有 optv）仍用原始順序顯示。
    OPTV 3（2026-12-13）：照順序作答的整份卷子（fixed 模擬卷、學生專區 balance 卷）原本正解照 A→B→C→D 輪流，看得出規律；
-   改成每 n 題一輪、輪內順序用種子打亂（還是平均）。其他題庫的排法不變。optv 2 的舊紀錄用 q.ov2 保留當時的順序。 */
-const OPTV = 3;
+   改成每 n 題一輪、輪內順序用種子打亂（還是平均）。其他題庫的排法不變。optv 2 的舊紀錄用 q.ov2 保留當時的順序。
+   OPTV 4（2026-12-27）：其他題庫原本整份照 A→B→C→D 一路排，題組一定連號，猜到第一題就猜得到整組。改成用題號當種子隨機挑，
+   題組不能照順序輪（optCyc）、同一個字母不能太多，整份仍平均；整份卷子只有剛好連號的地方才和別題對調。optv 3 的舊紀錄用 q.ov3。
+   只看前面的題目決定，所以題目加在題庫最後不會動到舊題。解析的逐項說明用 expSort 排回 (A)(B)(C)(D)（正解可以先講）。新增題目後跑 node tools/check_answers.mjs。 */
+const OPTV = 4;
+function optCyc(s, n) { if (s.length < 3) return false; const d = s.slice(1).map((x, i) => (x - s[i] + n) % n); return d.every(x => x === 1) || d.every(x => x === n - 1); }
+/* 克漏字問「哪一句」還是「哪一個」：四個選項都是完整的句子（大寫開頭、有句尾標點）才叫句，片語一律「哪一個」 */
+const isSent = o => /^["“‘']?[A-Z0-9]/.test(o.trim()) && /[.!?…]["”’']?$/.test(o.trim());
+const optAsk = q => q.opts.every(isSent) ? "哪一句" : "哪一個";
+/* 解析：把逐項說明排成 (A)(B)(C)(D)，正解的說明留在原位。以「。；」分句，句子只換位置、不改字；
+   「…，都不合」這種總結留在最後；一句講兩三個選項時在句內對調。看不出總結是講哪幾個的就不動（check_answers.mjs 會列出來，手動改） */
+function expSort(s, ans) {
+  if (!s) return s;
+  const R = LETTERS[ans], LT = /[(（]([A-J])[)）]/g, CUE = /，?(?:都|皆|均|三者|兩者|三個|兩個|二者)/, wrong = t => [...t.matchAll(LT)].map(m => m[1]).filter(l => l !== R);
+  const mask = t => { let q = 0; return [...t].map((c, i, a) => { if (/[(（]/.test(c) && /[A-J]/.test(a[i + 1] || "") && /[)）]/.test(a[i + 2] || "")) return c; if (/[（「“]/.test(c) || c === "(" ) { q++; return "_"; } if (/[）」”]/.test(c) || c === ")" && !(/[A-J]/.test(a[i - 1] || "") && /[(（]/.test(a[i - 2] || ""))) { q = Math.max(0, q - 1); return "_"; } return q ? "_" : c; }).join(""); };
+  const asc = l => l.every((x, i) => !i || x >= l[i - 1]);
+  s = s.replace(/[(（][A-J][)）](?:\s*[、和與及,]?\s*[(（][A-J][)）])+/g, m => { const o = m.match(/[(（][A-J][)）]/g).sort((a, b) => a[1] < b[1] ? -1 : 1); let k = 0; return m.replace(/[(（][A-J][)）]/g, () => o[k++]); });
+  if (asc(wrong(s))) return s;
+  const M = mask(s), cl = []; for (let i = 0, j = 0; i < M.length; i++) if (/[。；;\n]/.test(M[i]) || i === M.length - 1) { cl.push(s.slice(j, i + 1)); j = i + 1; }
+  if ([...cl.join("")].length !== [...s].length) return s;
+  const lead = c => { const m = /^\s*[(（]([A-J])[)）]/.exec(c); return m && m[1] !== R ? m[1] : ""; }, first = cl.findIndex(lead); if (first < 0) return s;
+  const g = [], end = []; let rest = cl.slice(first);
+  while (rest.length > 1 && !lead(rest[rest.length - 1]) && (!wrong(rest[rest.length - 1]).length)&& /^\s*(?:都|皆|均|以上|其他|其餘|因此|所以|故|句意|整句|全句|三|兩|這|前文|後文|上下文|依據|根據|因為)/.test(rest[rest.length - 1])) end.unshift(rest.pop());
+  for (const c of rest) { if (lead(c)) g.push(c); else if (/^\s*(?:都|皆|均|以上|三|兩者)/.test(c) || wrong(c).length) return s; else g[g.length - 1] += c; }
+  const sorted = asc(g.map(lead)) ; let tail = "";
+  const parts = g.map((c, gi) => {
+    const d = (/[。；;\n]$/.exec(c) || [""])[0]; let b = c.slice(0, c.length - d.length), mb = mask(b); const it = [...mb.matchAll(LT)], ls = it.map(m => m[1]);
+    if (it.length > 1 && !ls.includes(R)) {
+      if (!asc(ls)) {   // 一句講好幾個選項：句內對調
+        const lastAt = it[it.length - 1].index, cue = CUE.exec(mb.slice(lastAt)), cm = mb.slice(lastAt).indexOf("，"), pre = cue ? mb.slice(lastAt + 3, lastAt + cue.index) : "";
+        const cut = !cue ? (cm < 0 ? b.length : -1) : cue[0][0] === "，" ? lastAt + cue.index : pre.includes("，") ? lastAt + 3 + pre.lastIndexOf("，") : /[\u4e00-\u9fff]/.test(pre) ? -1 : lastAt + cue.index;
+        if (cut < 0) return null;   // 分不出最後一項到哪裡為止
+        const seg = it.map((m, k) => { const e = k < it.length - 1 ? it[k + 1].index : cut, raw = b.slice(m.index, e), sp = k < it.length - 1 ? /[、，,]?\s*(?:和|與|或|及|跟|而)?\s*$/.exec(raw)[0] : ""; return { l: m[1], t: raw.slice(0, raw.length - sp.length), sp }; });
+        const so = seg.slice().sort((x, y) => x.l < y.l ? -1 : 1); b = b.slice(0, it[0].index) + so.map((x, k) => x.t + seg[k].sp).join("") + b.slice(cut);
+      }
+      return { l: ls.slice().sort()[0], b, d };
+    }
+    if (it.length > 1) return sorted ? { l: ls[0], b, d } : { l: lead(c), b, d };
+    const cue = CUE.exec(mb);   // 只講一個選項卻有「都…」＝總結前面好幾個
+    if (cue && !sorted && g.length > 1 && gi) { if (gi < g.length - 1 || !/^，/.test(cue[0])) return null; tail = b.slice(cue.index); b = b.slice(0, cue.index); }
+    return { l: ls[0], b, d };
+  });
+  if (parts.some(x => !x) || new Set(parts.map(x => x.l)).size !== parts.length) return s;
+  const so = parts.slice().sort((x, y) => x.l < y.l ? -1 : 1);
+  return cl.slice(0, first).join("") + so.map((x, k) => x.b + (k === so.length - 1 ? tail : "") + parts[k].d).join("") + end.join("");
+}
 function seeded(str) { let h = 2166136261; for (const c of str) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return () => { h ^= h << 13; h ^= h >>> 17; h ^= h << 5; return ((h >>> 0) % 100000) / 100000; }; }
 BANKS.forEach(b => {
-  let k = 0, round = [];
+  let k = 0, round = []; const cnt = {};
   const seq = !!(b.fixed || b.balance), rr = seeded(b.id + ":rounds");
   const shuffle = (a, rnd) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
   const permOf = (q, n, target) => { const others = shuffle([...Array(n).keys()].filter(i => i !== q.ans), seeded(b.id + ":" + q.id)); others.splice(target, 0, q.ans); return others; };
   const apply = (o, perm) => {
     const newOf = {}; perm.forEach((x, ni) => newOf[x] = ni);
     const remap = s => s && s.replace(/([(（])([A-D])(?=[)）\s])/g, (m, p, l) => p + LETTERS[newOf[LETTERS.indexOf(l)]]);
-    return { opts: perm.map(x => o.opts[x]), ans: newOf[o.ans], exp: remap(o.exp), hint: remap(o.hint) };
+    return { opts: perm.map(x => o.opts[x]), ans: newOf[o.ans], exp: expSort(remap(o.exp), newOf[o.ans]), hint: remap(o.hint) };
   };
+  /* 一題或一個題組的正解位置：隨機挑，取整份最平均、又不連號的那一種 */
+  const pick = (qs, cyc) => {
+    const rnd = seeded(b.id + ":" + qs[0].id + ":v4"), ns = qs.map(q => q.opts.length); rnd(); let best = null, score = 1e9;
+    for (let t = 0; t < 60; t++) {
+      const v = ns.map(n => Math.floor(rnd() * n)), add = {}; let sc = 0;
+      v.forEach((x, i) => { const n = ns[i]; (add[n] = add[n] || Array(n).fill(0))[x]++; });
+      for (const n in add) { const c = add[n].map((x, i) => x + (cnt[n] ? cnt[n][i] : 0)), d = Math.max(...c) - Math.min(...c); sc += d > 1 ? (d - 1) * 10 : 0; const m = add[n].reduce((x, y) => x + y, 0); if (Math.max(...add[n]) > Math.max(2, Math.ceil(m / 2))) sc += 500; }
+      if (cyc(v)) sc += 1000;
+      if (sc < score) { score = sc; best = v; if (!sc) break; }
+    }
+    best.forEach((x, i) => { const n = ns[i]; (cnt[n] = cnt[n] || Array(n).fill(0))[x]++; }); return best;
+  };
+  const done = [];
   b.items.forEach(it => (it.type === "group" ? it.qs : [it]).forEach(q => {
-    if (!isMC(q) || q.fixedOrder) return;
+    if (!isMC(q)) return;
+    if (q.fixedOrder) { q.exp = expSort(q.exp, q.ans); return; }
     const n = q.opts.length, t2 = (k++) % n;
     let t3 = t2;
     if (seq) { if (!round.length || round.n !== n) { round = shuffle([...Array(n).keys()], rr); round.n = n; } t3 = round.shift(); }
     q.orig = { opts: q.opts, ans: q.ans, exp: q.exp, hint: q.hint };
     if (t3 !== t2) q.ov2 = apply(q.orig, permOf(q, n, t2));   // optv 2 舊紀錄用（不能叫 v2：聽力題的 v2 是「換一組聲音」，撞名會找不到 MP3）
-    Object.assign(q, apply(q.orig, permOf(q, n, t3)));
+    done.push({ q, n, t3, it });
   }));
+  /* 照順序作答的整份卷子：連續 5 題以上照順序輪、或整個題組照順序輪，就和同一份裡別的題目對調位置（A～D 的題數不變） */
+  if (seq && done.length) {
+    const all = [], rnd = seeded(b.id + ":v4"); rnd(); done.forEach(x => x.t4 = x.t3);
+    b.items.forEach(it => (it.type === "group" ? it.qs : [it]).filter(isMC).forEach(q => all.push(done.find(x => x.q === q) || { q, n: q.opts.length, t4: q.ans, it, fix: true })));
+    const spans = () => { const out = [];
+      for (let i = 0, j; i < all.length; i = Math.max(j - 1, i + 1)) { const n = all[i].n, d = j => j < all.length && all[j].n === n ? (all[j].t4 - all[j - 1].t4 + n) % n : -1; j = i + 1; const d0 = d(j); if (n < 3 || d0 !== 1 && d0 !== n - 1) continue; while (d(j) === d0) j++; if (j - i > 4) out.push(all.slice(i, j)); }
+      for (let i = 0, j; i < all.length; i = j) { for (j = i + 1; j < all.length && all[j].it === all[i].it;) j++; const g = all.slice(i, j); if (all[i].it.type === "group" && (optCyc(g.map(x => x.t4), Math.max(...g.map(x => x.n))) || g.length > 2 && g.some(x => g.filter(y => y.t4 === x.t4).length > Math.max(2, Math.ceil(g.length / 2))))) out.push(g); }
+      return out.map(g => g.filter(x => !x.fix)).filter(g => g.length); };
+    for (let t = 0, bad = spans(); t < 400 && bad.length; t++) {
+      const g = bad[0], x = g[Math.floor(rnd() * g.length)], pool = done.filter(y => y.n === x.n && y.t4 !== x.t4); if (!pool.length) break;
+      const y = pool[Math.floor(rnd() * pool.length)], sw = () => { const z = x.t4; x.t4 = y.t4; y.t4 = z; };
+      sw(); const now = spans(); if (now.length <= bad.length) bad = now; else sw();
+    }
+  }
+  for (let i = 0, j; i < done.length; i = j) {
+    for (j = i + 1; j < done.length && done[j].it === done[i].it;) j++;
+    const u = done.slice(i, j), it = done[i].it, N = Math.max(...u.map(x => x.n)); let t4;
+    const cyc = v => it.type === "group" && optCyc(it.qs.filter(isMC).map(q => { const k = u.findIndex(x => x.q === q); return k < 0 ? q.ans : v[k]; }), N);   // 同組裡不能換順序的題目也算進來
+    t4 = seq ? u.map(x => x.t4) : pick(u.map(x => x.q), cyc);
+    u.forEach(({ q, n, t3 }, k) => { if (b.bal4) q.ov2 = q.ov3 = q.orig; else if (t4[k] !== t3) q.ov3 = apply(q.orig, permOf(q, n, t3)); Object.assign(q, apply(q.orig, permOf(q, n, t4[k]))); });
+  }
 });
 const QX = Object.create(null);   // "bank:qid" -> {q, bank, group}
 BANKS.forEach(b => b.items.forEach(it => {
@@ -368,8 +447,14 @@ const ansWords = u => u._aw || (u._aw = (() => { const w = new Set();
     String(X.q.opts[X.q.ans]).toLowerCase().match(/[a-z']+/g)?.forEach(x => { if (x.length >= 4 && !ANSW_STOP.has(x)) w.add(x); }); });
   const g = QX[u.refs[0]] && QX[u.refs[0]].group; if (g && g.title) w.add("#" + g.title.toLowerCase());
   return w; })());
+/* 其他考試（2026-12-27 T8）：只比填空、克漏字的短答案（三個字以內、不是 the／in 這類虛詞），同一份卷不要兩題都答同一個字 */
+const ansShort = u => u._as || (u._as = (() => { const w = new Set();
+  u.refs.forEach(r => { const q = QX[r] && QX[r].q; if (!q) return;
+    const a = q.type === "gap" ? [].concat(q.ans)[0] : q.type === "mc" && q.opts && (q.blank || /_{3}|-{4}/.test([].concat(q.stem || "").join(" "))) ? q.opts[q.ans] : "";
+    const t = String(a || "").toLowerCase().replace(/[.!?]$/, "").trim(); if (t.length >= 4 && t.split(/\s+/).length <= 3 && !ANSW_STOP.has(t)) w.add(t); });
+  return w; })());
 function ansClash(u, picked) {
-  if (!/^gept/.test(u.bank || "")) return false;
+  if (!/^gept/.test(u.bank || "")) { const w = ansShort(u); return !!w.size && picked.some(p => p !== u && !/^gept/.test(p.bank || "") && [...ansShort(p)].some(x => w.has(x))); }
   const w = ansWords(u); if (!w.size) return false;
   return picked.some(p => p !== u && /^gept/.test(p.bank || "") && [...ansWords(p)].some(x => w.has(x)));
 }
@@ -501,7 +586,9 @@ function getQ(i, sess = S) {
     const x = QX[r]; if (!x) return null;
     const y = Object.assign({ ref: r }, x);
     if (!sess.optv && x.q.orig) y.q = Object.assign({}, x.q, x.q.orig);
-    else if (sess.optv === 2 && x.q.ov2) y.q = Object.assign({}, x.q, x.q.ov2);
+    else if (!sess.optv && x.q.ov3) y.q = Object.assign({}, x.q, x.q.ov3);   // 選項固定、後來才換過的題目（雅思）
+    else if (sess.optv === 2 && (x.q.ov2 || x.q.ov3)) y.q = Object.assign({}, x.q, x.q.ov2 || x.q.ov3);   // 沒有 ov2＝當時和 optv 3 相同
+    else if (sess.optv === 3 && x.q.ov3) y.q = Object.assign({}, x.q, x.q.ov3);
     return y;
   }
   if (!r || typeof r !== "object") return null;
@@ -1440,7 +1527,7 @@ function questionBody(X, i, a, review) {
   if (isMC(q)) {
     const fills = fillsFor(q, a);
     if (q.type === "listen") h += listenHTML(q, i, a, review);
-    else if (q.blank) h += `<div class="stem">第 <b>${num(q.blank)}</b> 格應填入${q.opts.some(o => o.split(" ").length > 4) ? "哪一句" : "哪一個"}？</div>`;
+    else if (q.blank) h += `<div class="stem">第 <b>${num(q.blank)}</b> 格應填入${optAsk(q)}？</div>`;
     else h += `<div class="stem" data-ctx>${[].concat(q.stem).map(l => `<span class="line" data-ctx>${lineHTML(l, m, fills, Array.isArray(q.uline) ? q.uline : null)}</span>`).join("")}</div>`;   // uline：統測字彙題畫底線的字
     if (q.img && q.type !== "listen") h += figHTML(q.img, "題目附圖", 640);
     if (q.doc) h += `<div class="boxed doc-q">${docHTML(q.doc, m)}</div>`;
@@ -1853,8 +1940,9 @@ function finish() {
   if (typeof onAttemptSaved === "function") { try { onAttemptSaved(att); } catch (e) { } }
   // 單字本
   if (studentBankOf(S)) addMissedWords(S);
-  const VB = store.vocab[att.who] || (store.vocab[att.who] = {});
+  const VB = store.vocab[att.who] || (store.vocab[att.who] = {}); vocabBook(att.who);
   Object.values(S.words).forEach(w => {
+    if (!w.ph && (!w.ctx || /^[a-z]/.test(w.ctx))) { try { w.ctx = [optionCtx(w, S), exampleOf(w.k), w.ctx].find(x => x && isSent(x)) || w.ctx || ""; } catch (e) { console.warn(e); } }
     const v = VB[w.k] || (VB[w.k] = { k: w.k, pos: w.pos, zh: w.zh, ph: !!w.ph, surf: w.surf || null, n: 0, ctx: [], ok: 0, miss: 0, first: Date.now() });
     v.n++; v.last = Date.now(); if (w.ctx && !v.ctx.includes(w.ctx)) v.ctx.unshift(w.ctx); v.ctx = v.ctx.slice(0, 3);
   });
@@ -1864,8 +1952,10 @@ function finish() {
 }
 
 /* ================= 單字 ================= */
+const OPT_SEL = ".opts, .opt-main, .mitem, .order-item, .tile, .cf-o";
 function sentenceOf(el, word) {
   const r = sentenceOf0(el, word);
+  if (el.closest(OPT_SEL) && r.split(/\s+/).length >= 4 && !isSent(r)) return "";   // 選項只是半句話（without harming the environment）：一樣等交卷時找完整的句子
   // 點的是選項裡的字（例如只有 "kept"、"rural"）：找文章或題目裡有這個字的句子；題目有空格就把字填進去（2026-12-13）
   if (r.split(/\s+/).length < 4) {
     const wre = new RegExp("\\b" + String(word).replace(/[^a-z'-]/gi, "") + "\\b", "i");
@@ -1873,8 +1963,7 @@ function sentenceOf(el, word) {
     const sents = t => t.match(/[^.!?]+[.!?"”]*/g) || [];
     const hit = [txt(".passage"), txt("#qcard .stem")].flatMap(sents).map(x => x.trim()).find(x => wre.test(x) && x.split(/\s+/).length >= 4);
     if (hit) return hit.slice(0, 180);
-    const stem = txt("#qcard .stem");
-    if (/_{2,}/.test(stem)) return stem.replace(/_{2,}/, word).slice(0, 180);
+    if (el.closest(OPT_SEL)) return "";   // 選項裡的單字：交卷時再找例句（words.js 的 optionCtx、exampleOf）；不能直接填進空格，填到錯的選項會變成錯的句子
   }
   return r;
 }
@@ -1890,6 +1979,8 @@ function sentenceOf0(el, word) {
   const re = new RegExp("\\b" + word.replace(/[^a-z'-]/gi, "") + "\\b", "i");
   return (sents.find(s => re.test(s)) || txt).trim().slice(0, 180);
 }
+/* 題組整組一頁：這個字是在哪一小題點的 */
+const qOfEl = el => { const x = el.closest(".lsub[data-i],.rsub[data-i]"); return x ? +x.dataset.i : S.idx; };
 function markPhrase(el) {
   const k = el.dataset.p, ph = PHR[k]; const grp = el.dataset.g;
   const parts = [...document.querySelectorAll(`[data-g="${grp}"]`)];
@@ -1908,7 +1999,7 @@ function markWord(el) {
   const e = r.entry || DICT[k];
   const has = !!S.words[k];
   if (!has) {
-    S.words[k] = { k, pos: e ? e.pos : "", zh: e ? e.zh : "（字典未收錄）", ctx: sentenceOf(el, surface), surface, q: S.idx };
+    S.words[k] = { k, pos: e ? e.pos : "", zh: e ? e.zh : "（字典未收錄）", ctx: sentenceOf(el, surface), surface, q: qOfEl(el) };
     document.querySelectorAll(`.w[data-k="${CSS.escape(k)}"]`).forEach(x => x.classList.add("marked"));
     save();
   }
@@ -1948,20 +2039,9 @@ function showPop(el, k, inSession, isPh) {
 }
 
 /* ---------- 單字練習生成 ---------- */
-/* 干擾選項：先從同一份考卷／同一批生字（pool）挑；不夠再從字典挑，同開頭字母、同詞性的優先（不然開頭字母一看就知道答案） */
-function distractors(k, field, n, ph, pool) {
-  const pos0 = ph ? "phr" : (DICT[k] && DICT[k].pos || "").split(/[./]/)[0];
-  const all = ph ? shuffle(PHRASES.filter(p => p.k !== k).map(p => ({ w: p.k, zh: p.zh, pos: "phr." })))
-    : shuffle(Object.values(DICT).filter(e => e.w !== k && e.zh !== "人名" && !/[A-Z]/.test(e.zh) && e.w.length > 2));
-  const ok = e => e.w !== k && e.zh !== "人名", mine = ph ? [] : shuffle((pool || []).map(w => DICT[w]).filter(e => e && ok(e)));
-  const samePos = e => String(e.pos || "").split(/[./]/)[0] === pos0, sameL = e => e.w[0] === k[0];
-  const order = [mine, all].flatMap(L => [L.filter(e => sameL(e) && samePos(e)), L.filter(sameL)]).concat(mine.filter(samePos), mine, all.filter(samePos), all).flat();
-  const out = []; const seen = new Set([DICT[k] ? DICT[k][field] : k]);
-  for (const e of order) { if (out.length >= n) break; if (seen.has(e[field])) continue; seen.add(e[field]); out.push(e); }
-  return out;
-}
+/* 干擾選項 distractors 在 words.js */
 function makeDrill(words, max, pool) {
-  pool = pool || words.map(w => w.k);
+  words = foldWords(words).filter(w => w.pos !== "×"); pool = pool || words.map(w => w.k);   // 解釋一律用現在的字典
   const items = [];
   const kinds = ["en2zh", "ctx", "zh2en", "spell"];
   const list = shuffle(words);
@@ -1969,11 +2049,12 @@ function makeDrill(words, max, pool) {
   const diff = L => new Set(L).size > 1, P0 = p => String(p || "").split(/[./]/)[0];
   list.forEach((w, wi) => {
     const ph = !!(w.ph || PHR[w.k]);
-    const e = (ph ? PHR[w.k] && { w: w.k, pos: "phr.", zh: PHR[w.k].zh } : DICT[w.k]) || { w: w.k, pos: w.pos, zh: w.zh };
-    const avail = ph ? ["en2zh", "zh2en"] : kinds.filter(x => x !== "ctx" || (w.ctx && (w.ctx.match(/[A-Za-z]+/g) || []).length >= 4 && new RegExp("\\b" + (w.surface || w.k) + "\\b", "i").test(w.ctx)));
+    const e = { w: w.k, pos: w.pos, zh: zhPlain(w.zh) }, full = w.ctx || (ph ? "" : exampleOf(w.k)), form = ph ? "" : formIn(w.k, full).replace(/['’]s$/, "");
+    const avail = ph ? ["en2zh", "zh2en"] : kinds.filter(x => x !== "ctx" || (form && (full.match(/[A-Za-z]+/g) || []).length >= 4 && full.split(new RegExp("\\b" + form + "\\b", "i")).length === 2));
     const used = last[w.k] || new Set(), ks = shuffle(avail.filter(k => !used.has(k))).concat(shuffle(avail.filter(k => used.has(k)))).slice(0, per);   // 上一輪考過的題型排後面：同一個字連兩輪會換題型
     // 提示要真的有幫助：選項的詞性、開頭字母都一樣時不拿來當提示；改用例句、字數，都沒有就不給提示（2026-12-27 F9）
-    const ctx = String(w.ctx || "").replace(/_{3,}/g, "…"), re = new RegExp("\\b" + String(w.surface || w.k).replace(/[^\w' -]/g, "") + "\\b", "i"), sent = (ctx.match(/[A-Za-z]+/g) || []).length >= 4 && ctx.length <= 200 && re.test(ctx) ? ctx : "";
+    const ctx = String(full).replace(/_{3,}/g, "…"), re = new RegExp("\\b" + String(form || w.surface || w.k).replace(/[^\w' -]/g, "") + "\\b", "i"), sent = (ctx.match(/[A-Za-z]+/g) || []).length >= 4 && ctx.length <= 200 && re.test(ctx) ? ctx : "",
+      sentQ = sent && (ph || form.toLowerCase() === w.k.toLowerCase()) ? sent.replace(new RegExp(re.source, "gi"), "____") : "";   // 挖空的例句：同一個字全部挖掉；句子裡是變化形（kept）、答案是原形（keep）就不用
     ks.forEach(kind => {
       const id = "v-" + uid();
       if (kind === "en2zh") {
@@ -1982,13 +2063,13 @@ function makeDrill(words, max, pool) {
         items.push({ id, type: "mc", tag: "vocab-drill", word: w.k, zhOpts: true, stem: `What does "${w.k}" mean?`, opts, ans: opts.indexOf(e.zh), hint, exp: `${w.k}（${e.pos}）${e.zh}` });
       } else if (kind === "zh2en") {
         const ds = distractors(w.k, "w", 3, ph, pool).map(x => x.w), opts = shuffle([w.k, ...ds]);
-        const hint = diff(opts.map(x => x[0].toLowerCase())) ? `開頭字母是 ${w.k[0]}` : sent ? `例句：${sent.replace(re, "____")}` : !ph && diff(opts.map(x => x.length)) ? `共 ${w.k.length} 個字母` : "";
+        const hint = diff(opts.map(x => x[0].toLowerCase())) ? `開頭字母是 ${w.k[0]}` : sentQ ? `例句：${sentQ}` : !ph && diff(opts.map(x => x.length)) ? `共 ${w.k.length} 個字母` : "";
         items.push({ id, type: "mc", tag: "vocab-drill", word: w.k, stem: `「${e.zh}」的英文是哪一個？`, opts, ans: opts.indexOf(w.k), hint, exp: `${e.zh} = ${w.k}（${e.pos}）` });
       } else if (kind === "spell") {
-        items.push({ id, type: "spell", tag: "vocab-drill", word: w.k, zhPrompt: `${e.zh}（${e.pos}）`, stem: "___", ans: w.k, hint: `共 ${w.k.length} 個字母${sent ? `。例句：${sent.replace(re, "____")}` : w.k.length > 4 ? `，前兩個字母是 ${w.k.slice(0, 2)}` : ""}`, exp: `${w.k}（${e.pos}）${e.zh}` });
+        items.push({ id, type: "spell", tag: "vocab-drill", word: w.k, zhPrompt: `${e.zh}（${e.pos}）`, stem: "___", ans: w.k, hint: `共 ${w.k.length} 個字母${sentQ ? `。例句：${sentQ}` : w.k.length > 4 ? `，前兩個字母是 ${w.k.slice(0, 2)}` : ""}`, exp: `${w.k}（${e.pos}）${e.zh}` });
       } else {
-        const surf = (w.ctx.match(new RegExp("\\b" + (w.surface || w.k) + "\\b", "i")) || [w.surface])[0];
-        items.push({ id, type: "spell", tag: "vocab-drill", word: w.k, zhPrompt: `${e.zh}（${e.pos}）`, stem: w.ctx.replace(/_{3,}/g, "…").replace(new RegExp("\\b" + surf + "\\b", "i"), "___"), ans: surf, hint: `共 ${surf.length} 個字母${surf.length > 4 ? `，前兩個字母是 ${surf.slice(0, 2)}` : ""}`, exp: `${surf.toLowerCase() === w.k.toLowerCase() ? w.k : `${surf}（原形 ${w.k}）`}（${e.pos}）${e.zh}` });
+        const surf = form;
+        items.push({ id, type: "spell", tag: "vocab-drill", word: w.k, zhPrompt: `${e.zh}（${e.pos}）`, stem: ctx.replace(re, "___"), ans: surf, hint: `共 ${surf.length} 個字母${surf.length > 4 ? `，前兩個字母是 ${surf.slice(0, 2)}` : ""}`, exp: `${surf.toLowerCase() === w.k.toLowerCase() ? w.k : `${surf}（原形 ${w.k}）`}（${e.pos}）${e.zh}` });
       }
     });
   });
@@ -2221,10 +2302,10 @@ function questionReview(q, bank, noModel) {   // noModel：外面另外會印範
 }
 function vtable(rows, opts = {}) {
   return `<div class="vtable-wrap"><table class="vtable"><thead><tr><th></th><th>單字</th><th>詞性</th><th>中文</th><th>出現的句子</th>${opts.extra ? "<th>練習</th><th></th>" : ""}</tr></thead><tbody>
-  ${rows.map(w => {
-    const ctx = (w.ctx || [])[0] || "";
+  ${foldWords(rows).map(w => {
+    const ctx = (w.ctx || [])[0] || (w.ph ? "" : exampleOf(w.k)), form = w.ph ? "" : formIn(w.k, ctx);
     let hl = esc(ctx);
-    const words = (w.surf && w.surf.length ? w.surf : [w.k]).map(x => x.replace(/[^a-z'-]/gi, "")).filter(Boolean);
+    const words = (w.surf && w.surf.length ? w.surf : [form || w.k]).map(x => x.replace(/[^a-z'-]/gi, "")).filter(Boolean);
     if (ctx) words.forEach(x => { hl = hl.replace(new RegExp("\\b(" + x + (w.surf ? "" : "\\w*") + ")\\b", "i"), "<mark>$1</mark>"); });
     return `<tr><td><button class="speak" data-act="speak" data-w="${esc(w.k)}" aria-label="念 ${esc(w.k)}">${I.speaker}</button></td><td class="vw">${esc(w.k)}</td><td class="vp">${esc(w.pos)}</td><td>${esc(w.zh)}</td><td class="vc">${hl}</td>
     ${opts.extra ? `<td class="tnum muted" style="white-space:nowrap"><span style="color:var(--good)">✓${num(w.ok)}</span> <span style="color:var(--bad)">✗${num(w.miss)}</span></td><td><button class="btn ghost" style="min-height:34px;font-size:13px;padding:0 12px" data-act="vremove" data-k="${esc(w.k)}">記住了</button></td>` : ""}</tr>`;
@@ -2318,7 +2399,7 @@ function histHTML() {
 function vocabHTML() {
   const owner = vocabOwner();
   const names = Object.keys(store.vocab).filter(n => Object.keys(store.vocab[n] || {}).length);
-  const list = Object.values(store.vocab[owner] || {}).sort((a, b) => (b.last || 0) - (a.last || 0));
+  const list = Object.values(vocabBook(owner)).sort((a, b) => (b.last || 0) - (a.last || 0));
   let h = `<section class="view"><div><div class="eyebrow">Word Bank</div><h1 class="large-title">${names.length ? esc(owner) + " 的單字本" : "單字本"}</h1><p class="subtitle">每次作答標記的生字和片語都會收進來。練到會了就按「記住了」。</p></div>${whoChips("vocab-who", owner, names)}`;
   if (!list.length) return h + `<div class="glass card empty"><b>單字本是空的</b>作答時點一下不會的單字，交卷後就會出現在這裡。</div></section>`;
   h += `<div class="glass card" style="display:flex;flex-direction:column;gap:14px"><div class="start-bar"><div class="muted tnum">共 <b style="color:var(--ink);font-size:18px">${list.length}</b> 個生字</div>
@@ -2338,7 +2419,7 @@ document.addEventListener("click", e => {
 
   // 點單字
   if (w && view === "quiz" && S) {
-    const inOpt = w.closest(".opt-main, .mitem, .order-item, .tile, .cf-o");
+    const inOpt = w.closest(OPT_SEL);
     const sub = w.closest(".lsub[data-i],.rsub[data-i]"), locked = !S.blind && !!S.ans[sub ? +sub.dataset.i : S.idx];   // 題組整組一頁：看點的是哪一小題，還沒作答的要能點字選答案；正式考模式交卷前都能改，所以一律是選答案
     if (!inOpt || wordMode || locked) { e.preventDefault(); e.stopPropagation(); markWord(w); return; }
   } else if (w && view !== "quiz") { showPop(w, w.dataset.p || w.dataset.k, false, !!w.dataset.p); return; }
@@ -2531,9 +2612,9 @@ document.addEventListener("click", e => {
     // vocab
     case "vremove": { const own = vocabOwner(), bk = store.vocab[own] || {}; lastRemoved = { own, k: d.k, w: bk[d.k] }; delete bk[d.k]; save(); rerenderKeep(); toast(`「${d.k}」已移出單字本`, { label: "復原", act: "vundo" }); break; }   // F16：可以復原
     case "vundo": { const r = lastRemoved; if (r && r.w) { (store.vocab[r.own] || (store.vocab[r.own] = {}))[r.k] = r.w; save(); rerenderKeep(); } lastRemoved = null; document.querySelectorAll(".toast").forEach(t => t.remove()); if (r) toast(`「${r.k}」已放回單字本`); break; }
-    case "drill-all": startDrill(Object.values(store.vocab[vocabOwner()] || {}).map(v => ({ k: v.k, pos: v.pos, zh: v.zh, ph: v.ph, surf: v.surf, ctx: v.ctx[0] || "" })), "單字練習・單字本", vocabOwner()); break;
+    case "drill-all": startDrill(Object.values(vocabBook(vocabOwner())).map(v => ({ k: v.k, pos: v.pos, zh: v.zh, ph: v.ph, surf: v.surf, ctx: v.ctx[0] || "" })), "單字練習・單字本", vocabOwner()); break;
     case "drill-weak": {
-      const list = Object.values(store.vocab[vocabOwner()] || {}).sort((a, b) => (b.miss - b.ok + b.n) - (a.miss - a.ok + a.n)).slice(0, 10);
+      const list = Object.values(vocabBook(vocabOwner())).sort((a, b) => (b.miss - b.ok + b.n) - (a.miss - a.ok + a.n)).slice(0, 10);
       startDrill(list.map(v => ({ k: v.k, pos: v.pos, zh: v.zh, ph: v.ph, surf: v.surf, ctx: v.ctx[0] || "" })), "單字練習・最常錯的字", vocabOwner()); break;
     }
   }

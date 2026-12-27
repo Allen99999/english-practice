@@ -56,6 +56,7 @@ const DH = (id, tag, word, zhPrompt, exp) => ({ id, type: "spell", dictation: tr
 const rot13 = s => s.replace(/[a-z]/g, c => String.fromCharCode((c.charCodeAt(0) - 97 + 13) % 26 + 97));
 const ZONE_OLD = { sa: "nlqra", sb: "lhev", sc: "wbiv", sd: "jrv" };
 function studentPaper(b) {
+  if (/^(sb-m|sa-[mg])\d/.test(b.id)) b.balance = b.bal4 = true;   // 2026-12-27：這幾份原本沒加 balance，正解集中在 A；bal4＝舊紀錄照原本的順序顯示
   b.items.forEach(it => (it.type === "group" ? it.qs : [it]).forEach(q => { if (b.balance && !q.tfFixed) delete q.fixedOrder; else q.fixedOrder = true; }));
   const bank = Object.assign({ grade: 99, fixed: true, hidden: true, blind: Object.keys(b.tags), exams: [{ name: "整回", tags: Object.keys(b.tags) }], timeLimits: [[Object.keys(b.tags), b.minutes]] }, b);
   const op = ZONE_OLD[b.id.slice(0, 2)]; if (op) bank.also = [rot13(op) + b.id.slice(2)];
@@ -538,7 +539,7 @@ studentPaper({
   SL("d07","y1","egg","聽一個單字，選出它的中文意思",["蛋","大象","手"],0,"egg 蛋、elephant 大象，開頭都是 e。"),
   SL("d08","y1","Hi! I'm a boy. I'm seven years old.","聽一段自我介紹，選出正確的一組",["男生・7 歲","女生・7 歲","男生・8 歲"],0,"a boy 男生、seven = 7 歲。"),
   SL("d09","y1","What's your name?","聽一個問題，選出最適合的回答",["Good, thank you.","I'm Rocky.","I'm nine."],1,"問名字 → I'm Rocky."),
-  SL("d10","y1","You're welcome.","聽一句話，想一想對方剛剛說了什麼",["Thank you.","How are you?","What's your name?"],0,"先有人說 Thank you.，才會回 You're welcome."),
+  SL("d10","y1","You're welcome.","聽一句話，想一想對方剛剛說了什麼",["Thank you.","How are you?","What's your name?"],0,"先有人說 Thank you，才會回 You're welcome."),
   AO("d11","y2",["i","j","k","l"],"照 ABC 順序是 i j k l。"),
   AO("d12","y2",["c","d","e","f"],"照 ABC 順序是 c d e f。"),
   M("d13","y2","照 ABC 順序，字母 k 的後面兩個字母是哪一組？",["l m","j k","m n"],0,"","…j k l m n…，k 後面是 l m。"),
@@ -1414,7 +1415,7 @@ studentPaper({
   M("q9","w1","___ is important for students ___ enough sleep every night.",["This; to get","It; to get","It; getting","This; getting"],1,"","It is + 形容詞 + for sb. + to V：虛主詞只能用 It，真正的主詞是 to get enough sleep。"),
   M("q10","w1","I'm sorry for ___ you ___ in the rain for so long.",["keep; wait","keeping; waiting","to keep; to wait","keeping; to wait"],1,"","sorry for ＋ V-ing；keep sb. ＋ V-ing 讓某人一直…：sorry for keeping you waiting。"),
   M("q11","w1","The teacher asked us ___ during the test.",["not to talk","don't talk","not talking","to not talk"],0,"","ask sb. not to V：否定的 not 放在 to 前面 → asked us not to talk。"),
-  M("q12","w1","Jack: We ___ milk. Can you buy some on your way home?\nLily: No problem.",["are looking up","are running out of","are close to","are afraid of"],1,"","run out of… 把…用完了、快沒有了：We are running out of milk.。"),
+  M("q12","w1","Jack: We ___ milk. Can you buy some on your way home?\nLily: No problem.",["are looking up","are running out of","are close to","are afraid of"],1,"","run out of… 把…用完了、快沒有了：We are running out of milk。"),
   /* ---------- 二、閱讀題組（8 題） ---------- */
   G("q13g","w2","notice","Wanted",[
     "Wanted: Swimming Coach",
@@ -1433,7 +1434,7 @@ studentPaper({
     "In the US, people usually have a birthday cake with candles. The birthday boy or girl makes a wish and then blows out the candles. Some people believe the wish will come true if all the candles go out at one time.",
     "These foods look different, but they all carry the same wish: a long and happy life."
   ],[["seaweed","海帶"],["candle","蠟燭"],["wish","願望"],["come true","實現"]],[
-    Q("q16","Why don't people in Taiwan cut the noodles?",["Because the noodles are too hot.","Because long noodles mean a long life.","Because the noodles are only for mothers.","Because they want to make a wish."],1,"","文章說 They believe long noodles will bring a long life.，所以不把麵切斷。"),
+    Q("q16","Why don't people in Taiwan cut the noodles?",["Because the noodles are too hot.","Because long noodles mean a long life.","Because the noodles are only for mothers.","Because they want to make a wish."],1,"","文章說 They believe long noodles will bring a long life，所以不把麵切斷。"),
     Q("q17","What does \"blows out\" mean in the reading?",["To put something into one's mouth.","To make a fire bigger.","To make a fire stop by blowing air.","To cut something into small pieces."],2,"","blow out the candles ＝ 把蠟燭吹熄，所以是「吹氣讓火熄掉」。"),
     Q("q18","What is the main idea of the reading?",["How to cook birthday food in different countries.","Why mothers need seaweed soup.","Birthday food in different countries and the wishes behind it.","The best way to have a birthday party."],2,"","全文介紹台灣、韓國、美國的生日食物，最後說它們都帶著同樣的祝福，所以主旨是「各國的生日食物和背後的祝福」。")
   ]),

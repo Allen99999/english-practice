@@ -484,7 +484,6 @@ restricted|adj.|受限制的
 restriction|n.|限制、規定
 retraction|n.|撤回、撤銷
 revitalize|v.|使恢復生機、振興
-risen|v.|（rise 的過去分詞）上升
 roadblock|n.|路障、障礙
 roadwork|n.|道路施工
 robotic|adj.|機器人的、自動的
@@ -631,7 +630,7 @@ ceo|n.|執行長
 eta|n.|預計抵達時間
 hvac|n.|暖通空調系統
 pdf|n.|PDF 檔
-forbidden|adj.|被禁止的（forbid 的過去分詞）
+forbidden|adj.|被禁止的
 zumba|n.|尊巴（有氧舞蹈）
 abide|v.|遵守、忍受
 acquaint|v.|使熟悉、了解
@@ -802,7 +801,6 @@ foyer|n.|門廳、休息室
 frank|adj.|坦白的
 freelance|adj./v.|自由撰稿的、特約的
 freshen|v.|使清新
-fresh|adj.|新鮮的
 fulfillment|n.|履行、實現
 furnish|v.|佈置、提供
 generator|n.|發電機
@@ -814,7 +812,6 @@ grid|n.|網格、電網
 grievance|n.|抱怨、委屈
 grind|v.|磨碎、研磨
 gross|adj./v.|總的、毛的
-hang|v.|（hang 的過去式）懸掛
 hardy|adj.|吃苦耐勞的、耐寒的
 hassle|n.|麻煩、困難
 hazardous|adj.|危險的
@@ -874,7 +871,6 @@ lifesaver|n.|救星
 lifetime|n.|終身、壽命
 liquidate|v.|清算、變現
 localize|v.|本地化
-low|adj.|低的
 mannequin|n.|人體模型
 manor|n.|莊園
 markdown|n.|降價
@@ -1045,7 +1041,6 @@ therapy|n.|治療、療法
 thorough|adj.|徹底的、詳盡的
 threshold|n.|門檻、開端
 timber|n.|木材
-traffic|v.|交易、買賣
 transformer|n.|變壓器
 transparency|n.|透明度
 troubleshoot|v./n.|故障排除
@@ -1100,11 +1095,8 @@ expiration|n.|到期；期滿
 eyeglasses|n.|眼鏡
 feasibly|adv.|可行地
 freezer|n.|冷凍庫；冷凍櫃
-freezers|n.|冷凍庫；冷凍櫃
-freshest|adj.|最新鮮的
 freshness|n.|新鮮度
 gluten|n.|麩質
-handouts|n.|講義；書面資料
 harpsichord|n.|大鍵琴
 herb|n.|香草；香料植物
 hydraulic|adj.|液壓的；油壓的
@@ -1112,7 +1104,6 @@ implants|n.|植入物（如植牙）
 intercity|adj.|城際的
 lasagna|n.|千層麵
 liftgate|n.|（貨車的）升降尾門
-lighthouses|n.|燈塔
 likewise|adv.|同樣地
 minivan|n.|小廂型車
 napkins|n.|餐巾紙
@@ -1126,11 +1117,8 @@ rebooked|v.|重新預訂
 receiver|n.|接收器；聽筒；收件人
 recital|n.|獨奏會；演奏會
 redevelop|v.|重新開發
-rehearsals|n.|排練；預演
 renewal|n.|續約；更新
-renewals|n.|續約；更新
 repaint|v.|重新油漆
-repainted|v.|重新油漆
 resurfaced|v.|重新鋪路面；重新整修表面
 risotto|n.|義式燉飯
 rotors|n.|轉子；旋翼
@@ -1138,7 +1126,6 @@ rowers|n.|划船者；划船機
 scenic|adj.|風景優美的；觀光的
 seekers|n.|尋求者（如 job seekers 求職者）
 shiitake|n.|香菇
-steadier|adj.|較穩定的
 steadiness|n.|穩定
 stockroom|n.|儲藏室；庫房
 straps|n.|帶子；綁帶
@@ -1148,7 +1135,6 @@ tulip|n.|鬱金香
 ushers|n.|帶位員；引座員
 viewings|n.|看房；參觀；觀賞
 welder|n.|焊工
-welders|n.|焊工
 welding|n.|焊接
 welds|n./v.|焊接處；焊接
 whichever|pron./adj.|無論哪一個
@@ -1182,4 +1168,9 @@ treadmill|n.|跑步機
 trousers|n.|長褲
 undamaged|adj.|沒有損壞的
 wheelbarrow|n.|手推車（單輪）
+heaviness|n.|沉重
+appreciative|adj.|感激的
+punctually|adv.|準時地
+doubly|adv.|加倍地
+reassign|v.|重新指派
 `;

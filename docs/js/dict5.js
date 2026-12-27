@@ -13,7 +13,6 @@ camp|n.|營隊
 camper|n.|參加營隊的人
 careless|adj.|粗心的
 cash|n.|現金
-cheapest|adj.|最便宜的
 chest|n.|胸口
 clock|n.|時鐘
 cm|n.|公分
@@ -28,13 +27,10 @@ empty|adj.|空的
 envelope|n.|信封（red envelope 紅包）
 excite|v.|使興奮
 excitement|n.|興奮
-fed|v.|餵（feed 的過去式）
 five-year-old|adj.|五歲的
 forest|n.|森林
 formosan|adj.|台灣的（Formosan black bear 台灣黑熊）
 fri|n.|星期五（Friday 縮寫）
-funnier|adj.|比較好笑的
-funniest|adj.|最好笑的
 fur|n.|毛皮
 garage|n.|車庫
 gate|n.|大門
@@ -70,7 +66,6 @@ seafood|n.|海鮮
 set|n.|套餐；一組
 shout|v.|大叫
 sleepy|adj.|想睡的
-slowest|adj.|最慢的
 smile|v.|微笑
 smoke|n.|煙
 snack|n.|零食
@@ -88,6 +83,5 @@ uniform|n.|制服
 until|prep.|直到
 wed|n.|星期三（Wednesday 縮寫）
 whole|adj.|整個的
-wore|v.|穿（wear 的過去式）
 year-old|adj.|…歲的
 `;

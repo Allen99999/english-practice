@@ -31,17 +31,14 @@ belong|v.|屬於（belong to）
 block|n.|街區
 board|n.|板子（board game 桌遊）
 bookshelf|n.|書架
-bookshelves|n.|書架（bookshelf 的複數）
 boot|n.|靴子
 boss|n.|老闆
-bring|v.|帶來
 bucket|n.|水桶
 cage|n.|籠子
 carrot|n.|紅蘿蔔
 carsick|adj.|暈車的
 cartoon|n.|卡通
 cast|n.|石膏
-catch|v.|抓住；趕上；染上（catch a cold 感冒）
 celebrate|v.|慶祝
 chapter|n.|章節
 chinese|n.|中文；中國的
@@ -55,7 +52,6 @@ coat|n.|外套
 cola|n.|可樂
 collect|v.|收集
 comb|v.|梳（頭髮）；梳子
-congratulations|int.|恭喜
 cookbook|n.|食譜
 cough|v.|咳嗽
 count|v.|數；計算
@@ -73,14 +69,12 @@ difference|n.|差別
 distance|n.|距離
 drop|v.|掉落；弄掉
 duck|n.|鴨子
-easier|adj.|比較容易的（easy 的比較級）
 eastern|adj.|東部的
 eighth|adj.|第八
 email|n.|電子郵件
 evening|n.|傍晚；晚上
 exit|n.|出口
 express|n.|快車
-feed|v.|餵
 fence|n.|籬笆；圍欄
 five-minute|adj.|五分鐘的
 forward|adv.|向前（look forward to 期待）
@@ -90,7 +84,6 @@ fresh|adj.|新鮮的
 front|n.|前面（in front of 在…前面）
 garden|n.|花園
 gorge|n.|峽谷
-greenest|adj.|最綠的（green 的最高級）
 haircut|n.|理髮
 hall|n.|大廳；禮堂
 happiness|n.|快樂
@@ -116,8 +109,6 @@ kick|v.|踢
 knee|n.|膝蓋
 knock|v.|敲
 lake|n.|湖
-large|adj.|大的
-larger|adj.|比較大的（large 的比較級）
 lemon|n.|檸檬
 lesson|n.|課
 librarian|n.|圖書館員
@@ -131,7 +122,6 @@ meter|n.|公尺
 min|n.|分鐘（minute 的縮寫）
 mind|v.|介意
 model|n.|模型
-nearest|adj.|最近的（near 的最高級）
 neighborhood|n.|社區；附近
 newspaper|n.|報紙
 non-member|n.|非會員
@@ -165,25 +155,19 @@ riverside|n.|河邊
 roommate|n.|室友
 sandal|n.|涼鞋
 scale|n.|秤
-scarf|n.|圍巾
-scarves|n.|圍巾（scarf 的複數）
 shall|aux.|（Shall we ...? 我們要不要…？）
 shelf|n.|架子
 shelter|n.|收容所；避雨的地方
 shopper|n.|購物者
-shortest|adj.|最短的（short 的最高級）
 shy|adj.|害羞的
 sidewalk|n.|人行道
-sit|v.|坐
 sixty|n.|六十
-smallest|adj.|最小的（small 的最高級）
 somebody|pron.|某人
 south|n.|南方
 space|n.|太空；空間
 speech|n.|演講
 spill|v.|灑出
 stamp|n.|郵票
-steal|v.|偷
 stranger|n.|陌生人
 sunshine|n.|陽光
 supermarket|n.|超市
@@ -206,7 +190,6 @@ volleyball|n.|排球
 wallet|n.|錢包
 waste|v.|浪費
 wild|adj.|野生的
-win|v.|贏
 wish|v.|希望；但願
 yellow|adj.|黃色的
 ambulance|n.|救護車
@@ -270,7 +253,7 @@ neighbour|n.|鄰居
 octopus|n.|章魚
 platypus|n.|鴨嘴獸
 plumber|n.|水管工
-plural|n.|複數
+plural|n./adj.|複數；複數的
 princess|n.|公主
 riddle|n.|謎語
 scarecrow|n.|稻草人
@@ -297,25 +280,18 @@ verb|n.|動詞
 watermelon|n.|西瓜
 cricket|n.|蟋蟀
 crocodile|n.|鱷魚
-sweater|n.|毛衣
-backpack|n.|後背包
-grandma|n.|奶奶；外婆
 crystal|n.|水晶
 glacier|n.|冰河
 sponge|n.|海綿
 snorkel|n.|浮潛呼吸管
 smitten|adj.|著迷的
-trumpet|n.|小號
-treasure|n.|寶藏
+treasure|n./v.|寶藏；珍惜
 hibernate|v.|冬眠
-presentation|n.|報告
-classmate|n.|同學
+presentation|n.|報告；簡報
 flamingo|n.|紅鶴
 goose|n.|鵝
-geese|n.|鵝（複數）
 cello|n.|大提琴
 elf|n.|精靈
-elves|n.|精靈（複數）
 bison|n.|美洲野牛
 hamster|n.|倉鼠
 duckling|n.|小鴨
@@ -326,22 +302,17 @@ washroom|n.|洗手間
 spaceship|n.|太空船
 shoemaker|n.|鞋匠
 singular|adj.|單數的
-plural|adj.|複數的
 possessive|adj.|所有格的
 pronoun|n.|代名詞
 favourite|adj.|最喜歡的
 capitalize|v.|用大寫寫
 fungus|n.|真菌
-fungi|n.|真菌（複數）
-crew|n.|全體工作人員
+crew|n.|全體工作人員；施工隊
 jury|n.|陪審團
-candidate|n.|候選人
 excursion|n.|短途旅行
-emergency|n.|緊急狀況
-passenger|n.|乘客
 grandson|n.|孫子
 advertisement|n.|廣告
-collective|adj.|集合的
+collective|adj.|集合的；集體的
 /* B 範圍（baby – by）單字考補的字 */
 babysitter|n.|臨時保姆
 backward|adv.|向後；落後的

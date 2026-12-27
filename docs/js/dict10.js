@@ -77,7 +77,7 @@ athletic|adj.|運動的、體育的；體格健壯的
 atmospheric|adj.|大氣的、大氣層的；有氣氛的
 attachment|n.|依戀、情感；附件、附加裝置
 attacker|n.|攻擊者、襲擊者（發起攻擊的人或動物）
-automobile|n.|汽車、機動車輛（複數）
+automobile|n.|汽車、機動車輛
 aviation|n.|航空、飛行、航空學、航空業
 award|v./n.|授予、頒發、給予；獎項
 balance-sensing|adj.|感知平衡的、偵測平衡的
@@ -1183,7 +1183,6 @@ bastions|n.|堡壘、據點
 beeswax|n.|蜂蠟
 beta|n.|貝他（希臘字母）、測試版
 biodegradable|adj.|可生物分解的
-biologists|n.|生物學家
 bitterness|n.|苦味、苦澀、怨恨
 bizarre|adj.|怪異的、奇特的
 blatant|adj.|明目張膽的、公然的
@@ -1245,7 +1244,6 @@ forestry|n.|林業、林學
 formidable|adj.|可怕的、艱難的
 fort|n.|堡壘、要塞
 fragrance|n.|香味、香氣、香水
-fragrances|n.|香味、香氣、香水
 freshwater|adj.|淡水的
 fungal|adj.|真菌的
 futuristic|adj.|未來派的、未來的
@@ -1256,14 +1254,11 @@ graphite|n.|石墨
 greenery|n.|綠色植物、綠葉
 grooves|n.|凹槽、溝紋
 gulp|v./n.|大口吞嚥；一大口
-guns|n.|槍、火砲
 hackers|n.|駭客
 hardness|n.|硬度、堅硬
 helix|n.|螺旋、螺旋形
-herbs|n.|香草、草本植物、草藥
 hesitation|n.|猶豫、遲疑
 hose|n.|軟管、水管
-hoses|n.|軟管、水管
 humanity|n.|人類、人性、人道
 humor|n.|幽默、詼諧
 hurl|v.|用力投擲、猛扔
@@ -1283,7 +1278,6 @@ infusing|v.|注入、灌輸、浸泡
 inhabitants|n.|居民、住戶
 inner|adj.|內部的、內在的
 insult|n./v.|侮辱、冒犯
-intervals|n.|間隔、間距
 intrigued|adj.|感興趣的、被勾起好奇心的
 ironically|adv.|諷刺地、具諷刺意味地
 isolation|n.|隔離、孤立
@@ -1294,13 +1288,11 @@ joyous|adj.|快樂的、歡欣的
 joyrides|n.|兜風、飆車
 juniper|n.|杜松
 ketchup|n.|番茄醬
-laid|v.|放置、下（蛋）、鋪設（lay 的過去式）
 legacy|n.|遺產、傳承
 lethal|adj.|致命的
 lifespan|n.|壽命、使用期限
 longship|n.|維京長船
 lore|n.|傳說、知識、民間傳統
-lowest|adj.|最低的、最下面的
 lumbering|v./adj.|笨重地行動；笨重的
 lure|v./n.|引誘、吸引；誘惑、誘餌
 majesty|n.|威嚴、雄偉、陛下
@@ -1314,18 +1306,15 @@ millennia|n.|千年、千禧年
 millimeter|n.|毫米、公釐
 mimic|v./n.|模仿；模仿者
 misjudge|v.|誤判、錯估
-mists|n.|薄霧、霧氣
 molded|adj./v.|塑造的、模製的；塑形
 molecular|adj.|分子的
 morse|n.|摩斯（密碼）
 mumbled|v.|含糊地說、喃喃自語
 mushroom|n.|蘑菇
-mushrooms|n.|蘑菇
 musk|n.|麝香
 mycelium|n.|菌絲體
 mycorrhizal|adj.|菌根的
 nickname|n./v.|綽號、暱稱；取綽號
-nicknamed|v.|取綽號、暱稱為
 nitrogen|n.|氮
 nurture|v./n.|養育、培育；養育
 nutritious|adj.|營養的、有營養價值的
@@ -1339,13 +1328,10 @@ parade|n./v.|遊行、閱兵；遊行
 parity|n.|同等、平等、平價
 peanuts|n.|花生
 percentile|n.|百分位數
-percentiles|n.|百分位數
 performers|n.|表演者、演出者
 perfume|n.|香水、香味
 perfumer|n.|調香師、香水製造商
-perfumers|n.|調香師、香水製造商
 perfumery|n.|香水製造業、香水店
-perfumes|n.|香水、香味
 phosphorus|n.|磷
 photosynthesize|v.|行光合作用
 pilgrim|n.|朝聖者
@@ -1382,7 +1368,6 @@ rubbed|v.|摩擦、擦、搓
 rugged|adj.|崎嶇不平的、粗獷的、堅固的
 sanctuary|n.|庇護所、保護區、聖地
 scorching|adj.|灼熱的、酷熱的
-screws|n.|螺絲、螺絲釘
 serpentine|adj.|蜿蜒的、蛇形的
 sheepskin|n.|羊皮
 shepherds|n.|牧羊人
@@ -1390,7 +1375,6 @@ shortcoming|n.|缺點、短處
 sieges|n.|圍攻、圍困
 simplicity|n.|簡單、簡樸
 sins|n.|罪、罪惡
-skulls|n.|頭骨、顱骨
 soap|n.|肥皂
 solemn|adj.|莊嚴的、嚴肅的
 soluble|adj.|可溶的、可解決的
@@ -1400,7 +1384,6 @@ spontaneous|adj.|自發的、自然的
 squash|n./v.|南瓜、壁球；壓扁、擠壓
 squid|n.|烏賊、魷魚
 stepwells|n.|階梯井
-sturdier|adj.|更堅固的、更結實的
 sturdy|adj.|堅固的、結實的
 subtle|adj.|微妙的、不明顯的
 sugarcane|n.|甘蔗
@@ -1408,7 +1391,6 @@ surveillance|n.|監視、監控
 takeout|n./adj.|外帶食物；外帶的
 tale|n.|故事、傳說
 tardigrade|n.|水熊蟲、緩步動物
-tardigrades|n.|水熊蟲、緩步動物
 teaspoon|n.|茶匙
 tedious|adj.|乏味的、冗長的
 temptation|n.|誘惑
@@ -1429,10 +1411,8 @@ unreadable|adj.|難以辨讀的、無法閱讀的
 unrecognized|adj.|未被認出的、未被承認的
 unskilled|adj.|不熟練的、無技能的
 usable|adj.|可用的、能使用的
-utensils|n.|器具、餐具
 vibrant|adj.|充滿活力的、鮮明的
 victim|n.|受害者、犧牲者
-victories|n.|勝利
 void|n./adj.|空虛、空白；空的、無效的
 wakefulness|n.|清醒、不眠
 washable|adj.|可洗的、耐洗的
@@ -1440,18 +1420,17 @@ wisdom|n.|智慧、明智
 woodland|n.|林地、森林地帶
 workable|adj.|可行的、可實施的
 wrapper|n.|包裝紙、包裝材料
-wrappers|n.|包裝紙、包裝材料
 youth|n.|青年、青春、年輕時期
 earphones|n.|耳機
 kindness|n.|仁慈、好意、善意
 absurd|adj.|荒謬的、可笑的
-adored|v.|非常喜愛（adore 的過去式）
+adore|v.|非常喜愛
 adrenaline|n.|腎上腺素
 amid|prep.|在……之中
 apprentice|n.|學徒
 ashore|adv.|上岸、在岸上
 asylum|n.|庇護；（舊時的）精神病院
-awakened|v.|喚醒、使意識到（awaken 的過去式）
+awaken|v.|喚醒、使意識到
 axe|n.|斧頭
 barley|n.|大麥
 barren|adj.|貧瘠的、不毛的
@@ -1485,7 +1464,7 @@ column|n.|專欄；圓柱；（表格的）欄
 comeback|n.|重返、東山再起
 comedians|n.|喜劇演員
 composition|n.|組成、成分；作文；作曲
-congratulated|v.|恭喜、祝賀（congratulate 的過去式）
+congratulate|v.|恭喜、祝賀
 convince|v.|說服、使相信
 corpse|n.|屍體
 corrupt|adj./v.|腐敗的；使腐敗
@@ -1498,7 +1477,7 @@ dam|n.|水壩
 dawn|n.|黎明、破曉
 deaf|adj.|聾的、聽不見的
 deafness|n.|耳聾、失聰
-defying|v.|違抗、不顧（defy 的現在分詞）
+defy|v.|違抗、不顧
 dens|n.|獸穴、巢穴
 deprives|v.|剝奪、使喪失（deprive）
 detective|n.|偵探、刑警
@@ -1508,7 +1487,7 @@ diapers|n.|尿布
 diploma|n.|文憑、畢業證書
 disappearance|n.|消失、失蹤
 disk|n.|圓盤、磁碟
-disqualified|v.|取消資格（disqualify 的過去式）
+disqualify|v.|取消資格
 dissection|n.|解剖
 doctoral|adj.|博士的
 doomsday|n.|世界末日
@@ -1531,7 +1510,6 @@ fingerprints|n.|指紋
 firewood|n.|木柴
 fishermen|n.|漁夫
 flatter|v.|奉承、討好
-fled|v.|逃跑（flee 的過去式）
 flee|v.|逃跑、逃離
 flesh|n.|肉、果肉
 forecasters|n.|預報員、預測者
@@ -1580,7 +1558,7 @@ lumber|n.|木材
 mailbox|n.|信箱
 maternity|n./adj.|產科；產婦的
 melodic|adj.|旋律的、旋律優美的
-midwives|n.|助產士（midwife 的複數）
+midwife|n.|助產士
 milky|adj.|乳白色的、含奶的
 minister|n.|部長；牧師
 minus|prep./n.|減去；零下；缺點
@@ -1599,8 +1577,6 @@ oily|adj.|油膩的、含油的
 optimistic|adj.|樂觀的
 outbreak|n.|（疾病、戰爭的）爆發
 overactive|adj.|過度活躍的
-overcame|v.|克服（overcome 的過去式）
-overtook|v.|超越、追過（overtake 的過去式）
 painful|adj.|痛苦的、疼痛的
 persuasion|n.|說服
 plesiosaur|n.|蛇頸龍
@@ -1624,8 +1600,6 @@ refuge|n.|避難所、庇護
 reluctance|n.|不情願
 reptile|n.|爬蟲類
 rescuer|n.|救援者
-rewritten|v.|改寫（rewrite 的過去分詞）
-sadder|adj.|更悲傷的（sad 的比較級）
 salespeople|n.|銷售員
 savory|adj.|鹹味的、美味的
 sawdust|n.|鋸木屑
@@ -1637,7 +1611,6 @@ schoolmates|n.|同校同學
 scrapyard|n.|廢料場
 seabed|n.|海床
 seamstress|n.|女裁縫師
-sharks|n.|鯊魚
 sharpen|v.|使銳利、削尖
 shortcut|n.|捷徑
 silly|adj.|愚蠢的、傻的
@@ -1648,7 +1621,6 @@ snails|n.|蝸牛
 songkran|n.|潑水節（泰國新年）
 sour|adj.|酸的
 southwestern|adj.|西南部的
-sped|v.|加速、快速移動（speed 的過去式）
 starshade|n.|遮星板（太空望遠鏡用來擋住恆星光線的裝置）
 steamships|n.|蒸汽輪船
 stent|n.|（醫療用）支架
@@ -1659,7 +1631,7 @@ submarine|n./adj.|潛水艇；海底的
 sudoku|n.|數獨
 sulfide|n.|硫化物
 superiority|n.|優越、優勢
-swing|v./n.|搖擺；鞦韆
+swing|v./n.|搖擺、擺動；鞦韆
 sympathetic|adj.|同情的、有同情心的
 tasters|n.|品嚐者、試味員
 tease|v.|取笑、逗弄
@@ -1676,7 +1648,7 @@ tram|n.|路面電車
 troops|n.|軍隊、部隊
 trunk|n.|樹幹；（汽車）行李箱；象鼻
 tumors|n.|腫瘤
-twitched|v.|抽動（twitch 的過去式）
+twitch|v.|抽動
 umami|n.|鮮味
 unclean|adj.|不潔的、骯髒的
 unconscious|adj.|失去意識的、無意識的
@@ -1699,14 +1671,10 @@ wallpaper|n.|壁紙
 waterproof|adj.|防水的
 widow|n.|寡婦
 windmill|n.|風車
-wiser|adj.|更明智的（wise 的比較級）
-withdrew|v.|撤退、提取（withdraw 的過去式）
 workhouse|n.|（舊時的）濟貧院
 worm|n.|蟲、蠕蟲
-wounds|n.|傷口
 yourselves|pron.|你們自己
 deja|n.|（法文）已經；deja vu＝似曾相識的感覺
-shoulders|n.|肩膀
 saws|n.|鋸子
 takers|n.|接受者、參加者（test takers＝考生）
 dare|v.|敢、膽敢
@@ -1719,4 +1687,71 @@ hermit|n.|隱士；hermit crab＝寄居蟹
 pajamas|n.|睡衣
 pine|n.|松樹
 postman|n.|郵差
+hip|n.|臀部、髖部
+hop|v.|單腳跳、蹦跳
+hug|v./n.|擁抱
+peach|n.|桃子
+paste|v./n.|貼上；漿糊、膏狀物
+handstand|n.|倒立
+workbook|n.|練習簿、習作
+utensil|n.|器具、餐具
+resign|v.|辭職
+inhale|v.|吸入
+restrain|v.|克制、制止
+infectious|adj.|傳染性的
+punctual|adj.|準時的
+qualification|n.|資格、條件
+celebrity|n.|名人
+unnoticed|adj.|沒被注意到的
+politeness|n.|禮貌
+shaky|adj.|搖晃的、不穩的
+hoard|v./n.|囤積；囤積的東西
+hoarder|n.|囤積的人
+dependent|adj.|依賴的
+knocker|n.|門環
+evil|adj./n.|邪惡的；邪惡
+nomadic|adj.|游牧的、遷徙的
+sparkling|adj.|閃亮的；有氣泡的
+indigenous|adj.|原住民的、本地的
+specialty|n.|特產、專長
+toothbrush|n.|牙刷
+rejoice|v.|欣喜、歡慶
+handcrafted|adj.|手工製作的
+gourmet|adj./n.|美食的；美食家
+creamy|adj.|奶油般滑順的
+paradise|n.|天堂、樂園
+artisan|n.|工匠
+characterize|v.|以…為特徵；描述
+uniqueness|n.|獨特性
+harmoniously|adv.|和諧地
+activist|n.|積極參與社會運動的人
+restrict|v.|限制
+haunting|adj.|縈繞心頭的、難忘的
+inevitability|n.|不可避免
+disturbance|n.|干擾、騷動
+jackdaw|n.|寒鴉
+fox|n.|狐狸
+vine|n.|藤蔓、葡萄藤
+pheromone|n.|費洛蒙
+reestablish|v.|重新建立
+patty|n.|（漢堡裡的）肉餅
+sodium|n.|鈉
+eschew|v.|刻意避開
+ethical|adj.|道德的
+vegan|n./adj.|純素食者；純素的
+carnivore|n.|肉食動物、愛吃肉的人
+meaty|adj.|多肉的、有肉味的
+coconut|n.|椰子
+lard|n.|豬油
+bombing|n.|轟炸
+displace|v.|迫使離開家園；取代
+serenity|n.|寧靜
+judoka|n.|柔道選手
+debut|n./v.|首次登場
+embassy|n.|大使館
+medalist|n.|獎牌得主
+fir|n.|冷杉
+rob|v.|搶劫
+withhold|v.|拒絕給予、隱瞞
+god|n.|神
 `;

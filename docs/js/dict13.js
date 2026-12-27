@@ -342,13 +342,6 @@ woollen|adj.|羊毛的；毛料的
 workmanship|n.|工藝；手藝
 wrestle|v.|奮力處理；搏鬥；摔角
 yarn|n.|紗線；毛線
-calves|n.|小牛（calf 的複數）；小腿肚
-halves|n.|一半（half 的複數）
-looser|adj.|較鬆的（loose 的比較級）
-purer|adj.|較純淨的（pure 的比較級）
-shrank|v.|縮小、減少（shrink 的過去式）
-sunk|v.|沉沒（sink 的過去分詞）
-thinner|adj.|較薄的；較細的（thin 的比較級）
 tunnel|n.|隧道；地道
 football|n.|足球；橄欖球（美式）
 handy|adj.|方便的；手邊的；手巧的
@@ -381,7 +374,7 @@ counterweight|n.|平衡重物
 crackle|n./v.|劈啪聲；發出劈啪聲
 cyanobacterium|n.|藍綠菌；藍細菌
 dazzled|adj./v.|目眩的；使目眩
-declared|v.|宣布；宣稱（declare 的過去式）
+declare|v.|宣布；宣稱
 dishwasher|n.|洗碗機
 dreadful|adj.|糟透的；可怕的
 drown|v.|溺水；淹沒（聲音）
@@ -406,9 +399,7 @@ irresistible|adj.|無法抗拒的
 jetty|n.|突堤；小碼頭
 kayaks|n.|獨木舟；小艇
 marshal|n.|（活動）現場管理員
-marshals|n.|（活動）現場管理員
 miserable|adj.|悲慘的；難受的
-misled|v.|誤導（mislead 的過去式）
 musician|n.|音樂家
 nasty|adj.|令人不快的；惡劣的
 novelty|n.|新奇；新奇的事物
@@ -416,7 +407,6 @@ openers|n.|開罐器；開瓶器
 openness|n.|開放；坦率
 orchil|n.|地衣紫（從地衣取得的紫色染料）
 outright|adv./adj.|完全地；直接的
-overtaken|v.|超越（overtake 的過去分詞）
 paddleboards|n.|立槳衝浪板
 padlock|n.|掛鎖
 piston|n.|活塞
@@ -425,15 +415,13 @@ plunger|n.|活塞；柱塞
 probe|n./v.|探針；探測
 proposition|n.|主張；提議
 quail|n.|鵪鶉
-rebuilt|v.|重建（rebuild 的過去式）
-reckoned|v.|認為；估計（reckon 的過去式）
+reckon|v.|認為；估計
 recordist|n.|錄音師
 reliably|adv.|可靠地
 relic|n.|遺跡；遺物
 rephrase|v.|換句話說；改寫
 richness|n.|豐富
 ridge|n.|山脊；隆起的邊
-ridges|n.|山脊；隆起的條紋
 sacred|adj.|神聖的
 seagulls|n.|海鷗
 servants|n.|僕人
@@ -445,7 +433,6 @@ soundscape|n.|聲景；聲音環境
 sparrows|n.|麻雀
 stroll|n./v.|散步
 sulphur|n.|硫磺
-sung|v.|唱（sing 的過去分詞）
 supper|n.|晚餐；宵夜
 swelling|n.|腫脹
 symphony|n.|交響曲
@@ -466,8 +453,7 @@ waxy|adj.|蠟質的
 whereabouts|n./adv.|下落；在哪裡
 whoop|n./v.|呼叫聲；歡呼
 woodpecker|n.|啄木鳥
-wound|n./v.|傷口；纏繞（wind 的過去式）
+wound|n./v.|傷口；纏繞
 wrecked|adj./v.|失事的；毀壞
 yeasts|n.|酵母菌
-finnish|adj./n.|芬蘭的；芬蘭語
-`;
+finnish|adj./n.|芬蘭的；芬蘭語`;
