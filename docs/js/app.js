@@ -84,7 +84,7 @@ function tDataWipe() { T_DATA.forEach(k => { delete store[k]; }); store.remoteAt
 if (!TC_AUTH.get() && (hadTC || T_DATA.some(k => k in store))) { tDataWipe(); save(true); }   // 沒有登入（或過期）就不留老師資料
 TC_AUTH.onClear(() => { tDataWipe(); save(true); });
 /* 開著網站超過 12 小時：切回分頁或每 5 分鐘檢查一次，過期就回到要輸入代碼的畫面 */
-function tcExpireCheck() { if (store.teacherCode || !(store.remoteAt || view === "teacher" || view === "grade")) return; if (view === "teacher" || view === "grade") { go("settings"); toast("老師登入已超過 12 小時，請重新輸入老師代碼"); } else render(); }
+function tcExpireCheck() { if (store.teacherCode || !(store.remoteAt || view === "teacher" || view === "grade")) return; if (view === "teacher" || view === "grade") { go("home"); toast("老師登入已超過 12 小時，請從後台重新登入"); } else render(); }
 document.addEventListener("visibilitychange", () => { if (!document.hidden) tcExpireCheck(); });
 setInterval(tcExpireCheck, 5 * 60 * 1000);
 

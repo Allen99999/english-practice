@@ -352,8 +352,8 @@ function syncTeacherHTML() {
   if (!SYNC_ON) return "";
   const st = store.remoteStudents || [];
   return `<div class="glass card" style="display:flex;flex-direction:column;gap:10px"><div style="font-weight:700">雲端成績</div>
-  <div class="row">${store.teacherCode ? "" : `<input id="tcodein" class="field" type="password" placeholder="老師代碼" autocomplete="off" style="max-width:220px">`}<button class="btn primary" data-act="sync-pull">${store.remoteAt ? "更新" : "載入"}全班成績</button></div>
-  <div class="muted" style="font-size:13px">${store.remoteAt ? `上次更新 ${fmtDate(store.remoteAt)}，共 ${store.remoteCount || 0} 筆` : "輸入老師代碼就能看到所有學生交卷的紀錄"}</div>
+  <div class="row"><button class="btn primary" data-act="sync-pull">${store.remoteAt ? "更新" : "載入"}全班成績</button></div>
+  <div class="muted" style="font-size:13px">${store.remoteAt ? `上次更新 ${fmtDate(store.remoteAt)}，共 ${store.remoteCount || 0} 筆` : store.teacherCode ? "按「載入全班成績」就能看到所有學生交卷的紀錄" : "老師登入已結束，請從後台重新登入"}</div>
   ${st.length ? `<details><summary style="cursor:pointer;font-size:14px">學生個人代碼（${st.length} 人，學生忘記時可以查）</summary>
   <div style="display:grid;grid-template-columns:auto auto;gap:4px 16px;justify-content:start;margin-top:8px;font-size:14px">${st.map(s => `<span>${esc(s.name)}</span><b style="font-family:ui-monospace,Menlo,monospace">${esc(s.code)}</b>`).join("")}</div></details>` : ""}
   ${rosterHTML()}
@@ -379,8 +379,8 @@ async function rosterOp(op, name) {
   if (j) pullRemote();   // 重新載入：加入的人過去的紀錄一起出現，移出的人從總覽消失
 }
 async function pullRemote() {
-  const code = ($("#tcodein") || {}).value || store.teacherCode;
-  if (!code) { toast("請輸入老師代碼"); return; }
+  const code = store.teacherCode;
+  if (!code) { toast("請從後台登入老師"); return; }
   try {
     const j = await postSync({ action: "tlist", teacherCode: code }, 60000);   // 老師代碼放在 POST 內容，不放網址（2026-12-18）
     store.teacherCode = code;
@@ -390,7 +390,7 @@ async function pullRemote() {
     imp.at = store.remoteAt = Date.now(); store.remoteCount = j.attempts.length; store.remoteStudents = j.students || []; store.tRoster = j.roster || null;   // 後端只回傳學生名單上的人（2026-12-15）
     save(true); render(); toast(`載入 ${j.attempts.length} 筆雲端紀錄`);
   } catch (e) { if (e.server && /teacher code/.test(String(e.message)) && store.teacherCode) store.teacherCode = "";   // 代碼被改掉了：登出
-    toast(String(e.message).includes("teacher") ? "老師代碼不對" : String(e.message).includes("locked") ? "老師代碼輸錯太多次，請 15 分鐘後再試" : "載入失敗，請檢查網路"); }
+    toast(String(e.message).includes("teacher") ? "老師代碼不對" : String(e.message).includes("locked") ? "老師代碼輸錯太多次，已鎖 24 小時" : "載入失敗，請檢查網路"); }
 }
 document.addEventListener("click", e => {
   const act = e.target.closest("[data-act]"); if (!act) return;

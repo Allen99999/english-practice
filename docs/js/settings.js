@@ -1,6 +1,6 @@
 /* ===== 設定頁（2026-12-14 Allen：底部「總覽」改成「設定」） =====
    一般人看到：使用者（切換、新增、個人代碼、移除）、外觀與聲音、名片、成績同步、關於。
-   最下面收起來的「老師專用」輸入老師代碼，對了才出現「老師總覽」（原本的總覽，view "teacher"）。 */
+   老師代碼只能在後台 status/ 輸入（2026-12-27 Allen：一般人從網站點不到）；登入過的裝置，這裡才出現「老師總覽」（view "teacher"），後台用 ?teacher 直接打開它。 */
 function settingsHTML() {
   const users = typeof deviceUsers === "function" ? deviceUsers() : [];
   const unlimited = !!store.teacherCode, cool = unlimited ? [] : userCooling(), full = !unlimited && userSlotsUsed() >= MAX_USERS;
@@ -49,11 +49,10 @@ function settingsHTML() {
   h += `<div class="glass card set-card"><div class="set-h">關於</div><div class="muted" style="font-size:14px">APX English${ver ? `・版本 ${esc(ver)}` : ""}・apxenglish.com<br>發現問題或有建議，可以到底部的「回報問題」告訴我們。</div>
   <div class="muted" style="font-size:14px;margin-top:8px"><b>隱私</b>：網站會記錄你輸入的名字和作答內容，只用來計算成績、批改和改善網站；口說錄音只用來 AI 評分，評完就刪除、不會保留。想刪除自己的資料，可以透過底部的「回報問題」告訴我們。</div></div>`;
 
-  /* 老師專用：收起來、放最下面 */
-  h += `<details class="set-teach"${store.teacherCode ? " open" : ""}><summary>老師專用</summary><div class="glass card set-card">
-    ${store.teacherCode ? `<div class="muted" style="font-size:14px">這台裝置已經輸入老師代碼（${Math.max(1, Math.ceil(TC_AUTH.left() / 3600000))} 小時內有效，之後要重新輸入）。</div><div class="row"><button class="btn primary" data-act="tab" data-v="teacher">打開老師總覽</button><button class="btn ghost" data-act="set-tlogout">在這台裝置登出老師</button></div>`
-      : `<div class="row"><input id="tcodein" class="field" type="password" placeholder="老師代碼" autocomplete="off" style="max-width:220px"><button class="btn" data-act="sync-pull">解鎖</button></div>`}</div></details></section>`;
-  return h;
+  /* 老師專用：只有在後台登入過的裝置才有，沒登入的人完全看不到 */
+  if (store.teacherCode) h += `<details class="set-teach" open><summary>老師專用</summary><div class="glass card set-card">
+    <div class="muted" style="font-size:14px">這台裝置已經輸入老師代碼（${Math.max(1, Math.ceil(TC_AUTH.left() / 3600000))} 小時內有效，之後要重新輸入）。</div><div class="row"><button class="btn primary" data-act="tab" data-v="teacher">打開老師總覽</button><button class="btn ghost" data-act="set-tlogout">在這台裝置登出老師</button></div></div></details>`;
+  return h + `</section>`;
 }
 
 document.addEventListener("click", e => {
@@ -100,3 +99,10 @@ if (typeof deviceUsers === "function" && !store.teacherCode && deviceUsers().len
 /* 字體大小：放大縮小整個內容區（底部選單不變） */
 function applyFont() { const r = document.documentElement; r.classList.remove("fs-s", "fs-l"); const f = store.settings.fontSize; if (f === "s" || f === "l") r.classList.add("fs-" + f); }
 applyFont();
+
+/* 從後台按「老師總覽」過來（../?teacher）：已經在後台登入才打開；沒登入的人就是一般首頁 */
+if (/[?&]teacher(=|&|$)/.test(location.search)) addEventListener("apex-ready", () => {
+  const u = new URL(location.href); u.searchParams.delete("teacher"); u.searchParams.delete("nointro"); history.replaceState(history.state, "", u.pathname + u.search + u.hash);
+  if (!store.teacherCode) return;
+  go("teacher"); pullRemote(); if (typeof tBugLoad === "function" && !tBugAuto) { tBugAuto = true; tBugLoad(true); }
+}, { once: true });

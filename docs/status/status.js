@@ -65,7 +65,7 @@
       const [stats, p, v, g] = await Promise.all([DEMO ? demoData() : post({ action: "stats", teacherCode: tc, fresh: !!fresh }), DEMO ? { ok: true, ms: 640 } : ping(), siteVer(), pages()]);
       if (!stats || !stats.ok) {
         const e = stats && stats.error;
-        if (e === "wrong teacher code" || e === "locked") { if (e === "wrong teacher code") TC_AUTH.clear(); loginView(e === "locked" ? "輸錯太多次，請 15 分鐘後再試" : "代碼不對"); return; }
+        if (e === "wrong teacher code" || e === "locked") { if (e === "wrong teacher code") TC_AUTH.clear(); loginView(e === "locked" ? "老師代碼輸錯太多次，已鎖 24 小時。在 LINE 回「解鎖老師」可以馬上解除" : "代碼不對"); return; }
         throw new Error(e || "讀取失敗");
       }
       DATA = stats; EXTRA = { ping: p, ver: v, pages: g }; $("#logout").hidden = DEMO;
@@ -196,6 +196,9 @@
     <section class="st-card reg" id="bugp"${BUG_OPEN ? "" : " hidden"}><h2>所有回報</h2><p class="sub">還沒處理的直接攤開；已處理的收在下面，按一下標題才會打開</p>
       <div id="bugbody"></div></section>`;
 
+    /* 老師總覽的入口（2026-12-27）：主網站已經沒有輸入老師代碼的地方，只能從這裡進去；登入狀態兩邊共用（tcauth.js） */
+    const teach = `<a class="st-card st-link" href="../?teacher&nointro"><span><b>老師總覽</b><small>全班成績、申訴批改、學生名單與代碼</small></span><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M4.5 3l3 3-3 3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></a>`;
+
     /* 交卷趨勢＋排行 */
     const trend = `<div class="st-row st-r2">
       <section class="st-card"><h2>近 30 天交卷</h2><p class="sub">每天交卷份數與交卷人數</p>
@@ -248,7 +251,7 @@
       <p style="margin-bottom:0">・版本與 Pages 部署直接查正式網站和 GitHub；後端連線是這台裝置量的往返時間（Apps Script 冷啟動常在 1～3 秒）。</p></div></details>`;
 
     main.innerHTML = (DEMO ? `<div class="st-demo">示範資料：只用來看版面，不是真的數字。</div>` : "") + (D.notes || []).map(n => `<div class="st-note">${esc(n)}</div>`).join("") +
-      health + pause + kpis + trend + phase2 + people + aiDaily + log + about;
+      health + pause + kpis + teach + trend + phase2 + people + aiDaily + log + about;
 
     const drawCharts = () => {
       barChart($("#ch-sub"), days, [{ name: "交卷份數", color: "var(--ink-3)", get: d => d.sub }], { name: "交卷人數", get: d => d.ppl });
