@@ -26,7 +26,8 @@ function aiUsageRecord_(P, bucket, name) {
   let o = {}; try { o = JSON.parse(P.getProperty(k) || "{}"); } catch (x) { }
   const b = o[bucket] || (o[bucket] = { n: 0, by: {} }); b.n++;
   let nm = String(name || "").toLowerCase().slice(0, 20) || "（老師）";
-  if (!(nm in b.by) && Object.keys(b.by).length >= 150) nm = "（其他）";
+  if (!has_(b.by, nm) && Object.keys(b.by).length >= 150) nm = "（其他）";
+  if (BAD_KEYS.indexOf(nm) >= 0) nm = "（其他）";   // 沒登記的名字也可能走到這裡
   b.by[nm] = (b.by[nm] || 0) + 1;
   let js = JSON.stringify(o); if (js.length > 8500) { b.by = {}; js = JSON.stringify(o); }   // 保險：太大就只留總數
   P.setProperty(k, js);
@@ -37,7 +38,7 @@ function aiUsageRecord_(P, bucket, name) {
 function aiUsageText_() {
   const P = PropertiesService.getScriptProperties(), all = P.getProperties(), now = Date.now(), H = 3600000, tz = "Asia/Taipei";
   const h = Math.floor(now / H), hm = t => Utilities.formatDate(new Date(t), tz, "HH:mm");
-  const sum = { essay: { n: 0, by: {} }, sent: { n: 0, by: {} }, speak: { n: 0, by: {} } };
+  const sum = {}; ["essay", "sent", "speak"].forEach(b => { sum[b] = { n: 0, by: Object.create(null) }; });
   for (let i = h - 11; i <= h; i++) {
     let o = {}; try { o = JSON.parse(all["aiu:" + i] || "{}"); } catch (x) { }
     Object.keys(sum).forEach(b => { if (!o[b]) return; sum[b].n += o[b].n || 0; Object.keys(o[b].by || {}).forEach(n => { sum[b].by[n] = (sum[b].by[n] || 0) + o[b].by[n]; }); });

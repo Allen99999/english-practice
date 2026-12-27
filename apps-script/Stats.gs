@@ -12,7 +12,7 @@
  */
 
 /* 後端部署編號：每次 clasp deploy 後加一（狀態頁顯示用） */
-const STATS_DEPLOY = 79;
+const STATS_DEPLOY = 80;
 
 /* 每次 AI 呼叫的估算費用（新台幣）。key＝kind 或 kind:sub；找不到就用同一種 AI 的 default。
    來源：CLAUDE.md 記的實測（托福訪談 0.7＋發音檢查 0.4、Listen and Repeat 0.01、一份英檢初級口說模擬卷約 2 元、回報分流 0.1），其他是依模型與長度推估。
@@ -140,7 +140,7 @@ function statAiWrap_(body) {
   return out;
 }
 function statAi_(bucket, ck, ok) {
-  const tab = STATS_COST[bucket] || {}, cost = ok ? (ck in tab ? tab[ck] : String(ck).split(":")[0] in tab ? tab[String(ck).split(":")[0]] : tab.default || 0) : 0;
+  const tab = STATS_COST[bucket] || {}, cost = ok ? (has_(tab, ck) ? tab[ck] : has_(tab, String(ck).split(":")[0]) ? tab[String(ck).split(":")[0]] : tab.default || 0) : 0;
   statBump_(o => {
     const a = o.ai[bucket] || (o.ai[bucket] = { n: 0, fail: 0, fb: 0, cost: 0 });
     a.n++; if (!ok) a.fail++;
@@ -199,7 +199,7 @@ function statsBuild_() {
   const st = students_(), nSt = Math.max(0, st.getLastRow() - 1), roster = rosterKeys_();
   let inRoster = 0, newToday = 0; const newByDay = {}, signups = [], since = now - 365 * 864e5;
   if (nSt) st.getRange(2, 1, nSt, 3).getValues().forEach(r => {
-    const inR = !!roster[key_(r[0])];
+    const inR = has_(roster, key_(r[0]));
     if (inR) inRoster++;
     if (r[2] instanceof Date) {
       const d = statDay_(r[2]); newByDay[d] = (newByDay[d] || 0) + 1; if (d === today) newToday++;
@@ -265,7 +265,7 @@ function statsAttemptsByDay_() {
       const m = Math.min(300, n - s), rows = sh.getRange(2 + s, 1, m, 10).getValues();
       rows.forEach(r => {
         if (!(r[0] instanceof Date)) return;
-        const d = statDay_(r[0]), o = per[d] || (per[d] = { sub: 0, bank: {}, who: {} });
+        const d = statDay_(r[0]), o = per[d] || (per[d] = { sub: 0, bank: {}, who: Object.create(null) });
         o.sub++;
         // banks 在 JSON 最前面，只看 J 欄就夠
         const mm = String(r[9] || "").match(/"banks":\[([^\]]*)\]/), banks = mm ? (mm[1].match(/"([^"]*)"/g) || []).map(x => x.slice(1, -1)) : [];
@@ -371,8 +371,8 @@ function statsSetupTrigger() {
 function statUnion_(lists) { const s = {}; lists.forEach(l => String(l || "").split(",").forEach(h => { if (h) s[h] = 1; })); return Object.keys(s); }
 function statSeen_(name) {
   const nm = name_(name), k = key_(nm); if (!nm || nm === "未署名") return;
-  const c = CacheService.getScriptCache(), idx = whoIdx_(c); if (!idx[k]) return;   // 沒登記的名字不算
-  const h = statHash_(k), id = rosterKeys_()[k] ? "n:" + idx[k] : "h:" + h, now = Date.now(), day = statDay_();
+  const c = CacheService.getScriptCache(), idx = whoIdx_(c); if (!has_(idx, k)) return;   // 沒登記的名字不算
+  const h = statHash_(k), id = has_(rosterKeys_(), k) ? "n:" + idx[k] : "h:" + h, now = Date.now(), day = statDay_();
   const lock = LockService.getScriptLock(), had = lock.hasLock();
   if (!had && !lock.tryLock(3000)) return;
   try {
@@ -411,11 +411,11 @@ function statHb_(body) {
 /* 線上人數：名字只列學生名單上的人，公開使用者只給人數 */
 function statsOnline_() {
   let on = {}; try { on = JSON.parse(CacheService.getScriptCache().get("online") || "{}"); } catch (x) { }
-  const now = Date.now(), names = [], seen = {}; let pub = 0;
+  const now = Date.now(), names = [], seen = Object.create(null); let pub = 0;
   const roster = rosterKeys_();
   Object.keys(on).forEach(id => {
     if (now - on[id] > 300000) return;
-    if (id.indexOf("n:") === 0 && roster[key_(id.slice(2))]) { if (!seen[key_(id.slice(2))]) { seen[key_(id.slice(2))] = 1; names.push([id.slice(2), on[id]]); } }
+    if (id.indexOf("n:") === 0 && has_(roster, key_(id.slice(2)))) { if (!seen[key_(id.slice(2))]) { seen[key_(id.slice(2))] = 1; names.push([id.slice(2), on[id]]); } }
     else pub++;
   });
   names.sort((a, b) => b[1] - a[1]);

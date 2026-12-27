@@ -60,7 +60,7 @@ function xpMock_(st, a) {
     const r = qs[i]; if (typeof r !== "string") return;
     const j = r.indexOf(":"); if (j < 0) return;
     const p = r.slice(0, j), q = r.slice(j + 1);
-    if (!XP_MOCK_N[p] || md.indexOf(p) >= 0) return;
+    if (!has_(XP_MOCK_N, p) || md.indexOf(p) >= 0) return;
     const L = mk[p] || (mk[p] = []); if (L.indexOf(q) < 0) L.push(q);
   });
   Object.keys(mk).forEach(p => { if (mk[p].length >= Math.ceil(XP_MOCK_N[p] * XP_MOCK_RATIO)) { md.push(p); delete mk[p]; } });
@@ -105,7 +105,7 @@ function xpRebuild_(name) {
     const v = sh.getRange(2, 3, sh.getLastRow() - 1, 1).getValues();
     for (let i = 0; i < v.length; i++) if (key_(v[i][0]) === k) { try { list.push(attRead_(sh, i + 2)); } catch (e) { } }
   }
-  list.sort((x, y) => (x.date || 0) - (y.date || 0)).forEach(a => xpFold_(st, a));
+  list.sort((x, y) => (x.date || 0) - (y.date || 0)).forEach(a => { try { xpFold_(st, a); } catch (e) { } });
   return xpWrite_(name, st, xpFind_(name));
 }
 /* 交卷時呼叫（submit_ 新增一列之後） */
@@ -145,14 +145,14 @@ function xpDrop_(name) {
 /* 全部重算（老師代碼，POST xprebuild）：attempts 分段讀，一次寫回 */
 function xpRebuildAll_(body) {
   const err = teacherErr_(body.teacherCode); if (err) return json_({ ok: false, error: err });
-  const t0 = Date.now(), sh = attSheet_(), last = sh.getLastRow(), by = {};
+  const t0 = Date.now(), sh = attSheet_(), last = sh.getLastRow(), by = Object.create(null);
   for (let r = 2; r <= last; r += 300) {
     const n = Math.min(300, last - r + 1), v = sh.getRange(r, 3, n, ATT_COL + ATT_COLS - 3).getValues();
     v.forEach(row => { const name = name_(row[0]); if (!name || name === "未署名") return; try { const a = JSON.parse(attText_(row, ATT_COL - 3)); (by[key_(name)] || (by[key_(name)] = { name: name, list: [] })).list.push(a); } catch (e) { } });
   }
   const xs = xpSheet_(); if (xs.getLastRow() > 1) xs.deleteRows(2, xs.getLastRow() - 1);
   const rows = Object.keys(by).map(k => {
-    const o = by[k], st = {}; o.list.sort((x, y) => (x.date || 0) - (y.date || 0)).forEach(a => xpFold_(st, a));
+    const o = by[k], st = {}; o.list.sort((x, y) => (x.date || 0) - (y.date || 0)).forEach(a => { try { xpFold_(st, a); } catch (e) { } });   // 一份壞掉的紀錄不影響其他人
     CacheService.getScriptCache().remove("xpv:" + k);
     return [o.name, xpTotal_(o.name, st), JSON.stringify(st), new Date()];
   });

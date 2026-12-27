@@ -404,8 +404,8 @@ function testAi() {
 function aiPrice_(bucket) {
   const tab = (typeof STATS_COST !== "undefined" && STATS_COST[bucket === "sent" || bucket === "speak" ? bucket : "essay"]) || {};
   const ck = typeof STAT_CK !== "undefined" ? STAT_CK : "";
-  if (ck && ck in tab) return tab[ck];
-  if (ck && ck.split(":")[0] in tab && !Object.keys(tab).some(k => k.indexOf(ck.split(":")[0] + ":") === 0)) return tab[ck.split(":")[0]];
+  if (ck && has_(tab, ck)) return tab[ck];
+  if (ck && has_(tab, ck.split(":")[0]) && !Object.keys(tab).some(k => k.indexOf(ck.split(":")[0] + ":") === 0)) return tab[ck.split(":")[0]];
   return Math.max.apply(null, Object.keys(tab).map(k => tab[k]).concat([0]));
 }
 

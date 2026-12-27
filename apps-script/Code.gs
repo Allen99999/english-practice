@@ -66,15 +66,19 @@ function json_(obj) { return ContentService.createTextOutput(JSON.stringify(obj)
 function name_(s) { return String(s || "").trim().replace(/\s+/g, " "); }
 /* 名字比對一律不分大小寫：Kevin / kevin / KEVIN 是同一個人。顯示時用最早登記的那個寫法 */
 function key_(s) { return name_(s).toLowerCase(); }
+/* 用名字（或任何別人送來的字串）當 key 查物件一律用 has_，不要直接寫 !!obj[k]；用名字建物件時用 Object.create(null) */
+function has_(o, k) { return !!o && Object.prototype.hasOwnProperty.call(o, k); }
+const BAD_KEYS = ["constructor", "__proto__"];   // 程式保留字，不能當名字或作答 id
 function code_(s) { return String(s || "").trim(); }   // 代碼分大小寫（2026-12-15）：只去掉前後空白，精確比對
 /* 名字格式（2026-12-15，只擋新登記；舊名字含空格或符號照樣能用）：英文字母、數字、中文（任何文字的字母）、底線 _、點 .；
    點不能在頭尾、不能連續兩個；最長 NAME_MAX。名字是不是同一個照舊只看不分大小寫（key_），_ 和 . 的有無與位置都算不同名字 */
 function nameOk_(name) {
   const n = name_(name);
-  return !!n && n.length <= NAME_MAX && /^[\p{L}\p{N}_.]+$/u.test(n) && !/^\.|\.$|\.\./.test(n);
+  return !!n && BAD_KEYS.indexOf(key_(n)) < 0 && n.length <= NAME_MAX && /^[\p{L}\p{N}_.]+$/u.test(n) && !/^\.|\.$|\.\./.test(n);
 }
 /* 保留名字的比對去掉空白與所有標點（含 _ 和 .），所以 A.P.X、Ad_min 也算保留名字 */
 function reserved_(name) {
+  if (BAD_KEYS.indexOf(key_(name)) >= 0) return true;
   const n = name_(name).toLowerCase().replace(/[\s\p{P}\p{S}]/gu, "");
   if (!n) return false;
   return RESERVED_NAMES.EXACT.indexOf(n) >= 0 || RESERVED_NAMES.PREFIX.some(p => n.indexOf(p) === 0) || RESERVED_NAMES.CONTAINS.some(w => n.indexOf(w) >= 0);
@@ -149,11 +153,32 @@ function doPost(e) {
   } catch (err) { return json_({ ok: false, error: String(err) }); }
 }
 
+/* 作答結構檢查（2026-12-27）：qs＝陣列（題號字串，單字練習是題目物件）、ans＝{ 題號: 答案物件 }。
+   必要的不合就不收；ans 裡的空值拿掉，其他欄位型別不對就刪掉那一欄。不合格回 false */
+const ATT_QS_MAX = 3000;   // 首頁題數選「全部」可能有好幾百題
+function obj_(x) { return !!x && typeof x === "object" && !Array.isArray(x); }
+function attOk_(a) {
+  if (!obj_(a) || !Array.isArray(a.qs) || !a.qs.length || a.qs.length > ATT_QS_MAX || !obj_(a.ans)) return false;
+  if (!a.qs.every(q => typeof q === "string" ? !!q : obj_(q))) return false;
+  const ks = Object.keys(a.ans);
+  for (let i = 0; i < ks.length; i++) {
+    const v = a.ans[ks[i]]; if (!/^\d{1,4}$/.test(ks[i])) return false;
+    if (v === null) delete a.ans[ks[i]]; else if (!obj_(v)) return false;
+  }
+  if ("banks" in a && !(Array.isArray(a.banks) && a.banks.every(b => typeof b === "string"))) a.banks = [];
+  ["words", "late", "card"].forEach(k => { if (k in a && !obj_(a[k])) delete a[k]; });
+  if ("kind" in a && typeof a.kind !== "string") delete a.kind;
+  ["who", "title"].forEach(k => { if (k in a && typeof a[k] !== "string") a[k] = a[k] == null ? "" : String(a[k]); });
+  ["hints", "optv"].forEach(k => { if (k in a && typeof a[k] !== "number") delete a[k]; });
+  const t = Number(a.date); a.date = t > 0 && t < 4102444800000 ? t : Date.now();
+  return true;
+}
 function submit_(body) {
   const a = body.attempt || {};
   if (!a.id) return json_({ ok: false, error: "missing attempt" });
   // 基本檢查：擋掉格式怪異或過大的資料（避免有人亂塞東西進試算表）
-  if (!/^[A-Za-z0-9_-]{4,40}$/.test(String(a.id))) return json_({ ok: false, error: "bad attempt" });
+  if (!/^[A-Za-z0-9_-]{4,40}$/.test(String(a.id)) || BAD_KEYS.indexOf(String(a.id)) >= 0) return json_({ ok: false, error: "bad attempt" });
+  if (!attOk_(a)) return json_({ ok: false, error: "bad attempt" });
   if (String(a.who || "").length > 30 || String(a.title || "").length > 200) return json_({ ok: false, error: "bad attempt" });
   if (JSON.stringify(a).length > ATT_MAX) return json_({ ok: false, error: "too large" });
   if (rateLimited_("submit", 300)) return json_({ ok: false, error: "busy" });
@@ -192,19 +217,20 @@ function lateFix_(body) {
   if (!row) return json_({ ok: false, error: "no such attempt" });
   const got = sh.getRange(row, 1).getValue(); if (got && Date.now() - new Date(got).getTime() > 1728e5) return json_({ ok: false, error: "too old" });
   let old = null; try { old = attRead_(sh, row); } catch (e) { return json_({ ok: false, error: "bad attempt" }); }
-  const a = JSON.parse(JSON.stringify(old)), late = a.late || {}, ans = body.ans || {}, pts = x => !x ? 0 : typeof x.pts === "number" ? x.pts : x.correct ? 1 : 0;
+  if (!attOk_(old)) return json_({ ok: false, error: "bad attempt" });
+  const a = JSON.parse(JSON.stringify(old)), late = a.late || {}, ans = obj_(body.ans) ? body.ans : {}, drop = (Array.isArray(body.drop) ? body.drop : []).map(String), pts = x => !x ? 0 : typeof x.pts === "number" ? x.pts : x.correct ? 1 : 0;
   a.ans = a.ans || {}; let diff = 0, hit = 0;
   Object.keys(late).forEach(i => {
     if (!/^\d{1,3}$/.test(i)) { delete late[i]; return; }
-    const x = ans[i];
+    const x = has_(ans, i) ? ans[i] : null;
     if (x && typeof x === "object" && !Array.isArray(x)) {
       const mx = Math.max(0, Math.min(20, n(x.max) || 20)); x.pts = Math.max(0, Math.min(mx, n(x.pts))); x.correct = !!x.correct; delete x.tmark;
       diff += x.pts - pts(a.ans[i]); a.ans[i] = x; delete late[i]; hit++;
-    } else if ((body.drop || []).map(String).indexOf(i) >= 0) { delete late[i]; hit++; }
+    } else if (drop.indexOf(i) >= 0) { delete late[i]; hit++; }
   });
   if (Object.keys(late).length) a.late = late; else delete a.late;
-  const rp = body.report, ra = rp && a.ans[String(rp.i)];   // 口說正式卷的總回饋（第一題口說的 resp.report）
-  if (rp && rp.data && typeof rp.data === "object" && ra && ra.resp && !ra.resp.report && JSON.stringify(rp.data).length < 8000) { ra.resp.report = rp.data; hit++; }
+  const rp = body.report, ra = obj_(rp) && has_(a.ans, String(rp.i)) ? a.ans[String(rp.i)] : null;   // 口說正式卷的總回饋（第一題口說的 resp.report）
+  if (ra && obj_(rp.data) && ra.resp && !ra.resp.report && JSON.stringify(rp.data).length < 8000) { ra.resp.report = rp.data; hit++; }
   if (!hit) return json_({ ok: true, skipped: true });
   a.score = Math.round(Math.max(0, Math.min(n(a.total), n(a.score) + diff)) * 100) / 100;
   const txt = JSON.stringify(a); if (txt.length > ATT_MAX) return json_({ ok: false, error: "too large" });
@@ -247,7 +273,7 @@ function whois_(body) {
     if (!name || name.length > 30) return json_({ ok: false, error: "missing name" });
     // 快取（2026-12-14）：名字索引和每個人的名片摘要放 CacheService，大多數查詢不用打開試算表（約 3 秒 → 1.5 秒）
     const c = CacheService.getScriptCache(), k = key_(name), idx = whoIdx_(c);
-    if (!idx[k]) return json_(reserved_(name) ? { ok: true, exists: false, reserved: true } : { ok: true, exists: false });   // 保留名字：前端直接說不能用
+    if (!has_(idx, k)) return json_(reserved_(name) ? { ok: true, exists: false, reserved: true } : { ok: true, exists: false });   // 保留名字：前端直接說不能用
     const sk = "whos4:" + (c.get("whogen") || "0") + ":" + k, hit = c.get(sk);
     if (hit) return json_(Object.assign({ ok: true, exists: true }, JSON.parse(hit)));
     const st = findStudent_(name);
@@ -280,10 +306,10 @@ function nameSuggest_(body) {
       under: () => cut("_" + rnd(10, 99)),
       suffix: () => cut(Math.random() < 0.5 ? ".English" : ".APX")
     };
-    const types = Object.keys(make).sort(() => Math.random() - 0.5), out = [], keys = {};
+    const types = Object.keys(make).sort(() => Math.random() - 0.5), out = [], keys = Object.create(null);
     for (let tries = 0; out.length < 3 && tries < 60; tries++) {
       const t = types[(out.length + Math.floor(tries / 6)) % types.length], n = make[t](), k = key_(n);
-      if (keys[k] || idx[k] || reserved_(n) || !nameOk_(n)) continue;
+      if (keys[k] || has_(idx, k) || reserved_(n) || !nameOk_(n)) continue;
       keys[k] = 1; out.push(n);
     }
     return json_({ ok: true, names: out });
@@ -316,7 +342,7 @@ function cardSync_(body) {
 /* 名字索引：{ 小寫名字: 登記的寫法 }，6 小時；登記新名字、刪學生時清掉 */
 function whoIdx_(c) {
   const hit = c.get("whoidx"); if (hit) return JSON.parse(hit);
-  const sh = students_(), idx = {};
+  const sh = students_(), idx = Object.create(null);
   if (sh.getLastRow() > 1) sh.getRange(2, 1, sh.getLastRow() - 1, 1).getValues().forEach(r => { const n = name_(r[0]); if (n) idx[key_(n)] = n; });
   try { c.put("whoidx", JSON.stringify(idx), 21600); } catch (x) { }
   return idx;
@@ -405,12 +431,12 @@ function teacherRoute_(body) {
     }
   }
   /* tlist：2026-12-15 網站對外公開：老師總覽只看「學生名單」（roster）上的人，過濾在後端做（公開用戶的資料照樣存，只是不回傳） */
-  const ros = rosterKeys_(), on = n => !!ros[key_(n)];
+  const ros = rosterKeys_(), on = n => has_(ros, key_(n));
   const sh = attSheet_(), st = students_();
   const students = st.getLastRow() < 2 ? [] : st.getRange(2, 1, st.getLastRow() - 1, 2).getValues().map(r => ({ name: name_(r[0]), code: code_(r[1]) })).filter(s => on(s.name));
   const appeals = appealList_(a => on(a.who));
   const roster = rosterNames_();
-  let attempts = [], ids = {};
+  let attempts = [], ids = Object.create(null);
   if (sh.getLastRow() > 1) {
     const rows = sh.getRange(2, 1, sh.getLastRow() - 1, ATT_COL + ATT_COLS - 1).getValues();
     attempts = rows.filter(r => on(r[2])).map(r => { try { return JSON.parse(attText_(r, ATT_COL - 1)); } catch (x) { return null; } }).filter(Boolean);
@@ -452,7 +478,7 @@ function reviews_() {
   return sh;
 }
 function reviewMap_() {
-  const sh = reviews_(), out = {};
+  const sh = reviews_(), out = Object.create(null);
   if (sh.getLastRow() < 2) return out;
   sh.getRange(2, 1, sh.getLastRow() - 1, 3).getValues().forEach(r => { let m = {}; try { m = JSON.parse(r[2] || "{}"); } catch (e) { } out[r[0]] = { done: r[1] === true || r[1] === "TRUE", marks: m }; });
   return out;
@@ -505,7 +531,7 @@ function appeal_(body) {
   if (rateLimited_("appeal", 300)) return json_({ ok: false, error: "busy" });
   const name = name_(body.name), err = check_(name, code_(body.code));
   if (err) return json_({ ok: false, error: err });
-  if (!rosterKeys_()[key_(name)]) return json_({ ok: false, error: "not in roster" });   // 申訴只給學生名單上的人（公開用戶沒有老師批改）
+  if (!has_(rosterKeys_(), key_(name))) return json_({ ok: false, error: "not in roster" });   // 申訴只給學生名單上的人（公開用戶沒有老師批改）
   const id = String(body.attemptId || ""); if (!/^[A-Za-z0-9_-]{4,40}$/.test(id)) return json_({ ok: false, error: "bad id" });
   const i = Math.round(Number(body.idx)); if (!(i >= 0 && i < 400)) return json_({ ok: false, error: "bad idx" });
   const reason = String(body.reason || "").slice(0, 500);
@@ -531,11 +557,11 @@ function appealResolve_(id, done) {
 function myReviews_(body) {
   const name = name_(body.name), err = check_(name, code_(body.code));
   if (err) return json_({ ok: false, error: err });
-  const sh = sheet_(), ids = {};
+  const sh = sheet_(), ids = Object.create(null);
   if (sh.getLastRow() > 1) sh.getRange(2, 2, sh.getLastRow() - 1, 2).getValues().forEach(r => { if (name_(r[1]) === name) ids[r[0]] = 1; });
   const all = reviewMap_(), out = {};
   Object.keys(all).forEach(id => { if (ids[id]) out[id] = all[id]; });
-  return json_({ ok: true, reviews: out, appeals: appealList_(a => key_(a.who) === key_(name)), roster: !!rosterKeys_()[key_(name)] });   // roster：在不在學生名單上（前端決定要不要顯示申訴鍵）
+  return json_({ ok: true, reviews: out, appeals: appealList_(a => key_(a.who) === key_(name)), roster: has_(rosterKeys_(), key_(name)) });   // roster：在不在學生名單上（前端決定要不要顯示申訴鍵）
 }
 /* 刪除一位學生：作答紀錄、批改紀錄、錄音、個人代碼全部刪掉 */
 function deleteStudent_(body) {
@@ -561,7 +587,7 @@ function rosterSheet_() {
   if (!sh) { sh = ss.insertSheet("roster"); sh.appendRow(["name", "addedAt"]); sh.setFrozenRows(1); sh.getRange("A:A").setNumberFormat("@"); }
   const props = PropertiesService.getScriptProperties();
   if (!props.getProperty("rosterSeeded")) {
-    const seen = {}, out = [], now = new Date();
+    const seen = Object.create(null), out = [], now = new Date();
     const add = n => { n = name_(n); if (!n || n === "未署名" || seen[key_(n)]) return; seen[key_(n)] = 1; out.push([n, now]); };
     if (sh.getLastRow() > 1) sh.getRange(2, 1, sh.getLastRow() - 1, 1).getValues().forEach(r => { seen[key_(r[0])] = 1; });
     const st = students_(); if (st.getLastRow() > 1) st.getRange(2, 1, st.getLastRow() - 1, 1).getValues().forEach(r => add(r[0]));
@@ -579,7 +605,7 @@ function rosterNames_() {
 function rosterKeys_() {
   const c = CacheService.getScriptCache(), hit = c.get("roster");
   if (hit) return JSON.parse(hit);
-  const out = {}; rosterNames_().forEach(n => { out[key_(n)] = 1; });
+  const out = Object.create(null); rosterNames_().forEach(n => { out[key_(n)] = 1; });
   try { c.put("roster", JSON.stringify(out), 21600); } catch (x) { }
   return out;
 }

@@ -261,7 +261,7 @@ function bugGroup_(row, all) {
 }
 function bugGroupStatus_(row, status, all) {
   const group = bugGroup_(row, all).sort((a, b) => a.createdAt - b.createdAt);
-  const first = group.find(o => o.valid === true || o.valid === "TRUE") || row, seenName = {};
+  const first = group.find(o => o.valid === true || o.valid === "TRUE") || row, seenName = Object.create(null);
   group.forEach(o => {
     const upd = {};
     if (o.id !== row.id && ["不是問題", "功能建議"].indexOf(String(o.status)) < 0 && o.status !== status) upd.status = status;
