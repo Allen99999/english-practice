@@ -49,6 +49,7 @@
 /* 閱讀文章 */
 .ie-pass .ie-p{font-family:var(--read);font-size:16.5px;line-height:1.75;margin:0 0 12px}
 .ie-pl{display:inline-block;min-width:22px;margin-right:6px;font-family:var(--ui,inherit);font-weight:800}
+.ie-pn{display:block;margin-bottom:2px;font-family:var(--ui,inherit);font-size:13px;font-weight:700;opacity:.6}
 .ie-sub{font-size:14.5px;margin:-4px 0 10px;font-style:italic}
 .ie-gl{font-size:13.5px;opacity:.8;display:flex;flex-direction:column;gap:2px;border-top:1px solid var(--hair,rgba(127,127,127,.25));padding-top:8px}
 /* 口說題卡、主題 */

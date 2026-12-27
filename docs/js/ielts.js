@@ -119,10 +119,11 @@ function ieltsBody(X, i) {
 }
 /* 閱讀文章：段落有字母（Matching information／headings 用） */
 function ieArticleHTML(X) {
-  const g = X.group;
+  const g = X.group, cut = typeof qsCut === "function" ? qsCut(g, S) : null;   // 註冊完的 5 題只顯示用得到的段落（quickstart.js 的 QS_CUT）
   return `<div class="glass card passage ie-pass"><div class="eyebrow">Reading Passage ${esc(String(g.no || (g.tag || "").slice(1)))}</div><h3 class="ptitle">${esc(g.title)}</h3>
   ${g.sub ? `<div class="muted ie-sub">${esc(g.sub)}</div>` : ""}${g.img ? figHTML(g.img, "文章附圖", 640) : ""}
-  ${g.passage.map((p, k) => `<p class="ie-p" data-ctx>${g.lettered ? `<b class="ie-pl">${IE_L[k]}</b>` : ""}${wrapWords(p, S.words)}</p>`).join("")}
+  ${cut ? `<div class="muted ie-sub">節錄 ${cut.length} 段，這 ${groupIdx(g).length} 題看這裡就能作答</div>` : ""}
+  ${g.passage.map((p, k) => cut && !cut.includes(k + 1) ? "" : `<p class="ie-p" data-ctx>${cut ? `<b class="ie-pn">第 ${k + 1} 段</b>` : ""}${g.lettered ? `<b class="ie-pl">${IE_L[k]}</b>` : ""}${wrapWords(p, S.words)}</p>`).join("")}
   ${g.gloss && g.gloss.length ? `<div class="ie-gl">${g.gloss.map(([w, d]) => `<div><sup>*</sup><b>${esc(w)}</b>：${esc(d)}</div>`).join("")}</div>` : ""}</div>`;
 }
 const _iePass = passageHTML;

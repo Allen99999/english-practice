@@ -1,6 +1,6 @@
 /* 註冊完直接開始寫題（2026-12-25）：
    選完角色 → 「登記完成」＋「你要考什麼？」同一個畫面（qsSheet）→ 點一個考試馬上寫 5 題（qsStart）→ 結果頁給下一步（qsNextHTML）。
-   - 5 題只抽第一次看到就能作答的選擇題：不放作文、口說、聽力（很多人手機靜音）和十格的長題組。各考試抽什麼在 QS_MIX。
+   - 5 題只抽很快能作答的短題：不放作文、口說、聽力（很多人手機靜音）和十格的長題組。各考試抽什麼在 QS_MIX，太長的由 QS_MAX 擋掉（2026-12-27）。
    - 選過的考試記成首頁預設（qsRemember）。
    - 已經登記、但一題都沒寫過的人，下次開站也會看到（qsMaybe：每天最多一次、總共最多 3 次；按「我自己選」或關掉都算一次）。 */
 const QS_MIX = {   // [細項, 題數]；"mc"＝不分細項的單選題（國中翰林）
@@ -11,22 +11,42 @@ const QS_MIX = {   // [細項, 題數]；"mc"＝不分細項的單選題（國�
   "gept-e": { 5: [["g1", 5]], 10: [["g1", 6], ["g2", 4]] },
   "gept-i": { 5: [["r1", 5]], 10: [["r1", 5], ["r2", 5]] },
   toeic: { 5: [["p5", 5]], 10: [["p5", 6], ["p6", 4]] },
-  toefl: { 5: [["r2", 5]], 10: [["r2", 5], ["r3", 5]] },
+  toefl: { 5: [["w1", 2], ["r2", 3]], 10: [["r2", 5], ["r3", 5]] },
   ielts: { 5: [["r1", 5]], 10: [["r1", 10]] }   // 雅思沒有單題，從一篇閱讀裡取幾題（見 qsPick）
 };
-const QS_ORDER = [["jh", "國中英語", "翰林版"], ["cap", "國中會考", "英語"], ["gsat", "高中學測", "英文"], ["tcte", "統測", "四技二專"], ["gept-e", "英檢初級", "GEPT"], ["gept-i", "英檢中級", "GEPT"], ["toeic", "多益", "TOEIC"], ["toefl", "托福", "TOEFL iBT"], ["ielts", "雅思", "長文閱讀"]];
+/* 5 題的長度上限（題目＋選項＋文章的英文字數）：[單題, 題組]。以後新增的長題也不會抽進來；全部超過時才不管上限 */
+const QS_MAX = [100, 265];
+/* 雅思 5 題只顯示用得到的段落（整篇 850 字以上，新用戶讀不完）：qs＝題號、ps＝第幾段。每一題的答案都要在這幾段裡 */
+const QS_CUT = { rp7: { qs: [1, 2, 5, 6, 7], ps: [1, 3] }, rp6: { qs: [8, 9, 11, 12, 13], ps: [2, 6, 7] } };
+const qsCutRefs = (id, qs) => qs.map(n => `ielts:${id}-${n}`);
+/* 這份快速練習的這篇文章只顯示哪幾段；不是節錄（例如把整篇寫完）回 null */
+function qsCut(g, sess) {
+  const c = sess && sess.quick && QS_CUT[g.id]; if (!c) return null;
+  const ok = qsCutRefs(g.id, c.qs); return sess.qs.filter(r => r.startsWith(`ielts:${g.id}-`)).every(r => ok.includes(r)) ? c.ps : null;
+}
+const QS_ORDER = [["jh", "國中英語", "翰林版"], ["cap", "國中會考", "英語"], ["gsat", "高中學測", "英文"], ["tcte", "統測", "四技二專"], ["gept-e", "英檢初級", "GEPT"], ["gept-i", "英檢中級", "GEPT"], ["toeic", "多益", "TOEIC"], ["toefl", "托福", "TOEFL iBT"], ["ielts", "雅思", "IELTS"]];
 const qsKey = b => QS_MIX[b.id] ? b.id : /翰林/.test((b.publisher || "") + (b.range || "")) ? "jh" : null;
 const qsVols = () => BANKS.filter(b => !b.hidden && qsKey(b) === "jh").sort((a, b) => (a.grade || 0) - (b.grade || 0));
 const qsAll = b => unitsFor({ banks: [b.id], tags: Object.keys(b.tags), types: TYPE_ORDER });
 const qsMc = u => u.refs.every(r => QX[r] && QX[r].q.type === "mc");
+const qsWc = s => (String(s || "").replace(/<[^>]+>/g, " ").match(/[A-Za-z0-9'’-]+/g) || []).length;
+const qsLen = u => { const g = QX[u.refs[0]].group; return (g ? qsWc([].concat(g.passage || "").join(" ")) : 0) + u.refs.reduce((n, r) => { const q = QX[r].q; return n + qsWc(q.stem) + qsWc(q.box) + qsWc((q.opts || []).join(" ")); }, 0); };
+const qsShort = u => qsLen(u) <= QS_MAX[QX[u.refs[0]].group ? 1 : 0] && u.refs.every(r => (QX[r].q.tiles || []).length <= 6);
 
 /* 抽題：沒做過的優先；題組整組出，放不下就換小一點的 */
 function qsPick(b, n, who) {
   const mix = (QS_MIX[qsKey(b)] || {})[n]; if (!mix) return [];
-  const pool = freshFirst(qsAll(b).filter(qsMc), seenRefs(who), drawnOf(who)), out = [];
+  const tiles = u => u.tag === "w1" && b.id === "toefl" && QX[u.refs[0]].q.type === "scramble";   // 托福的短句重組：點字卡就能作答
+  const pool = freshFirst(qsAll(b).filter(u => qsMc(u) || tiles(u)), seenRefs(who), drawnOf(who)), out = [];
   mix.forEach(([tag, k]) => {
-    const l = pool.filter(u => tag === "mc" ? u.refs.length === 1 && u.type === "mc" : u.tag === tag);
-    if (b.id === "ielts") {   // 5 題：同一篇裡連續的 True／False／Not Given（三選一，不出配對標題）；10 題：一篇的前 10 題
+    let l = pool.filter(u => tag === "mc" ? u.refs.length === 1 && u.type === "mc" : u.tag === tag);
+    if (n === 5 && b.id !== "ielts") { const s = l.filter(qsShort); if (qsFill(s, k).length) l = s; }
+    if (b.id === "ielts") {
+      if (k === 5) {   // 先出節錄的（QS_CUT）；都寫過了才出整篇的
+        const done = seenRefs(who), cut = Object.keys(QS_CUT).map(id => qsCutRefs(id, QS_CUT[id].qs)).filter(l => l.every(r => QX[r])), nw = cut.filter(l => !l.some(r => done.has(r)));
+        if (nw.length) { out.push(...nw[Math.floor(Math.random() * nw.length)]); return; }
+      }
+      // 5 題：同一篇裡連續的 True／False／Not Given（三選一，不出配對標題）；10 題：一篇的前 10 題
       const all = freshFirst(qsAll(b).filter(u => /^r/.test(u.tag)), seenRefs(who), drawnOf(who)), mc = r => QX[r].q.type === "mc", tf = r => mc(r) && QX[r].q.opts.length === 3;
       const l = all.map(u => u.refs.filter(k === 5 ? tf : mc)).find(x => x.length >= k); if (l) out.push(...l.slice(0, k)); return; }
     qsFill(l, k).forEach(u => out.push(...u.refs));
