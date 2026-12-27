@@ -213,7 +213,7 @@ BANKS.push({
     "Important Notes: Please bring your own shopping bags. Sellers will not give out plastic bags. Also, remember to bring small bills and coins. We do not take credit cards or mobile payments. Come early for the best items!"
   ],[["yard sale","庭院拍賣"],["reuse","重複使用"],["board game","桌遊"],["mobile payment","行動支付"]],[
     Q("r07a","What can you buy for $10 at the sale?",["A board game.","A winter coat.","Three children's books.","A mountain bike."],0,"查看商品與價格的列表。","文章提到 Board games and puzzles: $10 each，因此十元可以買到桌遊（board game）。其他選項的價格皆不是十元。"),
-    Q("r07b","What will happen if it rains heavily on April 15?",["The event will be held on April 16.","The event will be held the next weekend.","The event will be held on Friday afternoon.","The event will be canceled."],0,"查看關於日期與天氣的說明。","文章提到 If the weather is bad, we will move it to Sunday, April 16.，因此如果4月15日天氣不好（如下大雨），活動會順延到隔天4月16日。"),
+    Q("r07b","What will happen if it rains heavily on April 15?",["The event will be held on April 16.","The event will be held the next weekend.","The event will be held on Friday afternoon.","The event will be canceled."],0,"查看關於日期與天氣的說明。","文章提到 If the weather is bad, we will move it to Sunday, April 16，因此如果4月15日天氣不好（如下大雨），活動會順延到隔天4月16日。"),
     Q("r07c","Which of the following is NOT true about the yard sale?",["Buyers can pay with their smartphones.","The sale is held near the city library.","People need to prepare their own bags.","More than twenty families are joining the sale."],0,"查看 Important Notes 中的付款規定。","文章提到 We do not take credit cards or mobile payments.（我們不收信用卡或行動支付），因此選項(A)說可以用智慧型手機付款是錯誤的。其他三個選項皆符合文章內容。")
   ]),
   G("r08","g3","article","A Special Dinner",[

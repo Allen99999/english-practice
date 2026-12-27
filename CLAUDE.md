@@ -666,6 +666,10 @@ gh api -X POST "repos/<帳號>/english-practice/pages" -f "source[branch]=main" 
 - **全站限流 `rateLimited_`（Code.gs）是固定的 10 分鐘時段**（key `rl:<名稱>:<時段>`）。2026-12-15 以前每次 put 都把 10 分鐘倒數重設，流量不斷時計數一直累積、永遠回 busy（交卷 300、查名字 300…），新增限流時不要再用「重設倒數」的寫法；輸錯代碼鎖定（`fail_`、`tfail`）則是刻意的。
 - **改完之後**：`node tools/build_tts_jobs.mjs && .venv/bin/python tools/gen_audio.py`，再 `git add -A && git commit && git push`
 - **解析裡的選項字母一律寫成括號 (A)**（2026-12-15）：載入時選項平衡會重排選項，只會跟著改「(A」後面接「)」或空白的字母；寫成「選項 A」「故選 A」「正確答案為 B」不會被改，學生會看到錯的字母（已修會考 AI 題 c102、c105、c108 與英檢初級 r05、r06、r09、r10、r14、l322～l328，退回 tag `toeic-exp-before-20261215`）。多益 Part 1、2 不重排（fixedOrder），產線 build.mjs 的 `place()` 移動正解時用 `reL` 一起換解析字母（43 題）。
+- **新增或修改題目後一定要跑 `node tools/check_answers.mjs`（2026-12-27，要顯示「全部通過」；`?v=260` 上線，退回 tag `t-fix-before-20261228`）**：檢查學生實際看到的選項順序。自編題組的正解不能照 A→B→C→D 或倒著輪、同一字母不能太多、A～D 要平均；解析的逐項說明要照 (A)(B)(C)(D)；自編正式卷不能連續 5 題同字母、不能有兩題填空答同一個字；另外抓重複標點、說明和題幹同一句、年份寫成英文字。加 `-v` 會列出是哪一題。
+  - 選項平衡是 `OPTV` 4：舊紀錄用 `q.orig`（沒有 optv）、`q.ov2`、`q.ov3` 顯示當時的順序。解析由 `expSort` 排成照字母的順序；解析裡用「都」總結好幾個選項時排不動，檢查會列出來，改寫那一句就好。
+  - 隨機組卷：同一份卷不出兩題填空答同一個字（app.js 的 `ansClash`，2026-12-27 起所有考試都適用）。克漏字問「哪一句」還是「哪一個」由 `optAsk` 判斷（選項都是完整句子才叫句）。
+- **字典一個字只留一份、只收原形（2026-12-27）**：kept、larger 這類變化形由 lex.js 對回 keep、large（不規則的加在 `IRREG`），不要另外加「X 的過去式」的條目。單字本、單字練習在 `docs/js/words.js`（在 app.js 前面載入）：顯示時一律用現在的字典、把舊紀錄的變化形併回原形；練習的干擾選項由程式挑，同詞性、意思不相近（`zhNear`）；從選項加入的字，交卷時自動找例句（`optionCtx`、`exampleOf`）。
 - 單選題的選項順序會在載入時自動平衡（照順序作答的整卷＝`fixed` 模擬卷、學生專區 `balance` 卷，正解每 n 題一輪、輪內打亂，不再 A→B→C→D 輪流；`OPTV` 3，optv 2 的舊紀錄用 `q.ov2` 顯示當時順序；**不能叫 `v2`**：聽力題的 `v2` 是「換一組聲音」，2026-12-14 撞名讓 8 題英檢模擬卷聽力找不到 MP3），新增題目請加在每份題庫的最後面，已存在的題目不要改 id 或移動位置（舊紀錄靠 id 對應）。
 - **預設深色（2026-12-15 Allen）**：沒選過主題一律深色，不再跟著系統（index.html 開站 script、app.js 的 `applyTheme`；系統主題變更的監聽已拿掉）；設定頁選了淺色的人維持淺色。theme-color 一律 #08080a。CSS 裡 `@media (prefers-color-scheme: dark)` 的規則都有對應的 `:root[data-theme="dark"]`，新增深色樣式時寫後者。
 - **不打斷其他 App 的音樂（2026-12-14）**：`navigator.audioSession.type = "ambient"`（app.js 音效區），網站的 MP3、音效和音樂 App 混音、不會讓音樂暫停；代價是 iPhone 靜音開關打開時網站也靜音。

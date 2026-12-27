@@ -31,7 +31,6 @@ con|n.|反對的理由；缺點
 courtesy|n.|禮貌；謙恭
 creativity|n.|創造力
 criminal|n./adj.|罪犯；犯罪的
-deal|v.|（deal的過去式）處理；交易
 decrease|v./n.|減少；降低
 democratic|adj.|民主的
 dependence|n.|依賴；依靠
@@ -136,17 +135,14 @@ unsupervised|adj.|無人監督的
 walker|n.|步行者；助行器
 watery|adj.|充滿水的；淡的
 weightlifting|n.|舉重
-wet|adj.|濕的
 wizard|n.|巫師；奇才
 woodworking|n.|木工
 workplace|n.|工作場所
-young|adj.|年輕的
 allergic|adj.|過敏的
 awesome|adj.|令人驚嘆的、很棒的
 checkup|n.|檢查、健康檢查
 conservative|adj./n.|保守的；保守派
 craving|n.|渴望、熱望
-dealt|v.|處理（deal的過去式）
 denim|n.|丹寧布、牛仔布
 depressed|adj.|沮喪的、憂鬱的
 dine|v.|進餐、用餐
@@ -160,7 +156,6 @@ hardworking|adj.|勤奮的
 hopefully|adv.|但願、滿懷希望地
 horizon|n.|地平線、眼界
 huh|phr.|蛤、嗯
-hung|v.|懸掛（hang的過去式）
 inning|n.|（棒球）局
 juggle|v.|拋接、兼顧
 landslide|n.|山崩、壓倒性勝利
@@ -173,7 +168,6 @@ painfully|adv.|痛苦地
 pause|v./n.|暫停、停頓
 pearl|n.|珍珠
 protector|n.|保護者、保護裝置
-quiz|n./v.|測驗、小考
 recyclable|adj.|可回收的
 rugby|n.|橄欖球
 sauce|n.|醬汁

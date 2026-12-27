@@ -11,7 +11,6 @@ bear|n.|熊
 behind|prep.|在…後面
 being|v.|be 的 V-ing 形
 between|prep.|在…之間
-big|adj.|大的
 birthday|n.|生日
 black|adj.|黑色的
 bottle|n.|瓶子
@@ -25,11 +24,10 @@ camera|n.|相機
 careful|adj.|小心的
 cat|n.|貓
 chair|n.|椅子
-child|n.|小孩（複數 children）
-children|n.|小孩們（child 的複數）
+child|n.|小孩
 clean|adj./v.|乾淨的；清理
 cleanup|n.|清掃活動、淨灘
-close|v.|關上
+close|v./adj.|關上；接近的
 closed|adj.|關閉的、不營業的
 coffee|n.|咖啡
 colorful|adj.|色彩繽紛的
@@ -44,7 +42,7 @@ dirty|adj.|髒的
 dog|n.|狗
 door|n.|門
 down|adv.|向下
-early|adv.|早
+early|adj./adv.|早的；早
 ear|n.|耳朵
 egg|n.|蛋
 eight|n.|八
@@ -138,7 +136,6 @@ scarf|n.|圍巾
 sea|n.|海
 seldom|adv.|很少
 sell|v.|賣
-sold|v.|賣（sell 的過去式）
 seven|n.|七
 seventy|n.|七十
 seventy-two|n.|七十二
@@ -150,7 +147,6 @@ spice|n.|香料
 step|n.|步驟；腳步
 straw|n.|吸管
 sugar|n.|糖
-swam|v.|游泳（swim 的過去式）
 tall|adj.|高的
 taxi|n.|計程車
 tennis|n.|網球
@@ -181,5 +177,4 @@ woman|n.|女人
 zebra|n.|斑馬
 zoo|n.|動物園
 taked|×|（錯誤拼法，正確是 took）
-bigger|adj.|比較大的（big 的比較級）
 `;

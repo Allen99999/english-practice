@@ -17,7 +17,6 @@ cashier|n.|收銀員、出納員
 charity|n.|慈善事業、慈善機構、仁慈
 chart|n.|圖表
 check-in|n.|辦理登機手續、入住登記
-cold|adj./n.|冷的、冷淡的；寒冷、感冒
 communicate|v.|交流、溝通
 convenience|n.|便利性、便利設施
 deck|n.|甲板、(船或巴士的)層
@@ -79,7 +78,6 @@ sunrise|n.|日出
 swift|adj.|迅速的、敏捷的
 tag|n./v.|標籤；加標籤、附加
 timetable|n./v.|時間表；為…安排時間
-treasure|n./v.|寶藏；珍惜
 unknown|adj.|未知的、無名的
 upper|adj.|上面的、上部的
 various|adj.|各式各樣的
@@ -89,7 +87,6 @@ wander|v./n.|遊蕩、閒逛
 wealth|n.|財富、富有、大量
 coding|n.|寫程式
 dying|adj.|垂死的（die 的 -ing）
-longest|adj.|最長的（long 的最高級）
 operation|n.|手術；運作
 principal|n.|校長；主要的
 wave|n./v.|（海）浪、波；揮手
@@ -108,9 +105,8 @@ coupon|n.|優惠券
 cruise|n./v.|乘船遊覽；巡航
 daytime|n.|白天
 dental|adj.|牙齒的、牙科的
-drank|v.|喝（drink 的過去式）
 filter|n./v.|濾紙、過濾器；過濾
-gentleman|n.|紳士、先生（複數 gentlemen）
+gentleman|n.|紳士、先生
 geopark|n.|地質公園
 housekeeping|n.|（飯店）房務部
 illegally|adv.|違法地
@@ -135,7 +131,6 @@ streak|n.|連續紀錄；條紋
 stylish|adj.|時髦的
 subtitle|n.|字幕
 tapioca|n.|樹薯粉（tapioca balls 粉圓）
-thrown|v.|丟（throw 的過去分詞）
 unhappy|adj.|不快樂的、不滿意的
 unwilling|adj.|不願意的
 vacuum|n.|吸塵器（vacuum cleaner）；真空
@@ -175,8 +170,6 @@ toronto|n.|多倫多（加拿大城市）
 greenwood|n.|（校名）
 happytrails|n.|（公司名）
 lakeside|n.|湖畔；（飯店名）
-coldest|adj.|最冷的（cold 的最高級）
-gentlemen|n.|紳士們、先生們（gentleman 的複數）
 achievement|n.|成就、成績
 anytime|adv.|在任何時候
 athlete|n.|運動員、擅長運動的人
@@ -188,7 +181,6 @@ elementary|adj.|初級的、基礎的
 eve|n.|前夕
 failure|n.|失敗、故障
 fool|n./v.|傻瓜；欺騙、愚弄
-grandson|n.|孫子
 master|n./v.|主人；精通
 nowadays|adv.|現今
 orphanage|n.|孤兒院
@@ -243,7 +235,6 @@ western|adj./n.|西方的；西方人、西部片
 bangkok|n.|曼谷
 bluesky|n.|（公司名）
 bully|v./n.|霸凌；霸凌者
-busier|adj.|更忙的（busy 的比較級）
 chord|n.|和弦
 comfortably|adv.|舒適地
 fifth-grade|adj.|五年級的
@@ -321,7 +312,6 @@ traveler|n.|旅行者
 waterfall|n.|瀑布
 wise|adj.|有智慧的
 yogurt|n.|優格
-newest|adj.|最新的（new 的最高級）
 plain|adj./n.|樸素的、平淡的；平原
 flat|adj./n.|扁平的；公寓
 tear|v./n.|撕（tear down 拆除）；眼淚
@@ -356,8 +346,7 @@ taoyuan|n.|桃園
 tangyuan|n.|湯圓
 illegal|adj.|違法的
 kg|n.|公斤（kilogram）
-loaves|n.|（麵包）條（loaf 的複數）
-overslept|v.|睡過頭（oversleep 的過去式）
+oversleep|v.|睡過頭
 pier|n.|碼頭
 ramen|n.|拉麵
 ramp|n.|斜坡板、坡道
@@ -399,7 +388,6 @@ bedtime|n.|就寢時間
 non|prefix|非（non-member 非會員）
 mat|n.|墊子（yoga mat 瑜珈墊）
 lunchbox|n.|便當盒、午餐盒
-noisier|adj.|比較吵的（noisy 的比較級）
 checkout|n.|結帳櫃台
 polka|n.|圓點（polka dots 圓點花紋）
 tug|n.|用力拉（tug-of-war 拔河）
@@ -410,7 +398,6 @@ compliment|n./v.|讚美、恭維
 creature|n.|生物、動物
 dump|v./n.|傾倒、丟棄；垃圾場
 fortunately|adv.|幸運地、幸好
-friendlier|adj.|比較友善的（friendly 的比較級）
 furthermore|adv.|此外、而且
 garment|n.|衣服、服裝
 honesty|n.|誠實
@@ -429,7 +416,6 @@ nighttime|n.|夜間
 oppose|v.|反對
 playful|adj.|愛玩的、開玩笑的
 promotion|n.|促銷活動；升遷
-quickest|adj.|最快的（quick 的最高級）
 satisfy|v.|使滿意；滿足（條件）
 scent|n.|氣味、香味
 scoop|n./v.|一勺；用勺子舀
@@ -444,6 +430,7 @@ unworn|adj.|沒穿過的
 usage|n.|使用量、用法
 villager|n.|村民
 wasteful|adj.|浪費的
-wettest|adj.|最潮濕的（wet 的最高級）
 workload|n.|工作量
-`;
+hunger|n.|飢餓
+liver|n.|肝臟
+shot|n.|射擊；（疫苗）注射；鏡頭`;

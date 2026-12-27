@@ -194,7 +194,7 @@ BANKS.push({
       { id:"o3c", type:"mc", blank:3, stem:"第 3 格", opts:["The tigers are in the sky.","They are big and strong.","There is a tigers.","They are lions."], ans:1,
         hint:"描述老虎。", exp:"They are big and strong. 描述老虎。(C) a 不能接複數。" },
       { id:"o3d", type:"mc", blank:4, stem:"第 4 格", opts:["I want to go to the zoo again then.","Today is my birthday.","It's in March.","My birthday is on Sunday."], ans:0,
-        hint:"生日是 4 月 20 日，和今天不同天。", exp:"愛動物園，生日那天還想再去 → (A)。(B) 說今天就是生日，但今天是兒童節 4 月 4 日，不是 4 月 20 日；(C) 說生日在三月，也和 April 20th 矛盾；(D) 今天 4 月 4 日是星期六，所以 4 月 20 日是星期一，不是星期日。" }
+        hint:"生日是 4 月 20 日，和今天不同天。", exp:"愛動物園，生日那天還想再去 → (A)。(B) 說今天就是生日，但今天是兒童節 4 月 4 日，不是 4 月 20 日；(C) 說生日在三月，和 April 20th 矛盾；(D) 今天 4 月 4 日是星期六，所以 4 月 20 日是星期一，不是星期日。" }
     ] },
 
   /* ---------- 文意字彙 ---------- */

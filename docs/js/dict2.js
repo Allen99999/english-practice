@@ -35,7 +35,7 @@ bus|n.|公車
 button|n.|按鈕
 cannot|aux.|不能
 carry|v.|搬、提
-catch|v.|趕上；抓住
+catch|v.|抓住；趕上；染上（catch a cold 感冒）
 chen|n.|陳（姓氏）
 click|v.|點擊
 color|n.|顏色
@@ -112,9 +112,6 @@ job|n.|工作
 junior|adj.|初級的（junior high 國中）
 kaohsiung|n.|高雄
 keep|v.|持續；保持
-kept|v.|保持；保留（keep 的過去式、過去分詞）
-know|v.|知道
-known|v.|知道（know 的過去分詞）
 lai|n.|賴（姓氏）
 late|adj./adv.|晚的；晚地
 law|n.|法律
@@ -158,19 +155,15 @@ protect|v.|保護
 quick|adj.|快的
 quit|v.|放棄、退出
 race|n.|賽跑、比賽
-ran|v.|跑（run 的過去式）
 run|v.|跑
 reach|v.|到達；觸及
 real|adj.|真的
 report|v./n.|報導；報告
 respect|v.|尊重
 return|v.|歸還
-ride|v.|騎
-ridden|v.|騎（ride 的過去分詞）
 rita|n.|人名
 room|n.|房間；教室
 rule|n.|規則
-said|v.|說（say 的過去式）
 say|v.|說
 salt|n.|鹽
 salty|adj.|鹹的
@@ -181,13 +174,11 @@ scientist|n.|科學家
 scream|v.|尖叫
 search|v.|搜尋
 second|adj./adv.|第二；其次
-seen|v.|看（see 的過去分詞）
 since|prep./conj.|自從
 sister|n.|姊妹
 six|n.|六
 skip|v.|略過、跳過
 sleep|v./n.|睡覺；睡眠
-slept|v.|睡（sleep 的過去式）
 smart|adj.|聰明的
 smell|v.|聞起來
 social|adj.|社交的（social media 社群媒體）
@@ -241,17 +232,7 @@ wood|n.|木頭
 worried|adj.|擔心的
 worry|v.|擔心
 write|v.|寫
-written|v.|寫（write 的過去分詞）
 writing|n.|書寫（in writing 以書面）
 yourself|pron.|你自己
-gone|v.|去（go 的過去分詞）
-eaten|v.|吃（eat 的過去分詞）
-taken|v.|拿（take 的過去分詞）
-grown|v.|成長（grow 的過去分詞）
-gotten|v.|得到（get 的過去分詞）
-woke|v.|醒來（wake 的過去式）
 wake|v.|醒來
-felt|v.|感覺（feel 的過去式）
-heard|v.|聽到（hear 的過去式／過去分詞）
-wrote|v.|寫（write 的過去式）
 `;

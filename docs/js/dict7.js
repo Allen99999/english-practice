@@ -76,7 +76,7 @@ avoid|v.|避免
 awake|adj.|醒著的
 axis|n.|軸
 backup|adj.|備用的
-bacterium|n.|細菌（複數 bacteria）
+bacterium|n.|細菌
 badge|n.|名牌；徽章
 ballot|n.|選票
 bamboo|n.|竹子
@@ -120,7 +120,7 @@ bury|v.|埋
 burner|n.|爐頭；本生燈
 burr|n.|有刺的種子（刺果）
 business|n.|商業；生意
-cactus|n.|仙人掌（複數 cacti）
+cactus|n.|仙人掌
 cafeteria|n.|自助餐廳
 calcium|n.|鈣
 calculator|n.|計算機
@@ -159,10 +159,8 @@ classical|adj.|古典的
 climate|n.|氣候
 clinic|n.|診所
 closed-toe|adj.|包頭的（鞋）
-close|adj.|接近的（closest 最接近的）
 coffeehouse|n.|咖啡館
 collection|n.|收藏
-collective|adj.|集體的（collectively 整體來說）
 collision|n.|碰撞
 colony|n.|群落；殖民地
 combine|v.|結合
@@ -229,7 +227,7 @@ daily|adj.|每天的
 damage|n.|損害；v. 損壞
 database|n.|資料庫
 dead|adj.|死的（dead zone 死區）
-deal|n.|優惠；交易
+deal|n./v.|交易；優惠；處理（deal with）
 debate|n.|辯論；爭論
 decade|n.|十年
 decline|n.|減少；v. 下降
@@ -390,7 +388,6 @@ generation|n.|世代
 genetic|adj.|基因的
 geologist|n.|地質學家
 geology|n.|地質學
-glacier|n.|冰河
 global|adj.|全球的
 goggles|n.|護目鏡
 grab|v.|抓；（口語）去買（grab a coffee）
@@ -419,7 +416,6 @@ heart|n.|心臟
 heartbeat|n.|心跳
 helpful|adj.|有幫助的
 hesitant|adj.|猶豫的
-hibernate|v.|冬眠
 hibernation|n.|冬眠
 historian|n.|歷史學家
 historical|adj.|歷史的
@@ -497,9 +493,8 @@ lamp|n.|燈
 landscape|n.|地景；風景
 lane|n.|車道
 laptop|n.|筆記型電腦
-largest|adj.|最大的
 layer|n.|層
-leaf|n.|葉子（複數 leaves）
+leaf|n.|葉子
 learner|n.|學習者
 least|adv.|最少（at least 至少）
 lecture|n.|講課；演講
@@ -526,7 +521,7 @@ loss|n.|喪失
 lounge|n.|交誼廳
 low-energy|adj.|低能量的
 low-frequency|adj.|低頻的
-lower|adj.|較低的
+lower|v./adj.|降低；較低的
 magma|n.|岩漿
 maintain|v.|維持
 mammal|n.|哺乳類
@@ -661,7 +656,6 @@ predator|n.|掠食者
 predict|v.|預測
 prefer|v.|比較喜歡
 prepare|v.|準備
-presentation|n.|報告；簡報
 press|n.|印刷機（printing press）
 pressure|n.|壓力
 pretty|adv.|相當
@@ -692,13 +686,13 @@ purpose|n.|目的
 push|v.|推動
 quality|n.|品質
 quarter|n.|四分之一
-quiz|n.|小考
+quiz|n./v.|小考；測驗
 raccoon|n.|浣熊
 rainforest|n.|雨林
 raise|v.|提高；募集（raise money）
 rare|adj.|罕見的（rarely 很少）
 rate|n.|比率；速率
-realistic|adj.|寫實的
+realistic|adj.|寫實的；實際的
 reasonable|adj.|合理的
 recall|v.|回想
 receive|v.|收到
@@ -903,12 +897,11 @@ termite|n.|白蟻
 text|n.|文字；文本
 theme|n.|主題
 theory|n.|理論
-thesis|n.|論文（複數 theses）
+thesis|n.|論文
 thick|adj.|厚的
 though|conj.|雖然
 threat|n.|威脅
 three-day|adj.|三天的
-throw|v.|丟
 thrive|v.|興盛
 through|prep.|透過；穿過
 throughout|prep.|整個…期間
@@ -951,7 +944,6 @@ unavailable|adj.|無法使用的
 uncertain|adj.|不確定的
 unclear|adj.|不清楚的
 underground|adv.|在地下
-understand|v.|了解
 underwater|adv.|在水中
 unfortunately|adv.|不幸地；可惜
 unhealthy|adj.|不健康的
@@ -1012,7 +1004,7 @@ willing|adj.|願意的
 wipe|v.|擦拭
 withdraw|v.|退選；撤回
 within|prep.|在…之內
-wolf|n.|狼（複數 wolves）
+wolf|n.|狼
 wooden|adj.|木製的
 wool|n.|羊毛
 workshop|n.|工作坊
@@ -1020,20 +1012,14 @@ wrap|n.|捲餅；v. 包
 yawn|v.|打哈欠
 zipper|n.|拉鍊
 zone|n.|區域
-closest|adj.|最接近的（close 的最高級）
 considerably|adv.|相當地
-criterion|n.|標準（複數 criteria）
-criteria|n.|標準（criterion 的複數）
+criterion|n.|標準
 hide|v.|隱藏
 hidden|adj.|隱藏的
 honeybee|n.|蜜蜂
 remarkably|adv.|驚人地
 renew|v.|更新；續約
 renewable|adj.|可再生的（renewable energy 再生能源）
-simpler|adj.|比較簡單的
-simplest|adj.|最簡單的
-stickier|adj.|比較黏的
-wider|adj.|比較廣的
 european|adj.|歐洲的
 spanish|n.|西班牙語
 islamic|adj.|伊斯蘭的

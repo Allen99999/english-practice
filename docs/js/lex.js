@@ -5,6 +5,9 @@ const DICT = Object.create(null);
   if (w && !DICT[w]) DICT[w] = { w, pos, zh };
 });
 
+/* 字典只收原形，一個字一份解釋；不規則變化在這裡對回原形（其他的在 data.js 的 IRREG） */
+Object.assign(IRREG, { became: "become", meant: "mean", geese: "goose", elves: "elf", bookshelves: "bookshelf", scarves: "scarf", froze: "freeze", frozen: "freeze", drank: "drink", drunk: "drink", threw: "throw", thrown: "throw", gentlemen: "gentleman", loaves: "loaf", overslept: "oversleep", laid: "lay", fled: "flee", midwives: "midwife", overcame: "overcome", overtook: "overtake", overtaken: "overtake", rewrote: "rewrite", rewritten: "rewrite", sped: "speed", withdrew: "withdraw", withdrawn: "withdraw", risen: "rise", dealt: "deal", hung: "hang", calves: "calf", halves: "half", shrank: "shrink", shrunk: "shrink", sank: "sink", sunk: "sink", misled: "mislead", rebuilt: "rebuild", sung: "sing" });
+
 function normWord(s) {
   return s.toLowerCase().replace(/[’]/g, "'").replace(/^[^a-z]+|[^a-z'-]+$/g, "").replace(/'s$/, "").replace(/s'$/, "s");
 }
@@ -28,11 +31,12 @@ function lookup(raw) {
   const add = x => { if (x && x.length > 1) tries.push(x); };
   if (w.endsWith("ies")) add(w.slice(0, -3) + "y");
   if (w.endsWith("ied")) add(w.slice(0, -3) + "y");
+  if (w.endsWith("s")) add(w.slice(0, -1));   // 先去 s 再去 es：fires→fire（不是 fir）
   if (w.endsWith("es")) add(w.slice(0, -2));
-  if (w.endsWith("s")) add(w.slice(0, -1));
-  if (w.endsWith("ed")) { add(w.slice(0, -2)); add(w.slice(0, -1)); if (/(.)\1ed$/.test(w)) add(w.slice(0, -3)); }
-  if (w.endsWith("ing")) { add(w.slice(0, -3)); add(w.slice(0, -3) + "e"); if (/(.)\1ing$/.test(w)) add(w.slice(0, -4)); }
-  if (w.endsWith("er")) add(w.slice(0, -2));
+  const cvc = x => /(^|[^aeiou])[aeiou][^aeiouwxy]$/.test(x);   // hoped、hoping 是 hope（hop 會寫成 hopped）
+  if (w.endsWith("ed")) { if (cvc(w.slice(0, -2))) add(w.slice(0, -1)); add(w.slice(0, -2)); add(w.slice(0, -1)); if (/(.)\1ed$/.test(w)) add(w.slice(0, -3)); }
+  if (w.endsWith("ing")) { if (cvc(w.slice(0, -3))) add(w.slice(0, -3) + "e"); add(w.slice(0, -3)); add(w.slice(0, -3) + "e"); if (/(.)\1ing$/.test(w)) add(w.slice(0, -4)); }
+  if (w.endsWith("er")) { add(w.slice(0, -2)); [w.slice(0, -1), /(.)\1er$/.test(w) ? w.slice(0, -3) : ""].forEach(x => { if (x && DICT[x] && /^adj/.test(DICT[x].pos)) add(x); }); }   // larger→large、bigger→big（只收形容詞，liver 不能查成 live）
   if (w.endsWith("ly")) add(w.slice(0, -2));
   if (w.endsWith("est")) { add(w.slice(0, -3)); add(w.slice(0, -2)); if (/(.)\1est$/.test(w)) add(w.slice(0, -4)); }
   if (w.endsWith("iest")) add(w.slice(0, -4) + "y");

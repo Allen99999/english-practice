@@ -316,7 +316,7 @@ const BANKS = [
     hint:"send 的過去式；send + 人 + 物 或 send + 物 + to + 人。", exp:"send 的過去式 sent。兩種句型：sent me a postcard / sent a postcard to me。" },
   { id:"t3", type:"trans", tag:"poss", zh:"那頂帽子是誰的？是我的。",
     ans:["Whose hat is that? {It's|It is} mine.","Whose is that hat? {It's|It is} mine.","Whose cap is that? {It's|It is} mine.","Whose is that cap? {It's|It is} mine.","Whose hat is that? {It's|It is} my hat."],
-    hint:"Whose + 名詞 + is that?；「我的」後面沒有名詞。", exp:"Whose hat is that? 問「誰的」；回答用所有格代名詞 mine（= my hat）。" },
+    hint:"Whose + 名詞 + is that?「我的」後面沒有名詞。", exp:"Whose hat is that? 問「誰的」；回答用所有格代名詞 mine（= my hat）。" },
   { id:"t4", type:"trans", tag:"clause", zh:"吃完晚餐後，他就去寫功課了。",
     ans:["After he {ate|had|finished} dinner, he {did|went to do|started to do} his homework.","He {did|went to do|started to do} his homework after he {ate|had|finished} dinner.","After {dinner|eating dinner|having dinner|he finished eating dinner}, he {did|went to do|started to do} his homework.","He {did|went to do|started to do} his homework after {dinner|eating dinner|having dinner|he finished eating dinner}.","After finishing dinner, he {did|went to do|started to do} his homework."],
     hint:"After + 子句（過去式），主要子句也用過去式。", exp:"After he ate dinner, he did his homework. 兩個子句都是過去式；after 子句放前面時要加逗號。" },
@@ -357,7 +357,7 @@ const BANKS = [
     left:["May I speak to Ken? (Ken answers)","Can I take a message?","Is this 2233-4455?","Can you hold on a minute?","Who's calling, please?"],
     right:["Speaking.","Yes. Please tell him to call me back.","No. You have the wrong number.","Sure. I'll wait.","This is Amy."],
     hint:"想想每句話是誰在說。",
-    exp:"本人接聽 → Speaking.；幫忙留言 → 請他回電；號碼不對 → 打錯了；請稍等 → 好，我等；請問哪位 → This is Amy.（電話中自我介紹用 This is，不說 I am）。" },
+    exp:"本人接聽 → Speaking；幫忙留言 → 請他回電；號碼不對 → 打錯了；請稍等 → 好，我等；請問哪位 → This is Amy.（電話中自我介紹用 This is，不說 I am）。" },
   { id:"p3", type:"match", tag:"poss", stem:"把人稱代名詞配對到所有格代名詞。",
     left:["I","you","he","she","we","they"], right:["mine","yours","his","hers","ours","theirs"],
     hint:"所有格代名詞 = 所有格 + 名詞。", exp:"I→mine、you→yours、he→his、she→hers、we→ours、they→theirs。" },
@@ -385,7 +385,7 @@ how|adv.|如何、怎樣
 weather|n.|天氣
 last|adj.|上一個的、最後的
 weekend|n.|週末
-cold|adj.|冷的
+cold|adj./n.|冷的；感冒
 windy|adj.|風大的
 wind|n.|風
 rain|v./n.|下雨；雨
@@ -401,7 +401,7 @@ very|adv.|非常
 up|adv.|在上面
 there|adv.|那裡
 yesterday|adv.|昨天
-see|v.|看見
+see|v.|看見、看
 clearly|adv.|清楚地
 clear|adj.|晴朗的；清楚的
 sunny|adj.|晴朗的、陽光充足的
@@ -431,7 +431,6 @@ here|adv.|這裡
 show|v.|給…看、展示
 cook|v.|煮
 brother|n.|兄弟
-bought|v.|買（buy 的過去式）
 flower|n.|花
 mom|n.|媽媽
 mother|n.|母親
@@ -443,7 +442,7 @@ yours|pron.|你的（東西）
 green|adj.|綠色的
 whose|pron.|誰的
 cap|n.|鴨舌帽
-left|v.|留下、遺留（leave 的過去式）
+left|v./adj.|留下、離開；左邊的
 leave|v.|離開；留下
 classroom|n.|教室
 ticket|n.|票
@@ -459,9 +458,9 @@ hello|interj.|哈囉；（電話）喂
 may|aux.|可以（客氣地問）
 speak|v.|說話
 please|adv.|請
-hold|v.|握住（hold on 稍等）
+hold|v.|握住；舉行（hold on 稍等）
 speaking|v.|（電話）我就是
-out|adv.|外出、不在
+out|adv.|外出、不在；出去
 message|n.|訊息、留言
 take|v.|拿；帶；記下
 tell|v.|告訴
@@ -477,7 +476,7 @@ go|v.|去
 goodbye|interj.|再見
 always|adv.|總是
 brush|v.|刷
-tooth|n.|牙齒（複數 teeth）
+tooth|n.|牙齒
 before|conj./prep.|在…之前
 bed|n.|床（go to bed 上床睡覺）
 after|conj./prep.|在…之後
@@ -490,7 +489,7 @@ home|n./adv.|家；在家
 tomorrow|adv.|明天
 remember|v.|記得
 turn|v.|轉；翻（turn off 關掉）
-off|adv.|關掉
+off|adv.|關掉；休息（a day off 休假一天）
 light|n.|燈；光
 because|conj.|因為
 drink|v.|喝
@@ -515,7 +514,6 @@ hike|v.|健行
 heavy|adj.|重的；（雨）大的
 heavily|adv.|大量地、猛烈地
 hardly|adv.|幾乎不
-heavier|adj.|比較重的（heavy 比較級）
 stay|v.|停留、待
 thanks|n.|謝謝
 gift|n.|禮物
@@ -581,7 +579,6 @@ good|adj.|好的
 fair|adj./n.|公平的；博覽會
 exactly|adv.|正好、確切地
 once|adv.|一次（at once 立刻）
-calling|v.|打電話
 wow|interj.|哇
 street|n.|街道
 white|adj.|白色的
@@ -591,7 +588,6 @@ glove|n.|手套
 train|n.|火車
 pair|n.|一雙、一對
 aunt|n.|阿姨、姑姑
-lent|v.|借出（lend 的過去式）
 lend|v.|借出
 little|adj./adv.|小的；有點
 lucky|adj.|幸運的
@@ -606,12 +602,12 @@ statue|n.|雕像
 dinner|n.|晚餐
 tonight|adv.|今晚
 fun|n./adj.|樂趣；好玩的
-lose|v.|遺失
+lose|v.|遺失；輸掉
 follow|v.|跟隨；以下的
-lost|v.|遺失（lose 的過去式）
+lost|adj.|迷路的；遺失的
 taipei|n.|台北
 typhoon|n.|颱風
-fall|n.|秋天
+fall|n./v.|秋天；掉落、跌倒
 taiwan|n.|台灣
 bring|v.|帶來
 strong|adj.|強的
@@ -645,7 +641,6 @@ order|v.|訂購
 food|n.|食物
 online|adv.|在網路上
 need|v.|需要
-out|adv.|出去
 think|v.|認為、想
 free|adj.|免費的；空閒的
 holiday|n.|假日
@@ -660,12 +655,10 @@ appear|v.|出現
 reading|n.|閱讀；閱讀文章
 writer|n.|作者
 end|n.|結尾
-off|adv.|休息（a day off 休假一天）
 hot|adj.|熱的
 outside|adv.|在外面
 sky|n.|天空
 work|v.|工作
-every|adj.|每一
 bored|adj.|無聊的
 together|adv.|一起
 earth|n.|地球；大地
@@ -681,7 +674,6 @@ named|adj.|名叫…的
 want|v.|想要
 bow|n.|弓
 shoot|v.|射擊
-shot|v.|射擊（shoot 的過去式）
 still|adv.|仍然
 heat|n.|熱
 never|adv.|從不
@@ -689,11 +681,9 @@ afraid|adj.|害怕的
 know|v.|知道
 party|n.|派對
 happy|adj.|快樂的
-fell|v.|掉落（fall 的過去式）
 move|v.|移動
 season|n.|季節
-begin|v.|開始（過去式 began）
-began|v.|開始（begin 的過去式）
+begin|v.|開始
 moon|n.|月亮
 round|adj.|圓的
 hobby|n.|嗜好
@@ -724,15 +714,13 @@ meet|v.|聚會；見面
 hip-hop|n.|嘻哈
 road|n.|道路
 car|n.|汽車
-cousin|n.|表／堂兄弟姊妹
 game|n.|遊戲
 designer|n.|設計師
 kid|n.|小孩
 raincoat|n.|雨衣
 really|adv.|真的
 hat|n.|帽子
-fly|v.|飛（過去式 flew）
-flew|v.|飛（fly 的過去式）
+fly|v.|飛
 away|adv.|離開、遠離
 member|n.|成員
 basketball|n.|籃球
@@ -740,7 +728,6 @@ team|n.|隊伍
 temperature|n.|溫度、氣溫
 wonderful|adj.|極好的
 everyone|pron.|每個人
-forgot|v.|忘記（forget 的過去式）
 forget|v.|忘記
 wet|adj.|濕的
 spring|n.|春天
@@ -749,7 +736,6 @@ beautiful|adj.|美麗的
 uncle|n.|叔叔、舅舅
 pencil|n.|鉛筆
 case|n.|盒子（pencil case 鉛筆盒）
-watched|v.|觀看（watch 的過去式）
 tv|n.|電視
 shower|n.|淋浴
 sam|n.|山姆（人名）
@@ -759,11 +745,10 @@ adjective|n.|形容詞
 minute|n.|分鐘
 answer|v.|接（電話）；回答
 again|adv.|再一次
-became|v.|變成（become 的過去式）
 cake|n.|蛋糕
 canada|n.|加拿大
 class|n.|課；班級
-couldn't|aux.|不能（could not，can 的過去式否定）
+couldn't|aux.|不能（過去）
 finish|v.|完成
 ha-ha|interj.|哈哈
 hehuan|n.|合歡（Hehuan Mountain 合歡山）
@@ -776,7 +761,6 @@ japan|n.|日本
 july|n.|七月
 later|adv.|稍後
 man|n.|男人
-meant|v.|意思是（mean 的過去式）
 much|adj.|許多的（修飾不可數名詞）
 must|aux.|必須
 nine|n.|九

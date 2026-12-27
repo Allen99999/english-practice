@@ -45,7 +45,7 @@ function cfBoxHTML(i, tray) {
       : `<div class="cf-h"><b>${idx.length} 格都填好了</b>${close}</div><div class="cf-m">點任何一格可以再改${S.blind ? "，交卷後才公布對錯" : ""}</div>${S.blind ? nextBtn : `<button class="btn primary cf-go" data-act="cf-check">對答案</button>`}`;
   }
   const bare = S.blind || lk;
-  let h = `<div class="cf-h"><b>第 ${num(q.blank)} 格${lk ? "" : `<span class="cf-ask">要填${q.opts.some(o => o.length > 24) ? "哪一句" : "哪一個"}？</span>`}</b>${tray && !bare ? cfBtn("hint", I.bulb, "提示", showHint) + cfBtn("wordmode", I.aa, "生字模式", wordMode) : ""}${cfBtn("cf-prev", I.chevL, "上一格")}${cfBtn("cf-next", I.chevR, "下一格")}${close}</div>`;
+  let h = `<div class="cf-h"><b>第 ${num(q.blank)} 格${lk ? "" : `<span class="cf-ask">要填${optAsk(q)}？</span>`}</b>${tray && !bare ? cfBtn("hint", I.bulb, "提示", showHint) + cfBtn("wordmode", I.aa, "生字模式", wordMode) : ""}${cfBtn("cf-prev", I.chevL, "上一格")}${cfBtn("cf-next", I.chevR, "下一格")}${close}</div>`;
   if (lk) {
     const a = S.ans[i];
     h += `<div class="cf-ex">${a.correct ? "" : `<div class="cf-m">你填的：${esc(q.opts[a.resp] || "")}</div>`}${feedbackHTML(X, a)}</div>`;
