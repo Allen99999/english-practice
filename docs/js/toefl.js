@@ -10,7 +10,7 @@ function ctestPassageHTML(X, i) {
     n++; const k = idxs.find(j => getQ(j).q.blank === n), a = k !== undefined ? S.ans[k] : null;
     if (show && a) return `<span class="ct-word ${a.correct ? "ok" : "no"}">${pre}<b>${esc(a.resp.slice(pre.length) || "＿")}</b>${a.correct ? "" : `<i>${esc(miss)}</i>`}</span>`;
     const v = vals[n] ?? (a ? a.resp.slice(pre.length) : "");
-    return `<span class="ct-word ${k === i ? "now" : ""}">${pre}<input class="ct-in" data-n="${n}" maxlength="${miss.length}" placeholder="${"_".repeat(miss.length)}" style="width:${miss.length + 1.2}ch" value="${esc(v)}" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="第 ${n} 格，缺 ${miss.length} 個字母"></span>`;
+    return `<span class="ct-word ${k === i ? "now" : ""}">${pre}<input class="ct-in" data-n="${n}" maxlength="${miss.length}" placeholder="${"_".repeat(miss.length)}" style="width:${miss.length + 1.2}ch" value="${esc(v)}" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="第 ${n} 格，缺 ${miss.length} 個字母"></span>`;
   });
   return `<div class="glass card passage"><div class="eyebrow">Reading・Complete the Words</div><h3 class="ptitle">${esc(g.title)}</h3>
   <div class="muted" style="font-size:13.5px">Fill in the missing letters in the paragraph. 每個空格的底線長度＝缺少的字母數。</div>
@@ -40,10 +40,7 @@ function ctSubmit() {
 }
 
 /* ---------- 聽力題組（一段錄音接幾題） ---------- */
-const SPK_NAME = { W: "Woman", M: "Man", N: "Narrator", WB: "Woman", MB: "Man", WA: "Woman", MA: "Man", WC: "Woman", MC: "Man" };
-function listenGroupScript(g) {
-  return g.passage.map(l => l.replace(/^([A-Z]{1,2})(\d?): /, (m, w) => (SPK_NAME[w] || w) + ": "));
-}
+function listenGroupScript(g) { return spkLines(g.passage); }
 function listenGroupHTML(X, i) {
   const g = X.group, idxs = groupIdx(g), first = idxs[0], w = S.work[first] || {};
   const once = S.blind, used = once && w.played, done = idxs.every(k => S.ans[k]);

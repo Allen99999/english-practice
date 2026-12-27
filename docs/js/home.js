@@ -47,10 +47,10 @@ function homeSkillsHTML(who, atts) {
   const head = t => `<div class="hh-sec-h"><b>聽說讀寫進度</b>${t ? `<span class="tag">${esc(t)}</span>` : ""}</div>`;
   if (!pick) return `${head("")}<div class="muted hh-empty">選英檢或托福題庫練習後，這裡會顯示聽、說、讀、寫各部分的進度。</div>`;
   const { root, canGo } = pick, st = skillStats(root, atts), rows = SKILLS.filter(([k]) => st[k].total);
-  return `${head(root.title.replace(/（.*?）/, ""))}<div class="hh-skills">${rows.map(([k, zh]) => {
+  return `${head(root.title.replace(/（.*?）/, ""))}<div class="hh-skills"><div class="hh-sk hh-skh${canGo ? " go" : ""}" aria-hidden="true"><i></i><span>做過的比例</span><span>得分率</span></div>${rows.map(([k, zh]) => {
     const s = st[k], cov = s.done / s.total, p = s.max ? s.pts / s.max : null, col = s.done ? scoreColor(p) : "var(--ink-3)";
-    return `<div class="hh-sk"><b>${zh}</b><div class="hh-bar" title="已做 ${s.done} / ${s.total} 題"><i style="width:${Math.max(cov * 100, s.done ? 2 : 0)}%;background:${col}"></i></div>
-    <span class="tnum" style="color:${col}">${s.done ? Math.round(p * 100) + "%" : "—"}</span>${canGo ? `<button class="chip hh-go" data-act="skill-go" data-b="${esc(root.id)}" data-k="${k}">練</button>` : ""}</div>`;
+    return `<div class="hh-sk"><b>${zh}</b><div class="hh-bar" role="img" aria-label="已做 ${s.done} / ${s.total} 題" title="已做 ${s.done} / ${s.total} 題"><i style="width:${Math.max(cov * 100, s.done ? 2 : 0)}%;background:${col}"></i></div>
+    <span class="tnum" style="color:${col}" aria-label="${s.done ? `得分率 ${Math.round(p * 100)}%` : "還沒練習"}">${s.done ? Math.round(p * 100) + "%" : "—"}</span>${canGo ? `<button class="chip hh-go" data-act="skill-go" data-b="${esc(root.id)}" data-k="${k}">練</button>` : ""}</div>`;
   }).join("")}</div>`;
 }
 function homeQuestsHTML(who, atts) {

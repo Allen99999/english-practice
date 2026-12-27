@@ -146,7 +146,7 @@ function pageJump(n) {
   const [a, b] = ctSpan(S.idx); if (a === b || n < a || n > b) return false;
   if (cfPage(n)) { cfFocus(n); return true; }
   const el = document.querySelector(`#qcard .lsub[data-i="${n}"]`); if (!el) return false;
-  S.idx = n; save(); const qt = document.querySelector(".qtop");
+  S.idx = n; save(); subMark(); const qt = document.querySelector(".qtop");
   scrollTo({ top: Math.max(0, scrollY + el.getBoundingClientRect().top - (qt ? qt.offsetHeight : 60) - 24), behavior: reduced() ? "auto" : "smooth" }); return true;
 }
 { const r0 = render;

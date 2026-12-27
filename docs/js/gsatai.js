@@ -95,15 +95,15 @@ function gsatCompHTML(q, res, opt) {
 /* 學測寫作錯誤日誌與分數趨勢（只算學測，中譯英和作文分開畫趨勢） */
 function gsatLogHTML(who, atts) {
   const hist = [];
-  const take = (att, date) => (att.qs || []).forEach((r, i) => { const a = (att.ans || {})[i], X = a && getQ(i, att); if (X && isGsatQ(X.q) && !X.q.tcte && a.resp && a.resp.ai) hist.push({ date, trans: X.q.part === "trans", ai: a.resp.ai }); });
+  const take = (att, date) => (att.qs || []).forEach((r, i) => { const a = (att.ans || {})[i], X = a && getQ(i, att); if (X && isGsatQ(X.q) && !X.q.tcte && a.resp && a.resp.ai) hist.push({ date, t: num(a.t), i, trans: X.q.part === "trans", ai: a.resp.ai }); });
   (atts || store.attempts.filter(x => (x.who || "未署名") === (who || "未署名"))).forEach(att => take(att, att.date || 0));
   if (!atts && S && S.who === who && !store.attempts.some(x => x.id === S.id)) take(S, Date.now());
-  hist.sort((a, b) => a.date - b.date); if (!hist.length) return "";
+  hist.sort(logSort); if (!hist.length) return "";
   const cats = {}; hist.forEach((e, n) => aiErrList(e.ai).forEach(x => { const o = cats[x.code] || (cats[x.code] = { n: 0, items: new Set(), last: null, lastN: -1 }); o.n++; o.items.add(n); o.last = x; o.lastN = n; }));
   const N = hist.length, rows = Object.entries(cats).map(([c, o]) => ({ c, ...o, status: N - 1 - o.lastN >= 3 ? "🟢" : (o.items.size > 1 || o.n >= 2) ? "🔴" : "🟡" }))
     .sort((a, b) => ({ "🔴": 0, "🟡": 1, "🟢": 2 }[a.status] - { "🔴": 0, "🟡": 1, "🟢": 2 }[b.status]) || b.n - a.n).slice(0, 8);
-  const trend = (list, mx, label) => { if (!list.length) return ""; const recent = list.slice(-10), W = 100 / recent.length;
-    return `<div class="step-label" style="margin-top:6px">${label}（最近 ${recent.length} 次）</div><div class="trend">${recent.map((e, k) => { const v = Number(e.ai.score) || 0; return `<div class="tr-col" style="width:${W}%"><div class="tr-bar" style="height:${v / mx * 100}%;background:${scoreColor(v / mx)}"><span>${v}</span></div><div class="tr-x">${k + 1}</div></div>`; }).join("")}</div>`; };
+  const trend = (list, mx, label) => { if (!list.length) return ""; const recent = list.slice(-10);
+    return `<div class="step-label" style="margin-top:6px">${label}（最近 ${recent.length} 次）</div>${trendHTML(recent.map(e => { const v = Number(e.ai.score) || 0; return { v, c: scoreColor(v / mx) }; }), mx)}`; };
   return `<details class="pfold ai-log" data-key="gs-log" ${N > 1 ? "open" : ""}><summary><span>📒 ${esc(who || "")} 的學測寫作錯誤日誌與分數趨勢（${N} 題）</span>${I.chevR.replace("<svg", '<svg width="16" height="16"')}</summary>
   <div class="muted" style="font-size:12.5px;margin-top:6px">🔴 重複出現　🟡 偶爾出現　🟢 連續 3 題沒再犯</div>
   ${rows.length ? `<table class="vtable ai-logt"><thead><tr><th>狀態</th><th>錯誤類型</th><th>次數</th><th>最近一次</th></tr></thead><tbody>${rows.map(r => `<tr><td>${r.status}</td><td>${esc(GEPT_CODE[r.c] || r.c)}</td><td class="tnum">${r.n}</td><td><s>${esc(r.last.original)}</s> → <b>${esc(r.last.corrected)}</b></td></tr>`).join("")}</tbody></table>` : ""}
