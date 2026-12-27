@@ -1870,11 +1870,15 @@ function resultHTML(id) {
   const p = attPct(att);
   const C = 2 * Math.PI * 70;
   const hintCount = Object.values(att.ans).filter(a => a.hint).length;
+  // 圓圈裡只放分數和滿分；考試名稱、說明放在圓圈下面，字才不會擠
+  const pc = Math.round(p * 100), raw = `${num(att.score)} / ${num(att.total)}`;
+  const ring = (typeof officialRing === "function" ? officialRing(att) : null) || { big: `${pc}%`, of: "", name: "", sub: pc !== Math.round((att.total ? att.score / att.total : 0) * 100) ? `官方換算 / 100・原始得分 ${raw}` : att.total !== (att.qs || []).length ? `得分 ${raw}` : `${raw} 題答對` };
   let h = `<section class="view"><div class="row" style="justify-content:space-between"><button class="btn ghost" data-act="tab" data-v="${resultBack}">${I.chevL}${resultBack === "teacher" ? "總覽" : "紀錄"}</button><span class="muted" style="font-size:14px">${fmtDate(att.date)}</span></div>
   <div><div class="eyebrow">${att.kind === "vocab" ? "單字練習" : "作答結果"}・作答人 <span style="text-transform:none;letter-spacing:0">${esc(att.who || "未署名")}</span></div><h1 class="large-title" style="font-size:clamp(26px,5vw,36px)">${esc(att.title)}</h1></div>
-  <div class="glass card res-top"><div class="ring-score"><svg viewBox="0 0 160 160"><circle cx="80" cy="80" r="70" fill="none" stroke="var(--edge)" stroke-width="12"/>
+  <div class="glass card res-top"><div class="ring-box"><div class="ring-score"><svg viewBox="0 0 160 160"><circle cx="80" cy="80" r="70" fill="none" stroke="var(--edge)" stroke-width="12"/>
   <circle cx="80" cy="80" r="70" fill="none" stroke="${scoreColor(p)}" stroke-width="12" stroke-linecap="round" stroke-dasharray="${C * p} ${C}"/></svg>
-  <div class="lbl"><div>${(o => o ? `<div class="big tnum${String(o.big).length > 3 ? " sm" : ""}">${esc(o.big)}</div><div class="small">${o.small}</div>` : null)(typeof officialRing === "function" ? officialRing(att) : null) || `<div class="big tnum sm">${Math.round(p * 100)}%</div><div class="small">${Math.round(p * 100) !== Math.round((att.total ? att.score / att.total : 0) * 100) ? `官方換算 / 100・原始得分 ${num(att.score)} / ${num(att.total)}` : att.total !== (att.qs || []).length ? `得分 ${num(att.score)} / ${num(att.total)}` : `${num(att.score)} / ${num(att.total)} 題答對`}</div>`}</div></div></div>
+  <div class="lbl"><div><div class="big tnum${String(ring.big).length > 4 ? " xs" : String(ring.big).length > 3 ? " sm" : ""}">${esc(ring.big)}</div>${ring.of ? `<div class="small tnum">${esc(ring.of)}</div>` : ""}</div></div></div>
+  <div class="ring-cap">${ring.name ? `<b>${esc(ring.name)}</b>` : ""}<span>${esc(ring.sub)}</span></div></div>
   ${att.quick ? "" : `<div class="stats"><div class="stat"><div class="k">用時</div><div class="v">${fmtTime(att.duration)}</div></div>
   <div class="stat"><div class="k">最高 Combo</div><div class="v" style="color:var(--gold)">×${attCombo(att)}</div></div>
   <div class="stat"><div class="k">用了提示</div><div class="v">${hintCount}</div></div>

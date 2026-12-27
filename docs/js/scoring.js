@@ -463,7 +463,7 @@ function gsatHTML(att) {
 /* 整份都是口說（AI 估算）：和下面的口說成績卡同一個分數 */
 function spkRing(att) {
   if (!(att.qs || []).length || !att.qs.every((_, i) => { const X = getQ(i, att); return X && X.q.type === "speak"; })) return null;
-  const run = (items, est, name) => { if (!items.length) return null; const fill = spkFill(att, items), e = fill && est(fill); return e ? { big: Math.round(e.score), small: `${name} / 100<br>（估算）` } : null; };
+  const run = (items, est, name) => { if (!items.length) return null; const fill = spkFill(att, items), e = fill && est(fill); return e ? { big: Math.round(e.score), of: "/ 100", name, sub: "估算成績" } : null; };
   return run(gsaItems(att), gsaEstimate, "英檢初級口說") || run(giaItems(att), giaEstimate, "英檢中級口說");
 }
 /* 首頁「最近一次」、紀錄列表的圓圈：和結果頁大圓圈同一個成績；沒有換算成績的就顯示得分率，並加上 %（2026-12-25 Allen）。
@@ -473,10 +473,11 @@ function attMark(att) {
   const p = attPct(att), sig = [att.score, att.total, Object.keys(att.ans || {}).length, lateCount(att), p].join("/"), m = MARK_MEMO.get(att);
   if (m && m.sig === sig) return m.v;
   let o = null; try { o = att.kind === "vocab" ? null : officialRing(att); } catch (e) { }
-  const v = o ? { txt: String(o.big), name: String(o.small).split("<br>")[0].replace(/・\d+ 分通過$/, ""), official: true } : { txt: Math.round(p * 100) + "%", name: "", official: false };
+  const v = o ? { txt: String(o.big), name: `${o.name}${o.of ? " " + o.of : ""}`, official: true } : { txt: Math.round(p * 100) + "%", name: "", official: false };
   MARK_MEMO.set(att, { sig, v }); return v;
 }
-/* 結果頁大圓圈的大字與小字；不是檢定（或題數太少）就回傳 null，照舊顯示百分比 */
+/* 結果頁大圓圈：big＝分數、of＝圈裡的滿分或等級（要短，8 個字以內）、name＝考試名稱、sub＝說明；name 和 sub 顯示在圓圈下面（2026-12-27 Allen：圈裡字太擠）。
+   不是檢定（或題數太少）就回傳 null，照舊顯示百分比 */
 function officialRing(att) {
   if (att.quick) return null;   // 快速練習：題數少、只有選擇題，不換算
   const qs = att.qs || [], banks = new Set(qs.map((_, i) => { const X = getQ(i, att); return X && X.bank ? X.bank.id.replace(/-.*$/, m => /^-i/.test(m) ? "-i" : "") : ""; }));
@@ -484,8 +485,8 @@ function officialRing(att) {
   const b = [...banks][0];
   if (b === "ielts" && typeof ieltsCalc === "function") {   // 雅思：Overall（四科都有）或單科 Band
     const c = ieltsCalc(att), one = [["lb", "聽力"], ["rb", "閱讀"], ["wb", "寫作"], ["sb", "口說"]].filter(([k]) => typeof c[k] === "number");
-    if (typeof c.ob === "number") return { big: c.ob.toFixed(1), small: "IELTS Overall<br>（估算）" };
-    if (one.length === 1) return { big: c[one[0][0]].toFixed(1), small: `IELTS ${one[0][1]} Band<br>（估算）` };
+    if (typeof c.ob === "number") return { big: c.ob.toFixed(1), of: "/ 9", name: "IELTS Overall", sub: "估算成績" };
+    if (one.length === 1) return { big: c[one[0][0]].toFixed(1), of: "/ 9", name: `IELTS ${one[0][1]} Band`, sub: "估算成績" };
     return null;
   }
   if (b === "toeic") {
@@ -494,8 +495,8 @@ function officialRing(att) {
     qs.forEach((_, i) => { const X = getQ(i, att), t = X && (X.q.tag || (X.group && X.group.tag) || ""), k = /^p[1-4]$/.test(t) ? "l" : /^p[5-7]$/.test(t) ? "r" : null; if (!k) return; P[k][1]++; if ((att.ans || {})[i] && att.ans[i].correct) P[k][0]++; });
     if (P.l[1] + P.r[1] < 10) return null;
     const sc = k => P[k][1] >= 5 ? toeicScale(k, P[k][0] / P[k][1] * 100) : null, L = sc("l"), R = sc("r");
-    if (L !== null && R !== null) return { big: L + R, small: `多益總分 / 990<br>（估算）` };
-    if (L !== null || R !== null) return { big: L ?? R, small: `多益${L !== null ? "聽力" : "閱讀"} / 495<br>（估算）` };
+    if (L !== null && R !== null) return { big: L + R, of: "/ 990", name: "多益總分", sub: "估算成績" };
+    if (L !== null || R !== null) return { big: L ?? R, of: "/ 495", name: `多益${L !== null ? "聽力" : "閱讀"}`, sub: "估算成績" };
     return null;
   }
   if (b === "gept" || b === "gept-i") {
@@ -503,20 +504,20 @@ function officialRing(att) {
     qs.forEach((_, i) => { const X = getQ(i, att); if (!X) return; const k = X.q.type === "listen" ? "l" : /^(g[123]|r[123])$/.test(X.q.tag || (X.group && X.group.tag) || "") ? "r" : null; if (!k) return; P[k][1]++; if ((att.ans || {})[i] && att.ans[i].correct) P[k][0]++; });
     const sc = k => P[k][1] >= 5 ? Math.round(P[k][0] / P[k][1] * 120) : null, L = sc("l"), R = sc("r");
     if (P.l[1] + P.r[1] >= 10 && scoreScope(att, X => geptLRKey(X, inter)).ok) {   // 有考初試（聽讀）就顯示初試；寫作、口說在下面的卡片
-      if (L !== null && R !== null) return { big: L + R, small: `英檢${N}初試 / 240<br>${L + R >= 160 && L >= 72 && R >= 72 ? "通過" : "未通過"}（估算）` };
-      if (L !== null || R !== null) return { big: L ?? R, small: `英檢${N}${L !== null ? "聽力" : "閱讀"} / 120<br>（估算）` };
+      if (L !== null && R !== null) return { big: L + R, of: "/ 240", name: `英檢${N}初試`, sub: `${L + R >= 160 && L >= 72 && R >= 72 ? "通過" : "未通過"}（估算）` };
+      if (L !== null || R !== null) return { big: L ?? R, of: "/ 120", name: `英檢${N}${L !== null ? "聽力" : "閱讀"}`, sub: "估算成績" };
     }
     const sp = spkRing(att); if (sp) return sp;
-    if (!inter) { const e = geptWritingCalc(att); if (e.any && !e.other && e.full) return { big: e.score, small: `英檢初級寫作 / 100・70 分通過` }; }
-    else { const g = geptIWritingCalc(att); if (g && g.only && g.score !== null) return { big: Math.round(g.score), small: `英檢中級寫作 / 100・80 分通過` }; }
+    if (!inter) { const e = geptWritingCalc(att); if (e.any && !e.other && e.full) return { big: e.score, of: "/ 100", name: "英檢初級寫作", sub: "70 分通過" }; }
+    else { const g = geptIWritingCalc(att); if (g && g.only && g.score !== null) return { big: Math.round(g.score), of: "/ 100", name: "英檢中級寫作", sub: "80 分通過" }; }
     return null;
   }
   if (b === "toefl" && typeof toeflCalc === "function") {   // 和下面「預估級分」同一套（toefl.js 的 toeflCalc）
     const c = toeflCalc(att); if (!c || c.avg === null || qs.length < 5) return null;
-    return { big: c.avg.toFixed(1), small: `TOEFL 級分 1～6<br>（估算${c.rows.length < 4 ? `・${c.rows.length} 部分` : ""}）` };
+    return { big: c.avg.toFixed(1), of: "/ 6", name: "TOEFL 級分", sub: `估算成績${c.rows.length < 4 ? `，考了 ${c.rows.length} 個部分` : ""}` };
   }
-  if (b === "cap") { const c = capCalc(att); if (!c || c.skip || !c.mark && !c.lLv) return null; return c.mark ? { big: c.mark, small: `會考英語 ${capLv(c.mark)}<br>${c.y} 年標準${!c.full || !c.exact ? "（估算）" : ""}` } : { big: c.lLv, small: `會考聽力等級<br>${c.y} 年標準` }; }
-  if (b === "tcte") { const g = tcteCalc(att); if (!g || g.skip) return null; return { big: g.full ? g.got : g.raw, small: `統測英文 / 100${!g.full || !g.exact ? "（估算）" : ""}<br>贏過約 ${g.beat}% 考生` }; }
-  if (b === "gsat") { const g = gsatCalc(att); if (!g || g.skip) return null; return { big: g.lv, small: `學測英文級分${!g.full || !g.exact ? "（估算）" : ""}<br>原始 ${g.got} / ${g.max}` }; }
+  if (b === "cap") { const c = capCalc(att); if (!c || c.skip || !c.mark && !c.lLv) return null; return c.mark ? { big: c.mark, of: capLv(c.mark), name: "會考英語", sub: `${c.y} 年標準${!c.full || !c.exact ? "（估算）" : ""}` } : { big: c.lLv, of: "", name: "會考聽力等級", sub: `${c.y} 年標準${!c.full || !c.exact ? "（估算）" : ""}` }; }
+  if (b === "tcte") { const g = tcteCalc(att); if (!g || g.skip) return null; return { big: g.full ? g.got : g.raw, of: "/ 100", name: "統測英文", sub: `贏過約 ${g.beat}% 考生${!g.full || !g.exact ? "（估算）" : ""}` }; }
+  if (b === "gsat") { const g = gsatCalc(att); if (!g || g.skip) return null; return { big: g.lv, of: "/ 15 級分", name: "學測英文", sub: `原始得分 ${g.got} / ${g.max}${!g.full || !g.exact ? "（級分為估算）" : ""}` }; }
   return null;
 }

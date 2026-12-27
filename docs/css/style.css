@@ -1735,9 +1735,14 @@ html.ae-open{overflow:hidden}
   .qcard>.lsub+.lsub{padding-top:14px;margin-top:2px}
   .qcard>.muted:last-child{font-size:12.5px!important;line-height:1.5}
 }
-/* 結果頁大圓圈：檢定分數的說明字（多益總分 / 990…）在圓圈內換行，不貼邊 */
-.ring-score .small{padding:4px 20px 0;line-height:1.35;font-size:12px}
-.ring-score .big.sm{font-size:38px}
+/* 結果頁大圓圈：圈裡只有分數和滿分，考試名稱與說明在圓圈下面 */
+.ring-score .small{margin-top:7px;line-height:1.2;font-size:15px}
+.ring-score .big.sm{font-size:40px}
+.ring-score .big.xs{font-size:33px}
+.ring-box{display:flex;flex-direction:column;align-items:center;gap:12px;min-width:0}
+.ring-cap{display:flex;flex-direction:column;gap:3px;max-width:260px;text-align:center;line-height:1.45}
+.ring-cap b{font-size:17px;font-weight:800}
+.ring-cap span{font-size:14px;color:var(--ink-2)}
 .spellwrap input::placeholder{color:var(--ink-3);font-weight:600}
 
 /* 多益 Part 7 文章排版（app.js 的 toeicP7HTML，2026-12-15） */
