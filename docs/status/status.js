@@ -197,7 +197,7 @@
       <div id="bugbody"></div></section>`;
 
     /* 老師總覽的入口（2026-12-27）：主網站已經沒有輸入老師代碼的地方，只能從這裡進去；登入狀態兩邊共用（tcauth.js） */
-    const teach = `<a class="st-card st-link" href="../?teacher&nointro"><span><b>老師總覽</b><small>全班成績、申訴批改、學生名單與代碼</small></span><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M4.5 3l3 3-3 3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></a>`;
+    const teach = `<a class="st-card st-link" href="../?teacher&nointro"><span><b>老師總覽</b><small>只包含我自己教的學生</small></span><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M4.5 3l3 3-3 3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></a>`;
 
     /* 交卷趨勢＋排行 */
     const trend = `<div class="st-row st-r2">
@@ -210,7 +210,7 @@
     /* 使用者＋回報 */
     const pubPct = pct(u.public, u.total);
     const people = `<div class="st-row st-r2e">
-      <section class="st-card"><h2>使用者組成</h2><p class="sub">學生名單（老師總覽看得到的人）和公開使用者</p>
+      <section class="st-card"><h2>使用者組成</h2><p class="sub">我自己教的學生（學生名單）和公開使用者</p>
         <div class="split" role="img" aria-label="學生名單 ${u.roster} 人，公開使用者 ${u.public} 人"><i class="a" style="width:${100 - pubPct}%"></i><i class="b" style="width:${pubPct}%"></i></div>
         <div class="kv"><span><i class="sw" style="background:var(--ink)"></i>學生名單</span><b>${fmt(u.roster)}</b><span><i class="sw" style="background:var(--ink-3)"></i>公開使用者</span><b>${fmt(u.public)}（${pubPct}%）</b><span>今天新註冊</span><b>${fmt(u.newToday)}</b></div></section>
       <section class="st-card"><h2>回報問題</h2><p class="sub">只算原本那則（重複回報不算）</p>
