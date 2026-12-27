@@ -122,6 +122,7 @@ function doPost(e) {
     if (body.action === "aigrade") return statAiWrap_(body);   // 照常 aiGrade_，另外記次數與費用（Stats.gs）
     if (body.action === "stats" || body.action === "aipause") return statsRoute_(body);
     if (body.action === "hb") return statHb_(body);   // 作答中每 3 分鐘的心跳（Stats.gs 線上人數）   // 網站狀態總覽（Stats.gs，老師代碼）
+    if (body.action === "sitecopy") return siteCopy_(body);   // 網站在別的網址執行（Bugs.gs，推 LINE）
     if (body.action === "aileft") return aiLeft_(body);   // 作文 AI 批改剩幾篇（只讀）
     if (body.action === "aigen") return aiGen_(body);   // 老師用的 AI 出題／生圖（AiGen.gs；網站前端不呼叫）
     if (/^t(list|audio|drive|bugimg|trashrec)$/.test(String(body.action || ""))) return teacherRoute_(body);   // 老師讀取（POST，2026-12-18 從 GET 搬過來）

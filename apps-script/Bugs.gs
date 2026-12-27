@@ -434,3 +434,30 @@ function bugSetupTriggers() {
 }
 /* 手動測試 LINE 推播 */
 function lineTest() { Logger.log(linePush_("Apex English 回報機器人測試成功 👋") ? "已送出" : "失敗：檢查 Secrets.gs 的 LINE_TOKEN、LINE_USER"); }
+
+/* 網站在別的網址執行（2026-12-27）：前端 guard.js 發現不是在本站網址就送 {action:"sitecopy", host}，這裡推 LINE 給 Allen。
+   任何人都能呼叫，內容不可信：只收網域格式、同一個網址只通知一次、一天最多推 3 則（沒推到的併到下一則）、最多記 40 個（滿了先刪最舊的）。
+   只記網址，不記使用者的任何資料。Script Properties：siteCopies＝{ 網址: { t, sent } }、siteCopyDay＝{ d, n }。 */
+function siteCopy_(body) {
+  const h = String(body.host || "").toLowerCase();
+  if (h.length > 100 || !/^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(h) || /(^|\.)apxenglish\.com$|^allen99999\.github\.io$/.test(h)) return json_({ ok: true });
+  if (rateLimited_("sitecopy", 60)) return json_({ ok: false, error: "busy" });
+  const lock = LockService.getScriptLock(); if (!lock.tryLock(5000)) return json_({ ok: false, error: "busy" });
+  try {
+    const P = PropertiesService.getScriptProperties(), now = Date.now(), d = Utilities.formatDate(new Date(now), "Asia/Taipei", "yyyy-MM-dd");
+    const read = k => { try { return JSON.parse(P.getProperty(k) || "{}") || {}; } catch (x) { return {}; } };
+    const all = read("siteCopies"), day = read("siteCopyDay"), n = day.d === d ? Number(day.n) || 0 : 0;
+    if (!Object.prototype.hasOwnProperty.call(all, h)) {
+      const ks = Object.keys(all).sort((a, b) => all[a].t - all[b].t); while (ks.length >= 40) delete all[ks.shift()];
+      all[h] = { t: now, sent: 0 };
+    }
+    const wait = Object.keys(all).filter(k => !all[k].sent);
+    if (wait.length && n < 3) {
+      const text = "🔎 網站可能被複製到別的網址\n" + wait.slice(0, 10).map(k => "・" + k.replace(/\./g, "[.]")).join("\n") +
+        "\n\n這是自動回報，也可能是假的。先不要登入或輸入代碼，把網址貼給 A/E 資安檢查確認。";
+      if (linePush_(text)) { wait.slice(0, 10).forEach(k => { all[k].sent = 1; }); P.setProperty("siteCopyDay", JSON.stringify({ d, n: n + 1 })); }
+    }
+    P.setProperty("siteCopies", JSON.stringify(all));
+  } finally { lock.releaseLock(); }
+  return json_({ ok: true });
+}
