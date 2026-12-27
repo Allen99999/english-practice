@@ -145,6 +145,12 @@ function mselPts(q, resp) {
   const k = q.opts.filter((_, i) => pick.has(i) !== q.ans.includes(i)).length;
   return k > n / 2 ? 0 : Math.max(0, Math.round((n - 2 * k) / n * full * 100) / 100);
 }
+/* 結果頁、題號、篩選共用：ok 全對、part 部分得分、no 答錯（0 分）、pend 還沒評分、skip 沒作答（2026-12-27 F7：以前寫作 3/4 分標成「答對」） */
+function rvState(X, a) {
+  if (!a) return "skip"; if (!X || !X.q) return a.correct ? "ok" : "no"; if (a.blindPend) return "pend";
+  const m = maxPts(X.q, X.bank), p = ptsOf(X.q, X.bank, a); return p >= m - 1e-9 ? "ok" : p > 0 ? "part" : "no";
+}
+const RV_NAME = { ok: "答對", part: "部分得分", no: "答錯", pend: "還沒評分", skip: "沒作答" };
 function attPoints(att) {
   let s = 0, t = 0;
   (att.qs || []).forEach((_, i) => { const X = getQ(i, att); if (!X) return; t += maxPts(X.q, X.bank); s += ptsOf(X.q, X.bank, (att.ans || {})[i]); });
@@ -239,6 +245,8 @@ function scoreSrc(att, pick) {
   return p.length ? `級分來自 ${p.join("、")}${tm && !ai && !self ? "" : "；覺得不對，可以在解析按「申訴這題」請老師看"}。` : "";
 }
 /* 學測、統測成績卡：寫作部分的分數來源（沒有寫作題就不寫） */
+/* 五標、三標：每個數字下面對齊自己的名稱 */
+const marksHTML = L => `<div class="marks">${L.map(([n, v]) => `<div><b class="tnum">${v}</b><span class="muted">${n}</span></div>`).join("")}</div>`;
 const writeSrc = (att, name) => { const t = scoreSrc(att, X => X.q.type === "essay"); return t ? name + t.replace("級分來自", "分數來自") : ""; };
 /* 英檢初級寫作成績（官方換算） */
 function geptWritingCalc(att) {
@@ -409,13 +417,13 @@ function tcteCalc(att) {
 }
 function tcteHTML(att) {
   const g = tcteCalc(att); if (!g) return ""; if (g.skip) return scopeCard("統測英文級分（估算）", g.skip);
-  const C = g.C, pos = g.raw >= C.hi ? "前標以上" : g.raw >= C.mean ? "均標～前標" : g.raw >= C.lo ? "後標～均標" : "後標以下";
+  const C = g.C, pos = g.raw >= C.hi ? "前標以上" : g.raw >= C.mean ? "平均～前標" : g.raw >= C.lo ? "後標～平均" : "後標以下";
   const est = !g.full || !g.exact;
   return `<div class="glass card" style="display:flex;flex-direction:column;gap:14px"><div class="section-h" style="margin:0"><h2>統測英文級分${est ? "（估算）" : ""}</h2><span class="tag">${g.y} 學年度標準</span></div>
   <div class="stats"><div class="stat"><div class="k">級分</div><div class="v">${g.lv}<span class="muted" style="font-size:15px"> / 15</span></div></div>
   <div class="stat"><div class="k">原始分數</div><div class="v">${g.full ? g.got : g.raw}<span class="muted" style="font-size:15px"> / 100</span></div><div class="muted" style="font-size:12.5px">${g.full ? "" : `原始得分 ${g.got} / ${g.max}・`}當年落在${pos}</div></div>
   <div class="stat"><div class="k">贏過的考生</div><div class="v">約 ${g.beat}%</div><div class="muted" style="font-size:12.5px">${g.y} 年到考 ${C.n.toLocaleString()} 人</div></div>
-  <div class="stat"><div class="k">${g.y} 年三標</div><div class="v" style="font-size:16px;white-space:nowrap">${C.hi}・${C.mean}・${C.lo}</div><div class="muted" style="font-size:12.5px">前標・平均・後標</div></div></div>
+  <div class="stat"><div class="k">${g.y} 年三標</div>${marksHTML([["前標", C.hi], ["平均", C.mean], ["後標", C.lo]])}</div></div>
   <div class="muted" style="font-size:12.5px">統測英文滿分 100 分（選擇題 42 題 84 分、非選擇題 16 分），成績單會印原始分數和級分。級分照 ${g.y} 學年度四技二專甄選入學的「各招生群類考科級距表」換成 0～15 級分；贏過的考生照技專校院入學測驗中心 ${g.y} 學年度的「各單科原始成績組距」估算，前標、後標是第 75、25 百分位的考生成績。${g.full ? "" : "這次不是完整的一份（滿分不是 100），所以照得分率換算成 100 分，只能當參考。"}${g.exact ? "" : "這次的題目不是同一年的考卷，所以用最新一年的標準估算。"}句子重組依字卡順序部分給分。${writeSrc(att, "中譯英的")}</div></div>`;
 }
 function capCalc(att) {
@@ -462,8 +470,8 @@ function gsatHTML(att) {
   return `<div class="glass card" style="display:flex;flex-direction:column;gap:14px"><div class="section-h" style="margin:0"><h2>學測英文級分${est ? "（估算）" : ""}</h2><span class="tag">${g.y} 學年度級距 ${g.C.L}</span></div>
   <div class="stats"><div class="stat"><div class="k">級分</div><div class="v">${g.lv}<span class="muted" style="font-size:15px"> / 15</span></div><div class="muted" style="font-size:12.5px">當年落在${pos}</div></div>
   <div class="stat"><div class="k">原始分數</div><div class="v">${g.got}<span class="muted" style="font-size:15px"> / ${g.max}</span></div>${g.full ? "" : `<div class="muted" style="font-size:12.5px">換算成滿分 100 約 ${g.raw}</div>`}</div>
-  <div class="stat"><div class="k">${g.y} 年五標</div><div class="v" style="font-size:16px;white-space:nowrap;letter-spacing:-.01em">${g.C.five.join(" ")}</div><div class="muted" style="font-size:12.5px">頂 前 均 後 底</div></div></div>
-  <div class="muted" style="font-size:12.5px">學測英文原始總分 100 分，照大考中心 ${g.y} 學年度公布的「原得總分與級分對照表」換成 0～15 級分。${g.full ? "" : "這次不是完整的一份（滿分不是 100），所以照得分率換算，只能當參考。"}${g.exact ? "" : "這次的題目不是同一年的考卷（含練習題），所以用最新一年的級距估算。"}${writeSrc(att, "中譯英、英文作文的")}。</div></div>`;
+  <div class="stat"><div class="k">${g.y} 年五標</div>${marksHTML(["頂", "前", "均", "後", "底"].map((n, k) => [n, g.C.five[k]]))}</div></div>
+  <div class="muted" style="font-size:12.5px">學測英文原始總分 100 分，照大考中心 ${g.y} 學年度公布的「原得總分與級分對照表」換成 0～15 級分。${g.full ? "" : "這次不是完整的一份（滿分不是 100），所以照得分率換算，只能當參考。"}${g.exact ? "" : "這次的題目不是同一年的考卷（含練習題），所以用最新一年的級距估算。"}${writeSrc(att, "中譯英、英文作文的")}</div></div>`;
 }
 /* 整份都是口說（AI 估算）：和下面的口說成績卡同一個分數 */
 function spkRing(att) {

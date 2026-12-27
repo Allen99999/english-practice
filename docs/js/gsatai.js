@@ -96,8 +96,8 @@ function gsatCompHTML(q, res, opt) {
 function gsatLogHTML(who, atts) {
   const hist = writeHist(who, atts, q => isGsatQ(q) && !q.tcte).map(h => ({ ...h, trans: h.q.part === "trans" })); if (!hist.length) return "";   // 照完成時間排（errtype.js）
   const N = hist.length, rows = logRows(hist).slice(0, 12);
-  const trend = (list, mx, label) => { if (!list.length) return ""; const recent = list.slice(-10), W = 100 / recent.length;
-    return `<div class="step-label" style="margin-top:6px">${label}（最近 ${recent.length} 次）</div><div class="trend">${recent.map((e, k) => { const v = Number(e.ai.score) || 0; return `<div class="tr-col" style="width:${W}%"><div class="tr-bar" style="height:${v / mx * 100}%;background:${scoreColor(v / mx)}"><span>${v}</span></div><div class="tr-x">${k + 1}</div></div>`; }).join("")}</div>`; };
+  const trend = (list, mx, label) => { if (!list.length) return ""; const recent = list.slice(-10);
+    return `<div class="step-label" style="margin-top:6px">${label}（最近 ${recent.length} 次）</div>${trendHTML(recent.map(e => { const v = Number(e.ai.score) || 0; return { v, c: scoreColor(v / mx) }; }), mx)}`; };
   return `<details class="pfold ai-log" data-key="gs-log" ${N > 1 ? "open" : ""}><summary><span>📒 ${esc(who || "")} 的學測寫作錯誤日誌與分數趨勢（${N} 題）</span>${I.chevR.replace("<svg", '<svg width="16" height="16"')}</summary>
   <div class="muted" style="font-size:12.5px;margin-top:6px">🔴 重複出現　🟡 偶爾出現　🟢 連續 3 題沒再犯</div>
   ${rows.length ? `<table class="vtable ai-logt"><thead><tr><th>狀態</th><th>錯誤類型</th><th>次數</th><th>最近一次</th></tr></thead><tbody>${rows.map(r => `<tr><td>${r.status}</td><td>${esc(GEPT_CODE[r.c] || r.c)}</td><td class="tnum">${r.n}</td><td><s>${esc(r.last.original)}</s> → <b>${esc(r.last.corrected)}</b></td></tr>`).join("")}</tbody></table>` : ""}

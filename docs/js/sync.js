@@ -184,6 +184,8 @@ function flushLater() {
   const base = Math.min(300000, 8000 * 2 ** reN++);
   reT = setTimeout(() => flushOutbox(true), base * (1 + Math.random() * 1.5));
 }
+/* 剛交卷的結果頁：同步狀態寫在日期旁邊，不跳通知（以前會蓋住下面的標題，2026-12-27） */
+const syncNote = att => att.id && att.id === justFinished && !att.quick && typeof SYNC_ON !== "undefined" && SYNC_ON ? store.outbox.some(x => x.id === att.id && !x.fix) ? "成績同步中・" : "成績已同步・" : "";
 async function flushOutbox(auto) {
   auto = auto === true;   // 也當事件處理函式用（online），那時會收到 Event
   if (!SYNC_ON || flushing || !store.outbox.length) return;
@@ -220,8 +222,9 @@ async function flushOutbox(auto) {
   const left = store.outbox.filter(x => !x.fix).length;
   if (store.outbox.some(x => !skipWho.has(nameKey(x.who)) && !(x.fails >= 5))) flushLater(); else { clearTimeout(reT); reN = 0; }
   if (reserved) toast("這個名字不能使用，這份成績只存在這台裝置");
-  else if (tell && !(auto && left)) toast(left ? `有 ${left} 筆成績還沒傳上去，之後會自動再試` : "成績已同步到老師那邊");
+  else if (tell && !(auto && left)) { if (left) toast(`有 ${left} 筆成績還沒傳上去，之後會自動再試`); else if (!(view === "result" && viewArg === justFinished)) toast("成績已同步到老師那邊"); }
   if (askWho) { loginSheet(askWho, `「${askWho}」的成績還沒上傳：這個名字已經登記過代碼，請輸入你的個人代碼。`); return; }
+  const sn = document.getElementById("sync-note"); if (sn) sn.textContent = syncNote(findAtt(justFinished) || {});
   if (view === "home" || view === "hist") rerenderKeep();
 }
 function onAttemptSaved(att) {
