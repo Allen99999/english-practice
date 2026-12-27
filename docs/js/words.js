@@ -25,7 +25,7 @@ function foldWords(list) {
 /* 某個人的單字本；舊的變化形順便併回原形 */
 function vocabBook(who) {
   const VB = store.vocab[who]; if (!VB) return {};
-  if (Object.keys(VB).some(k => { const v = VB[k]; return v && wordNow(v).k !== k; })) { const l = foldWords(Object.values(VB)); Object.keys(VB).forEach(k => delete VB[k]); l.forEach(w => VB[w.k] = w); }
+  if (Object.keys(VB).some(k => { const v = VB[k]; return v && wordNow(v).k !== k; })) { const l = foldWords(Object.values(VB)); Object.keys(VB).forEach(k => delete VB[k]); l.forEach(w => VB[w.k] = w); if (typeof wmFold === "function") wmFold(who); }
   return VB;
 }
 

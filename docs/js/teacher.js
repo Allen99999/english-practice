@@ -62,7 +62,7 @@ function allAttempts(broken) {
 function findAtt(id) { return ((store.imported || {}).attempts || []).find(a => a.id === id) || store.attempts.find(a => a.id === id); }
 function vocabOf(who) {
   const m = Object.create(null);
-  const merge = src => Object.values((src || {})[who] || {}).forEach(v => { const x = m[v.k]; if (!x || (v.n || 0) > (x.n || 0)) m[v.k] = v; });
+  const merge = src => Object.values((src || {})[who] || {}).forEach(v => { if (src === store.vocab && wdone(who, v.k)) return; const x = m[v.k]; if (!x || (v.n || 0) > (x.n || 0)) m[v.k] = v; });
   if (store.tIncludeLocal !== false) merge(store.vocab);
   merge((store.imported || {}).vocab);
   ((store.imported || {}).attempts || []).filter(a => (a.who || "未署名") === who).forEach(a => Object.values(a.words || {}).forEach(w => { const v = m[w.k]; if (!v) m[w.k] = { k: w.k, pos: w.pos, zh: w.zh, ph: w.ph, surf: w.surf, ctx: w.ctx ? [w.ctx] : [], n: 1 }; else if (v._fromAtt) v.n++; if (!v) m[w.k]._fromAtt = true; }));

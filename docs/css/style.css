@@ -1951,3 +1951,5 @@ html.cf-open .qbar-fade{opacity:0!important}
 .hh-skh>span{font-size:11.5px;font-weight:600;text-align:left}
 .hh-skh>span:last-child{text-align:right;white-space:nowrap}
 .hh-skh.go::after{content:"";width:33px}
+/* 單字本「已學會」（2026-12-28） */
+.vdone .vtable-wrap{margin-top:12px}

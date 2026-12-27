@@ -113,7 +113,8 @@ if (store.vocab && Object.values(store.vocab).some(v => v && typeof v.k === "str
 const SAVE_SKIP = { remoteStudents: 1 };   // 全班學生的代碼只放在記憶體，不寫進 localStorage
 let saveTimer = null;
 function save(now) {
-  const run = () => { try { localStorage.setItem(LS, JSON.stringify(store, (k, v) => SAVE_SKIP[k] ? undefined : v)); } catch (e) { } };
+  const set = skip => { try { localStorage.setItem(LS, JSON.stringify(store, (k, v) => SAVE_SKIP[k] || skip && skip[k] ? undefined : v)); return true; } catch (e) { return false; } };
+  const run = () => { if (!set() && typeof saveRescue === "function") saveRescue(set); };   // 存不下：先把已經上傳的舊紀錄變小（devsync.js）
   clearTimeout(saveTimer); if (now) run(); else saveTimer = setTimeout(run, 250);
 }
 /* 老師代碼（2026-12-18 資安修正，tcauth.js）：不再存在 glassquiz.v1，改存 apx-tc（12 小時過期）；
@@ -1959,16 +1960,18 @@ function finish() {
   };
   if (S.quick) att.quick = 1;   // 註冊完的快速練習（quickstart.js）：結果頁顯示「接下來」
   store.attempts.unshift(att); justFinished = att.id;
-  if (typeof onAttemptSaved === "function") { try { onAttemptSaved(att); } catch (e) { } }
-  // 單字本
+  // 單字本（要在上傳之前做：答錯自動加的字、例句才會一起傳上去，別台才看得到）
+  try {
   if (studentBankOf(S)) addMissedWords(S);
   const VB = store.vocab[att.who] || (store.vocab[att.who] = {}); vocabBook(att.who);
   Object.values(S.words).forEach(w => {
     if (!w.ph && (!w.ctx || /^[a-z]/.test(w.ctx))) { try { w.ctx = [optionCtx(w, S), exampleOf(w.k), w.ctx].find(x => x && isSent(x)) || w.ctx || ""; } catch (e) { console.warn(e); } }
     const v = VB[w.k] || (VB[w.k] = { k: w.k, pos: w.pos, zh: w.zh, ph: !!w.ph, surf: w.surf || null, n: 0, ctx: [], ok: 0, miss: 0, first: Date.now() });
-    v.n++; v.last = Date.now(); if (w.ctx && !v.ctx.includes(w.ctx)) v.ctx.unshift(w.ctx); v.ctx = v.ctx.slice(0, 3);
+    v.n++; v.last = Math.max(Date.now(), num(((store.wmark || {})[att.who] || {})[w.k] && store.wmark[att.who][w.k].t) + 1); if (w.ctx && !v.ctx.includes(w.ctx)) v.ctx.unshift(w.ctx); v.ctx = v.ctx.slice(0, 3);
   });
   if (S.kind === "vocab") S.qs.forEach((q, i) => { const v = VB[q.word]; const a = S.ans[i]; if (v && a) a.correct ? v.ok++ : v.miss++; });
+  } catch (e) { console.warn(e); }
+  if (typeof onAttemptSaved === "function") { try { onAttemptSaved(att); } catch (e) { } }
   store.sessions = store.sessions.filter(x => x.id !== S.id); S = null; save(true);
   go("result", att.id);
 }
@@ -2324,14 +2327,14 @@ function questionReview(q, bank, noModel) {   // noModel：外面另外會印範
   return "";
 }
 function vtable(rows, opts = {}) {
-  return `<div class="vtable-wrap"><table class="vtable"><thead><tr><th></th><th>單字</th><th>詞性</th><th>中文</th><th>出現的句子</th>${opts.extra ? "<th>練習</th><th></th>" : ""}</tr></thead><tbody>
+  return `<div class="vtable-wrap"><table class="vtable"><thead><tr><th></th><th>單字</th><th>詞性</th><th>中文</th><th>出現的句子</th>${opts.extra ? "<th>練習</th><th></th>" : opts.back ? "<th></th>" : ""}</tr></thead><tbody>
   ${foldWords(rows).map(w => {
     const ctx = (w.ctx || [])[0] || (w.ph ? "" : exampleOf(w.k)), form = w.ph ? "" : formIn(w.k, ctx);
     let hl = esc(ctx);
     const words = (w.surf && w.surf.length ? w.surf : [form || w.k]).map(x => x.replace(/[^a-z'-]/gi, "")).filter(Boolean);
     if (ctx) words.forEach(x => { hl = hl.replace(new RegExp("\\b(" + x + (w.surf ? "" : "\\w*") + ")\\b", "i"), "<mark>$1</mark>"); });
     return `<tr><td><button class="speak" data-act="speak" data-w="${esc(w.k)}" aria-label="念 ${esc(w.k)}">${I.speaker}</button></td><td class="vw">${esc(w.k)}</td><td class="vp">${esc(w.pos)}</td><td>${esc(w.zh)}</td><td class="vc">${hl}</td>
-    ${opts.extra ? `<td class="tnum muted" style="white-space:nowrap"><span style="color:var(--good)">✓${num(w.ok)}</span> <span style="color:var(--bad)">✗${num(w.miss)}</span></td><td><button class="btn ghost" style="min-height:34px;font-size:13px;padding:0 12px" data-act="vremove" data-k="${esc(w.k)}">記住了</button></td>` : ""}</tr>`;
+    ${opts.extra ? `<td class="tnum muted" style="white-space:nowrap"><span style="color:var(--good)">✓${num(w.ok)}</span> <span style="color:var(--bad)">✗${num(w.miss)}</span></td><td><button class="btn ghost" style="min-height:34px;font-size:13px;padding:0 12px" data-act="vremove" data-k="${esc(w.k)}">記住了</button></td>` : opts.back ? `<td><button class="btn ghost" style="min-height:34px;font-size:13px;padding:0 12px;white-space:nowrap" data-act="vback" data-k="${esc(w.k)}">放回</button></td>` : ""}</tr>`;
   }).join("")}</tbody></table></div>`;
 }
 
@@ -2423,13 +2426,14 @@ function histHTML() {
 function vocabHTML() {
   const owner = vocabOwner();
   const names = Object.keys(store.vocab).filter(n => Object.keys(store.vocab[n] || {}).length);
-  const list = Object.values(vocabBook(owner)).sort((a, b) => (b.last || 0) - (a.last || 0));
-  let h = `<section class="view"><div><div class="eyebrow">Word Bank</div><h1 class="large-title">${names.length ? esc(owner) + " 的單字本" : "單字本"}</h1><p class="subtitle">每次作答標記的生字和片語都會收進來。練到會了就按「記住了」。</p></div>${whoChips("vocab-who", owner, names)}`;
-  if (!list.length) return h + `<div class="glass card empty"><b>單字本是空的</b>作答時點一下不會的單字，交卷後就會出現在這裡。</div></section>`;
+  const byLast = (a, b) => (b.last || 0) - (a.last || 0), list = vocabLive(owner).sort(byLast), done = vocabDone(owner).sort(byLast);
+  const doneH = done.length ? `<details class="glass card fold vdone" id="vdone"><summary><span class="fold-l">已學會</span><span class="fold-s tnum">${done.length} 個字</span><span class="fold-btn"><span class="fo">展開</span><span class="fc">收起</span> ▾</span></summary><div class="muted" style="font-size:13.5px">之後作答時又點到這些字，會自動回到單字本。</div>${vtable(done, { back: true })}</details>` : "";
+  let h = `<section class="view"><div><div class="eyebrow">Word Bank</div><h1 class="large-title">${names.length ? esc(owner) + " 的單字本" : "單字本"}</h1><p class="subtitle">每次作答標記的生字和片語都會收進來。練到會了就按「記住了」，會移到下面的「已學會」。</p></div>${whoChips("vocab-who", owner, names)}`;
+  if (!list.length) return h + `<div class="glass card empty">${done.length ? "<b>單字本的字都學會了</b>作答時再點不會的單字，交卷後就會出現在這裡。" : "<b>單字本是空的</b>作答時點一下不會的單字，交卷後就會出現在這裡。"}</div>${doneH}</section>`;
   h += `<div class="glass card" style="display:flex;flex-direction:column;gap:14px"><div class="start-bar"><div class="muted tnum">共 <b style="color:var(--ink);font-size:18px">${list.length}</b> 個生字</div>
   <div class="row"><button class="btn" data-act="drill-weak">練最常錯的 10 個</button><button class="btn primary" data-act="drill-all">${I.play}全部練習</button></div></div>
   <div class="muted" style="font-size:13.5px">單字練習會自動出四種題：看英文選中文、看中文選英文、拼字、回到原本句子裡填空。</div>
-  ${vtable(list, { extra: true })}</div>`;
+  ${vtable(list, { extra: true })}</div>${doneH}`;
   return h + `</section>`;
 }
 
@@ -2610,6 +2614,7 @@ document.addEventListener("click", e => {
       break;
     }
     case "del-att-ok": {
+      { const a0 = findAtt(d.id); if (a0) attForget(a0); }   // 雲端還有這一份：記住不要再抓回來
       closeSheet(); store.attempts = store.attempts.filter(a => a.id !== d.id); save(true); render(); toast("已刪除");
       break;
     }
@@ -2634,11 +2639,12 @@ document.addEventListener("click", e => {
     }
 
     // vocab
-    case "vremove": { const own = vocabOwner(), bk = store.vocab[own] || {}; lastRemoved = { own, k: d.k, w: bk[d.k] }; delete bk[d.k]; save(); rerenderKeep(); toast(`「${d.k}」已移出單字本`, { label: "復原", act: "vundo" }); break; }   // F16：可以復原
-    case "vundo": { const r = lastRemoved; if (r && r.w) { (store.vocab[r.own] || (store.vocab[r.own] = {}))[r.k] = r.w; save(); rerenderKeep(); } lastRemoved = null; document.querySelectorAll(".toast").forEach(t => t.remove()); if (r) toast(`「${r.k}」已放回單字本`); break; }
-    case "drill-all": startDrill(Object.values(vocabBook(vocabOwner())).map(v => ({ k: v.k, pos: v.pos, zh: v.zh, ph: v.ph, surf: v.surf, ctx: v.ctx[0] || "" })), "單字練習・單字本", vocabOwner()); break;
+    case "vremove": { const own = vocabOwner(); lastRemoved = { own, k: d.k }; wset(own, d.k, 1); save(); rerenderKeep(); toast(`「${d.k}」已移到「已學會」`, { label: "復原", act: "vundo" }); wpushSoon(); break; }   // F16：可以復原；字不刪，移到收起來的「已學會」（devsync.js）
+    case "vback": { const own = vocabOwner(); wset(own, d.k, 0); save(); rerenderKeep(); toast(`「${d.k}」已放回單字本`); wpushSoon(); break; }
+    case "vundo": { const r = lastRemoved; if (r) { wset(r.own, r.k, 0); save(); rerenderKeep(); wpushSoon(); } lastRemoved = null; document.querySelectorAll(".toast").forEach(t => t.remove()); if (r) toast(`「${r.k}」已放回單字本`); break; }
+    case "drill-all": startDrill(vocabLive(vocabOwner()).map(v => ({ k: v.k, pos: v.pos, zh: v.zh, ph: v.ph, surf: v.surf, ctx: v.ctx[0] || "" })), "單字練習・單字本", vocabOwner()); break;
     case "drill-weak": {
-      const list = Object.values(vocabBook(vocabOwner())).sort((a, b) => (b.miss - b.ok + b.n) - (a.miss - a.ok + a.n)).slice(0, 10);
+      const list = vocabLive(vocabOwner()).sort((a, b) => (b.miss - b.ok + b.n) - (a.miss - a.ok + a.n)).slice(0, 10);
       startDrill(list.map(v => ({ k: v.k, pos: v.pos, zh: v.zh, ph: v.ph, surf: v.surf, ctx: v.ctx[0] || "" })), "單字練習・最常錯的字", vocabOwner()); break;
     }
   }
