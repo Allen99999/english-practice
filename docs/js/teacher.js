@@ -32,24 +32,43 @@ function normVocab(vb) { vb = vb || {}; return Object.values(vb).some(v => v && 
 
 /* ================= 老師總覽 ================= */
 let resultBack = "hist";
-function allAttempts() {
+/* 格式有問題、算不出成績的紀錄：不放進統計（一筆壞掉不能讓整個總覽打不開），另外列出來讓老師看或刪除。結果記住，同一筆不重複檢查 */
+const ATT_BROKEN = new WeakMap();
+function attBroken(a) {
+  if (ATT_BROKEN.has(a)) return ATT_BROKEN.get(a);
+  let bad = false;
+  try {
+    histItem(a); gradeIdx(a); famRoots([a]); if (typeof attCombo === "function") attCombo(a);
+    a.qs.forEach((r, i) => { const X = getQ(i, a); if (X) { tagName(X.bank, X.q.tag); ptsOf(X.q, X.bank, a.ans[i]); } });
+    if (!a.qs.length) bad = true;
+  } catch (e) { bad = true; }
+  ATT_BROKEN.set(a, bad); return bad;
+}
+function brokenHTML() {
+  const list = allAttempts(true); if (!list.length) return "";
+  return `<div class="section-h"><h2>格式有問題的紀錄</h2><span class="tag">${list.length} 筆</span></div>
+  <div class="glass card" style="display:flex;flex-direction:column;gap:12px"><div class="muted" style="font-size:13.5px">這幾筆的內容不完整，沒有算進下面的統計。可以打開看看，不需要的就刪除。</div>
+  ${list.map(a => `<div class="row" style="justify-content:space-between;gap:10px"><span style="min-width:0;overflow-wrap:anywhere"><b>${esc(a.who || "未署名")}</b>・${esc(a.title || "沒有標題")}<br><span class="muted tnum" style="font-size:12.5px">${fmtDate(a.date)}</span></span>
+  <span class="row" style="gap:8px"><button class="btn ghost sm" data-act="open-att" data-id="${esc(a.id)}">打開</button><button class="btn danger sm" data-act="t-del" data-id="${esc(a.id)}">刪除這筆紀錄</button></span></div>`).join("")}</div>`;
+}
+function allAttempts(broken) {
   const seen = new Set(), out = [];
-  const add = (a, src) => { if (!a || seen.has(a.id)) return; seen.add(a.id); out.push(Object.assign({ _src: src }, a)); };
+  const add = (a, src) => { if (!a || seen.has(a.id)) return; seen.add(a.id); if (attBroken(a) === !!broken) out.push(Object.assign({ _src: src }, a)); };
   if (store.tIncludeLocal !== false) store.attempts.forEach(a => add(a, "local"));
-  ((store.imported || {}).attempts || []).forEach(a => add(cleanAtt(a), "imported"));   // 以前存下的雲端紀錄也整理一次
+  ((store.imported || {}).attempts || []).forEach(a => add(a, "imported"));
   return out.sort((a, b) => b.date - a.date);
 }
 /* 雲端載入的那份優先（有老師的評分）；沒有才用這台裝置上的 */
 function findAtt(id) { return ((store.imported || {}).attempts || []).find(a => a.id === id) || store.attempts.find(a => a.id === id); }
 function vocabOf(who) {
-  const m = {};
+  const m = Object.create(null);
   const merge = src => Object.values((src || {})[who] || {}).forEach(v => { const x = m[v.k]; if (!x || (v.n || 0) > (x.n || 0)) m[v.k] = v; });
   if (store.tIncludeLocal !== false) merge(store.vocab);
   merge((store.imported || {}).vocab);
   ((store.imported || {}).attempts || []).filter(a => (a.who || "未署名") === who).forEach(a => Object.values(a.words || {}).forEach(w => { const v = m[w.k]; if (!v) m[w.k] = { k: w.k, pos: w.pos, zh: w.zh, ph: w.ph, surf: w.surf, ctx: w.ctx ? [w.ctx] : [], n: 1 }; else if (v._fromAtt) v.n++; if (!v) m[w.k]._fromAtt = true; }));
   return Object.values(m);
 }
-function pct(o, n) { return n ? Math.round(o / n * 100) : 0; }
+function pct(o, n) { return n ? Math.max(0, Math.min(100, Math.round(o / n * 100))) || 0 : 0; }
 
 function teacherHTML() {
   const atts = allAttempts();
@@ -65,8 +84,8 @@ function teacherHTML() {
   <div class="row muted" style="font-size:13.5px;gap:10px"><button class="chip" data-act="t-local" aria-pressed="${store.tIncludeLocal !== false}">包含這台裝置的紀錄</button>
   </div>
   ${typeof syncTeacherHTML === "function" ? syncTeacherHTML() : ""}`;
-  h += pendingHTML(atts);
-  if (typeof bugTeacherHTML === "function") h += bugTeacherHTML();   // 學生回報的問題（bugs.js）
+  h += safeHTML(() => pendingHTML(atts)) + safeHTML(brokenHTML);
+  if (typeof bugTeacherHTML === "function") h += safeHTML(bugTeacherHTML);   // 學生回報的問題（bugs.js）
   if (!atts.length) return h + `<div class="glass card empty"><b>還沒有資料</b>按上方「更新全班成績」。學生名單上的人交卷後，成績會自動同步到這裡。</div></section>`;
 
   /* 全班摘要表 */
@@ -92,12 +111,12 @@ function teacherHTML() {
   const tc = tCardGet(who);
   const cardCfg = tc || (mine.slice().sort((a, b) => (b.date || 0) - (a.date || 0)).find(a => a.card && a.card.char) || {}).card;
   h += `<div class="section-h"><h2>${esc(who)} 的學習狀況</h2></div>
-  ${typeof dashboardHTML === "function" ? dashboardHTML(who, mine, { cfg: cardCfg, readonly: true }) : ""}
+  ${typeof dashboardHTML === "function" ? safeHTML(() => dashboardHTML(who, mine, { cfg: cardCfg, readonly: true })) : ""}
   <div class="stats" ${typeof dashboardHTML === "function" ? "hidden" : ""}><div class="stat glass"><div class="k">練習次數</div><div class="v">${mine.length}</div></div>
   <div class="stat glass"><div class="k">平均答對率</div><div class="v" style="color:${scoreColor(avg / 100)}">${exams.length ? avg + "%" : "—"}</div></div>
   <div class="stat glass"><div class="k">最佳成績</div><div class="v">${exams.length ? best + "%" : "—"}</div></div>
   <div class="stat glass"><div class="k">總練習時間</div><div class="v">${fmtTime(mine.reduce((s, a) => s + (a.duration || 0), 0))}</div></div></div>`;
-  famRoots(mine).forEach(fr => h += skillBarsHTML(fr, mine, "", false));
+  famRoots(mine).forEach(fr => h += safeHTML(() => skillBarsHTML(fr, mine, "", false)));
 
   /* 成績走勢：單一數列長條圖（舊→新） */
   const trend = exams.slice(0, 12).reverse();
@@ -128,7 +147,7 @@ function teacherHTML() {
   <div class="tagbars">${weak.map(w => `<div class="tb-row" title="${esc(w.bank)}・${esc(w.tag)}：${w.ok}/${w.n}"><span>${esc(w.tag)}<br><span class="muted" style="font-size:12px">${esc(w.bank)}</span></span><span class="track"><i style="width:${w.ok / w.n * 100}%;background:${scoreColor(w.ok / w.n)}"></i></span><span class="pct">${pct(w.ok, w.n)}%</span></div>`).join("")}</div></div>`;
 
   /* 最常錯的題目 */
-  const miss = {};
+  const miss = Object.create(null);
   exams.forEach(a => a.qs.forEach((r, i) => {
     if (typeof r !== "string") return; const m = miss[r] || (miss[r] = { r, wrong: 0, seen: 0 }); m.seen++; if (!(a.ans[i] && a.ans[i].correct)) m.wrong++;
   }));
@@ -143,7 +162,7 @@ function teacherHTML() {
 
   /* 生字 */
   const words = vocabOf(who).sort((p, q) => (q.n || 0) - (p.n || 0)).slice(0, 20);
-  if (words.length) h += `<div class="glass card" style="display:flex;flex-direction:column;gap:12px"><div class="section-h" style="margin:0"><h2>常標記的生字</h2><span class="muted" style="font-size:13px">依標記次數</span></div>${vtable(words)}</div>`;
+  if (words.length) h += `<div class="glass card" style="display:flex;flex-direction:column;gap:12px"><div class="section-h" style="margin:0"><h2>常標記的生字</h2><span class="muted" style="font-size:13px">依標記次數</span></div>${safeHTML(() => vtable(words))}</div>`;
 
   /* 最近紀錄 */
   h += `<div class="section-h"><h2>最近紀錄</h2></div><div class="glass card hist">${mine.slice(0, 15).map(histItem).join("")}</div>`;
@@ -168,12 +187,12 @@ function appealReason(att, i) { const a = appealsOf(att).find(x => x.i === i); r
 function isRemote(att) { return ((store.imported || {}).attempts || []).some(a => a.id === att.id); }
 function rv(att) { return (store.reviews || {})[att.id] || { done: false, marks: {} }; }
 /* 把老師的改判套到載入的紀錄上（保留系統原本的判定，取消改判時可以還原） */
-function applyReviews() { ((store.imported || {}).attempts || []).forEach(att => applyMarks(att, rv(att).marks || {})); }
+function applyReviews() { ((store.imported || {}).attempts || []).forEach(att => { try { applyMarks(att, rv(att).marks || {}); } catch (e) { console.warn(e); } }); }
 function pendingHTML(atts) {
   if (!store.teacherCode) return "";
   const list = atts.filter(a => isRemote(a) && !rv(a).done && gradeIdx(a).length);
   if (!list.length) return `<div class="glass card" style="display:flex;align-items:center;gap:12px"><span class="fb-ic" style="flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--good);color:#fff">${I.check}</span><div><b>沒有待批改的作答</b><div class="muted" style="font-size:13.5px">寫作、句子改寫、翻譯和口說都由 AI 依官方標準批改；只有學生按「申訴這題」的才會出現在這裡。</div></div></div>`;
-  const byWho = {}; list.forEach(a => (byWho[a.who || "未署名"] = byWho[a.who || "未署名"] || []).push(a));
+  const byWho = Object.create(null); list.forEach(a => (byWho[a.who || "未署名"] = byWho[a.who || "未署名"] || []).push(a));
   return `<div class="section-h"><h2>待批改</h2><span class="tag" style="background:var(--bad);color:#fff">${list.length} 回</span></div>
   <div class="pending">${Object.entries(byWho).map(([who, arr]) => `<details class="glass card pend" data-who="${esc(who)}" ${store.ui && store.ui["pend:" + who] ? "open" : ""}>
     <summary><span class="pend-ava">${esc(who.slice(0, 1))}</span><b style="font-size:17px">${esc(who)}</b><span class="muted" style="font-size:13.5px">${arr.length} 回有申訴</span><span class="fold-ic" style="margin-left:auto">${I.chevR}</span></summary>
@@ -189,7 +208,7 @@ function gradeHTML(id) {
   return `<section class="view"><div class="row" style="justify-content:space-between"><button class="btn ghost" data-act="tab" data-v="teacher">${I.chevL}總覽</button><span class="muted" style="font-size:14px">${fmtDate(att.date)}</span></div>
   <div><div class="eyebrow">批改・第 ${roundNo(att)} 回</div><h1 class="large-title" style="font-size:clamp(26px,5vw,36px)"><span class="tag who-tag" style="font-size:16px;vertical-align:middle">${esc(att.who || "未署名")}</span> ${esc(att.title)}</h1>
   <p class="subtitle">學生申訴了 ${idx.length} 題・目前得分 ${P.s} / ${P.t}</p></div>
-  <div class="pend-list">${idx.map(i => gradeItemHTML(att, i)).join("")}</div>
+  <div class="pend-list">${idx.map(i => safeHTML(() => gradeItemHTML(att, i), `<div class="pend-item"><span class="tag">第 ${i + 1} 題</span> 這題的作答格式有問題，無法顯示</div>`)).join("")}</div>
   <div class="row" style="justify-content:flex-end;gap:10px"><button class="btn ghost" data-act="open-att" data-id="${esc(att.id)}">看整份解析</button>
   <button class="btn primary big" data-act="t-done" data-id="${esc(att.id)}" data-v="${done ? "" : "1"}" data-back="1">${done ? "改回未批改" : `${I.check}批改完成`}</button></div></section>`;
 }
@@ -226,7 +245,7 @@ function gradeButtonsHTML(att, i, full) {
   const X = getQ(i, att); if (!X || !att.ans[i]) return "";
   const appealed = appealsOf(att).some(x => x.i === i);
   if (!GRADE_TYPES.includes(X.q.type) && !appealed) return "";   // 其他題型只有學生申訴時才給改判按鈕
-  const a = att.ans[i], m = maxPts(X.q, X.bank), before = a.autoPts !== undefined ? a.autoPts : ptsOf(X.q, X.bank, a);
+  const a = att.ans[i], m = maxPts(X.q, X.bank), before = a.autoPts !== undefined ? num(a.autoPts) : ptsOf(X.q, X.bank, a);
   const ai = aiScoreOf(a);
   const why = ai !== null ? `AI 評分 ${ai} 分` : X.q.type === "essay" || X.q.type === "speak" ? `學生自評 ${before} 分` : (a.claim || a.self) ? `系統判錯・<b style="color:var(--gold)">學生反應「我寫的也對」</b>（暫給 ${before} 分）` : `系統判錯（${before} 分）`;
   return `<div class="grade-bar"><span style="font-size:13.5px">${why}${a.tmark ? `　→　<b class="tscore">老師評分 ${ptsOf(X.q, X.bank, a)} / ${m} 分</b>` : `　<span class="muted">尚未評分</span>`}</span>
@@ -344,8 +363,8 @@ document.addEventListener("click", async e => {
         const imp = store.imported || (store.imported = { attempts: [], vocab: {}, at: 0 });
         const ids = new Set(imp.attempts.map(a => a.id)); let n = 0;
         packs.forEach(p => {
-          (p.attempts || []).forEach(a => { if (!ids.has(a.id)) { imp.attempts.push(a); ids.add(a.id); n++; } });
-          Object.entries(normVocab(p.vocab)).forEach(([who, words]) => { const T0 = imp.vocab[who] || (imp.vocab[who] = {}); Object.entries(words).forEach(([k, v]) => { if (!T0[k] || (v.n || 0) > (T0[k].n || 0)) T0[k] = v; }); });
+          cleanAtts(p.attempts).forEach(a => { if (!ids.has(a.id)) { imp.attempts.push(a); ids.add(a.id); n++; } });
+          Object.entries(cleanVocab(normVocab(p.vocab))).forEach(([who, words]) => { const T0 = imp.vocab[who] || (imp.vocab[who] = {}); Object.entries(words).forEach(([k, v]) => { if (!T0[k] || (v.n || 0) > (T0[k].n || 0)) T0[k] = v; }); });
         });
         imp.at = Date.now(); save(true); closeSheet(); render(); toast(`匯入 ${n} 筆新紀錄`);
       } catch (er) { toast("成績碼格式不對，請確認有完整貼上"); }
@@ -371,8 +390,8 @@ document.addEventListener("click", async e => {
         const packs = await unpackMany($("#rs").value);
         const ids = new Set(store.attempts.map(a => a.id)); let n = 0;
         packs.forEach(p => {
-          (p.attempts || []).forEach(a => { if (!ids.has(a.id)) { store.attempts.push(cleanAtt(a)); ids.add(a.id); n++; } });
-          Object.entries(normVocab(p.vocab)).forEach(([who, words]) => { const T0 = store.vocab[who] || (store.vocab[who] = {}); Object.entries(words).forEach(([k, v]) => { if (!T0[k]) T0[k] = v; }); });
+          cleanAtts(p.attempts).forEach(a => { if (!ids.has(a.id)) { store.attempts.push(a); ids.add(a.id); n++; } });
+          Object.entries(cleanVocab(normVocab(p.vocab))).forEach(([who, words]) => { const T0 = store.vocab[who] || (store.vocab[who] = {}); Object.entries(words).forEach(([k, v]) => { if (!T0[k]) T0[k] = v; }); });
         });
         store.attempts.sort((a, b) => b.date - a.date);
         save(true); closeSheet(); render(); toast(`已還原 ${n} 筆紀錄`);

@@ -27,7 +27,7 @@ const PHRASES_RAW = [
 ];
 const PHRASES = PHRASES_RAW.map(([pat, disp, zh]) => ({ parts: pat.split(" "), k: disp, zh, pos: "phr." }))
   .sort((a, b) => b.parts.filter(p => p !== "*" && !p.startsWith("~")).length - a.parts.filter(p => p !== "*" && !p.startsWith("~")).length);
-const PHR = {}; PHRASES.forEach(p => PHR[p.k] = p);
+const PHR = Object.create(null); PHRASES.forEach(p => PHR[p.k] = p);
 PHRASES.push(...[
 ["fill out/in","fill out","填寫（表格）"],["put off","put off","延期"],["look after","look after","照顧"],["vote for","vote for","投票給"],
 ["take a break","take a break","休息一下"],["focus on","focus on","專注於"],["not only ~4 but also","not only … but also","不但…而且"],

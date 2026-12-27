@@ -222,10 +222,10 @@ function onAttemptSaved(att) {
 /* 用代碼找回紀錄（換裝置時）：把雲端紀錄合併進這台裝置，並重建單字本 */
 function mergeAttempts(list) {
   const ids = new Set(store.attempts.map(a => a.id)); let n = 0;
-  list.forEach(a => {
+  cleanAtts(list).forEach(a => {
     if (ids.has(a.id)) {   // 這台還停在「批改中」、別台已經補好分數：換成雲端那份
-      const o = store.attempts.find(x => x.id === a.id); if (o && o.late && !a.late) { cleanAtt(a); o.ans = a.ans; o.score = a.score; delete o.late; } return; }
-    ids.add(a.id); store.attempts.push(cleanAtt(a)); n++;
+      const o = store.attempts.find(x => x.id === a.id); if (o && o.late && !a.late) { o.ans = a.ans; o.score = a.score; delete o.late; } return; }
+    ids.add(a.id); store.attempts.push(a); n++;
     const VB = store.vocab[a.who] || (store.vocab[a.who] = {});
     Object.values(a.words || {}).forEach(w => {
       const v = VB[w.k] || (VB[w.k] = { k: w.k, pos: w.pos, zh: w.zh, ph: !!w.ph, surf: w.surf || null, n: 0, ctx: [], ok: 0, miss: 0, first: a.date });
@@ -385,7 +385,7 @@ async function pullRemote() {
     const j = await postSync({ action: "tlist", teacherCode: code }, 60000);   // 老師代碼放在 POST 內容，不放網址（2026-12-18）
     store.teacherCode = code;
     const imp = store.imported || (store.imported = { attempts: [], vocab: {}, at: 0 });
-    imp.attempts = (j.attempts || []).map(cleanAtt);   // 以雲端為準：老師刪掉的紀錄也會從這裡消失
+    imp.attempts = cleanAtts(j.attempts);   // 以雲端為準：老師刪掉的紀錄也會從這裡消失
     store.reviews = j.reviews || {}; store.tAppeals = j.appeals || []; applyReviews();   // 申訴清單＝老師的待批改來源
     imp.at = store.remoteAt = Date.now(); store.remoteCount = j.attempts.length; store.remoteStudents = j.students || []; store.tRoster = j.roster || null;   // 後端只回傳學生名單上的人（2026-12-15）
     save(true); render(); toast(`載入 ${j.attempts.length} 筆雲端紀錄`);

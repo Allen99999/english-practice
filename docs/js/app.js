@@ -9,24 +9,64 @@ const fmtTime = s => { s = Math.max(0, Math.round(s)); const m = Math.floor(s / 
 const num = x => Number(x) || 0;
 const clsOk = x => String(x == null ? "" : x).replace(/[^A-Za-z0-9_-]/g, "");
 const ATT_NUM = ["score", "total", "origScore", "origTotal", "maxCombo", "duration", "date", "optv"];
-const DEEP_NUM = new Set(["score", "got", "points", "wordCount", "paragraphs", "raw", "pts", "secs"]);   // from／to 不在這裡：雅思「換個更好的字」用這兩個欄位放英文字，轉成數字會變成 0 → 0（2026-12-25；老師改分的 from／to 在 cleanAtt 另外轉）
+const DEEP_NUM = new Set(["score", "got", "points", "wordCount", "paragraphs", "raw", "pts", "autoPts", "secs"]);   // from／to 不在這裡：雅思「換個更好的字」用這兩個欄位放英文字，轉成數字會變成 0 → 0（2026-12-25；老師改分的 from／to 在 cleanAtt 另外轉）
 const DEEP_CLS = new Set(["status", "sev"]);
+const txtOf = x => x == null || typeof x === "object" || typeof x === "function" ? "" : String(x);
+const isObj = x => !!x && typeof x === "object" && !Array.isArray(x);
 function cleanDeep(o, d) {
   if (!o || typeof o !== "object" || d > 12) return;
   for (const k of Object.keys(o)) {
     const v = o[k];
-    if (v && typeof v === "object") cleanDeep(v, d + 1);
+    if (DEEP_CLS.has(k) && v != null) o[k] = clsOk(txtOf(v));
+    else if (v && typeof v === "object") { if (DEEP_NUM.has(k) && Array.isArray(v) && !(k === "points" && v.every(isObj))) o[k] = 0; else cleanDeep(v, d + 1); }   // points：Email 批改的「任務檢核」是物件清單，不是數字
     else if (DEEP_NUM.has(k) && v != null && typeof v !== "number" && typeof v !== "boolean") o[k] = num(v);
-    else if (DEEP_CLS.has(k) && typeof v === "string") o[k] = clsOk(v);
   }
 }
+/* 單字練習的題目是整題存在紀錄裡（不在題庫）：只留 makeDrill 會產生的欄位並轉成固定格式；格式不對的回傳 ""（畫面顯示「題目已從題庫移除」，題號不變） */
+function cleanDrill(q) {
+  if (!isObj(q) || q.type !== "mc" && q.type !== "spell") return "";
+  const o = { id: txtOf(q.id), type: q.type, tag: "vocab-drill" };
+  ["word", "zhPrompt", "stem", "hint", "exp"].forEach(k => { if (q[k] != null) o[k] = txtOf(q[k]); });
+  if (o.stem === undefined) o.stem = "";
+  if (q.type === "mc") { if (q.zhOpts) o.zhOpts = true; o.opts = Array.isArray(q.opts) ? q.opts.map(txtOf).slice(0, LETTERS.length) : []; o.ans = num(txtOf(q.ans)); if (!(o.ans in o.opts)) return ""; }
+  else { o.ans = txtOf(q.ans); if (!o.ans) return ""; }
+  return o;
+}
+function cleanWord(w) {   // 生字表的一個字；單字本（vocab）多了 n、ok、miss 和陣列的 ctx
+  if (!isObj(w) || !txtOf(w.k) || txtOf(w.k) === "__proto__") return null;
+  ["k", "pos", "zh", "surface"].forEach(k => { if (w[k] != null && typeof w[k] !== "string") w[k] = txtOf(w[k]); });
+  ["q", "n", "ok", "miss", "first", "last"].forEach(k => { if (w[k] != null && typeof w[k] !== "number") w[k] = num(txtOf(w[k])); });
+  if (w.surf != null) w.surf = Array.isArray(w.surf) ? w.surf.map(txtOf).filter(Boolean) : null;
+  return w;
+}
 function cleanAtt(a) {
-  if (!a || typeof a !== "object") return a;
-  ATT_NUM.forEach(k => { if (a[k] != null && typeof a[k] !== "number") a[k] = num(a[k]); });
-  if (Array.isArray(a.regrade)) a.regrade.forEach(c => { if (c && typeof c === "object") { c.i = num(c.i); c.from = num(c.from); c.to = num(c.to); } });
+  if (!isObj(a)) return a;
+  a.id = txtOf(Array.isArray(a.id) ? a.id[0] : a.id); a.title = txtOf(a.title);
+  ["who", "kind"].forEach(k => { if (a[k] != null && typeof a[k] !== "string") a[k] = txtOf(a[k]); });
+  ATT_NUM.forEach(k => { if (a[k] != null && typeof a[k] !== "number") a[k] = num(txtOf(a[k])); });
+  ["score", "total", "duration", "date"].forEach(k => { if (a[k] == null) a[k] = 0; });
+  a.qs = Array.isArray(a.qs) ? a.qs.map(r => typeof r === "string" ? r : cleanDrill(r)) : [];
+  if (!isObj(a.ans)) a.ans = Array.isArray(a.ans) ? Object.assign({}, a.ans) : {};
+  Object.keys(a.ans).forEach(i => { if (!/^\d+$/.test(i) || !isObj(a.ans[i])) delete a.ans[i]; });
   cleanDeep(a.ans, 0);
-  if (a.late) { if (typeof a.late === "object") Object.values(a.late).forEach(x => { if (x && typeof x === "object") { x.t = num(x.t); x.secs = num(x.secs); } }); else delete a.late; }
+  if (a.words != null) { if (!isObj(a.words)) a.words = {}; Object.keys(a.words).forEach(k => { const w = cleanWord(a.words[k]); if (!w) delete a.words[k]; else if (w.ctx != null && typeof w.ctx !== "string") w.ctx = txtOf(w.ctx); }); }
+  if (a.banks != null) a.banks = Array.isArray(a.banks) ? a.banks.filter(x => typeof x === "string") : [];
+  if (a.card != null && !isObj(a.card)) delete a.card;
+  if (a.regrade != null) { if (Array.isArray(a.regrade)) a.regrade = a.regrade.filter(isObj).map(c => { c.i = num(txtOf(c.i)); c.from = num(txtOf(c.from)); c.to = num(txtOf(c.to)); return c; }); else delete a.regrade; }
+  if (a.late != null) { if (isObj(a.late)) Object.keys(a.late).forEach(i => { const x = a.late[i]; if (!/^\d+$/.test(i) || !isObj(x)) delete a.late[i]; else { x.t = num(txtOf(x.t)); x.secs = num(txtOf(x.secs)); } }); else delete a.late; }
   return a;
+}
+const cleanAtts = l => (Array.isArray(l) ? l : []).filter(isObj).map(cleanAtt);
+function cleanVocab(vb) {   // 單字本：{ 名字: { 單字: {...} } }（貼上成績碼、備份碼時用）
+  const out = {};
+  if (isObj(vb)) Object.keys(vb).forEach(who => { if (who === "__proto__" || !isObj(vb[who])) return; const m = out[who] = {};
+    Object.keys(vb[who]).forEach(k => { const w = cleanWord(vb[who][k]); if (!w || k === "__proto__") return; w.ctx = [].concat(w.ctx || []).map(txtOf).filter(Boolean); m[k] = w; }); });
+  return out;
+}
+/* 畫面的一部分算不出來時只少那一塊，不讓整頁打不開；錯誤記進 bugErrs */
+function safeHTML(fn, alt) {
+  try { return fn() || ""; }
+  catch (e) { console.warn(e); if (typeof bugErrs !== "undefined") { bugErrs.push({ t: Date.now(), m: ("part: " + (e && e.message)).slice(0, 200), at: String((e && e.stack) || "").split("\n")[1] || "" }); if (bugErrs.length > 10) bugErrs.shift(); } return alt || ""; }
 }
 const fmtDate = t => { const d = new Date(t); return `${d.getFullYear()}/${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`; };
 
@@ -68,6 +108,7 @@ if (!lsRaw) { store.settings.backdrop = "boat"; store.settings.theme = "light"; 
 /* 舊版資料搬家：單一 session → sessions；vocab → 依作答人分開 */
 if (store.session) { store.sessions = store.sessions || []; store.sessions.push(store.session); delete store.session; }
 store.sessions = store.sessions || []; store.names = store.names || [];
+store.attempts = cleanAtts(store.attempts); if (store.imported) store.imported.attempts = cleanAtts(store.imported.attempts);   // 以前存下的紀錄也整理成同一種格式
 if (store.vocab && Object.values(store.vocab).some(v => v && typeof v.k === "string")) store.vocab = { "未署名": store.vocab };
 const SAVE_SKIP = { remoteStudents: 1 };   // 全班學生的代碼只放在記憶體，不寫進 localStorage
 let saveTimer = null;
@@ -125,7 +166,7 @@ BANKS.forEach(b => {
     Object.assign(q, apply(q.orig, permOf(q, n, t3)));
   }));
 });
-const QX = {};   // "bank:qid" -> {q, bank, group}
+const QX = Object.create(null);   // "bank:qid" -> {q, bank, group}
 BANKS.forEach(b => b.items.forEach(it => {
   if (it.type === "group") it.qs.forEach(q => { QX[b.id + ":" + q.id] = { q: Object.assign({ tag: it.tag }, q), bank: b, group: it, ftype: "group" }; });
   else QX[b.id + ":" + it.id] = { q: it, bank: b, group: null, ftype: it.type };
@@ -463,6 +504,7 @@ function getQ(i, sess = S) {
     else if (sess.optv === 2 && x.q.ov2) y.q = Object.assign({}, x.q, x.q.ov2);
     return y;
   }
+  if (!r || typeof r !== "object") return null;
   return { ref: r.id, q: r, bank: null, group: null, ftype: "vocab" };
 }
 
@@ -1325,7 +1367,7 @@ function questionBody(X, i, a, review) {
   if (isMC(q)) {
     const fills = fillsFor(q, a);
     if (q.type === "listen") h += listenHTML(q, i, a, review);
-    else if (q.blank) h += `<div class="stem">第 <b>${q.blank}</b> 格應填入${q.opts.some(o => o.split(" ").length > 4) ? "哪一句" : "哪一個"}？</div>`;
+    else if (q.blank) h += `<div class="stem">第 <b>${num(q.blank)}</b> 格應填入${q.opts.some(o => o.split(" ").length > 4) ? "哪一句" : "哪一個"}？</div>`;
     else h += `<div class="stem" data-ctx>${[].concat(q.stem).map(l => `<span class="line" data-ctx>${lineHTML(l, m, fills, Array.isArray(q.uline) ? q.uline : null)}</span>`).join("")}</div>`;   // uline：統測字彙題畫底線的字
     if (q.img && q.type !== "listen") h += figHTML(q.img, "題目附圖", 640);
     if (q.doc) h += `<div class="boxed doc-q">${docHTML(q.doc, m)}</div>`;
@@ -1375,7 +1417,7 @@ function questionBody(X, i, a, review) {
   }
   else if (q.type === "msel") {
     const pick = locked ? (a.resp || []) : (st.picks || []);
-    h += `<div class="stem" data-ctx>${esc(q.stem)}</div><div class="muted" style="font-size:13.5px">多選題：可以選一個以上的選項，選好再按「確認」。${q.pts ? `（${q.pts} 分，答錯的選項會倒扣部分分數）` : ""}</div>
+    h += `<div class="stem" data-ctx>${esc(q.stem)}</div><div class="muted" style="font-size:13.5px">多選題：可以選一個以上的選項，選好再按「確認」。${q.pts ? `（${num(q.pts)} 分，答錯的選項會倒扣部分分數）` : ""}</div>
     <div class="opts msel ${locked ? "locked" : ""}">${q.opts.map((o, k) => { let cls = "opt" + (pick.includes(k) ? " picked" : "");
       if (locked && !S.blind) { if (q.ans.includes(k)) cls += " right"; else if (pick.includes(k)) cls += " wrong"; }
       return `<div class="${cls}" data-k="${k}"><button class="opt-main" data-act="mpick" data-k="${k}" ${locked ? 'aria-disabled="true"' : ""}><span class="letter">${pick.includes(k) ? I.check : LETTERS[k]}</span><span class="txt" data-ctx>${wrapWords(o, m)}</span></button></div>`; }).join("")}</div>
@@ -1872,7 +1914,7 @@ function resultHTML(id) {
   const hintCount = Object.values(att.ans).filter(a => a.hint).length;
   // 圓圈裡只放分數和滿分；考試名稱、說明放在圓圈下面，字才不會擠
   const pc = Math.round(p * 100), raw = `${num(att.score)} / ${num(att.total)}`;
-  const ring = (typeof officialRing === "function" ? officialRing(att) : null) || { big: `${pc}%`, of: "", name: "", sub: pc !== Math.round((att.total ? att.score / att.total : 0) * 100) ? `官方換算 / 100・原始得分 ${raw}` : att.total !== (att.qs || []).length ? `得分 ${raw}` : `${raw} 題答對` };
+  const ring = safeHTML(() => typeof officialRing === "function" ? officialRing(att) : null) || { big: `${pc}%`, of: "", name: "", sub: pc !== Math.round((att.total ? att.score / att.total : 0) * 100) ? `官方換算 / 100・原始得分 ${raw}` : att.total !== (att.qs || []).length ? `得分 ${raw}` : `${raw} 題答對` };
   let h = `<section class="view"><div class="row" style="justify-content:space-between"><button class="btn ghost" data-act="tab" data-v="${resultBack}">${I.chevL}${resultBack === "teacher" ? "總覽" : "紀錄"}</button><span class="muted" style="font-size:14px">${fmtDate(att.date)}</span></div>
   <div><div class="eyebrow">${att.kind === "vocab" ? "單字練習" : "作答結果"}・作答人 <span style="text-transform:none;letter-spacing:0">${esc(att.who || "未署名")}</span></div><h1 class="large-title" style="font-size:clamp(26px,5vw,36px)">${esc(att.title)}</h1></div>
   <div class="glass card res-top"><div class="ring-box"><div class="ring-score"><svg viewBox="0 0 160 160"><circle cx="80" cy="80" r="70" fill="none" stroke="var(--edge)" stroke-width="12"/>
@@ -1885,24 +1927,24 @@ function resultHTML(id) {
   <div class="stat"><div class="k">生字</div><div class="v">${Object.keys(att.words || {}).length}</div></div></div>`}</div>`;   // 快速練習不顯示四格數據，手機一進來就看得到「接下來」
   if (att.regrade && att.regrade.length && !(typeof isRemote === "function" && isRemote(att) && store.teacherCode)) h += `<div class="glass card regrade-card"><div class="section-h" style="margin:0"><h2>老師的批改</h2><span class="tag regrade-tag">${att.regrade.length} 題分數有調整</span></div>
     ${att.regrade.map(c => { const X = getQ(num(c.i), att); return `<button class="pend-row" data-act="rv-jump" data-i="${num(c.i)}"><span class="tag">第 ${num(c.i) + 1} 題</span><span style="flex:1;text-align:left;min-width:0">${esc(X ? tagName(X.bank, X.q.tag) : "")}<br><span class="muted" style="font-size:13px">${num(c.from)} 分 → <b style="color:${num(c.to) > num(c.from) ? "var(--good)" : "var(--bad)"}">${num(c.to)} 分</b>（滿分 ${X ? maxPts(X.q, X.bank) : "?"}）</span></span>${I.chevR}</button>`; }).join("")}</div>`;
-  if (typeof lateBannerHTML === "function") h += lateBannerHTML(att);   // 還有題目在批改：批完自動補進總分
-  if (typeof qsNextHTML === "function") h += qsNextHTML(att);   // 快速練習：接下來做什麼
-  if (att.id === justFinished && typeof questResultHTML === "function") h += questResultHTML(att);
-  if (typeof teacherResultBar === "function") h += teacherResultBar(att);
+  if (typeof lateBannerHTML === "function") h += safeHTML(() => lateBannerHTML(att));   // 還有題目在批改：批完自動補進總分
+  if (typeof qsNextHTML === "function") h += safeHTML(() => qsNextHTML(att));   // 快速練習：接下來做什麼
+  if (att.id === justFinished && typeof questResultHTML === "function") h += safeHTML(() => questResultHTML(att));
+  if (typeof teacherResultBar === "function") h += safeHTML(() => teacherResultBar(att));
   if (!att.quick) {   // 快速練習只有幾題選擇題，換算成級分、總分會失真，只顯示答對率（2026-12-25）
-  if (typeof geptLRHTML === "function") h += geptLRHTML(att);   // 英檢初試（聽力＋閱讀）估算
-  if (typeof toeicHTML === "function") h += toeicHTML(att);   // 多益聽力＋閱讀估算
-  if (typeof ieltsHTML === "function") h += ieltsHTML(att);   // 雅思四科 Band 估算（ielts.js）
-  if (typeof geptWritingHTML === "function") h += geptWritingHTML(att);
-  if (typeof geptIWritingHTML === "function") h += geptIWritingHTML(att);   // 英檢中級寫作、口說
-  if (typeof gsaReportHTML === "function") h += gsaReportHTML(att);   // 英檢口說（AI 估算）
-  if (typeof toeflBandHTML === "function") h += toeflBandHTML(att);
-  if (typeof capHTML === "function") h += capHTML(att) + gsatHTML(att) + tcteHTML(att);   // 會考等級、學測級分（官方對照表）
+  if (typeof geptLRHTML === "function") h += safeHTML(() => geptLRHTML(att));   // 英檢初試（聽力＋閱讀）估算
+  if (typeof toeicHTML === "function") h += safeHTML(() => toeicHTML(att));   // 多益聽力＋閱讀估算
+  if (typeof ieltsHTML === "function") h += safeHTML(() => ieltsHTML(att));   // 雅思四科 Band 估算（ielts.js）
+  if (typeof geptWritingHTML === "function") h += safeHTML(() => geptWritingHTML(att));
+  if (typeof geptIWritingHTML === "function") h += safeHTML(() => geptIWritingHTML(att));   // 英檢中級寫作、口說
+  if (typeof gsaReportHTML === "function") h += safeHTML(() => gsaReportHTML(att));   // 英檢口說（AI 估算）
+  if (typeof toeflBandHTML === "function") h += safeHTML(() => toeflBandHTML(att));
+  if (typeof capHTML === "function") h += safeHTML(() => capHTML(att) + gsatHTML(att) + tcteHTML(att));   // 會考等級、學測級分（官方對照表）
   }
   // 細項分析
   if (att.kind !== "vocab") {
     const by = {}, ord = {}, paper = (att.banks || []).some(id => (bankById(id) || {}).fixed) || att.qs.some((r, i) => { const X = getQ(i, att); return X && X.bank && X.bank.tagIsType; });   // 正式模擬卷、英檢托福這類「細項就是題型」的題庫：照題型順序（聽力一、二…，2026-12-13 I6）
-    att.qs.forEach((r, i) => { const X = getQ(i, att); if (!X) return; const t = tagName(X.bank, X.q.tag); if (!(t in ord)) ord[t] = (BANKS.indexOf(X.bank) + 1) * 1000 + Object.keys(X.bank.tags || {}).indexOf(X.q.tag); by[t] = by[t] || [0, 0, 0, 0, false]; by[t][1]++; if (att.ans[i] && att.ans[i].correct) by[t][0]++;
+    att.qs.forEach((r, i) => { const X = getQ(i, att); if (!X) return; const t = tagName(X.bank, X.q.tag); if (!(t in ord)) ord[t] = (BANKS.indexOf(X.bank) + 1) * 1000 + Object.keys((X.bank || {}).tags || {}).indexOf(X.q.tag); by[t] = by[t] || [0, 0, 0, 0, false]; by[t][1]++; if (att.ans[i] && att.ans[i].correct) by[t][0]++;
       // 有部分給分的題型（作文、口說、統測重組、學測混合題、填充…）改算得分，不然 3 / 6 分只會顯示 0/1 題（2026-12-15 統測測試）
       const q = X.q, mx = maxPts(q, X.bank); by[t][2] += att.ans[i] ? ptsOf(q, X.bank, att.ans[i]) : 0; by[t][3] += mx;
       if (rubricOf(q, X.bank) || ["essay", "speak", "msel", "gap"].includes(q.type) || q.type === "scramble" && q.pts) by[t][4] = true; });
@@ -1918,7 +1960,7 @@ function resultHTML(id) {
   const wrong = att.qs.map((_, i) => i).filter(i => !(att.ans[i] && att.ans[i].correct));
   h += `<div class="section-h"><h2>完整解析</h2>${wrong.length && att.kind !== "vocab" ? `<button class="btn" data-act="retry-wrong" data-id="${esc(att.id)}">${I.redo}錯題再練（${wrong.length}）</button>` : ""}</div>
   <div class="seg" style="align-self:flex-start"><button data-act="rv-filter" data-v="all" aria-pressed="${!rvWrongOnly}">全部</button><button data-act="rv-filter" data-v="wrong" aria-pressed="${rvWrongOnly}">只看錯題（${wrong.length}）</button></div>
-  <div class="rv-list">${att.qs.map((r, i) => reviewItem(att, i)).filter((x, i) => !rvWrongOnly || wrong.includes(i)).join("")}</div>`;
+  <div class="rv-list">${att.qs.map((r, i) => safeHTML(() => reviewItem(att, i), `<details class="rv" id="rv-${i}"><summary><span class="st skip">?</span><span class="tag">${i + 1}</span><span class="sum">這題的作答格式有問題，無法顯示</span></summary></details>`)).filter((x, i) => !rvWrongOnly || wrong.includes(i)).join("")}</div>`;
   h += `<div class="row" style="justify-content:center;margin-top:8px"><button class="btn" data-act="tab" data-v="home">${I.home}回首頁</button></div></section>`;
   return h;
 }
@@ -1958,7 +2000,7 @@ function reviewItem(att, i) {
   body += appealHTML(att, i);   // 學生申訴這題（只有申訴的才進老師的待批改）
   if (!store.teacherCode && typeof BUG_ICON === "string") body += `<div class="row" style="justify-content:flex-end;margin-top:6px"><button class="btn ghost sm" data-act="bug-here" data-att="${esc(att.id)}" data-i="${i}">${BUG_ICON}回報本題</button></div>`;   // 回報這題（bugs.js）
   const autoOpen = animNext && att.regrade && att.regrade.some(c => c.i === i) && !(typeof isRemote === "function" && isRemote(att) && store.teacherCode);
-  return `<details class="rv" id="rv-${i}" ${autoOpen ? "open" : ""}><summary><span class="st ${st}">${st === "ok" ? I.check : st === "no" ? I.x : "–"}</span><span class="tag">${offNo(i, att) || i + 1}</span>${offOrig(i, att) ? `<span class="muted" style="font-size:12px;white-space:nowrap">${esc(offOrig(i, att))}</span>` : ""}<span class="sum">${esc(sumText)}</span><span class="tag">${typeL}</span><span class="chev">${I.chevR.replace("<svg", '<svg width="16" height="16"')}</span></summary><div class="rv-body">${body}</div></details>`;
+  return `<details class="rv" id="rv-${i}" ${autoOpen ? "open" : ""}><summary><span class="st ${st}">${st === "ok" ? I.check : st === "no" ? I.x : "–"}</span><span class="tag">${offNo(i, att) || i + 1}</span>${offOrig(i, att) ? `<span class="muted" style="font-size:12px;white-space:nowrap">${esc(offOrig(i, att))}</span>` : ""}<span class="sum">${esc(sumText)}</span><span class="tag">${esc(typeL)}</span><span class="chev">${I.chevR.replace("<svg", '<svg width="16" height="16"')}</span></summary><div class="rv-body">${body}</div></details>`;
 }
 
 /* ================= 申訴（2026-12-14） =================
@@ -2022,7 +2064,7 @@ function questionReview(q, bank, noModel) {   // noModel：外面另外會印範
   const gt = q.box ? gfxTable(q, bank, esc) : "";
   const opts = q.opts ? `<ol type="A" style="margin:6px 0 0;padding-left:26px">${q.opts.map((o, k) => `<li style="${k === q.ans ? "color:var(--good);font-weight:700" : ""}">${esc(o)}</li>`).join("")}</ol>` : "";
   if (q.type === "listen") return `${q.box ? gt ? `<div style="max-width:420px">${gt}</div>` : `<div class="boxed ltab" style="max-width:420px">${q.box.map(l => `<div>${esc(l)}</div>`).join("")}</div>` : ""}${q.img ? `<div class="limg ${q.part === 4 ? "tri" : ""}" style="max-width:420px"><img src="${esc(q.img)}" alt="${q.part === 4 ? "選項圖片 A、B、C" : "題目圖片"}" data-err="prm">${q.part === 4 ? "<span>A</span><span>B</span><span>C</span>" : ""}</div>` : ""}${q.plabel ? `<div class="muted" style="font-size:13.5px;margin-bottom:6px">${esc(q.plabel)}</div>` : ""}<div class="script">${listenScript(q).map(l => `<div>${esc(l)}</div>`).join("")}</div>${q.part === 1 ? "" : opts}`;
-  if (isMC(q)) return `${q.blank ? `<b>第 ${q.blank} 格</b>` : [].concat(q.stem).map(l => `<div>${esc(l)}</div>`).join("")}${q.img ? figHTML(q.img, "題目附圖", 420) : ""}${gt ? `<div style="max-width:520px">${gt}</div>` : q.box ? `<div class="boxed ltab">${q.box.map(l => `<div>${esc(l)}</div>`).join("")}</div>` : ""}${q.doc ? `<div class="boxed doc-q">${docHTML(q.doc, {})}</div>` : ""}${q.post ? `<div>${esc(q.post)}</div>` : ""}${opts}`;
+  if (isMC(q)) return `${q.blank ? `<b>第 ${num(q.blank)} 格</b>` : [].concat(q.stem).map(l => `<div>${esc(l)}</div>`).join("")}${q.img ? figHTML(q.img, "題目附圖", 420) : ""}${gt ? `<div style="max-width:520px">${gt}</div>` : q.box ? `<div class="boxed ltab">${q.box.map(l => `<div>${esc(l)}</div>`).join("")}</div>` : ""}${q.doc ? `<div class="boxed doc-q">${docHTML(q.doc, {})}</div>` : ""}${q.post ? `<div>${esc(q.post)}</div>` : ""}${opts}`;
   if (q.type === "order") return `<div>${esc(q.stem)}</div><div style="margin-top:6px">${q.items.map((t, k) => `<div><b>${"abcd"[k]}.</b> ${esc(t)}</div>`).join("")}</div>`;
   if (q.type === "spell") return `${q.dictation ? `<div class="muted" style="font-size:13.5px">${esc(q.plabel || "聽單字，把它拼出來")}${q.dictSent ? `（例句：${esc(q.dictSent)}）` : ""}</div>` : ""}${q.zhPrompt ? `<div>${esc(q.zhPrompt)}</div>` : ""}<div>${esc(q.stem).replace("___", `<b>${esc(spellParts(q.ans, q.full).first)} ${spellBlank(q)} ${esc(spellParts(q.ans, q.full).last)}</b>`)}</div>`;
   if (q.type === "trans") return `<div style="font-weight:650">${esc(q.zh)}</div>`;
@@ -2045,7 +2087,7 @@ function vtable(rows, opts = {}) {
     const words = (w.surf && w.surf.length ? w.surf : [w.k]).map(x => x.replace(/[^a-z'-]/gi, "")).filter(Boolean);
     if (ctx) words.forEach(x => { hl = hl.replace(new RegExp("\\b(" + x + (w.surf ? "" : "\\w*") + ")\\b", "i"), "<mark>$1</mark>"); });
     return `<tr><td><button class="speak" data-act="speak" data-w="${esc(w.k)}" aria-label="念 ${esc(w.k)}">${I.speaker}</button></td><td class="vw">${esc(w.k)}</td><td class="vp">${esc(w.pos)}</td><td>${esc(w.zh)}</td><td class="vc">${hl}</td>
-    ${opts.extra ? `<td class="tnum muted" style="white-space:nowrap"><span style="color:var(--good)">✓${w.ok || 0}</span> <span style="color:var(--bad)">✗${w.miss || 0}</span></td><td><button class="btn ghost" style="min-height:34px;font-size:13px;padding:0 12px" data-act="vremove" data-k="${esc(w.k)}">記住了</button></td>` : ""}</tr>`;
+    ${opts.extra ? `<td class="tnum muted" style="white-space:nowrap"><span style="color:var(--good)">✓${num(w.ok)}</span> <span style="color:var(--bad)">✗${num(w.miss)}</span></td><td><button class="btn ghost" style="min-height:34px;font-size:13px;padding:0 12px" data-act="vremove" data-k="${esc(w.k)}">記住了</button></td>` : ""}</tr>`;
   }).join("")}</tbody></table></div>`;
 }
 
@@ -2328,10 +2370,10 @@ document.addEventListener("click", e => {
       try {
         const data = JSON.parse(decodeURIComponent(escape(atob($("#rs").value.trim()))));
         const ids = new Set(store.attempts.map(a => a.id)); let n = 0;
-        (data.attempts || []).forEach(a => { if (!ids.has(a.id)) { store.attempts.push(cleanAtt(a)); n++; } });
+        cleanAtts(data.attempts).forEach(a => { if (!ids.has(a.id)) { store.attempts.push(a); n++; } });
         store.attempts.sort((a, b) => b.date - a.date);
         let vb = data.vocab || {}; if (Object.values(vb).some(v => v && typeof v.k === "string")) vb = { "未署名": vb };
-        Object.entries(vb).forEach(([who, words]) => { const T = store.vocab[who] || (store.vocab[who] = {}); Object.entries(words).forEach(([k, v]) => { if (!T[k]) T[k] = v; }); });
+        Object.entries(cleanVocab(vb)).forEach(([who, words]) => { const T = store.vocab[who] || (store.vocab[who] = {}); Object.entries(words).forEach(([k, v]) => { if (!T[k]) T[k] = v; }); });
         save(true); closeSheet(); render(); toast(`已還原 ${n} 筆紀錄`);
       } catch (er) { toast("備份碼格式不對，請確認有完整貼上"); }
       break;

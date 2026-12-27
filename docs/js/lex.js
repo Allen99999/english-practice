@@ -1,5 +1,5 @@
 /* ===== 單字查詢 ===== */
-const DICT = {};
+const DICT = Object.create(null);
 (DICT_RAW + "\n" + (typeof DICT_RAW2 === "string" ? DICT_RAW2 : "") + "\n" + (typeof DICT_RAW3 === "string" ? DICT_RAW3 : "") + "\n" + (typeof DICT_RAW4 === "string" ? DICT_RAW4 : "") + "\n" + (typeof DICT_RAW5 === "string" ? DICT_RAW5 : "") + "\n" + (typeof DICT_RAW6 === "string" ? DICT_RAW6 : "") + "\n" + (typeof DICT_RAW7 === "string" ? DICT_RAW7 : "") + "\n" + (typeof DICT_RAW8 === "string" ? DICT_RAW8 : "") + "\n" + (typeof DICT_RAW9 === "string" ? DICT_RAW9 : "") + "\n" + (typeof DICT_RAW10 === "string" ? DICT_RAW10 : "") + "\n" + (typeof DICT_RAW11 === "string" ? DICT_RAW11 : "") + "\n" + (typeof DICT_RAW12 === "string" ? DICT_RAW12 : "") + "\n" + (typeof DICT_RAW13 === "string" ? DICT_RAW13 : "")).trim().split("\n").forEach(l => {
   const [w, pos, zh] = l.split("|");
   if (w && !DICT[w]) DICT[w] = { w, pos, zh };

@@ -95,7 +95,7 @@ function rubricOf(q, bank) {
   if (q.type === "scramble" && !q.ctx && bank && /^gept/.test(bank.id)) return RUBRICS.gs;   // 英檢重組也是單句寫作
   return null;
 }
-function maxPts(q, bank) { const r = rubricOf(q, bank); return r ? r.max : (q.pts || (bank && (/^tcte/.test(bank.id) || /^gsat/.test(bank.id) && (q.tag === "s" || q.tag === "r")) ? 2 : 1)); }   // 統測選擇題每題 2 分   // 學測：篇章結構、閱讀測驗每題 2 分（選擇題共 62 分，2026-12-13 S3）   // q.pts：學測混合題（填充 2、多選 4）
+function maxPts(q, bank) { const r = rubricOf(q, bank); return r ? r.max : (num(q.pts) || (bank && (/^tcte/.test(bank.id) || /^gsat/.test(bank.id) && (q.tag === "s" || q.tag === "r")) ? 2 : 1)); }   // 統測選擇題每題 2 分   // 學測：篇章結構、閱讀測驗每題 2 分（選擇題共 62 分，2026-12-13 S3）   // q.pts：學測混合題（填充 2、多選 4）
 function passPts(q, bank) { const r = rubricOf(q, bank); return r ? r.pass : 1; }
 /* 這題得幾分：老師／自評給的分數 > 自評等級 > 系統判對錯 */
 function ptsOf(q, bank, a) {
@@ -141,7 +141,7 @@ function scrPts(q, resp) {
 }
 /* 學測多選題（大考中心）：n 個選項各自判定，答錯 k 個選項得 (n－2k)/n × 配分；全未作答或答錯多於 n/2 個得 0 分 */
 function mselPts(q, resp) {
-  const n = q.opts.length, full = q.pts || 4, pick = new Set(resp || []); if (!pick.size) return 0;
+  const n = q.opts.length, full = q.pts || 4, pick = new Set(Array.isArray(resp) ? resp : []); if (!pick.size) return 0;
   const k = q.opts.filter((_, i) => pick.has(i) !== q.ans.includes(i)).length;
   return k > n / 2 ? 0 : Math.max(0, Math.round((n - 2 * k) / n * full * 100) / 100);
 }
@@ -260,7 +260,7 @@ function attPct(att) {
   if (!att) return 0;
   const e = geptWritingCalc(att); if (e.any && !e.other && e.full) return e.score / 100;
   const g = typeof geptIWritingCalc === "function" ? geptIWritingCalc(att) : null; if (g && g.only && g.score !== null) return g.score / 100;
-  return att.total ? att.score / att.total : 0;
+  return att.total ? Math.max(0, Math.min(1, att.score / att.total)) || 0 : 0;
 }
 function geptWritingHTML(att) {
   const { any, p1, m1, lv, full, score, scope } = geptWritingCalc(att);
