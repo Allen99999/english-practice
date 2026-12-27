@@ -1,5 +1,5 @@
 /* ===== 同一個使用者跨裝置同步：作答紀錄、單字本、「已學會」（2026-12-28） =====
-   1. 「記住了」不刪字，只存標記 store.wmark[名字][單字] = { t: 毫秒, known: 1 }；放回＝新的 t、不帶 known。兩台不一樣時逐字比 t，新的整筆為準。
+   1. 「記住了」不刪字，只存標記 store.wmark[名字][單字] = { t: 毫秒, known: 1 }；復原＝新的 t、不帶 known。兩台不一樣時逐字比 t，新的整筆為準。
       rm＝移出單字本；st、day 給之後的單字練習用，這裡只負責存和傳（格式＝後端 Sync.gs 的 wordsync）。
       標記之後考試又按到同一個字（v.last 比較新），就回到單字本，不用另外改標記。單字的 key 一律是 words.js 的原形。
    2. 抓回來的紀錄用作答 id 合併：不重複、不覆蓋；還沒上傳的不動；老師刪掉的只照後端明確列出的 id 刪。
@@ -18,7 +18,6 @@ function wstate(who, k) {
   const VB = store.vocab[who], v = hasOwn(VB, k) ? VB[k] : null; return v && num(v.last) > num(x.t) ? "" : x.rm ? "rm" : "known";
 }
 const vocabLive = who => Object.values(vocabBook(who)).filter(v => !wstate(who, v.k));
-const vocabDone = who => Object.values(vocabBook(who)).filter(v => wdone(who, v.k));
 function wset(who, k, s, at) {
   const M = wmarks(who), o = hasOwn(M, k) ? M[k] : null, v = (store.vocab[who] || {})[k];
   const t = at || Math.max(Date.now(), o ? num(o.t) + 1 : 0, s && v ? num(v.last) + 1 : 0);   // 這台的時鐘比較慢也要算最新的

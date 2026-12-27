@@ -2328,14 +2328,14 @@ function questionReview(q, bank, noModel) {   // noModel：外面另外會印範
   return "";
 }
 function vtable(rows, opts = {}) {
-  return `<div class="vtable-wrap"><table class="vtable"><thead><tr><th></th><th>單字</th><th>詞性</th><th>中文</th><th>出現的句子</th>${opts.extra ? "<th>練習</th><th></th>" : opts.back ? "<th></th>" : ""}</tr></thead><tbody>
+  return `<div class="vtable-wrap"><table class="vtable"><thead><tr><th></th><th>單字</th><th>詞性</th><th>中文</th><th>出現的句子</th>${opts.extra ? "<th>練習</th><th></th>" : ""}</tr></thead><tbody>
   ${foldWords(rows).map(w => {
     const ctx = (w.ctx || [])[0] || (w.ph ? "" : exampleOf(w.k)), form = w.ph ? "" : formIn(w.k, ctx);
     let hl = esc(ctx);
     const words = (w.surf && w.surf.length ? w.surf : [form || w.k]).map(x => x.replace(/[^a-z'-]/gi, "")).filter(Boolean);
     if (ctx) words.forEach(x => { hl = hl.replace(new RegExp("\\b(" + x + (w.surf ? "" : "\\w*") + ")\\b", "i"), "<mark>$1</mark>"); });
     return `<tr><td><button class="speak" data-act="speak" data-w="${esc(w.k)}" aria-label="念 ${esc(w.k)}">${I.speaker}</button></td><td class="vw">${esc(w.k)}</td><td class="vp">${esc(w.pos)}</td><td>${esc(w.zh)}</td><td class="vc">${hl}</td>
-    ${opts.extra ? `<td class="tnum muted" style="white-space:nowrap"><span style="color:var(--good)">✓${num(w.ok)}</span> <span style="color:var(--bad)">✗${num(w.miss)}</span></td><td><button class="btn ghost" style="min-height:34px;font-size:13px;padding:0 12px" data-act="vremove" data-k="${esc(w.k)}">記住了</button></td>` : opts.back ? `<td><button class="btn ghost" style="min-height:34px;font-size:13px;padding:0 12px;white-space:nowrap" data-act="vback" data-k="${esc(w.k)}">放回</button></td>` : ""}</tr>`;
+    ${opts.extra ? `<td class="tnum muted" style="white-space:nowrap"><span style="color:var(--good)">✓${num(w.ok)}</span> <span style="color:var(--bad)">✗${num(w.miss)}</span></td><td><button class="btn ghost" style="min-height:34px;font-size:13px;padding:0 12px" data-act="vremove" data-k="${esc(w.k)}">記住了</button></td>` : ""}</tr>`;
   }).join("")}</tbody></table></div>`;
 }
 
@@ -2427,14 +2427,13 @@ function histHTML() {
 function vocabHTML() {
   const owner = vocabOwner();
   const names = Object.keys(store.vocab).filter(n => Object.keys(store.vocab[n] || {}).length);
-  const byLast = (a, b) => (b.last || 0) - (a.last || 0), list = vocabLive(owner).sort(byLast), done = vocabDone(owner).sort(byLast);
-  const doneH = done.length ? `<details class="glass card fold vdone" id="vdone"><summary><span class="fold-l">已學會</span><span class="fold-s tnum">${done.length} 個字</span><span class="fold-btn"><span class="fo">展開</span><span class="fc">收起</span> ▾</span></summary><div class="muted" style="font-size:13.5px">之後作答時又點到這些字，會自動回到單字本。</div>${vtable(done, { back: true })}</details>` : "";
-  let h = `<section class="view"><div><div class="eyebrow">Word Bank</div><h1 class="large-title">${names.length ? esc(owner) + " 的單字本" : "單字本"}</h1><p class="subtitle">每次作答標記的生字和片語都會收進來。練到會了就按「記住了」，會移到下面的「已學會」。</p></div>${whoChips("vocab-who", owner, names)}`;
-  if (!list.length) return h + `<div class="glass card empty">${done.length ? "<b>單字本的字都學會了</b>作答時再點不會的單字，交卷後就會出現在這裡。" : "<b>單字本是空的</b>作答時點一下不會的單字，交卷後就會出現在這裡。"}</div>${doneH}</section>`;
+  const list = vocabLive(owner).sort((a, b) => (b.last || 0) - (a.last || 0));   // 按過「記住了」的不列（devsync.js）
+  let h = `<section class="view"><div><div class="eyebrow">Word Bank</div><h1 class="large-title">${names.length ? esc(owner) + " 的單字本" : "單字本"}</h1><p class="subtitle">每次作答標記的生字和片語都會收進來。練到會了就按「記住了」。</p></div>${whoChips("vocab-who", owner, names)}`;
+  if (!list.length) return h + `<div class="glass card empty"><b>單字本是空的</b>作答時點一下不會的單字，交卷後就會出現在這裡。</div></section>`;
   h += `<div class="glass card" style="display:flex;flex-direction:column;gap:14px"><div class="start-bar"><div class="muted tnum">共 <b style="color:var(--ink);font-size:18px">${list.length}</b> 個生字</div>
   <div class="row"><button class="btn" data-act="drill-weak">練最常錯的 10 個</button><button class="btn primary" data-act="drill-all">${I.play}全部練習</button></div></div>
   <div class="muted" style="font-size:13.5px">單字練習會自動出四種題：看英文選中文、看中文選英文、拼字、回到原本句子裡填空。</div>
-  ${vtable(list, { extra: true })}</div>${doneH}`;
+  ${vtable(list, { extra: true })}</div>`;
   return h + `</section>`;
 }
 
@@ -2640,8 +2639,7 @@ document.addEventListener("click", e => {
     }
 
     // vocab
-    case "vremove": { const own = vocabOwner(); lastRemoved = { own, k: d.k }; wset(own, d.k, 1); save(); rerenderKeep(); toast(`「${d.k}」已移到「已學會」`, { label: "復原", act: "vundo" }); wpushSoon(); break; }   // F16：可以復原；字不刪，移到收起來的「已學會」（devsync.js）
-    case "vback": { const own = vocabOwner(); wset(own, d.k, 0); save(); rerenderKeep(); toast(`「${d.k}」已放回單字本`); wpushSoon(); break; }
+    case "vremove": { const own = vocabOwner(); lastRemoved = { own, k: d.k }; wset(own, d.k, 1); save(); rerenderKeep(); toast(`「${d.k}」已移出單字本`, { label: "復原", act: "vundo" }); wpushSoon(); break; }   // F16：可以復原；字不刪，只記「已學會」的標記，別台才會跟著移走（devsync.js）
     case "vundo": { const r = lastRemoved; if (r) { wset(r.own, r.k, 0); save(); rerenderKeep(); wpushSoon(); } lastRemoved = null; document.querySelectorAll(".toast").forEach(t => t.remove()); if (r) toast(`「${r.k}」已放回單字本`); break; }
     case "drill-all": startDrill(vocabLive(vocabOwner()).map(v => ({ k: v.k, pos: v.pos, zh: v.zh, ph: v.ph, surf: v.surf, ctx: v.ctx[0] || "" })), "單字練習・單字本", vocabOwner()); break;
     case "drill-weak": {
