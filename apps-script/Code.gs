@@ -34,7 +34,7 @@ function sheet_() {
    讀寫作答 JSON 一律走 attCells_／attText_／attRead_／attWrite_，不要直接讀 J 欄。 */
 const ATT_COL = 10, ATT_COLS = 7, ATT_CELL = 45000, ATT_MAX = 300000;
 function attSheet_() {   // 確定右邊有足夠的欄位可以讀寫
-  const sh = sheet_(), need = ATT_COL + ATT_COLS - 1, have = sh.getMaxColumns();
+  const sh = sheet_(), need = ATT_COL + ATT_COLS, have = sh.getMaxColumns();   // 最後一欄（Q）＝補分數的時間（Sync.gs 的 ATT_REV）
   if (have < need) sh.insertColumnsAfter(have, need - have);
   return sh;
 }
@@ -161,6 +161,9 @@ function doPost(e) {
       case "claim": return claim_(body);
       case "login": if (rateLimited_("login", 400)) return json_({ ok: false, error: "busy" }); return login_(body);
       case "cardsync": if (rateLimited_("cardsync", 2000)) return json_({ ok: false, error: "busy" }); return statSeenRoute_(body, cardSync_);   // 角色外觀跨裝置同步
+      case "attpull": return attPull_(body);   // 跨裝置同步（Sync.gs）：這台缺的作答
+      case "attget": return attGet_(body);     // 一份完整的作答
+      case "wordsync": return wordSync_(body); // 單字進度
       case "myreviews": if (rateLimited_("myreviews", 1000)) return json_({ ok: false, error: "busy" }); return statSeenRoute_(body, myReviews_);
     }
     return withLock_(() => {
@@ -234,7 +237,7 @@ function submit_(body) {
       a.total ? Math.round(a.score / a.total * 100) : "", a.duration || 0, a.date && !isNaN(new Date(a.date)) ? new Date(a.date) : ""].concat(attCells_(JSON.stringify(a))));
     added = true;
     try { statSubmit_(a); } catch (x) { }   // 狀態頁的每日計數（Stats.gs）
-    try { xv = xpAdd_(a, xr) || null; } catch (x) { }   // 經驗值（Xp.gs，2026-12-16 起後端計算）
+    try { xv = xpAdd_(a, xr) || null; } catch (x) { try { xpDrop_(a.who); } catch (y) { } }   // 經驗值（Xp.gs，2026-12-16 起後端計算）
     return json_({ ok: true });
   }, 12000);   // 等不到就先回 busy，前端隔一下自動重送；等太久會占住 Google 同時 30 個執行的名額
   if (!JSON.parse(out.getContent()).ok) return out;
@@ -243,7 +246,7 @@ function submit_(body) {
     try { statSubLog_(a); } catch (x) { }   // 狀態頁的交卷清單（appendRow 本身不會互相蓋到，不用排隊）
   }
   try { if (!xv && name && name !== "未署名") xv = xpGet_(a.who); } catch (x) { }
-  return json_(xv ? { ok: true, xp: xv.xp, xpLast: xv.last } : { ok: true });
+  return json_(xv ? Object.assign({ ok: true, xp: xv.xp, xpLast: xv.last }, attSig_(xv, added)) : { ok: true });
 }
 /* 交卷後 AI 才批好的題目（「不等了，直接交卷」，2026-12-25）：把那幾題的答案和分數補進原本那一列。
    只能補那份紀錄交卷時就標成「批改中」（late）的題目，而且限 2 天內、同一個名字＋個人代碼；其他題目、老師的批改（reviews 工作表）都不會動。
@@ -274,11 +277,11 @@ function lateFix_(body) {
   if (!hit) return json_({ ok: true, skipped: true });
   a.score = Math.round(Math.max(0, Math.min(n(a.total), n(a.score) + diff)) * 100) / 100;
   const txt = JSON.stringify(a); if (txt.length > ATT_MAX) return json_({ ok: false, error: "too large" });
-  attWrite_(sh, row, txt); sh.getRange(row, 5).setValue(a.score); sh.getRange(row, 7).setValue(a.total ? Math.round(a.score / a.total * 100) : "");
+  attWrite_(sh, row, txt); const rev = Date.now(); sh.getRange(row, ATT_REV).setValue(rev); sh.getRange(row, 5).setValue(a.score); sh.getRange(row, 7).setValue(a.total ? Math.round(a.score / a.total * 100) : "");
   const c = CacheService.getScriptCache(); c.remove("whos4:" + (c.get("whogen") || "0") + ":" + k);
-  try { xpFix_(name_(old.who) || name, old, a); } catch (x) { }
-  let xv = null; try { xv = xpGet_(name); } catch (x) { }
-  return json_(xv ? { ok: true, score: a.score, xp: xv.xp, xpLast: xv.last } : { ok: true, score: a.score });
+  let xv = null; try { xv = xpFix_(name_(old.who) || name, old, a) || null; } catch (x) { try { xpDrop_(name); } catch (y) { } }
+  try { if (!xv) xv = xpGet_(name); } catch (x) { }
+  return json_(Object.assign({ ok: true, score: a.score, rev: rev }, xv ? { xp: xv.xp, xpLast: xv.last } : {}, attSig_(xv, true)));
 }
 function claim_(body) {
   if (rateLimited_("claim", 400)) return json_({ ok: false, error: "busy" });
@@ -302,6 +305,7 @@ function login_(body) {
   const name = name_(body.name), err = check_(name, code_(body.code));
   if (err) return json_({ ok: false, error: err });
   const st = findStudent_(name), k = key_(name);
+  if (body.pull) return json_({ ok: true, attempts: [], name: st.name });   // 新版網站：只確認代碼，作答改用 attpull 分批拿（Sync.gs）
   const sh = attSheet_();
   if (sh.getLastRow() < 2) return json_({ ok: true, attempts: [], name: st.name });
   /* 只讀這個人的列（2026-12-27）：作答 JSON 很大，以前每次登入都把全站的作答讀出來。讀出來的列再核對一次名字 */
@@ -378,9 +382,9 @@ function cardSync_(body) {
   const name = name_(body.name), err = check_(name, code_(body.code));
   if (err) return json_({ ok: false, error: err });
   const k = key_(name), look = () => {   // 名字和角色同一次讀，列號變動也不會拿到別人的
-    const sh = students_(), v = sh.getLastRow() > 1 ? sh.getRange(2, 1, sh.getLastRow() - 1, 5).getValues() : [], i = v.findIndex(r => key_(r[0]) === k);
+    const sh = students_(), v = sh.getLastRow() > 1 ? sh.getRange(2, 1, sh.getLastRow() - 1, 6).getValues() : [], i = v.findIndex(r => key_(r[0]) === k);
     if (i < 0) return null; let card = null; try { card = cardClean_(JSON.parse(v[i][4] || "null")); } catch (x) { }
-    return { row: i + 2, name: name_(v[i][0]), card };
+    return { row: i + 2, name: name_(v[i][0]), card, wv: Number(v[i][5]) || 0 };   // F 欄＝單字進度的記號（Sync.gs）
   };
   let st = look(); if (!st) return json_({ ok: false, error: "no such name" });
   let srv = st.card;
@@ -394,10 +398,12 @@ function cardSync_(body) {
     return json_({ ok: true });
   }); if (!JSON.parse(e.getContent()).ok) return e; }
   /* roster（在不在學生名單上）、bugs（有沒有回報過問題）：前端用來決定要不要再問 myreviews、mybugs，一般使用者開網站就不用再多問兩次（2026-12-27） */
-  const more = { ok: true, card: srv, roster: has_(rosterKeys_(), k), bugs: has_(bugSum_(), k) };
-  try { const xv = xpGet_(st.name); more.xp = xv.xp; more.xpLast = xv.last; } catch (x) { }
+  const more = { ok: true, card: srv, roster: has_(rosterKeys_(), k), bugs: has_(bugSum_(), k), wv: st.wv };
+  try { const xv = xpGet_(st.name); more.xp = xv.xp; more.xpLast = xv.last; Object.assign(more, attSig_(xv)); } catch (x) { }
   return json_(more);
 }
+/* 作答的記號放進回應（Sync.gs）：att＝{ n, v }；交卷、補分數時多一個 p＝這次之前的記號（前端存的等於 p 才能直接換成 v） */
+function attSig_(xv, wrote) { if (!xv || !xv.s) return {}; const o = { n: xv.s[0], v: sigStr_(xv.s) }; if (wrote && xv.p) o.p = sigStr_(xv.p); return { att: o }; }
 /* 名字索引：{ 小寫名字: 登記的寫法 }，6 小時；登記新名字、刪學生時清掉 */
 function whoIdx_(c) {
   const hit = c.get("whoidx"); if (hit) return JSON.parse(hit);
@@ -562,7 +568,7 @@ function deleteAttempt_(body) {
   const del = (sh, col) => { const last = sh.getLastRow(); if (last < 2) return 0; const v = sh.getRange(2, col, last - 1, 1).getValues(); let n = 0; for (let r = v.length - 1; r >= 0; r--) if (String(v[r][0]) === id) { sh.deleteRow(r + 2); n++; } return n; };
   let who = ""; { const sh = sheet_(), last = sh.getLastRow(); if (last > 1) { const v = sh.getRange(2, 2, last - 1, 2).getValues(); const hit = v.find(r => String(r[0]) === id); if (hit) who = name_(hit[1]); } }
   const n = del(sheet_(), 2); del(reviews_(), 1); del(appeals_(), 1); whoBump_();
-  if (who) try { xpDrop_(who); } catch (x) { }   // 經驗值下次重算
+  if (who) { try { xpDrop_(who); } catch (x) { } try { goneAdd_(id, who); } catch (x) { } }   // 經驗值、作答記號下次重算；記下刪除的 id，其他裝置才知道要拿掉（Sync.gs）
   try { const it = recFolder_().searchFiles('title contains "rec_' + id + '_"'); while (it.hasNext()) it.next().setTrashed(true); } catch (e) { }
   return json_({ ok: true, deleted: n });
 }
@@ -632,7 +638,7 @@ function deleteStudent_(body) {
   try { const f = recFolder_(); ids.forEach(id => { const it = f.searchFiles('title contains "rec_' + id + '_"'); while (it.hasNext()) it.next().setTrashed(true); }); } catch (e) { }
   const st = students_(); let removed = 0;
   if (st.getLastRow() > 1) { const v = st.getRange(2, 1, st.getLastRow() - 1, 1).getValues(); for (let r = v.length - 1; r >= 0; r--) if (name_(v[r][0]) === name) { st.deleteRow(r + 2); removed++; } }
-  whoBump_(); try { xpDrop_(name); } catch (x) { }
+  whoBump_(); try { xpDrop_(name); } catch (x) { } syncDrop_(name);
   return json_({ ok: true, attempts: ids.length, students: removed });
 }
 

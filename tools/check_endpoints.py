@@ -35,6 +35,10 @@ tests = [
  ("toefl-speak", lambda: ai(kind="toefl-speak", sub="lr", name=N, code=C)),
  ("gepti-speak", lambda: ai(kind="gepti-speak", sub="read", name=N, code=C)),
  ("myreviews", lambda: post({"action": "myreviews", "name": N, "code": C})),
+ ("cardsync", lambda: post({"action": "cardsync", "name": N, "code": C})),
+ ("attpull", lambda: post({"action": "attpull", "name": N, "code": C})),
+ ("attget", lambda: post({"action": "attget", "name": N, "code": C, "id": "x"})),
+ ("wordsync", lambda: post({"action": "wordsync", "name": N, "code": C, "words": {}})),
 ]
 def run(t):
     try: return f"{t[0]} => {json.dumps(shape(t[1]()), ensure_ascii=False)}"
