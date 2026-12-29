@@ -664,7 +664,7 @@ gh api -X POST "repos/<帳號>/english-practice/pages" -f "source[branch]=main" 
   - 回報獎勵的 XP 用 Bugs.gs 的 `bugSum_`（快取 10 分鐘，回報表有變動就清掉），不要每次交卷都讀整張回報表。
   - 前端：開站只送 `cardsync`，回應的 `roster`、`bugs` 決定要不要再問 `myreviews`、`mybugs`（一般使用者都不用）；切回分頁最多每 10 分鐘同步一次；交卷失敗由 `flushLater` 隨機錯開自動重送（8～20 秒起，每次加倍）；註冊時後端太忙記在 `store.claimPend`，`syncCards` 會補登記。**新增開站就會送的請求前先想：能不能併進 cardsync 的回應。**
   - 上限（Google 個人帳號）：同時 30 個執行（AI 批改一篇作文占 30～90 秒）、設定值（Script Properties）讀寫每天 5 萬次、對外連線每天 2 萬次。網站容量 GitHub Pages 上限 1 GB（2026-12-27 已 781 MB，621 MB 是語音）。
-- **跨裝置同步的後端（2026-12-28，`apps-script/Sync.gs`）**：作答紀錄、單字進度。
+- **跨裝置同步的後端（2026-12-29 上線，後端 @84，`apps-script/Sync.gs`）**：作答紀錄、單字進度。
   - `cardsync` 多回 `att`＝{ n 份數, v 記號 }、`wv`（單字進度的記號），前端存起來，下次一樣就不用再問。作答記號由「作答 id＋補分數時間」算出，存在 xp 工作表 state 的 `s`，交卷時累加；`submit`、`latefix` 也回 `att`，`p`＝這次之前的記號（前端存的等於 p 才能直接換成 v，否則要 attpull）。
   - `attpull`（送這台有的 `have`：{ id: rev }）：只回缺的和補過分數的，一次最多 40 份、約 40 萬字元，還有就回 `more`。超過 2 萬字元的作答回精簡版（`slim: 1`，AI 回饋超過 40 字的文字變空字串，分數、學生答案、words、錯誤清單都在），完整的用 `attget`（id）拿。`login` 帶 `pull: 1` 只確認代碼、不回作答。
   - 補過分數的時間記在 attempts 的 Q 欄；老師刪掉的 id 記在 `attgone` 工作表，`gone` 只回真的有刪除紀錄的 id，**不可以改成「雲端沒有就叫前端刪」**（會刪掉還沒上傳的作答）。
